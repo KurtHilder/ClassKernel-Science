@@ -227,6 +227,12 @@ test.describe("electromagnetic induction", () => {
   });
 
   test("drop: three coils, recorded peaks averaged, and the graph against N", async ({ page }) => {
+    // Each drop is released up to 3 mm higher or lower than the 5 mm set, at random, as in the
+    // practical; one drop per coil can then read 0,35 V and 0,63 V, exactly 1,8 times, and fail the
+    // check below about one run in 75. Held at the set height, the peaks are in proportion to N.
+    await page.evaluate(() => {
+      Math.random = () => 0.5;
+    });
     await page.getByRole("button", { name: "Drop", exact: true }).click();
     await page.getByLabel("Slow motion (a tenth of real speed)").uncheck();
     for (const turns of ["200 turns", "400 turns", "800 turns"]) {
