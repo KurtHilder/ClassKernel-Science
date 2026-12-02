@@ -484,6 +484,22 @@ test.describe("circuit builder", () => {
     }
     await page.mouse.up();
   };
+  // Build shows the whole grid, but the view glides out to it from Run's zoomed-in view over most of a second,
+  // and a tap is read against the view as it is at that moment. A tap straight after Build, on a slow machine,
+  // lands on the wrong square: wait until the canvas has stopped changing (nothing moves while building).
+  const toBuild = async (page: Page) => {
+    await page.getByRole("button", { name: "Build", exact: true }).click();
+    await page.locator(".cb-canvas").evaluate(async (canvas: HTMLCanvasElement) => {
+      const frame = () => new Promise((done) => requestAnimationFrame(done));
+      let last = "";
+      for (let same = 0, frames = 0; same < 3 && frames < 600; frames++) {
+        await frame();
+        const now = canvas.toDataURL();
+        same = now === last ? same + 1 : 0;
+        last = now;
+      }
+    });
+  };
   const meterRow = (page: Page, label: RegExp) => page.locator(".cb-memo tbody tr", { has: page.locator("td", { hasText: label }) }).first();
 
   test.beforeEach(async ({ page }) => {
@@ -491,7 +507,7 @@ test.describe("circuit builder", () => {
   });
 
   test("build a circuit from parts and wire, run it and read the ammeter", async ({ page }) => {
-    await page.getByRole("button", { name: "Build", exact: true }).click();
+    await toBuild(page);
     await page.getByRole("button", { name: "Clear" }).click();
     await expect(page.locator(".cb-memo")).toContainText("Switch to Run");
     const place = async (name: string, gx: number, gy: number) => {
@@ -549,7 +565,7 @@ test.describe("circuit builder", () => {
     await expect(meterRow(page, /^V1$/)).toContainText("4,00 V");
     await expect(meterRow(page, /^V2$/)).toContainText("6,00 V");
     // Select S2 on the full grid (Build), then close it from its panel.
-    await page.getByRole("button", { name: "Build", exact: true }).click();
+    await toBuild(page);
     await tap(page, 15, 12);
     await page.locator(".cb-part .seg button", { hasText: "Closed" }).click();
     await page.getByRole("button", { name: "Run", exact: true }).click();
@@ -569,14 +585,14 @@ test.describe("circuit builder", () => {
   test("a fuse blows on overload, stays blown, and is replaced from its panel", async ({ page }) => {
     await page.getByLabel("Example circuit").selectOption("fuse");
     await expect(page.locator(".cb-warnings")).toHaveCount(0);
-    await page.getByRole("button", { name: "Build", exact: true }).click();
+    await toBuild(page);
     await tap(page, 14, 12);
     await page.locator(".cb-part .seg button", { hasText: "Closed" }).click();
     await page.getByRole("button", { name: "Run", exact: true }).click();
     await expect(page.locator(".cb-warnings")).toContainText("has blown");
     await expect(page.locator(".cb-memo")).toContainText("blown");
     // Open S3 again: the fuse stays blown until it is replaced.
-    await page.getByRole("button", { name: "Build", exact: true }).click();
+    await toBuild(page);
     await tap(page, 14, 12);
     await page.locator(".cb-part .seg button", { hasText: "Open" }).click();
     await expect(page.locator(".cb-warnings")).toContainText("has blown");
