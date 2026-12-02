@@ -165,7 +165,7 @@ test.describe("installed on Android", () => {
     // Chrome won't install from a private window, which is what a test runs in; anything else is the site's.
     expect(installabilityErrors.filter((e) => e.errorId !== "in-incognito")).toEqual([]);
     const manifest = await page.evaluate(async () => (await fetch(document.querySelector<HTMLLinkElement>("link[rel=manifest]")!.href)).json());
-    expect(manifest).toMatchObject({ name: "ClassKernel Science", short_name: "CK Science", display: "standalone" });
+    expect(manifest).toMatchObject({ name: "ClassKernel Science", short_name: "ClassKernel", display: "standalone" });
 
     // The service worker has the whole site once it controls the page.
     await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 15_000 });

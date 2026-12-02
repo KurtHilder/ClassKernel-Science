@@ -1,7 +1,7 @@
 {
   "id": "./",
   "name": "ClassKernel Science",
-  "short_name": "CK Science",
+  "short_name": "ClassKernel",
   "description": "Physical Sciences teaching tools: simulations with their memos, graph makers, a periodic table, timers and more. Works offline.",
   "start_url": "./",
   "scope": "./",
