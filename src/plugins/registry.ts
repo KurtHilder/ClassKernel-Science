@@ -1,18 +1,15 @@
-// The plugin catalogue.
+// The tool catalogue.
 //
-// A plugin is an extra teaching tool that ships inside the app but stays out of
-// the way until a teacher switches it on in Settings → Tools (the interface
-// calls them tools; the code and saved settings still say plugin). Each one is an
-// ordinary React view, compiled in and lazily loaded, so it looks like the rest
-// of the app and reaches the disk through the same audited Rust commands as
-// everything else.
+// Each tool is an ordinary React view, compiled into the site and loaded the
+// first time it is opened. The interface says "tool"; the code says "plugin",
+// as it does in ClassKernel, so tools can be shared between the two unchanged.
 //
 // Adding one is a few lines at the bottom of this file — see README.md.
 
 import type { ComponentType } from "react";
 import type { IconName } from "../components/Icon";
 
-/** The headings the tools are grouped under, on the tools website's front page. */
+/** The headings the tools are grouped under on the front page. */
 export type ToolGroupId = "classroom" | "assessment" | "physics" | "chemistry";
 
 export interface ToolGroup {
@@ -33,67 +30,41 @@ export const TOOL_GROUPS: ToolGroup[] = [
 
 export interface PluginManifest {
   /**
-   * Stable identifier. It is written into settings.csv, so renaming one turns
-   * the plugin off for everyone who had it on.
+   * Stable identifier. It is the tool's address (…/#/galvanic-cell), so
+   * renaming one breaks every bookmark and shared link to it.
    */
   id: string;
   name: string;
-  /** One line, shown on the Home card. */
+  /** One line, shown under the name on the front page. */
   tagline: string;
-  /** A sentence or two for the Settings list: what it does and what it saves. */
+  /** A paragraph on what it does and what it saves; the front page's search reads it too. */
   description: string;
   /**
-   * Material Symbol for the Home card, the navigation drawer and Settings →
-   * Tools. It must be one in components/Icon.tsx; add it there if not.
+   * Material Symbol for the front page. It must be one in components/Icon.tsx;
+   * add it there if not.
    */
   icon: IconName;
-  /** The heading it is listed under on the tools website (see TOOL_GROUPS). */
+  /** The heading it is listed under on the front page (see TOOL_GROUPS). */
   group: ToolGroupId;
   /**
-   * Loads the plugin's view. A dynamic import keeps each plugin in its own
-   * chunk, so switching them on costs nothing until one is opened.
+   * Loads the tool's view. A dynamic import keeps each tool in its own chunk,
+   * so it costs nothing until it is opened.
    */
   load: () => Promise<ComponentType>;
   /**
-   * True for a tool that is about a class's records (the dashboards, the
-   * parent reports). Those stay in the desktop app; every other tool is also
-   * on the tools website (see src/tools/ToolsApp.tsx).
+   * True for a tool that is about a class's records (in ClassKernel, the
+   * dashboards and parent reports). There are none here; the flag is kept so
+   * that such a tool, arriving with an update from ClassKernel, stays off the site.
    */
   needsClassData?: boolean;
 }
 
 /** The test timer's id; the TimerMini pop-up opens and checks it by this. */
 export const TEST_TIMER_ID = "test-timer";
-/** The dashboards' id; student-name shortcuts elsewhere open it by this. */
-export const DASHBOARDS_ID = "class-dashboards";
-/** The parent reports' id; the dashboards offer printing only when it's on. */
-export const PARENT_REPORTS_ID = "parent-reports";
 /** The noise meter's id; the NoiseMini pop-up opens and checks it by this. */
 export const NOISE_METER_ID = "noise-meter";
 
 export const PLUGINS: PluginManifest[] = [
-  {
-    id: DASHBOARDS_ID,
-    name: "Class & student dashboards",
-    tagline: "How the class and each student are doing — behaviour, answers and marks.",
-    description:
-      "Two dashboards for the open class. Class: a written summary, behaviour week by week, the top issues, students to watch, stars, best answerers, rarely asked, trips outside and attendance, plus the marks analysis. Student: everything recorded for one child, each assessment against the class average, and topic strengths. Filter to the last 2 weeks, 4 weeks or everything. It only reads your class data; nothing new is saved. While it's on, the chart button in the Students list and names in the Behaviour log open a student's dashboard.",
-    icon: "bar_chart",
-    group: "classroom",
-    load: () => import("../components/DashboardView").then((m) => m.default),
-    needsClassData: true,
-  },
-  {
-    id: PARENT_REPORTS_ID,
-    name: "Parent reports",
-    tagline: "One-page A4 reports for parent evenings.",
-    description:
-      "Prints a one-page report per student — for one child or the whole class — with a parent-friendly summary, marks against the class average, topic strengths, behaviour, questions answered, attendance and trips outside the classroom. Choose the period and sections, type a teacher's comment on each page (saved with the class in report_comments.csv), and there are lines for notes during the meeting. With the dashboards on too, each dashboard gets a Print button.",
-    icon: "print",
-    group: "classroom",
-    load: () => import("../components/report/ParentReportsView").then((m) => m.default),
-    needsClassData: true,
-  },
   {
     id: TEST_TIMER_ID,
     name: "Test timer",
@@ -280,12 +251,12 @@ export function pluginById(id: string): PluginManifest | undefined {
   return PLUGINS.find((p) => p.id === id);
 }
 
-/** The tools that work without any class data: the ones on the tools website. */
+/** The tools that work without any class data: the ones on the site. */
 export function webTools(): PluginManifest[] {
   return PLUGINS.filter((p) => !p.needsClassData);
 }
 
-/** The tools website's front page: each group with its tools, in catalogue order; a group with none is left out. */
+/** The front page: each group with its tools, in catalogue order; a group with none is left out. */
 export function webToolGroups(): Array<ToolGroup & { tools: PluginManifest[] }> {
   const tools = webTools();
   return TOOL_GROUPS.map((g) => ({ ...g, tools: tools.filter((t) => t.group === g.id) })).filter((g) => g.tools.length > 0);
@@ -293,18 +264,4 @@ export function webToolGroups(): Array<ToolGroup & { tools: PluginManifest[] }> 
 
 export function toolGroup(id: ToolGroupId): ToolGroup {
   return TOOL_GROUPS.find((g) => g.id === id) ?? TOOL_GROUPS[0];
-}
-
-/**
- * The plugins a teacher has switched on, in catalogue order. Ids left over from
- * a plugin that no longer ships are ignored here rather than deleted from
- * settings.csv, so downgrading the app doesn't quietly lose the choice.
- */
-export function enabledPlugins(enabledIds: string[]): PluginManifest[] {
-  return PLUGINS.filter((p) => enabledIds.includes(p.id));
-}
-
-/** Toggle one id, returning the new list to store in UserPrefs. */
-export function togglePluginId(enabledIds: string[], id: string): string[] {
-  return enabledIds.includes(id) ? enabledIds.filter((e) => e !== id) : [...enabledIds, id];
 }

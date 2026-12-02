@@ -1,13 +1,11 @@
 import { Page, expect, test as base } from "@playwright/test";
 import { ALL_TOOLS } from "./fixtures";
 
-// The tools website (`npm run build:tools`): the tools on their own, grouped
-// on the front page, each at an address of its own, with nothing from the
-// class pages around them, in St Benedict's navy and gold.
+// The site: the tools grouped on the front page, each at an address of its
+// own, in St Benedict's navy and gold.
 
-const SITE = "http://localhost:4174/";
-/** The tools that need a class's records stay in the desktop app. */
-const WEB_TOOLS = ALL_TOOLS.filter((id) => id !== "class-dashboards" && id !== "parent-reports");
+const SITE = "/";
+const WEB_TOOLS = ALL_TOOLS;
 
 /** Fails a test if anything reaches the browser console as an error. */
 const test = base.extend({
@@ -26,14 +24,13 @@ const title = (page: Page) => page.locator(".top-bar-title");
 const hash = (page: Page) => page.evaluate(() => location.hash);
 const tools = (page: Page) => page.locator(".site-tool");
 
-test("lists every tool that needs no class data, and nothing of the class pages", async ({ page }) => {
+test("lists every tool, under the site's name", async ({ page }) => {
   await page.goto(SITE);
   await expect(tools(page)).toHaveCount(WEB_TOOLS.length);
   await expect(tools(page).filter({ hasText: "dashboards" })).toHaveCount(0);
   await expect(tools(page).filter({ hasText: "Parent reports" })).toHaveCount(0);
-  await expect(page.locator(".nav-rail")).toHaveCount(0);
-  await expect(page.locator(".demo-banner")).toHaveCount(0);
-  await expect(page).toHaveTitle("ClassKernel tools");
+  await expect(page).toHaveTitle("ClassKernel Science");
+  await expect(title(page)).toHaveText("ClassKernel Science");
 });
 
 test("the front page groups the tools: Classroom, Assessment tools, Physics, Chemistry", async ({ page }) => {
@@ -48,14 +45,32 @@ test("the front page groups the tools: Classroom, Assessment tools, Physics, Che
   for (const row of await tools(page).all()) await expect(row).toBeInViewport();
 });
 
-test("the site is in St Benedict's navy and gold, whatever this browser chose for the app", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("classkernel.palette", "green"));
+test("the site is in St Benedict's navy and gold", async ({ page }) => {
   await page.goto(SITE);
   expect(await page.evaluate(() => document.documentElement.dataset.palette)).toBe("navy");
   await expect(page.locator(".site-bar")).toHaveCSS("background-color", "rgb(50, 50, 118)");
   await expect(page.locator(".site-bar")).toHaveCSS("border-bottom-color", "rgb(209, 173, 83)");
-  // The app's own choice is left as it was.
-  expect(await page.evaluate(() => localStorage.getItem("classkernel.palette"))).toBe("green");
+});
+
+test("Dark darkens the site and is remembered by this browser; Match this device follows the device", async ({ page }) => {
+  await page.goto(SITE);
+  const theme = () => page.evaluate(() => document.documentElement.dataset.theme);
+  const colours = page.getByRole("group", { name: "Colours" });
+  expect(await theme()).toBe("light");
+  await colours.getByRole("button", { name: "Dark" }).click();
+  expect(await theme()).toBe("dark");
+  await page.reload();
+  expect(await theme()).toBe("dark");
+
+  await page.emulateMedia({ colorScheme: "light" });
+  await colours.getByRole("button", { name: "Match this device" }).click();
+  expect(await theme()).toBe("light");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect.poll(theme).toBe("dark");
+
+  // Printing is always in the light colours.
+  await page.emulateMedia({ media: "print" });
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--md-primary").trim())).toBe("#323276");
 });
 
 test("every tool opens at its own address, under its group's name, and Back returns to it", async ({ page }) => {
@@ -109,13 +124,13 @@ test("finds a tool by its topic: Enter opens the only match, Escape shows them a
 test("a tool's address opens it directly, and Back and Forward move between the list and the tool", async ({ page }) => {
   await page.goto(`${SITE}#/galvanic-cell`);
   await expect(title(page)).toHaveText("Galvanic cell animator");
-  await expect(page).toHaveTitle("Galvanic cell animator — ClassKernel tools");
+  await expect(page).toHaveTitle("Galvanic cell animator — ClassKernel Science");
   await page.getByRole("button", { name: "Back to all tools" }).click();
-  await expect(title(page)).toHaveText("ClassKernel tools");
+  await expect(title(page)).toHaveText("ClassKernel Science");
   await page.goBack();
   await expect(title(page)).toHaveText("Galvanic cell animator");
   await page.goForward();
-  await expect(title(page)).toHaveText("ClassKernel tools");
+  await expect(title(page)).toHaveText("ClassKernel Science");
 });
 
 test("arriving by a tool's address adds nothing to the history: Back leaves the site", async ({ page }) => {
@@ -126,7 +141,7 @@ test("arriving by a tool's address adds nothing to the history: Back leaves the 
   expect(page.url()).toBe("about:blank");
 });
 
-test("an address that names no tool, or a desktop-only one, shows the list", async ({ page }) => {
+test("an address that names no tool, or one of ClassKernel's class-record tools, shows the list", async ({ page }) => {
   await page.goto(`${SITE}#/class-dashboards`);
   await expect(tools(page)).toHaveCount(WEB_TOOLS.length);
   await page.goto(`${SITE}#/no-such-tool`);

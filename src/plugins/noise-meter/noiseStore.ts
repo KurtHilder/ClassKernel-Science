@@ -66,13 +66,13 @@ function saveSettings(s: MeterSettings) {
 function micError(e: unknown): string {
   const name = (e as { name?: string })?.name ?? "";
   if (name === "NotAllowedError" || name === "SecurityError") {
-    return "ClassKernel isn't allowed to use the microphone. In Windows, open Settings → Privacy & security → Microphone and turn on “Microphone access” and “Let desktop apps access your microphone”, then press Start again.";
+    return "This page isn't allowed to use the microphone. Click the microphone or padlock icon in the address bar, allow the microphone for this site, then press Start again. If it's still blocked, check that the computer lets the browser use the microphone (in Windows: Settings → Privacy & security → Microphone).";
   }
   if (name === "NotFoundError" || name === "OverconstrainedError") {
     return "No microphone was found. Plug one in (or choose another below) and press Start again.";
   }
   if (name === "NotReadableError") {
-    return "The microphone is busy or switched off — another program may be using it.";
+    return "The microphone is busy or switched off — another program or browser tab may be using it.";
   }
   return `The microphone couldn't be opened${e instanceof Error ? `: ${e.message}` : ""}.`;
 }
@@ -111,7 +111,7 @@ export const useNoiseMeter = create<NoiseStore>((set, get) => ({
     get().stop();
     set({ error: "" });
     if (!navigator.mediaDevices?.getUserMedia) {
-      set({ error: "This version of Windows doesn't let the app reach a microphone." });
+      set({ error: "This browser can't reach a microphone. Open the page in an up-to-date Chrome, Edge, Firefox or Safari." });
       return;
     }
     set({ starting: true });

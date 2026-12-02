@@ -7,7 +7,7 @@ import Segmented from "../components/Segmented";
 import { findTools } from "./find";
 import { toolHash } from "./routing";
 
-// The tools website's front page: the tools under their four headings, side
+// The front page: the tools under their four headings, side
 // by side on a wide screen so every tool is in view at once, with a search for
 // the ones whose name doesn't say what they're about ("pH", "Nernst").
 
@@ -139,7 +139,7 @@ export default function ToolsHome({
       )}
 
       <footer className="site-foot">
-        <span className="muted">Part of ClassKernel, a classroom app for teachers. The tools that need class records stay in the app.</span>
+        <span className="muted">ClassKernel Science: Physical Sciences teaching tools, built from the ClassKernel classroom app.</span>
         <Segmented options={THEME_OPTIONS} value={themeChoice} onChange={setThemeChoice} label="Colours" small />
       </footer>
     </div>

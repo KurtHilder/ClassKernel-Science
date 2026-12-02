@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import { useAppPick } from "../store/appStore";
 import { useTimer } from "../plugins/test-timer/timerStore";
 import { COLOR_STOPS, formatCountdown, phaseColor } from "../plugins/test-timer/timer";
@@ -9,34 +8,14 @@ import Body from "./MiniBody";
 
 /**
  * The test timer in miniature: a small card in the bottom-right corner while
- * a timer runs and the teacher is on another screen (including both teaching
- * modes). When time runs out it turns red and stays until tapped, so it can't
- * be missed mid-lesson.
+ * a timer runs and the teacher has gone to another tool or the list of tools.
+ * When time runs out it turns red and stays until tapped, so it can't be
+ * missed mid-lesson.
  */
-export default function TimerMini({ inline = false }: { inline?: boolean }) {
-  const { view, activePlugin, focusMode, focusStyle, setFocusMode, openPlugin, userPrefs } = useAppPick(
-    "view",
-    "activePlugin",
-    "focusMode",
-    "focusStyle",
-    "setFocusMode",
-    "openPlugin",
-    "userPrefs",
-  );
-  const { timer, dismissed, pause, resume, dismiss, stop } = useTimer();
-  const onTimerScreen = view === "plugin" && activePlugin === TEST_TIMER_ID && !focusMode;
-  const enabled = userPrefs.enabledPlugins.includes(TEST_TIMER_ID);
-  // The timer is a plugin: switched off, it has no pop-up either — so a timer
-  // still counting would chime with nothing on screen to explain or stop it.
-  const hasTimer = !!timer;
-  useEffect(() => {
-    if (!enabled && hasTimer) stop();
-  }, [enabled, hasTimer, stop]);
-  if (!enabled) return null;
-  // In the docked side panel the window is only as wide as the panel, so a
-  // corner pop-up would cover its buttons; the panel shows it inline instead.
-  const inStrip = focusMode && focusStyle === "strip";
-  if (inline !== inStrip) return null;
+export default function TimerMini() {
+  const { view, activePlugin, openPlugin } = useAppPick("view", "activePlugin", "openPlugin");
+  const { timer, dismissed, pause, resume, dismiss } = useTimer();
+  const onTimerScreen = view === "plugin" && activePlugin === TEST_TIMER_ID;
   if (!timer || onTimerScreen || (timer.finished && dismissed)) return null;
 
   const current = timer.phases[timer.phase];
@@ -50,20 +29,15 @@ export default function TimerMini({ inline = false }: { inline?: boolean }) {
       })
     : null;
 
-  const open = () => {
-    if (focusMode) setFocusMode(false);
-    openPlugin(TEST_TIMER_ID);
-  };
+  const open = () => openPlugin(TEST_TIMER_ID);
 
   return (
     <div
-      className={`timer-mini no-print ${inline ? "inline" : ""} ${timer.finished ? "done" : ""}`}
+      className={`timer-mini no-print ${timer.finished ? "done" : ""}`}
       style={{ ["--tm-colour" as string]: colour }}
       role={timer.finished ? "alert" : "status"}
     >
-      {/* In teaching mode a brush against the card mustn't leave the lesson:
-          only the open button does that there. */}
-      <Body className="timer-mini-body" onClick={focusMode ? undefined : open} title="Open the test timer">
+      <Body className="timer-mini-body" onClick={open} title="Open the test timer">
         <span className="timer-mini-label">
           {timer.finished ? (
             <>
@@ -75,7 +49,7 @@ export default function TimerMini({ inline = false }: { inline?: boolean }) {
         </span>
         {!timer.finished && <span className="timer-mini-time">{formatCountdown(timer.remaining)}</span>}
         <span className="timer-mini-sub">
-          {timer.finished ? (focusMode ? "Tap ✕ to close" : "Tap to open the timer") : endsAt ? `ends at ${endsAt}` : "paused"}
+          {timer.finished ? "Tap to open the timer" : endsAt ? `ends at ${endsAt}` : "paused"}
         </span>
       </Body>
       <div className="timer-mini-actions">

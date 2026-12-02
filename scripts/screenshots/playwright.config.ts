@@ -1,10 +1,10 @@
 import { defineConfig } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 
-// Screenshots for the user guide (docs/user-guide), taken from the built app in
-// demo mode, like the browser tests. Run with `npm run docs:screenshots`; the
+// Screenshots for the tools guide (docs/tools-guide.md), taken from the built
+// site, like the browser tests. Run with `npm run docs:screenshots`; the
 // pictures land in docs/images/. Re-run it after a change to the interface so
-// the guide keeps matching the app.
+// the guide keeps matching the site.
 export default defineConfig({
   testDir: ".",
   testMatch: "*.shots.ts",
@@ -14,7 +14,7 @@ export default defineConfig({
   use: {
     browserName: "chromium",
     baseURL: "http://localhost:4173",
-    // The desktop app's default window size (src-tauri/tauri.conf.json).
+    // A laptop-sized window.
     viewport: { width: 1280, height: 800 },
     deviceScaleFactor: 1,
     locale: "en-ZA",

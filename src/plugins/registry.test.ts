@@ -1,14 +1,14 @@
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { PLUGINS, TOOL_GROUPS, enabledPlugins, pluginById, togglePluginId, webToolGroups, webTools } from "./registry";
+import { PLUGINS, TOOL_GROUPS, pluginById, webToolGroups, webTools } from "./registry";
 
 describe("plugin catalogue", () => {
   it("gives every plugin a unique, stable-looking id and the text the UI needs", () => {
     const ids = PLUGINS.map((p) => p.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const p of PLUGINS) {
-      // Ids end up in settings.csv, so keep them to a plain slug.
+      // Ids are the tools' addresses (…/#/galvanic-cell), so keep them to a plain slug.
       expect(p.id).toMatch(/^[a-z0-9][a-z0-9-]*$/);
       expect(p.name.length).toBeGreaterThan(0);
       expect(p.tagline.length).toBeGreaterThan(0);
@@ -18,11 +18,9 @@ describe("plugin catalogue", () => {
     }
   });
 
-  it("lists only enabled plugins, in catalogue order, ignoring ids it doesn't know", () => {
-    const ids = PLUGINS.map((p) => p.id);
-    expect(enabledPlugins([]).length).toBe(0);
-    expect(enabledPlugins(["not-a-plugin"]).length).toBe(0);
-    expect(enabledPlugins([...ids].reverse()).map((p) => p.id)).toEqual(ids);
+  it("puts every tool on the site", () => {
+    expect(webTools()).toEqual(PLUGINS);
+    expect(PLUGINS.length).toBe(18);
   });
 
   it("files every tool under a group, keeps each group's tools together, and leaves no group empty on the website", () => {
@@ -37,12 +35,6 @@ describe("plugin catalogue", () => {
     expect(web.flatMap((g) => g.tools)).toEqual(webTools());
     expect(web.find((g) => g.id === "classroom")?.tools.map((t) => t.id)).toContain("noise-meter");
     expect(web.find((g) => g.id === "assessment")?.tools.map((t) => t.id)).toEqual(["graph-paper", "practical-graph", "motion-graph"]);
-  });
-
-  it("toggles one id at a time without disturbing the rest", () => {
-    expect(togglePluginId([], "a")).toEqual(["a"]);
-    expect(togglePluginId(["a", "b"], "c")).toEqual(["a", "b", "c"]);
-    expect(togglePluginId(["a", "b"], "a")).toEqual(["b"]);
   });
 });
 

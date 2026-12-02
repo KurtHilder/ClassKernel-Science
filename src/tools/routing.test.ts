@@ -2,12 +2,13 @@ import { describe, expect, it } from "vitest";
 import { PLUGINS, webTools } from "../plugins/registry";
 import { parsePresets, toolFromHash, toolHash } from "./routing";
 
-describe("the tools website", () => {
-  it("leaves out the tools that need a class's records", () => {
+describe("the site", () => {
+  it("shows every tool, and none of them needs a class's records", () => {
     const ids = webTools().map((t) => t.id);
+    expect(PLUGINS.some((p) => p.needsClassData)).toBe(false);
+    expect(ids).toHaveLength(PLUGINS.length);
     expect(ids).not.toContain("class-dashboards");
     expect(ids).not.toContain("parent-reports");
-    expect(ids).toHaveLength(PLUGINS.length - 2);
     expect(ids).toContain("galvanic-cell");
   });
 

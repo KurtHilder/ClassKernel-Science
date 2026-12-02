@@ -1,118 +1,23 @@
 import { Page } from "@playwright/test";
-import { ALL_TOOLS, enableTools, expect, nav, openTool, reveal, settingsTab, test } from "./fixtures";
+import { expect, home, openTool, test } from "./fixtures";
 
-// The tools (Settings → Tools): each one switched on, opened and used.
-
-test("switched-on tools appear on Home and in the navigation drawer", async ({ page }) => {
-  await enableTools(page, ALL_TOOLS);
-  await nav(page, "Home");
-  await expect(page.locator(".tool-card")).toHaveCount(ALL_TOOLS.length);
-  await page.getByRole("button", { name: "Expand the menu" }).click();
-  await expect(page.locator(".nav-tools .nav-item")).toHaveCount(ALL_TOOLS.length);
-});
-
-test.describe("dashboards", () => {
-  test.beforeEach(async ({ page }) => {
-    await enableTools(page, ["class-dashboards", "parent-reports"]);
-    await openTool(page, "Class & student dashboards");
-    await reveal(page);
-  });
-
-  test("follow the top bar's class menu, with no picker of their own", async ({ page }) => {
-    await expect(page.locator("main .class-picker")).toHaveCount(0);
-    await expect(page.locator("main .md-tab.active")).toContainText("Class");
-    await expect(page.locator(".summary-card")).toBeVisible();
-  });
-
-  test("the period is a segmented button", async ({ page }) => {
-    await page.locator("main .seg button", { hasText: "Last 2 weeks" }).click();
-    await expect(page.locator("main .seg button.on")).toHaveText("Last 2 weeks");
-  });
-
-  test("the Student tab steps through the class", async ({ page }) => {
-    await page.locator("main .md-tab", { hasText: "Student" }).click();
-    await reveal(page);
-    const name = page.locator(".student-name");
-    const first = await name.innerText();
-    await page.getByRole("button", { name: "Next student" }).click();
-    await expect(name).not.toHaveText(first);
-  });
-
-  test("Print report opens a one-page preview, without a class menu", async ({ page }) => {
-    await page.locator("main .md-tab", { hasText: "Student" }).click();
-    await reveal(page);
-    await page.getByRole("button", { name: "Print report" }).click();
-    await expect(page.locator(".report-page")).toHaveCount(1);
-    await expect(page.locator(".report-options .class-picker")).toHaveCount(0);
-    await page.locator(".report-actions button", { hasText: "Close" }).click();
-    await expect(page.locator(".report-portal")).toHaveCount(0);
-  });
-});
-
-test("the Students list opens a student's dashboard, and not once the dashboards are off", async ({ page }) => {
-  await enableTools(page, ["class-dashboards"]);
-  await settingsTab(page, "Students");
-  await reveal(page);
-  await page.getByRole("button", { name: /^Dashboard for/ }).first().click();
-  await expect(page.locator(".top-bar-title")).toHaveText("Class & student dashboards");
-  await expect(page.locator("main .md-tab.active")).toContainText("Student");
-
-  await settingsTab(page, "Tools");
-  await page.locator("#plugin-class-dashboards").uncheck();
-  await settingsTab(page, "Students");
-  await reveal(page);
-  await expect(page.getByRole("button", { name: /^Dashboard for/ })).toHaveCount(0);
-});
-
-test("parent reports: a page per student, the class menu in the panel, A4 print", async ({ page }) => {
-  await enableTools(page, ["parent-reports"]);
-  await openTool(page, "Parent reports");
-  await reveal(page);
-  const pages = page.locator(".report-page");
-  const students = await pages.count();
-  expect(students).toBeGreaterThan(10);
-
-  // The preview covers the top bar, so it carries the same class menu; Escape closes only the menu.
-  await page.locator(".report-options .class-picker-btn").click();
-  await expect(page.locator(".report-options .menu")).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(page.locator(".report-options .menu")).toHaveCount(0);
-  await expect(page.locator(".report-portal")).toBeVisible();
-
-  await page.locator(".report-options select").selectOption({ index: 1 });
-  await expect(pages).toHaveCount(1);
-  await page.locator(".report-options select").selectOption({ index: 0 });
-  await expect(pages).toHaveCount(students);
-
-  await page.emulateMedia({ media: "print" });
-  const pdf = await page.pdf({ preferCSSPageSize: true });
-  await page.emulateMedia({ media: "screen" });
-  const printed = (pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? []).length;
-  // One A4 page each; a long report may flow onto a second rather than be cut off.
-  expect(printed).toBeGreaterThanOrEqual(students);
-  expect(printed).toBeLessThanOrEqual(students * 2);
-
-  await page.locator(".report-actions button", { hasText: "Home" }).click();
-  await expect(page.locator(".report-portal")).toHaveCount(0);
-});
+// The tools: each one opened from the front page and used.
 
 test("test timer: start, pause, resume, the pop-up elsewhere, stop", async ({ page }) => {
-  await enableTools(page, ["test-timer"]);
   await openTool(page, "Test timer");
   await page.locator("main button.primary", { hasText: "Start" }).click();
   await page.getByRole("button", { name: "Pause" }).click();
   await page.getByRole("button", { name: "Resume" }).click();
-  await nav(page, "Attendance");
+  await openTool(page, "Clock");
   await expect(page.locator(".mini-stack .timer-mini")).toBeVisible();
   await page.locator(".timer-mini").getByRole("button", { name: "Open the test timer" }).click();
   await expect(page.locator(".top-bar-title")).toHaveText("Test timer");
   await page.locator("main button", { hasText: "Stop" }).click();
-  await nav(page, "Attendance");
+  await home(page);
   await expect(page.locator(".timer-mini")).toHaveCount(0);
 });
 
 test("clock and stopwatch", async ({ page }) => {
-  await enableTools(page, ["clock", "stopwatch"]);
   await openTool(page, "Clock");
   await expect(page.locator(".clock-plugin")).toBeVisible();
 
@@ -127,7 +32,6 @@ test("clock and stopwatch", async ({ page }) => {
 });
 
 test("graph tools: graph paper saves a PNG, the plotter takes readings, the motion graph its choices", async ({ page }) => {
-  await enableTools(page, ["graph-paper", "practical-graph", "motion-graph"]);
   await openTool(page, "Graph paper generator");
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Save PNG…" }).click();
@@ -157,7 +61,6 @@ test("graph tools: graph paper saves a PNG, the plotter takes readings, the moti
 });
 
 test("practical graph plotter: an example fills an empty sheet, and Clear empties it again", async ({ page }) => {
-  await enableTools(page, ["practical-graph"]);
   await openTool(page, "Practical graph plotter");
   await expect(page.getByRole("button", { name: "Save PNG…" })).toBeDisabled();
   await page.getByRole("button", { name: "Try an example" }).click();
@@ -172,7 +75,6 @@ test("practical graph plotter: an example fills an empty sheet, and Clear emptie
 
 test.describe("block on a slope", () => {
   test.beforeEach(async ({ page }) => {
-    await enableTools(page, ["slope-simulator"]);
     await openTool(page, "Block on a slope");
   });
   const state = (page: Page) => page.locator(".sl-state .sl-readout-value");
@@ -231,7 +133,6 @@ test.describe("block on a slope", () => {
 
 test.describe("generator", () => {
   test.beforeEach(async ({ page }) => {
-    await enableTools(page, ["generator"]);
     await openTool(page, "Generator");
   });
   const readout = (page: Page, label: string) => page.locator(".gen-readout", { hasText: label }).locator(".gen-readout-value");
@@ -301,7 +202,6 @@ test.describe("generator", () => {
 
 test.describe("electromagnetic induction", () => {
   test.beforeEach(async ({ page }) => {
-    await enableTools(page, ["induction"]);
     await openTool(page, "Electromagnetic induction");
   });
 
@@ -376,7 +276,6 @@ test.describe("electromagnetic induction", () => {
 
 test.describe("collisions", () => {
   test.beforeEach(async ({ page }) => {
-    await enableTools(page, ["collisions"]);
     await openTool(page, "Collisions and impulse");
   });
   const readout = (page: Page, label: string) => page.locator(".sim-readout", { hasText: label }).locator(".sim-readout-value");
@@ -424,7 +323,6 @@ test.describe("collisions", () => {
 
 test.describe("photoelectric effect and spectra", () => {
   test.beforeEach(async ({ page }) => {
-    await enableTools(page, ["photoelectric"]);
     await openTool(page, "Photoelectric effect and spectra");
   });
   const readout = (page: Page, label: string) => page.locator(".sim-readout", { hasText: label }).locator(".sim-readout-value");
@@ -532,7 +430,6 @@ test.describe("photoelectric effect and spectra", () => {
 
 test.describe("reaction rates", () => {
   test.beforeEach(async ({ page }) => {
-    await enableTools(page, ["reaction-rates"]);
     await openTool(page, "Reaction rates");
   });
   const readout = (page: Page, label: string) => page.locator(".sim-readout", { hasText: label }).locator(".sim-readout-value");
@@ -590,7 +487,6 @@ test.describe("circuit builder", () => {
   const meterRow = (page: Page, label: RegExp) => page.locator(".cb-memo tbody tr", { has: page.locator("td", { hasText: label }) }).first();
 
   test.beforeEach(async ({ page }) => {
-    await enableTools(page, ["circuit-builder"]);
     await openTool(page, "Circuit builder");
   });
 
@@ -692,7 +588,6 @@ test.describe("circuit builder", () => {
 });
 
 test("galvanic cell: the reading follows the half-cells and the salt bridge, question mode hides it", async ({ page }) => {
-  await enableTools(page, ["galvanic-cell"]);
   await openTool(page, "Galvanic cell animator");
   const memo = page.locator(".gc-memo");
   await expect(memo).toContainText("Zn(s) | Zn²⁺(aq) || Cu²⁺(aq) | Cu(s)");
@@ -725,7 +620,6 @@ test("galvanic cell: the reading follows the half-cells and the salt bridge, que
 
 test("galvanic cell: the electrons still move with Windows set to show fewer animations", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await enableTools(page, ["galvanic-cell"]);
   await openTool(page, "Galvanic cell animator");
   // The top quarter of the picture: the wire, its electrons and the voltmeter.
   const wire = () =>
@@ -742,7 +636,6 @@ test("galvanic cell: the electrons still move with Windows set to show fewer ani
 });
 
 test("electrolytic cell: what forms at each electrode, Faraday's law for a set time, question mode hides it", async ({ page }) => {
-  await enableTools(page, ["electrolytic-cell"]);
   await openTool(page, "Electrolytic cell");
   const memo = page.locator(".ec-memo");
   // CuCl₂ with carbon electrodes.
@@ -783,7 +676,6 @@ test("electrolytic cell: what forms at each electrode, Faraday's law for a set t
 });
 
 test("chemistry reference: the periodic table, its views and highlights, and an element's pop-up", async ({ page }) => {
-  await enableTools(page, ["chemistry-reference"]);
   await openTool(page, "Chemistry reference");
   await expect(page.locator(".pt-cell.shown")).toHaveCount(118);
   await expect(page.locator(".pt-cell[data-z='17'] .pt-mass")).toHaveText("35,5");
@@ -810,7 +702,6 @@ test("chemistry reference: the periodic table, its views and highlights, and an 
 });
 
 test("chemistry reference: substances show their bonds, enthalpies and polarity", async ({ page }) => {
-  await enableTools(page, ["chemistry-reference"]);
   await openTool(page, "Chemistry reference");
   await page.locator("main .md-tab", { hasText: "Substances & bonds" }).click();
   const detail = page.locator(".sub-detail");
@@ -836,7 +727,6 @@ test("chemistry reference: substances show their bonds, enthalpies and polarity"
 });
 
 test("chemistry reference: polyatomic ions open a pop-up with the Lewis diagram and the solubility rule", async ({ page }) => {
-  await enableTools(page, ["chemistry-reference"]);
   await openTool(page, "Chemistry reference");
   await page.locator("main .md-tab", { hasText: "Polyatomic ions" }).click();
   await expect(page.locator(".ion-card")).toHaveCount(32);
@@ -856,7 +746,6 @@ test("chemistry reference: polyatomic ions open a pop-up with the Lewis diagram 
 });
 
 test("chemistry reference: quiz, data sheet and equations", async ({ page }) => {
-  await enableTools(page, ["chemistry-reference"]);
   await openTool(page, "Chemistry reference");
   // Quiz: four choices, tapping one reveals the answer and counts the score.
   await page.locator("main .md-tab", { hasText: "Quiz" }).click();
@@ -889,7 +778,6 @@ test("chemistry reference: quiz, data sheet and equations", async ({ page }) => 
 });
 
 test("titration: measured additions move the burette and the pH, the indicator turns, the memo knows the end point", async ({ page }) => {
-  await enableTools(page, ["titration"]);
   await openTool(page, "Titration simulator");
   const reading = page.locator(".ti-readout", { hasText: "Burette reading" }).locator(".ti-readout-value");
   const ph = page.locator(".ti-readout", { hasText: /^pH/ }).locator(".ti-readout-value");
@@ -918,7 +806,6 @@ test("titration: measured additions move the burette and the pH, the indicator t
 });
 
 test("titration: a rough titre, then accurate ones until two agree, and their average", async ({ page }) => {
-  await enableTools(page, ["titration"]);
   await openTool(page, "Titration simulator");
   const five = page.locator(".ti-add button", { hasText: "+5,00" });
   const titrate = async (n: number) => {
@@ -941,7 +828,6 @@ test("titration: a rough titre, then accurate ones until two agree, and their av
 });
 
 test("titration: no stirrer to work, and the numbers take the decimal comma", async ({ page }) => {
-  await enableTools(page, ["titration"]);
   await openTool(page, "Titration simulator");
   // The flask is swirled as it goes: no Stir button, no auto-mix to switch.
   await expect(page.locator(".ti-controls button", { hasText: "Open tap" })).toBeVisible();
@@ -964,7 +850,6 @@ test("titration: no stirrer to work, and the numbers take the decimal comma", as
 
 test.describe("noise meter", () => {
   const startMeter = async (page: Page) => {
-    await enableTools(page, ["noise-meter", "test-timer"]);
     await openTool(page, "Class noise meter");
     await page.locator("main button.primary", { hasText: "Start" }).click();
     await expect(page.locator(".nm-reading")).toContainText(/\d/, { timeout: 10_000 });
@@ -995,17 +880,10 @@ test.describe("noise meter", () => {
     await expect(page.locator(".noise-mini")).toHaveCount(0); // not on its own screen
     await openTool(page, "Test timer");
     await page.locator("main button.primary", { hasText: "Start" }).click();
-    await nav(page, "Seats");
+    await home(page);
     await expect(page.locator(".mini-stack .noise-mini")).toBeVisible();
     await expect(page.locator(".mini-stack .timer-mini")).toBeVisible();
     await expect(page.locator(".noise-mini-pct")).toContainText(/\d+%/);
-
-    // In the side panel it sits inside the panel instead of the corner.
-    await nav(page, "Lesson");
-    await page.getByRole("button", { name: "Side panel" }).click();
-    await expect(page.locator(".noise-mini.inline")).toBeVisible();
-    await expect(page.locator(".mini-stack .noise-mini")).toHaveCount(0);
-    await page.getByTitle("Exit teaching mode (Esc)").click();
 
     await page.locator(".noise-mini").getByRole("button", { name: "Open the noise meter" }).click();
     await expect(page.locator(".top-bar-title")).toHaveText("Class noise meter");
@@ -1014,20 +892,10 @@ test.describe("noise meter", () => {
   test("the pop-up flashes red with the alarm, and Stop closes the microphone", async ({ page }) => {
     await startMeter(page);
     for (let i = 0; i < 30; i++) await page.getByRole("button", { name: "Lower the limit" }).click();
-    await nav(page, "Attendance");
+    await home(page);
     await expect(page.locator(".noise-mini.alarm")).toBeVisible({ timeout: 8_000 });
     await page.locator(".noise-mini").getByRole("button", { name: "Stop listening" }).click();
     await expect(page.locator(".noise-mini")).toHaveCount(0);
-    await openTool(page, "Class noise meter");
-    await expect(page.locator(".nm-controls button", { hasText: "Start" })).toBeVisible();
-  });
-
-  test("switching the tool off stops it", async ({ page }) => {
-    await startMeter(page);
-    await settingsTab(page, "Tools");
-    await page.locator("#plugin-noise-meter").uncheck();
-    await expect(page.locator(".noise-mini")).toHaveCount(0);
-    await page.locator("#plugin-noise-meter").check();
     await openTool(page, "Class noise meter");
     await expect(page.locator(".nm-controls button", { hasText: "Start" })).toBeVisible();
   });

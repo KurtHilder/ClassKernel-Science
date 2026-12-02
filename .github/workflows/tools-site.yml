@@ -1,7 +1,6 @@
-name: Tools website
+name: Publish the site
 
-# Publishes the teaching tools as a website (GitHub Pages) from main, so they
-# can be opened in a browser without installing ClassKernel. It needs Pages
+# Publishes ClassKernel Science to GitHub Pages from main. It needs Pages
 # switched on once: repository Settings → Pages → Source: GitHub Actions.
 #
 # It must be the only workflow that publishes to Pages: another one (such as
@@ -37,10 +36,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-      - run: npm run build:tools
+      - run: npm run build
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
-          path: dist-tools
+          path: dist
       - id: deployment
         uses: actions/deploy-pages@v4

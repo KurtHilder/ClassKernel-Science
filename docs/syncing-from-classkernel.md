@@ -1,0 +1,88 @@
+# Bringing in updates from ClassKernel
+
+[← README](../README.md)
+
+ClassKernel Science is a fork of [J4ckR4bbit/ClassKernel](https://github.com/J4ckR4bbit/ClassKernel) with the desktop
+app taken out. New tools and fixes to the tools still arrive there first. This page explains how to merge them in
+without bringing the desktop app back.
+
+## What was kept where, and why it matters
+
+The tools sit exactly where ClassKernel keeps them, so a new tool or a fix to one merges in cleanly:
+
+| Kept as in ClassKernel | |
+| --- | --- |
+| `src/plugins/<tool>/` | Every tool's code, unchanged. |
+| `src/plugins/registry.ts` | The catalogue. Only the two class-record tools (dashboards, parent reports) were removed. |
+| `src/tools/` | The website shell (front page, addresses, search), renamed to ClassKernel Science. |
+| `e2e/tools.e2e.ts`, `e2e/tools-site.e2e.ts` | The tools' browser tests, now run against the site. |
+| `docs/tools-guide.md` | ClassKernel's `docs/user-guide/09-teaching-tools.md`, moved and reworded for the site. |
+
+These files keep their names and paths, but their contents were cut down to what the tools need. If ClassKernel changes
+them, keep **this** version:
+
+`src/store/appStore.ts`, `src/store/theme.ts`, `src/lib/types.ts`, `src/lib/stats.ts`, `src/lib/time.ts`,
+`src/lib/theme.ts`, `src/lib/teachingWindow.ts`, `src/plugins/host.ts`, `src/components/Overlays.tsx`,
+`src/components/PluginView.tsx`, `src/components/TimerMini.tsx`, `src/components/NoiseMini.tsx`, `src/main.tsx`,
+`index.html`, `vite.config.ts`, `package.json`, `playwright.config.ts`, `README.md`, `docs/development.md`,
+`.github/workflows/`.
+
+Everything else in ClassKernel (`src-tauri/`, the class pages in `src/components/` and `src/lib/`, `src/App.tsx`,
+`src/hooks/`, the rest of the user guide) was deleted on purpose and should stay deleted.
+
+## Step by step
+
+```bash
+git remote add upstream https://github.com/J4ckR4bbit/ClassKernel.git   # once
+git fetch upstream
+git checkout -b sync-classkernel
+git merge upstream/main
+```
+
+Then sort out what the merge leaves:
+
+1. **Files ClassKernel changed that were deleted here** (`deleted by us` in `git status`): keep them deleted.
+
+   ```bash
+   git status --porcelain | awk '$1=="DU"{print $2}' | xargs -r git rm -q
+   ```
+
+2. **Conflicts in the cut-down files listed above**: keep this version, then add only what a new tool needs from
+   ClassKernel's version. For example, a new field in the store that the tool reads, or a new type it imports.
+
+   ```bash
+   git checkout --ours -- src/store/appStore.ts   # and likewise for each one
+   ```
+
+3. **`src/plugins/registry.ts`**: take ClassKernel's new tool entries and leave out the dashboards and parent reports.
+   A tool marked `needsClassData: true` is kept off the site automatically. If it imports from the class pages, take
+   its entry out.
+
+4. **New files that belong to the desktop app**: the merge adds them without a conflict, so look for them:
+
+   ```bash
+   git diff --name-status HEAD...upstream/main | grep '^A' | grep -v 'src/plugins/'
+   ```
+
+   Delete any that are part of the desktop app (`src-tauri/`, class pages, the app's user guide). If you are not
+   sure, delete it and see whether `npx tsc` still passes.
+
+5. **New browser tests in `e2e/tools.e2e.ts`**: ClassKernel's tests switch a tool on first with
+   `await enableTools(page, […]);`. Delete those lines. `openTool` works as it is.
+
+6. **The tools guide**: git usually follows the move to `docs/tools-guide.md`. If ClassKernel's changes land in a
+   new `docs/user-guide/09-teaching-tools.md` instead, copy the new sections into `docs/tools-guide.md` and delete the
+   old file. Pictures for a new tool: add its steps to `scripts/screenshots/tools.shots.ts` and run
+   `npm run docs:screenshots`.
+
+Check, then commit the merge:
+
+```bash
+npm install
+npx tsc
+npm test
+npm run test:e2e
+git commit
+```
+
+Open a pull request from `sync-classkernel` into `main`. Once it is merged, the site republishes itself.

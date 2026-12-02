@@ -1,0 +1,227 @@
+import { Locator, Page } from "@playwright/test";
+import { fileURLToPath } from "node:url";
+import { expect, home, openTool, test } from "../../e2e/fixtures";
+
+// Every picture in the tools guide (docs/tools-guide.md) and the README. The
+// site is opened fresh, as the browser tests do; each tool is set up the way
+// the guide describes it and photographed into docs/images/.
+
+const OUT = fileURLToPath(new URL("../../docs/images/", import.meta.url));
+const VIEW = { width: 1280, height: 800 };
+
+/** Keep stray toasts out of the pictures. */
+async function prep(page: Page) {
+  await page.addStyleTag({ content: "html.no-toasts .toast{display:none!important}" });
+  await page.evaluate(() => document.documentElement.classList.add("no-toasts"));
+}
+
+async function settle(page: Page, ms = 300) {
+  // Park the pointer in a corner, so no hover styles or tooltips show.
+  await page.mouse.move(0, 0);
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(ms);
+}
+
+/** Scroll a scrolling column back to the top. */
+async function toTop(page: Page, selector = ".main-pane") {
+  await page.locator(selector).first().evaluate((e) => (e.scrollTop = 0));
+}
+
+/** The whole window. */
+async function shot(page: Page, name: string, ms?: number) {
+  await settle(page, ms);
+  await page.screenshot({ path: `${OUT}${name}.png` });
+}
+
+/** A close-up: the box around one or more elements, with a margin. */
+async function shotOf(page: Page, targets: Locator | Locator[], name: string, pad = 8, ms?: number) {
+  const list = Array.isArray(targets) ? targets : [targets];
+  await list[0].scrollIntoViewIfNeeded();
+  await settle(page, ms);
+  const boxes = [];
+  for (const l of list) {
+    const b = await l.boundingBox();
+    if (!b) throw new Error(`${name}: nothing to photograph`);
+    boxes.push(b);
+  }
+  const vp = page.viewportSize() ?? VIEW;
+  const x = Math.max(0, Math.min(...boxes.map((b) => b.x)) - pad);
+  const y = Math.max(0, Math.min(...boxes.map((b) => b.y)) - pad);
+  const right = Math.min(vp.width, Math.max(...boxes.map((b) => b.x + b.width)) + pad);
+  const bottom = Math.min(vp.height, Math.max(...boxes.map((b) => b.y + b.height)) + pad);
+  await page.screenshot({ path: `${OUT}${name}.png`, clip: { x, y, width: right - x, height: bottom - y } });
+}
+
+test("the front page", async ({ page }) => {
+  await prep(page);
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await shot(page, "home");
+});
+
+test("the tools", async ({ page }) => {
+  await prep(page);
+
+  await openTool(page, "Test timer");
+  await shot(page, "test-timer-setup");
+  await page.locator("main button.primary", { hasText: "Start" }).click();
+  await page.waitForTimeout(2500);
+  await shot(page, "test-timer-running");
+  await home(page);
+  await shotOf(page, page.locator(".mini-stack .timer-mini"), "timer-mini", 4);
+  await page.locator(".timer-mini").getByRole("button", { name: "Open the test timer" }).click();
+  await page.locator("main button", { hasText: "Stop" }).click();
+
+  await openTool(page, "Clock");
+  await page.locator(".clock-toolbar button", { hasText: "Analog" }).click();
+  await shot(page, "clock-analog");
+  await page.locator(".clock-toolbar button", { hasText: "Digital" }).click();
+  await shot(page, "clock-digital", 800);
+
+  await openTool(page, "Stopwatch");
+  await page.locator("main .sw-main").click();
+  await page.waitForTimeout(1300);
+  await page.locator("main button", { hasText: "Lap" }).click();
+  await page.waitForTimeout(1100);
+  await page.locator("main button", { hasText: "Lap" }).click();
+  await page.waitForTimeout(1500);
+  await page.locator("main button", { hasText: "Lap" }).click();
+  await page.waitForTimeout(600);
+  await page.locator("main .sw-main").click();
+  await shot(page, "stopwatch");
+
+  await openTool(page, "Graph paper generator");
+  await shot(page, "graph-paper", 800);
+
+  await openTool(page, "Practical graph plotter");
+  await page.getByLabel("Title", { exact: true }).fill("Force vs extension of a spring");
+  await page.getByLabel("x-axis", { exact: true }).fill("Extension");
+  await page.getByLabel("x unit", { exact: true }).fill("m");
+  await page.getByLabel("y-axis", { exact: true }).fill("Force");
+  await page.getByLabel("y unit", { exact: true }).fill("N");
+  const readings: Array<[string, string]> = [
+    ["0", "0"],
+    ["0,02", "1,1"],
+    ["0,04", "2,0"],
+    ["0,06", "3,1"],
+    ["0,08", "3,9"],
+    ["0,10", "5,1"],
+  ];
+  const rows = page.locator("main .pg-table tbody tr");
+  for (const [i, [x, y]] of readings.entries()) {
+    await rows.nth(i).locator("input").nth(0).fill(x);
+    await rows.nth(i).locator("input").nth(1).fill(y);
+  }
+  await toTop(page, ".pg-controls");
+  await shot(page, "practical-graph", 800);
+
+  await openTool(page, "Motion graph builder");
+  await shot(page, "motion-graph", 800);
+
+  await openTool(page, "Block on a slope");
+  await page.getByLabel("Example").selectOption("pulled-angle");
+  await toTop(page, ".sl-controls");
+  await shot(page, "slope-simulator", 800);
+
+  await openTool(page, "Collisions and impulse");
+  await page.getByLabel("Example").selectOption("given-bounce");
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Run", exact: true })).toBeVisible({ timeout: 15_000 });
+  await toTop(page, ".sim-controls");
+  await page.locator(".sim-main").evaluate((e) => (e.scrollTop = 40));
+  await shot(page, "collisions", 400);
+
+  await openTool(page, "Generator");
+  await page.getByRole("button", { name: "Turn it" }).click();
+  await expect(page.getByRole("button", { name: "Turn it" })).toBeVisible({ timeout: 10_000 });
+  await page.getByRole("button", { name: "Compare at half speed" }).click();
+  await expect(page.getByRole("button", { name: "Turn it" })).toBeVisible({ timeout: 10_000 });
+  await toTop(page, ".gen-controls");
+  await page.locator(".gen-main").evaluate((e) => (e.scrollTop = 330));
+  await shot(page, "generator", 400);
+
+  await openTool(page, "Electromagnetic induction");
+  await shot(page, "induction", 800);
+
+  await openTool(page, "Circuit builder");
+  await page.getByLabel("Example circuit").selectOption("series-parallel-lamps");
+  await toTop(page, ".cb-controls");
+  await shot(page, "circuit-builder", 1200);
+
+  await openTool(page, "Photoelectric effect and spectra");
+  await page.getByLabel("Compare with").selectOption("zinc");
+  await page.waitForTimeout(1500);
+  await toTop(page, ".sim-controls");
+  await page.locator(".sim-main").evaluate((e) => (e.scrollTop = 60));
+  await shot(page, "photoelectric", 300);
+  await page.getByRole("button", { name: "Emission spectra" }).click();
+  for (const [from, to] of [["5", "2"], ["4", "2"], ["2", "1"], ["4", "3"], ["3", "2"]]) {
+    await page.getByLabel("From level").selectOption(from);
+    await page.getByLabel("To level").selectOption(to);
+    await page.getByRole("button", { name: "Fall", exact: true }).click();
+  }
+  await page.waitForTimeout(1300);
+  await toTop(page, ".sim-controls");
+  await toTop(page, ".sim-main");
+  await shot(page, "emission-spectra", 300);
+
+  await openTool(page, "Reaction rates");
+  await page.getByRole("button", { name: "×8" }).click();
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await page.waitForTimeout(4000);
+  await page.getByRole("button", { name: "Pause" }).click();
+  await page.getByRole("button", { name: "Keep this run and start again" }).click();
+  await page.getByLabel("Temperature in °C").fill("75");
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await page.waitForTimeout(4000);
+  await page.getByRole("button", { name: "Pause" }).click();
+  await toTop(page, ".sim-controls");
+  await page.locator(".sim-main").evaluate((e) => (e.scrollTop = 250));
+  await shot(page, "reaction-rates", 300);
+
+  await openTool(page, "Galvanic cell animator");
+  await page.waitForTimeout(1500);
+  await shot(page, "galvanic-cell", 800);
+
+  await openTool(page, "Electrolytic cell");
+  await page.getByLabel("Set-up").selectOption("brine");
+  await page.getByRole("button", { name: "×600" }).click();
+  await page.getByRole("button", { name: "Switch on" }).click();
+  await shot(page, "electrolytic-cell", 1000);
+  await page.getByRole("button", { name: "Switch off" }).click();
+
+  await openTool(page, "Chemistry reference");
+  await shot(page, "periodic-table", 400);
+  await page.locator(".pt-cell[data-z='26']").click();
+  await shot(page, "periodic-table-element", 400);
+  await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+  await page.locator("main .md-tab", { hasText: "Substances & bonds" }).click();
+  await page.locator("main .seg button", { hasText: /^Organic$/ }).click();
+  await page.getByRole("option", { name: "CH₃COOH Ethanoic acid", exact: true }).click();
+  await shot(page, "substances", 400);
+  await page.locator("main .md-tab", { hasText: "Polyatomic ions" }).click();
+  await page.locator(".ion-card[data-ion='nitrate']").click();
+  await shot(page, "polyatomic-ions", 400);
+  await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+  await page.locator("main .md-tab", { hasText: "Equations" }).click();
+  await page.locator("main .chip", { hasText: "Permanganate and iron(II)" }).click();
+  await shot(page, "equations", 400);
+
+  await openTool(page, "Titration simulator");
+  await page.getByLabel("Solution in the flask").selectOption("ch3cooh");
+  for (let i = 0; i < 5; i++) await page.locator(".ti-add button", { hasText: "+5,00" }).click();
+  await page.locator(".ti-add button", { hasText: "+0,50" }).click();
+  await page.waitForTimeout(600);
+  await shot(page, "titration", 600);
+
+  await openTool(page, "Class noise meter");
+  await page.locator("main button.primary", { hasText: "Start" }).click();
+  await expect(page.locator(".nm-reading")).toContainText(/\d/, { timeout: 10_000 });
+  await page.waitForTimeout(3000);
+  await shot(page, "noise-meter");
+  await page.getByRole("button", { name: "Show to class" }).click();
+  await shot(page, "noise-meter-class-view", 600);
+  await page.getByRole("button", { name: "Back to the controls" }).click();
+  await home(page);
+  await shotOf(page, page.locator(".mini-stack .noise-mini"), "noise-mini", 4);
+  await page.locator(".noise-mini").getByRole("button", { name: "Stop listening" }).click();
+});
