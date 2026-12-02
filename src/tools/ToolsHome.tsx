@@ -5,6 +5,7 @@ import { PluginManifest, ToolGroup } from "../plugins/registry";
 import Icon from "../components/Icon";
 import Segmented from "../components/Segmented";
 import { findTools } from "./find";
+import { isAppleMobile, promptInstall, useInstall } from "./pwa";
 import { toolHash } from "./routing";
 
 // The front page: the tools under their four headings, side
@@ -97,6 +98,8 @@ export default function ToolsHome({
         </div>
       </div>
 
+      <InstallOffer />
+
       {shown.length === 0 ? (
         <div className="site-empty">
           <Icon name="search" size={32} />
@@ -142,6 +145,40 @@ export default function ToolsHome({
         <span className="muted">ClassKernel Science: Physical Sciences teaching tools, built from the ClassKernel classroom app.</span>
         <Segmented options={THEME_OPTIONS} value={themeChoice} onChange={setThemeChoice} label="Colours" small />
       </footer>
+    </div>
+  );
+}
+
+/**
+ * "Install the app": a button where the browser can install it (Android, and
+ * Chrome or Edge on a computer), the steps on an iPhone or iPad, and nothing
+ * once it is installed or where neither applies.
+ */
+function InstallOffer() {
+  const { canPrompt, installed } = useInstall();
+  if (installed) return null;
+  const apple = isAppleMobile(navigator.userAgent, navigator.maxTouchPoints ?? 0);
+  if (!canPrompt && !apple) return null;
+  return (
+    <div className="site-install" role="note">
+      <span className="site-install-icon" aria-hidden>
+        <Icon name="download" size={22} />
+      </span>
+      <p>
+        <b>Install ClassKernel Science</b> on this device: it opens from the home screen, full-screen, and works with no
+        signal.
+        {!canPrompt && (
+          <>
+            {" "}
+            Tap <b>Share</b> (the square with an arrow) in the browser, then <b>Add to Home Screen</b>.
+          </>
+        )}
+      </p>
+      {canPrompt && (
+        <button className="tonal" onClick={() => void promptInstall()}>
+          Install
+        </button>
+      )}
     </div>
   );
 }

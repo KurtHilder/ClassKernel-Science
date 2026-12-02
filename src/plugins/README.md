@@ -37,6 +37,9 @@ Conventions worth keeping to:
   comma, significant figures, superscript exponents), and
   `shared/FlipDigits.tsx` is the split-flap display the timer and the clock
   share.
+- **Check it on a phone.** Add its id to `ALL_TOOLS` in `e2e/fixtures.ts`, and the phone tests check that it fits
+  a 320-pixel screen. Phone-only layout goes in `src/tools/phone.css` (by the tool's class names), not in the
+  tool's own stylesheet, so the tool stays the same as in ClassKernel.
 - **Don't let two files differ only in case.** `GraphPaper.tsx` beside a
   `graphPaper.ts` builds here and fails on Windows, where they are the same
   name. A test in `registry.test.ts` guards the whole of `src/` against it.

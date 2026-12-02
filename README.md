@@ -10,6 +10,22 @@ table, and classroom timers. Made for St Benedict's College, in its navy and gol
 
 **[Read the tools guide →](docs/tools-guide.md)**
 
+## On a phone, and as an app
+
+Every tool works on a phone. The chemistry reference scrolls as one page, with its tabs held at the top. The periodic
+table's squares are big enough to read and tap (slide it sideways, or turn the phone). A simulation's settings sit
+just under its picture, with the memo after them.
+
+**Install it** from the front page: **Install** on Android (or in Chrome and Edge on a computer), or **Share → Add to
+Home Screen** on an iPhone or iPad. It then opens from the home screen, full-screen, and works with no signal. Even
+without installing, the site keeps working offline once it has been visited.
+
+<p>
+  <img src="docs/images/phone-home.png" alt="The front page on a phone, with the offer to install it" width="240">
+  <img src="docs/images/phone-periodic-table.png" alt="The periodic table on a phone" width="240">
+  <img src="docs/images/phone-photoelectric.png" alt="The photoelectric effect on a phone" width="240">
+</p>
+
 ## The tools
 
 | Group | Tool | |

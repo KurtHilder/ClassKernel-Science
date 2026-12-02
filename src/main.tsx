@@ -2,6 +2,8 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import ToolsApp from "./tools/ToolsApp";
 import { initTheme } from "./store/theme";
+import { startPwa } from "./tools/pwa";
+import { startPhoneHelpers } from "./tools/phone";
 // Roboto, bundled rather than fetched from a font service: the three weights
 // the site uses, Latin and Latin Extended only.
 import "@fontsource/roboto/latin-400.css";
@@ -14,6 +16,9 @@ import "./styles.css";
 
 // Before the first render, so a dark theme never starts with a white flash.
 initTheme();
+// Installing as an app and the offline copy (src/tools/pwa.ts).
+startPwa();
+startPhoneHelpers();
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
