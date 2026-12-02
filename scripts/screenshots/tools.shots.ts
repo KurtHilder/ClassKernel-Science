@@ -1,4 +1,4 @@
-import { Locator, Page } from "@playwright/test";
+import { Locator, Page, devices } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 import { expect, home, openTool, test } from "../../e2e/fixtures";
 
@@ -224,4 +224,24 @@ test("the tools", async ({ page }) => {
   await home(page);
   await shotOf(page, page.locator(".mini-stack .noise-mini"), "noise-mini", 4);
   await page.locator(".noise-mini").getByRole("button", { name: "Stop listening" }).click();
+});
+
+test.describe("on a phone", () => {
+  // An iPhone 13's screen, at its own pixel density so the README's pictures are sharp.
+  test.use({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: devices["iPhone 13"].userAgent });
+
+  test("the phone pictures", async ({ page }) => {
+    await prep(page);
+    await shot(page, "phone-home");
+    await openTool(page, "Chemistry reference");
+    // The table's top just under the tabs held at the top of the page.
+    await page.locator(".pt-grid.full").evaluate((grid) => {
+      const pane = document.querySelector(".main-pane")!;
+      pane.scrollTop += grid.getBoundingClientRect().top - pane.getBoundingClientRect().top - 60;
+    });
+    await shot(page, "phone-periodic-table", 400);
+    await openTool(page, "Photoelectric effect and spectra");
+    await page.locator(".photoelectric").evaluate((e) => (e.scrollTop = 200));
+    await shot(page, "phone-photoelectric", 1200);
+  });
 });

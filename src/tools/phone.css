@@ -1,0 +1,172 @@
+/* ClassKernel Science on a phone, and as the installed app.
+
+   The tools are shared with ClassKernel, so their own files stay as they are
+   (see docs/syncing-from-classkernel.md): everything phone-shaped is here, by
+   the tools' class names. Each rule starts .tools-site so it outranks the
+   tool's own stylesheet, which loads after this one, when the tool is first
+   opened. A tool's "Show to class" view (.class-view) keeps its own layout.
+   The phone browser tests (e2e/phone.e2e.ts) check what these rules promise. */
+
+/* ---------- the installed app: room for the status bar, the notch and the home bar ----------
+   env(safe-area-inset-*) is 0 in an ordinary browser tab, so this changes nothing there. */
+.tools-site .site-bar {
+  min-height: calc(64px + env(safe-area-inset-top));
+  padding-top: max(8px, env(safe-area-inset-top));
+  padding-left: calc(16px + env(safe-area-inset-left));
+  padding-right: calc(20px + env(safe-area-inset-right));
+}
+.tools-site .site-tool-pane {
+  padding-left: calc(20px + env(safe-area-inset-left));
+  padding-right: calc(20px + env(safe-area-inset-right));
+  padding-bottom: calc(16px + env(safe-area-inset-bottom));
+}
+.tools-site .site-home-pane {
+  padding-left: calc(24px + env(safe-area-inset-left));
+  padding-right: calc(24px + env(safe-area-inset-right));
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
+}
+.tools-site .mini-stack {
+  right: calc(16px + env(safe-area-inset-right));
+  bottom: calc(16px + env(safe-area-inset-bottom));
+}
+.tools-site .toast { bottom: calc(24px + env(safe-area-inset-bottom)); }
+
+/* A tap on a touch screen leaves the "hover" look on what was tapped: only where there is a mouse. */
+@media (hover: none) {
+  .tools-site .pt-cell.shown:hover { transform: none; box-shadow: none; }
+}
+
+/* The narrow layout's own padding (tools-site.css), with the same room for the notch. */
+@media (max-width: 700px) {
+  .tools-site .site-bar {
+    min-height: calc(56px + env(safe-area-inset-top));
+    padding-top: max(6px, env(safe-area-inset-top));
+    padding-bottom: 6px;
+    padding-left: calc(8px + env(safe-area-inset-left));
+    padding-right: calc(12px + env(safe-area-inset-right));
+  }
+  .tools-site .site-tool-pane {
+    padding-top: 12px;
+    padding-left: calc(12px + env(safe-area-inset-left));
+    padding-right: calc(12px + env(safe-area-inset-right));
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+  .tools-site .site-home-pane {
+    padding-left: calc(12px + env(safe-area-inset-left));
+    padding-right: calc(12px + env(safe-area-inset-right));
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+}
+
+/* A phone either way up: narrow, or held sideways (short). */
+@media (max-width: 600px), (max-height: 500px) {
+  /* An iPhone zooms the page in on a text box whose type is smaller than 16 px, and
+     doesn't zoom back out: every field is 16 px. */
+  .tools-site :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea) {
+    font-size: 16px;
+  }
+
+  /* ---------- the chemistry reference ----------
+     One page that scrolls, rather than a box a few lines tall under the tabs. */
+  .tools-site .main-pane:has(.chemistry:not(.class-view)) :is(.plugin-view, .plugin-body) {
+    flex: none; height: auto; min-height: 0;
+  }
+  .tools-site .chemistry:not(.class-view) { height: auto; }
+  .tools-site .chemistry:not(.class-view) :is(.chem-module, .sub, .sub-list, .sub-detail, .ions, .quiz, .ds, .eq) {
+    flex: none; min-height: auto; overflow-y: visible;
+  }
+}
+
+/* ---------- the simulations: the controls under the picture, the memo after them ----------
+   Narrow, the two columns already stack (styles.css): Run and the like, then the picture
+   and the memo, then the settings. On a phone the memo is a long read, so it goes last:
+   a setting is changed just under the picture it changes. (Only while stacked: a wide
+   phone held sideways, over 900 pixels, keeps the two columns.) */
+@media (max-width: 600px), (max-height: 500px) and (max-width: 900px) {
+  .tools-site .plugin-body :is(.sim-tool, .slope-sim, .generator, .titration, .galvanic-cell, .circuit-builder):not(.class-view)
+    > :is(.sim-main, .sl-main, .gen-main, .ti-main, .gc-main, .cb-main) {
+    display: contents;
+  }
+  .tools-site .plugin-body :is(.sim-board, .sl-board, .sl-graph-panel, .gen-board, .ti-bench, .gc-stage, .cb-stage):not(.class-view) {
+    order: 1;
+  }
+  .tools-site .plugin-body :is(.sim-notes, .sl-memo, .gen-notes, .ti-memo, .gc-analysis, .cb-memo) {
+    order: 3;
+  }
+}
+
+/* Held sideways, the screen is short: a slimmer header leaves more of it to the tool. */
+@media (max-height: 500px) {
+  .tools-site .site-bar { min-height: calc(48px + env(safe-area-inset-top)); padding-bottom: 4px; }
+  .tools-site .site-bar .top-bar-title { font-size: 18px; }
+}
+
+/* ---------- a phone held upright ---------- */
+@media (max-width: 600px) {
+  .tools-site .site-install { align-items: flex-start; flex-wrap: wrap; }
+  .tools-site .site-install button { margin-left: 52px; }
+
+  /* Two- and three-way toggles keep their words whole on a narrow phone (a long label
+     wraps); a list is never wider than its space (the clock's time zones). */
+  .tools-site .plugin-body .seg button { padding: 0 10px; white-space: normal; line-height: 1.15; overflow: visible; }
+  .tools-site .plugin-body .seg.small button { padding: 0 8px; }
+  .tools-site .plugin-body select { max-width: 100%; min-width: 0; }
+  .tools-site .clock-zone { min-width: 0; max-width: 100%; }
+  .tools-site .clock-zone select { max-width: 100%; }
+
+  /* Tables in a memo or a panel: tighter, and sliding sideways rather than cut off if
+     they still don't fit (a 320-pixel phone). */
+  .tools-site :is(.cb-table, .sub-bonds, .eq-table) { font-size: 13px; }
+  .tools-site :is(.cb-table, .sub-bonds, .eq-table) :is(td, th) { padding: 5px 6px; }
+  .tools-site :is(.cb-memo, .gc-analysis, .sim-notes, .sl-memo, .gen-notes, .ti-memo, .eq-result) { overflow-x: auto; }
+  .tools-site .eq-grid { grid-template-columns: minmax(0, 1fr); }
+
+  /* The chemistry tabs: one row along the top that stays in view and slides sideways. */
+  .tools-site .chemistry:not(.class-view) > .md-tabs {
+    position: sticky; top: -12px; z-index: 3;
+    flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+    margin: -12px -12px 12px; padding: 0 4px;
+    background: var(--md-surface);
+  }
+  .tools-site .chemistry:not(.class-view) > .md-tabs::-webkit-scrollbar { display: none; }
+
+  /* The full periodic table: squares big enough to read and tap, the table sliding
+     sideways inside the page (turned sideways, a phone shows all of it). */
+  .tools-site .pt-grid.full {
+    grid-template-columns: repeat(18, 40px);
+    overflow-x: auto; overscroll-behavior-x: contain;
+    padding: 4px 2px 10px;
+  }
+  .tools-site .pt-grid.full .pt-top { font-size: 9px; }
+  .tools-site .pt-grid.full .pt-symbol { font-size: 17px; }
+  .tools-site .pt-grid.full .pt-mass { font-size: 9px; }
+  .tools-site .pt-grid.full .pt-badge { font-size: 8px; }
+  .tools-site .pt-grid.full .pt-placeholder { font-size: 8px; }
+
+  /* Substances & bonds: the chosen substance first, the list of them after it
+     (a tap on one brings its details back into view: src/tools/phone.ts). */
+  .tools-site .chemistry:not(.class-view) .sub { display: flex; flex-direction: column; gap: 12px; }
+  .tools-site .chemistry:not(.class-view) .sub-detail {
+    order: -1; overflow-x: auto; padding: 12px 14px;
+    /* Clear of the tabs held at the top. */
+    scroll-margin-top: 60px;
+  }
+
+  /* The quiz: one answer per row, and the card's padding cut so they fit a 320-pixel phone. */
+  .tools-site .chemistry:not(.class-view) .quiz-card { padding: 16px 14px; }
+  .tools-site .chemistry:not(.class-view) .quiz-options { grid-template-columns: minmax(0, 1fr); }
+
+  /* The data sheet: every value in full on a phone's width. */
+  .tools-site .ds-table { font-size: 14px; }
+  .tools-site .ds-table :is(td, th) { padding: 6px 4px; }
+  .tools-site .ds-table :is(td, th):first-child { padding-left: 8px; }
+  .tools-site .ds-table :is(td, th):last-child { padding-right: 8px; white-space: nowrap; }
+  .tools-site .ds-table-box { overflow-x: auto; }
+}
+
+/* The narrowest phones (320–360 pixels: an iPhone SE of 2016, small Androids): the
+   data sheet and a substance's bonds a size smaller, so every value still fits. */
+@media (max-width: 360px) {
+  .tools-site :is(.ds-table, .sub-bonds, .eq-table) { font-size: 12.5px; }
+  .tools-site :is(.ds-table, .sub-bonds, .eq-table) :is(td, th) { padding: 5px 3px; }
+}

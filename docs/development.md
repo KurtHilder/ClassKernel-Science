@@ -35,6 +35,8 @@ app's.
 | Shared pieces | `src/components/`, `src/lib/` | The icon set (`Icon.tsx`), segmented buttons, the modal and dialog, the error boundary around a tool (`PluginView.tsx`), and the timer's and noise meter's corner pop-ups. In `lib/`: light and dark (`theme.ts`, with `store/theme.ts`), time zones, full screen for **Show to class**, and the timer's chime. |
 | Styles | `src/styles.css` | Material Design 3, with colours named by meaning in `:root`, dark values under `:root[data-theme="dark"]` (on screen only, so printing stays light), and St Benedict's navy and gold under `:root[data-palette="navy"]`, which the site always uses. Each tool's own styles sit beside it in `src/plugins/`. |
 | Saving | `src/plugins/host.ts` | A tool's **Save…** hands the file to the browser as a download. Nothing is uploaded. |
+| Phones | `src/tools/phone.css`, `src/tools/phone.ts` | Everything phone-shaped, by the tools' class names, so no tool's own file changes: room for the notch and the home bar, 16 px fields (an iPhone zooms in on smaller ones), the chemistry reference as one scrolling page with its tabs held at the top, the periodic table's squares and the data sheet's columns, and a simulation's memo after its settings. Every rule starts `.tools-site` to outrank the tool's own stylesheet, which loads later. `phone.ts` does the one thing a stylesheet can't: a substance tapped far down the list scrolls its details into view. |
+| Installing and offline | `public/manifest.webmanifest`, `public/icons/`, `src/tools/sw.js`, `src/tools/precache.ts`, `src/tools/pwa.ts` | The manifest and icons make it installable (`scripts/icons/make-icons.mjs` draws the icons). At build, a small plugin in `vite.config.ts` turns `sw.js` into `dist/sw.js` with every file of the build listed (`precache.ts`), so the first visit keeps the whole site on the device. A new version waits until the page reloads: `pwa.ts` offers **Reload** as a toast, and also keeps Chrome's install event for the front page's **Install** button (on an iPhone, the front page explains Share → Add to Home Screen instead). |
 
 `src/styles.css` still holds ClassKernel's styles for its class pages, which the site never shows. Trimming them is
 safe but slow to check by eye, so it has been left for now.
@@ -46,8 +48,9 @@ safe but slow to check by eye, so it has been left for now.
   cells by the Nernst equation), the catalogue, the site's addresses and search, and the theme.
 - **Browser tests**: `e2e/*.e2e.ts`, run by Playwright against the built site with a fake microphone for the noise
   meter. `tools.e2e.ts` opens and uses every tool; `tools-site.e2e.ts` covers the front page, the search, the
-  addresses, Back and Forward, the theme and the pop-ups. Every test fails if anything reaches the browser console as
-  an error.
+  addresses, Back and Forward, the theme and the pop-ups; `phone.e2e.ts` runs at a phone's size (every tool fits
+  320 pixels, the chemistry reference and the simulations as `phone.css` lays them out) and checks that the site is
+  installable and works offline. Every test fails if anything reaches the browser console as an error.
 
 Both run in CI on every push and pull request (`.github/workflows/test.yml`).
 
@@ -62,6 +65,14 @@ npm run docs:screenshots
 ```
 
 It reuses a preview server already running on port 4173, or builds and starts one.
+
+## On a phone, by hand
+
+`npm run dev -- --host` also serves the site to other devices on the network: open the address it prints on a phone
+on the same Wi-Fi. Installing and the offline copy need the built site (`npm run build`, then `npm run preview`) and
+a secure address: `localhost` on this computer, or https (the published site), not a phone reaching this computer
+over Wi-Fi. In a desktop browser, the developer tools' device toolbar shows a phone's screen; Application → Service
+workers and Manifest show the offline copy and what installing would use.
 
 ## Publishing
 

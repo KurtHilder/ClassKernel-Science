@@ -2,10 +2,19 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- viewport-fit=cover: in the installed app on a phone with a notch, the page runs under the status bar and
+         the header makes room for it (env(safe-area-inset-*) in src/tools/phone.css). -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="description" content="Physical Sciences teaching tools that open in any browser: simulations with their memos, graph makers, a periodic table, timers and more." />
     <meta name="theme-color" content="#323276" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- Installing it: the manifest for Android and desktop browsers, and the iPhone's own tags. -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="CK Science" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>ClassKernel Science</title>
   </head>
   <body>
