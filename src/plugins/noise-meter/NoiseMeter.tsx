@@ -163,7 +163,7 @@ export default function NoiseMeter() {
                     if (running) void start(e.target.value);
                   }}
                 >
-                  <option value="">Windows default</option>
+                  <option value="">This device's default</option>
                   {devices.map((d, i) => (
                     <option key={d.deviceId || i} value={d.deviceId}>
                       {d.label || `Microphone ${i + 1}`}
@@ -215,7 +215,7 @@ export default function NoiseMeter() {
               </button>
             </div>
             <p className="muted gp-note">
-              {calibrated ? "Calibrated for this computer." : "Not calibrated yet."}{" "}
+              {calibrated ? "Calibrated in this browser." : "Not calibrated yet."}{" "}
               {calibrated && (
                 <button className="small" onClick={() => update({ offset: null })}>
                   Reset calibration
