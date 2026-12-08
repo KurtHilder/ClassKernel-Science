@@ -156,6 +156,16 @@ export const PLUGINS: PluginManifest[] = [
     load: () => import("./collisions/CollisionsView").then((m) => m.default),
   },
   {
+    id: "trampoline",
+    name: "Trampoline and teddy",
+    tagline: "A child bouncing on a trampoline lets go of a teddy: vertical projectile motion, graphed.",
+    description:
+      "A child bounces on a trampoline, holding a teddy above the head or at the chest, and lets go of it — when you press the button, or at a chosen moment: at the top of the bounce, halfway down or up, as the feet touch or leave the mat, or at the lowest point with the mat stretched. Once let go the teddy keeps the child's velocity and falls freely with g = 9,8 m·s⁻², whatever its mass: let go on the way up, it rises first. The mat is springy (the child sinks in and is pushed back up, with the time on the mat and the mat's force) or bounces instantly, as the papers draw a bounce; the soft teddy bounces on it too, lower each time, until it lies still. Beside the picture, the position–time, velocity–time and acceleration–time graphs for both, on one time axis: the two lines lie on top of each other while both are in the air, and part when the child lands. The memo works it the IEB way with a sign convention (upwards or downwards positive) and the equations of motion: the velocity at letting go, the time to the highest point and its height, and the speed and time at which the teddy reaches the mat. Slow the run down; Question mode hides the answers; Show to class fills the screen. Saves the picture and the graphs as 300 dpi PNGs; nothing is saved to your data.",
+    icon: "sports_gymnastics",
+    group: "physics",
+    load: () => import("./trampoline/TrampolineView").then((m) => m.default),
+  },
+  {
     id: "generator",
     name: "Generator",
     tagline: "Turn the coil and watch Φ, ΔΦ/Δt and the emf drawn against time.",

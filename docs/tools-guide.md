@@ -28,6 +28,7 @@ computer, but not on another one.
 | [Motion graph builder](#motion-graph-builder) | x–t, v–t and a–t graphs that always agree. |
 | [Block on a slope](#block-on-a-slope) | Will it slide? A slope question run, with its free-body diagrams. |
 | [Collisions and impulse](#collisions-and-impulse) | Two trolleys collide: momentum, kinetic energy and the impulse. |
+| [Trampoline and teddy](#trampoline-and-teddy) | A child lets go of a teddy mid-bounce: free fall, graphed. |
 | [Generator](#generator) | Turn the coil; Φ, ΔΦ/Δt and the emf are drawn against time. |
 | [Electromagnetic induction](#electromagnetic-induction) | A magnet in a coil, dropped through coils, and two coils on an iron ring. |
 | [Circuit builder](#circuit-builder) | Build an exam-style circuit, run it and read the meters. |
@@ -268,6 +269,50 @@ graphs round, the velocities you type included.
 and the memo);
 **Show to class** puts the track and the graphs side by side across the screen. **Save the sketch…** and **Save the
 graphs…** save black-and-white 300 dpi PNGs. The set-up is remembered by this browser; nothing is uploaded.
+
+## Trampoline and teddy
+
+A child bouncing on a trampoline lets go of a teddy, for the vertical projectile motion work in Paper 1 (G12). The
+child and the teddy are drawn side by side and graphed together, before and after letting go, and the memo works the
+teddy's motion with the equations of motion.
+
+![Let go just as the feet leave the mat: the teddy rises to 2,70 m, falls, bounces and lies still; the x–t, v–t and a–t graphs of both](images/trampoline.png)
+
+**Setting it up**
+
+- **When the teddy is let go**: *When I press Let go* (press **Let go of the teddy** while it runs, or pause first
+  to choose the exact moment), or a set moment on the second bounce, so the first shows the two moving together:
+  *at the top of the bounce*, *halfway down*, *just as the feet touch the mat*, *at the lowest point, the mat
+  stretched most* (springy mat only), *just as the feet leave the mat* or *halfway up*.
+- **The teddy is held** *above the head* (its base 1,5 m above the child's feet) or *at the chest* (0,8 m), out in
+  front so it falls beside the child onto the mat.
+- **How high the child bounces** (the feet above the mat at the top), the **mass of the child** and the **mass of
+  the teddy** — which changes nothing about how the teddy falls, as the memo says.
+- **The mat**: *Springy* stretches and pushes back (Hooke's law, k = 4 000 N·m⁻¹), so the child spends a short time
+  on it, slowing down and speeding up again; *Instant bounce* reverses the velocity at once, as the papers'
+  bouncing-ball graphs draw it. It warns you when the child would sink so far that the feet hit the ground.
+
+**Running it.** **Run** plays the bounce (at **real time**, **½** or **¼** speed), with a velocity arrow and its value
+on each body. The teddy keeps the child's velocity when it is let go — let go on the way up, it carries on rising
+before it falls — lands on the mat, bounces lower each time (a soft toy: about half the speed it hit with) and lies
+still. The highest point it reaches and the height it was let go from are marked on the ruler.
+
+**The graphs**: position, velocity and acceleration against time for both, the child's line thick under the teddy's,
+the child's time on the mat shaded and the moment of letting go dashed. Before letting go the lines lie on top of
+each other; after it, the teddy's v–t graph is a straight line with gradient −9,8 m·s⁻² (upwards positive) until it
+lands. **Positive is upwards / downwards** turns the graphs, the readings and the memo round.
+
+**The memo**: the sign convention, the child's bounce (the take-off speed and the time in the air), where the teddy is
+let go and with what velocity, free fall, up to its highest point, down to the mat with the speed it lands with and
+how long it takes, what the child does meanwhile, the teddy's bounce, and the child on the mat (the time, how far the
+mat sinks, the average acceleration and the mat's greatest force). **Exam points** list the definition of free fall,
+the velocity on letting go, the acceleration at the top, the shapes of the graphs and the sign convention.
+
+**Question mode** hides the memo, the numbers on the graphs' axes and, once the teddy is let go, the velocities, its
+height and the highest point it reaches; **Show to class**
+puts the picture and the graphs side by side across the screen. **Save the picture…** and **Save the graphs…** save
+black-and-white 300 dpi PNGs. g = 9,8 m·s⁻², air resistance ignored. The set-up is remembered by this browser; nothing
+is uploaded.
 
 ## Generator
 

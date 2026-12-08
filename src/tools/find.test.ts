@@ -13,6 +13,8 @@ describe("finding a tool on the front page", () => {
     expect(ids("pH")).toContain("titration");
     expect(ids("Nernst")).toEqual(["galvanic-cell"]);
     expect(ids("momentum")).toContain("collisions");
+    expect(ids("projectile")).toContain("trampoline");
+    expect(ids("free fall")).toContain("trampoline");
     expect(ids("periodic table")).toContain("chemistry-reference");
     expect(ids("too loud")).toEqual(["noise-meter"]);
     expect(ids("Lenz")).toContain("induction");
