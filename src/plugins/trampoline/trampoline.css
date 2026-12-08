@@ -1,0 +1,5 @@
+/* The trampoline: the tall picture beside the graphs, the readouts under both. */
+.sim-board.tr-board:not(.class-view) { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
+.sim-board.tr-board:not(.class-view) .sim-readouts { grid-column: 1 / -1; }
+.sim-board.tr-board.class-view { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+.trampoline .tr-letgo { flex: 1; justify-content: center; }

@@ -321,6 +321,70 @@ test.describe("collisions", () => {
   });
 });
 
+test.describe("trampoline and teddy", () => {
+  test.beforeEach(async ({ page }) => {
+    await openTool(page, "Trampoline and teddy");
+  });
+  const readout = (page: Page, label: string) => page.locator(".sim-readout", { hasText: label }).locator(".sim-readout-value");
+  const run = (page: Page) => page.getByRole("button", { name: "Run", exact: true });
+
+  test("let go at the top of the bounce: it falls from rest, the memo works it, and it ends lying still", async ({ page }) => {
+    await page.getByLabel("When the teddy is let go").selectOption("top");
+    const notes = page.locator(".sim-notes");
+    await expect(notes).toContainText("Upwards is positive, so a = −9,8 m·s⁻²");
+    await expect(notes).toContainText("the teddy's base is 1,20 + 1,5 = 2,70 m above it");
+    await expect(notes).toContainText("vi = 0,00 m·s⁻¹ (the top of the bounce)");
+    await expect(notes).toContainText("= 52,92 → vf = −7,27 m·s⁻¹ (moving downwards)");
+    await expect(notes).toContainText("It hits the mat at a speed of 7,27 m·s⁻¹.");
+    await expect(readout(page, "Teddy above the mat")).toHaveText("2,70 m");
+    await expect(readout(page, "Teddy hit the mat at")).toHaveText("—");
+    await page.getByRole("button", { name: "Real time" }).click();
+    await run(page).click();
+    await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+    await expect(run(page)).toBeVisible({ timeout: 20_000 });
+    await expect(readout(page, "Teddy hit the mat at")).toHaveText("7,27 m·s⁻¹");
+    await expect(readout(page, "Teddy's velocity")).toHaveText("at rest");
+    // Question mode hides the answers.
+    await page.getByRole("button", { name: "Question mode" }).click();
+    await expect(readout(page, "Teddy hit the mat at")).toHaveText("?");
+    await expect(notes).toContainText("Question mode: the working is hidden.");
+  });
+
+  test("with the button: pause, let go, and the teddy is worked out from that moment; down positive flips the signs", async ({ page }) => {
+    const notes = page.locator(".sim-notes");
+    await expect(notes).toContainText("Press Let go of the teddy");
+    await run(page).click();
+    await page.waitForTimeout(400);
+    await page.getByRole("button", { name: "Pause" }).click();
+    await page.getByRole("button", { name: "Let go of the teddy" }).click();
+    await expect(page.getByRole("button", { name: "Let go of the teddy" })).toBeDisabled();
+    await expect(notes).toContainText("Letting go takes away the force of the hands, not the velocity");
+    await expect(notes).toContainText("It hits the mat at a speed of");
+    await page.getByRole("button", { name: "Downwards" }).click();
+    await expect(notes).toContainText("Downwards is positive, so a = 9,8 m·s⁻²");
+    await page.getByRole("button", { name: "Real time" }).click();
+    await run(page).click();
+    await expect(run(page)).toBeVisible({ timeout: 20_000 });
+    await expect(readout(page, "Teddy's velocity")).toHaveText("at rest");
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save the graphs…" }).click();
+    expect((await download).suggestedFilename()).toBe("trampoline_button_graphs.png");
+    // Run again: the child starts over, holding the teddy, ready to let go again.
+    await run(page).click();
+    await expect(page.getByRole("button", { name: "Let go of the teddy" })).toBeEnabled();
+  });
+
+  test("the instant bounce has no lowest point to let go at, and changing the mat starts again", async ({ page }) => {
+    const select = page.getByLabel("When the teddy is let go");
+    await expect(select.locator("option", { hasText: "At the lowest point" })).toHaveCount(1);
+    await page.getByRole("button", { name: "Instant bounce" }).click();
+    await expect(select.locator("option", { hasText: "At the lowest point" })).toHaveCount(0);
+    await select.selectOption("leave");
+    await expect(page.locator(".sim-notes")).toContainText("The bounce is taken as instantaneous");
+    await expect(page.locator(".sim-notes")).toContainText("its base reaches 2,70 m above the mat");
+  });
+});
+
 test.describe("photoelectric effect and spectra", () => {
   test.beforeEach(async ({ page }) => {
     await openTool(page, "Photoelectric effect and spectra");

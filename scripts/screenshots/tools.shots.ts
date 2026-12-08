@@ -130,6 +130,14 @@ test("the tools", async ({ page }) => {
   await page.locator(".sim-main").evaluate((e) => (e.scrollTop = 40));
   await shot(page, "collisions", 400);
 
+  await openTool(page, "Trampoline and teddy");
+  await page.getByLabel("When the teddy is let go").selectOption("leave");
+  await page.getByRole("button", { name: "Real time" }).click();
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Run", exact: true })).toBeVisible({ timeout: 15_000 });
+  await toTop(page, ".sim-controls");
+  await shot(page, "trampoline", 400);
+
   await openTool(page, "Generator");
   await page.getByRole("button", { name: "Turn it" }).click();
   await expect(page.getByRole("button", { name: "Turn it" })).toBeVisible({ timeout: 10_000 });

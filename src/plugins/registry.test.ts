@@ -20,7 +20,7 @@ describe("plugin catalogue", () => {
 
   it("puts every tool on the site", () => {
     expect(webTools()).toEqual(PLUGINS);
-    expect(PLUGINS.length).toBe(18);
+    expect(PLUGINS.length).toBe(19);
   });
 
   it("files every tool under a group, keeps each group's tools together, and leaves no group empty on the website", () => {
