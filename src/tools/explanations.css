@@ -1,0 +1,58 @@
+/* The Explanations switch (explanations.tsx; ClassKernel Science's own). */
+
+/* ---------- the switch, at the right of the navy header ---------- */
+.tools-site .site-explain {
+  margin-left: auto; flex: none;
+  display: inline-flex; align-items: center; gap: 8px;
+  min-height: 40px; padding: 0 12px 0 10px; border-radius: 20px;
+  background: transparent; color: var(--on-site-bar);
+  border: 1px solid color-mix(in srgb, var(--on-site-bar) 40%, transparent);
+  font-size: 14px; font-weight: 500;
+}
+.tools-site .site-explain:focus-visible { outline: 3px solid var(--site-gold); outline-offset: 2px; }
+.tools-site .site-explain-track {
+  position: relative; width: 32px; height: 18px; flex: none; border-radius: 9px;
+  background: color-mix(in srgb, var(--on-site-bar) 32%, transparent);
+  transition: background-color 0.15s;
+}
+.tools-site .site-explain-knob {
+  position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%;
+  background: var(--on-site-bar); transition: transform 0.15s;
+}
+.tools-site .site-explain[aria-checked="true"] .site-explain-track { background: var(--site-gold); }
+.tools-site .site-explain[aria-checked="true"] .site-explain-knob { transform: translateX(14px); background: var(--site-navy); }
+
+/* On a phone the title needs the room: a round button with the icon alone, gold while the
+   explanations are shown (the word is still read out); on the narrowest phones a smaller title. */
+@media (max-width: 700px) {
+  .tools-site .site-explain { width: 40px; padding: 0; justify-content: center; }
+  .tools-site .site-explain :is(.site-explain-word, .site-explain-track) { display: none; }
+  .tools-site .site-explain[aria-checked="true"] { background: var(--site-gold); border-color: var(--site-gold); color: var(--site-navy); }
+}
+@media (max-width: 360px) {
+  .tools-site .site-bar:has(.site-explain) .top-bar-title { font-size: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tools-site :is(.site-explain-track, .site-explain-knob) { transition: none; }
+}
+
+/* ---------- off: the notes under the settings go ----------
+   Only the grey notes in a simulation's settings column. The memo's notes
+   stay, and so do three that are more than an explanation: the generator's
+   "Dashed: the graphs at …" (the note after its Compare buttons) and the
+   photoelectric tool's mystery tube, once revealed (the last note of the
+   panel of discharge tubes, after their check boxes), which report what was
+   done; and a note with a button in it (the slope's "Make it horizontal"),
+   as the button is a setting. Warnings (.sim-warn) and the titration's
+   progress (not grey) are other classes, so they stay too. The site's
+   browser tests check each of these. (:where keeps the exceptions from
+   adding weight, and lets a browser without :has() skip that one alone.) */
+.tools-site.no-explain .plugin-body :is(.sim-controls, .sl-controls, .gen-controls, .cb-controls, .ti-controls, .gc-controls)
+  p.muted:is(.sim-note, .sl-note, .gen-note, .cb-note, .gc-note, .ti-note):not(:where(
+    .generator .gen-row + .gen-note,
+    .photoelectric .sim-check ~ .sim-row + .sim-note:last-child,
+    :has(button)
+  )) {
+  display: none;
+}

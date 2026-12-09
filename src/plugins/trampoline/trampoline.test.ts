@@ -9,13 +9,16 @@ import {
   TEDDY_CONTACT,
   TEDDY_E,
   TrampParams,
+  STEPS,
   breakpoints,
+  canLetGo,
   childAt,
   childCycle,
   childContacts,
   nextChildContact,
   plan,
   stateAt,
+  stepTime,
   teddyAt,
 } from "./trampoline";
 import { memo } from "./memo";
@@ -303,5 +306,55 @@ describe("the memo", () => {
     const m = text(memo(p, plan(p, null), "up"));
     expect(m).toContain("The child is on the mat when the teddy is let go");
     expect(m).toContain("momentarily at rest");
+  });
+});
+
+describe("choosing a moment", () => {
+  it("steps a millisecond, ten or a tenth of a second at a time", () => {
+    expect(STEPS).toEqual([0.001, 0.01, 0.1]);
+    expect(stepTime(2.65, 0.001, 1, 10)).toBe(2.651);
+    expect(stepTime(2.65, 0.001, -1, 10)).toBe(2.649);
+    expect(stepTime(2.65, 0.01, 1, 10)).toBe(2.66);
+    expect(stepTime(2.65, 0.1, -1, 10)).toBe(2.6);
+    expect(stepTime(2.65, 0.1, 1, 10)).toBe(2.7);
+  });
+
+  it("from a moment between steps (where a run was paused), goes from the time on the screen to the next whole step", () => {
+    // 2,6504 s shows as 2,650 s: a step back shows 2,649 s, a step on 2,651 s.
+    expect(stepTime(2.6504, 0.001, -1, 10)).toBe(2.649);
+    expect(stepTime(2.6504, 0.001, 1, 10)).toBe(2.651);
+    // 2,6556 s shows as 2,656 s: steps of 10 ms go to 2,66 and 2,65 s.
+    expect(stepTime(2.6556, 0.01, 1, 10)).toBe(2.66);
+    expect(stepTime(2.6556, 0.01, -1, 10)).toBe(2.65);
+    expect(stepTime(2.6556, 0.1, 1, 10)).toBe(2.7);
+    expect(stepTime(2.6556, 0.1, -1, 10)).toBe(2.6);
+  });
+
+  it("a thousand steps of 1 ms make exactly a second: no rounding creeps in", () => {
+    let t = 0;
+    for (let i = 0; i < 1000; i++) t = stepTime(t, 0.001, 1, 10);
+    expect(t).toBe(1);
+    for (let i = 0; i < 1000; i++) t = stepTime(t, 0.001, -1, 10);
+    expect(t).toBe(0);
+  });
+
+  it("never goes before the start or past the end of the run", () => {
+    expect(stepTime(0, 0.001, -1, 10)).toBe(0);
+    expect(stepTime(0.05, 0.1, -1, 10)).toBe(0);
+    expect(stepTime(9.9995, 0.001, 1, 10)).toBe(10);
+    // Waiting for the button, the run has no end yet.
+    expect(stepTime(25, 0.1, 1, Infinity)).toBe(25.1);
+  });
+
+  it("Let go works again after going back to before it was pressed: letting go moves to then", () => {
+    const p = P({ release: "button" });
+    expect(canLetGo(p, null, 1.2)).toBe(true);
+    // Pressed at 2 s: not again later in the same run…
+    expect(canLetGo(p, 2, 2)).toBe(false);
+    expect(canLetGo(p, 2, 2.5)).toBe(false);
+    // …but back before 2 s, it can be let go earlier.
+    expect(canLetGo(p, 2, 1.999)).toBe(true);
+    // A chosen moment lets go by itself: no button.
+    expect(canLetGo(P({ release: "top" }), null, 1)).toBe(false);
   });
 });

@@ -4,8 +4,10 @@
    (see docs/syncing-from-classkernel.md): everything phone-shaped is here, by
    the tools' class names. Each rule starts .tools-site so it outranks the
    tool's own stylesheet, which loads after this one, when the tool is first
-   opened. A tool's "Show to class" view (.class-view) keeps its own layout.
-   The phone browser tests (e2e/phone.e2e.ts) check what these rules promise. */
+   opened. These rules leave a tool's "Show to class" view (.class-view) as
+   it is. The phone browser tests (e2e/phone.e2e.ts) check what they promise.
+   How the simulations fit each screen, a phone's included, and their "Show
+   to class" on a small screen, is in simulations.css. */
 
 /* ---------- the installed app: room for the status bar, the notch and the home bar ----------
    env(safe-area-inset-*) is 0 in an ordinary browser tab, so this changes nothing there. */
@@ -74,24 +76,6 @@
   .tools-site .chemistry:not(.class-view) { height: auto; }
   .tools-site .chemistry:not(.class-view) :is(.chem-module, .sub, .sub-list, .sub-detail, .ions, .quiz, .ds, .eq) {
     flex: none; min-height: auto; overflow-y: visible;
-  }
-}
-
-/* ---------- the simulations: the controls under the picture, the memo after them ----------
-   Narrow, the two columns already stack (styles.css): Run and the like, then the picture
-   and the memo, then the settings. On a phone the memo is a long read, so it goes last:
-   a setting is changed just under the picture it changes. (Only while stacked: a wide
-   phone held sideways, over 900 pixels, keeps the two columns.) */
-@media (max-width: 600px), (max-height: 500px) and (max-width: 900px) {
-  .tools-site .plugin-body :is(.sim-tool, .slope-sim, .generator, .titration, .galvanic-cell, .circuit-builder):not(.class-view)
-    > :is(.sim-main, .sl-main, .gen-main, .ti-main, .gc-main, .cb-main) {
-    display: contents;
-  }
-  .tools-site .plugin-body :is(.sim-board, .sl-board, .sl-graph-panel, .gen-board, .ti-bench, .gc-stage, .cb-stage):not(.class-view) {
-    order: 1;
-  }
-  .tools-site .plugin-body :is(.sim-notes, .sl-memo, .gen-notes, .ti-memo, .gc-analysis, .cb-memo) {
-    order: 3;
   }
 }
 

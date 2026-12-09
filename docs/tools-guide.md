@@ -18,9 +18,20 @@ Downloads folder). Pictures are 300 dpi PNGs that Word inserts at their true siz
 working on and the test timer's saved timers are remembered by this browser, so they are there next time on the same
 computer, but not on another one.
 
+**Explanations.** In each simulation, **Explanations** at the right of the header shows or hides the short grey
+notes under the settings that say what each one does, once you know them. The settings, the readings and the memo
+stay, and so does a note that reports something you did (such as the mystery tube's answer). This browser remembers
+the choice, for every simulation. On a phone it is the round **ⓘ** button, gold while the explanations are shown.
+
 **On a phone.** Every tool fits a phone's screen. The chemistry reference scrolls as one page with its tabs held along
 the top; the full periodic table slides sideways (or turn the phone: all 18 groups fit across), and **Simplified**
-fits the screen as it is. In a simulation, the settings come straight after the picture and the memo after them.
+fits the screen as it is. In a simulation, the settings come straight after the picture and the memo after them (on a
+tablet held upright too), each step of the memo above its working; every button, toggle and tick box is big enough to
+tap. **Show to class** on a phone puts the buttons under the pictures, and held upright, one picture above the other.
+
+**On a big screen.** Each simulation's picture fits in the window whole, on a laptop too. Shown to the class, the
+readings grow with the screen for the back of the room, and on a projector two wide pictures (induction's magnet and
+coil, for example) go one above the other where that makes them bigger.
 
 **Installing it.** On the front page, **Install** (Android, and Chrome or Edge on a computer) puts ClassKernel Science
 on the home screen as an app. On an iPhone or iPad, tap **Share** in Safari, then **Add to Home Screen**. It opens
@@ -290,10 +301,10 @@ teddy's motion with the equations of motion.
 
 **Setting it up**
 
-- **When the teddy is let go**: *When I press Let go* (press **Let go of the teddy** while it runs, or pause first
-  to choose the exact moment), or a set moment on the second bounce, so the first shows the two moving together:
-  *at the top of the bounce*, *halfway down*, *just as the feet touch the mat*, *at the lowest point, the mat
-  stretched most* (springy mat only), *just as the feet leave the mat* or *halfway up*.
+- **When the teddy is let go**: *When I press Let go* (press **Let go of the teddy** while it runs, or step to
+  the exact moment first: see *Choosing the moment*), or a set moment on the second bounce, so the first shows the
+  two moving together: *at the top of the bounce*, *halfway down*, *just as the feet touch the mat*, *at the lowest
+  point, the mat stretched most* (springy mat only), *just as the feet leave the mat* or *halfway up*.
 - **The teddy is held** *above the head* (its base 1,5 m above the child's feet) or *at the chest* (0,8 m), out in
   front so it falls beside the child onto the mat.
 - **How high the child bounces** (the feet above the mat at the top), the **mass of the child** and the **mass of
@@ -307,6 +318,11 @@ on each body. The teddy keeps the child's velocity when it is let go — let go 
 before it falls — lands on the mat, bounces lower each time (a soft toy: about half the speed it hit with) and lies
 still. The highest point it reaches and the height it was let go from are marked on the ruler.
 
+**Choosing the moment.** Under the picture, **−1 ms** and **+1 ms** step the run back or on and pause it there; hold
+one down to keep going, or use the **←** and **→** keys. The slider moves through the whole run, and the step size
+can be **1 ms**, **10 ms** or **0,1 s**; the time is shown to the millisecond. With *When I press Let go*, step back to
+before the moment you let go and press **Let go of the teddy** again to let go there instead.
+
 **The graphs**: position, velocity and acceleration against time for both, the child's line thick under the teddy's,
 the child's time on the mat shaded and the moment of letting go dashed. Before letting go the lines lie on top of
 each other; after it, the teddy's v–t graph is a straight line with gradient −9,8 m·s⁻² (upwards positive) until it
@@ -319,10 +335,9 @@ mat sinks, the average acceleration and the mat's greatest force). **Exam points
 the velocity on letting go, the acceleration at the top, the shapes of the graphs and the sign convention.
 
 **Question mode** hides the memo, the numbers on the graphs' axes and, once the teddy is let go, the velocities, its
-height and the highest point it reaches; **Show to class**
-puts the picture and the graphs side by side across the screen. **Save the picture…** and **Save the graphs…** save
-black-and-white 300 dpi PNGs. g = 9,8 m·s⁻², air resistance ignored. The set-up is remembered by this browser; nothing
-is uploaded.
+height and the highest point it reaches; **Show to class** puts the picture and the graphs side by side across the
+screen, with the time controls under them. **Save the picture…** and **Save the graphs…** save black-and-white 300 dpi
+PNGs. g = 9,8 m·s⁻², air resistance ignored. The set-up is remembered by this browser; nothing is uploaded.
 
 ## Generator
 

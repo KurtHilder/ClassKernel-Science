@@ -1,0 +1,202 @@
+import { Page, devices } from "@playwright/test";
+import { expect, test } from "./fixtures";
+
+// The simulations on every screen (src/tools/simulations.css, and the trampoline's own
+// stylesheet): a big screen, a laptop, a projector, a tablet, and a phone either way up.
+// The order of a phone's page is in phone.e2e.ts.
+
+/** Each simulation: its picture, its second panel of settings and its memo. */
+const SIMULATIONS: [id: string, picture: string, settings: string, memo: string][] = [
+  ["slope-simulator", ".sl-board", ".sl-controls > .panel:nth-child(2)", ".sl-memo"],
+  ["collisions", ".sim-board", ".sim-controls > .panel:nth-child(2)", ".sim-notes"],
+  ["trampoline", ".sim-board", ".sim-controls > .panel:nth-child(2)", ".sim-notes"],
+  ["generator", ".gen-board", ".gen-controls > .panel:nth-child(2)", ".gen-notes"],
+  ["induction", ".sim-board", ".sim-controls > .panel:nth-child(2)", ".sim-notes"],
+  ["circuit-builder", ".cb-stage", ".cb-controls > .panel:nth-child(2)", ".cb-memo"],
+  ["photoelectric", ".sim-board", ".sim-controls > .panel:nth-child(2)", ".sim-notes"],
+  ["reaction-rates", ".sim-board", ".sim-controls > .panel:nth-child(2)", ".sim-notes"],
+  ["titration", ".ti-bench", ".ti-controls > .panel:nth-child(2)", ".ti-memo"],
+  ["galvanic-cell", ".gc-stage", ".gc-controls > .panel:nth-child(2)", ".gc-analysis"],
+  ["electrolytic-cell", ".gc-stage", ".gc-controls > .panel:nth-child(2)", ".gc-analysis"],
+];
+
+/** A phone's screen, touch and user agent, kept in Chromium (the descriptors would pick each phone's own browser). */
+function phone(name: string) {
+  const device: Partial<(typeof devices)[string]> = { ...devices[name] };
+  delete device.defaultBrowserType;
+  return device;
+}
+
+async function open(page: Page, id: string) {
+  await page.goto(`/#/${id}`);
+  await expect(page.locator(".plugin-loading")).toHaveCount(0);
+  await expect(page.locator(".plugin-body :is(canvas, svg)").first()).toBeVisible();
+}
+
+interface Box { x: number; y: number; w: number; h: number }
+
+/**
+ * The pictures (canvases and drawings at least 100 pixels each way) inside `within`, in the
+ * page's order, once the tool has fitted them to their boxes: the same two frames running.
+ */
+async function pictures(page: Page, within: string): Promise<Box[]> {
+  const read = () => page.evaluate(async (within) => {
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    return [...document.querySelectorAll(`${within} :is(canvas, svg)`)]
+      .map((e) => e.getBoundingClientRect())
+      .filter((b) => b.width >= 100 && b.height >= 100)
+      .map((b) => ({ x: b.x, y: b.y, w: b.width, h: b.height }));
+  }, within);
+  let last = await read();
+  for (let i = 0; i < 20; i++) {
+    const now = await read();
+    if (JSON.stringify(now) === JSON.stringify(last)) return now;
+    last = now;
+  }
+  return last;
+}
+
+function overlap(a: Box, b: Box) {
+  return a.x < b.x + b.w - 1 && b.x < a.x + a.w - 1 && a.y < b.y + b.h - 1 && b.y < a.y + a.h - 1;
+}
+
+for (const viewport of [{ width: 1920, height: 960 }, { width: 1366, height: 650 }]) {
+  test.describe(`on a ${viewport.width} × ${viewport.height} screen`, () => {
+    test.use({ viewport });
+
+    test("each simulation's pictures fit in the window whole, under the header", async ({ page }) => {
+      for (const [id] of SIMULATIONS) {
+        await open(page, id);
+        const shown = await pictures(page, ".plugin-body");
+        expect(shown.length, id).toBeGreaterThan(0);
+        for (const p of shown) expect(p.h, id).toBeLessThanOrEqual(viewport.height - 100);
+      }
+    });
+  });
+}
+
+test.describe("on a tablet held upright", () => {
+  test.use({ viewport: { width: 768, height: 1024 }, hasTouch: true });
+
+  test("each simulation's settings come straight after its picture, and the memo after them", async ({ page }) => {
+    for (const [id, picture, settings, memo] of SIMULATIONS) {
+      await open(page, id);
+      const y = async (selector: string) => (await page.locator(selector).first().boundingBox())!.y;
+      const [p, s, m] = [await y(picture), await y(settings), await y(memo)];
+      expect(p, id).toBeLessThan(s);
+      expect(s, id).toBeLessThan(m);
+    }
+  });
+});
+
+test.describe("on a phone", () => {
+  test.use(phone("iPhone 13"));
+
+  test("each memo's headings stand over their working, which has the whole width", async ({ page }) => {
+    for (const [id] of SIMULATIONS) {
+      await open(page, id);
+      const memos = page.locator(".plugin-body :is(.sim-steps, .sl-steps, .gen-facts, .ti-facts, .gc-memo, .cb-facts)");
+      expect(await memos.count(), id).toBeGreaterThan(0);
+      for (const memo of await memos.all()) {
+        const dt = (await memo.locator("dt").first().boundingBox())!;
+        const dd = (await memo.locator("dd").first().boundingBox())!;
+        expect(Math.abs(dd.x - dt.x), id).toBeLessThan(2);
+        expect(dd.y, id).toBeGreaterThan(dt.y);
+        expect(dd.width, id).toBeGreaterThan(300);
+      }
+    }
+  });
+
+  test("every button, toggle and check box is big enough to tap", async ({ page }) => {
+    for (const [id] of SIMULATIONS) {
+      await open(page, id);
+      const small = await page.evaluate(() => [...document.querySelectorAll(".plugin-body :is(button, [role=button], label:is(.sim-check, .sl-check, .gen-check, .cb-check, .gc-check, .ti-check))")]
+        .filter((e) => {
+          const b = e.getBoundingClientRect();
+          if (!b.width || !b.height) return false;
+          return b.height < 40 || (e.tagName === "BUTTON" && b.width < 40);
+        })
+        .map((e) => `${Math.round(e.getBoundingClientRect().width)}×${Math.round(e.getBoundingClientRect().height)} "${(e.getAttribute("aria-label") ?? e.textContent ?? "").trim().slice(0, 30)}"`));
+      expect(small, id).toEqual([]);
+    }
+  });
+
+  test("shown to the class, the pictures go one above the other, and every button is on the screen, clear of them", async ({ page }) => {
+    for (const [id] of SIMULATIONS) {
+      await open(page, id);
+      await page.getByRole("button", { name: "Show to class" }).first().click();
+      const view = page.locator(".class-view").first();
+      await expect(view).toBeVisible();
+      const shown = await pictures(page, ".class-view");
+      for (let i = 1; i < shown.length; i++) expect(shown[i].y, id).toBeGreaterThanOrEqual(shown[i - 1].y + shown[i - 1].h - 1);
+      for (const button of await view.getByRole("button").all()) {
+        if (!(await button.isVisible())) continue;
+        await button.scrollIntoViewIfNeeded();
+        const b = (await button.boundingBox())!;
+        const name = `${id}: ${(await button.textContent())?.trim() || (await button.getAttribute("aria-label"))}`;
+        expect(b.x, name).toBeGreaterThanOrEqual(0);
+        expect(b.x + b.width, name).toBeLessThanOrEqual(390);
+        expect(b.y, name).toBeGreaterThanOrEqual(0);
+        expect(b.y + b.height, name).toBeLessThanOrEqual(page.viewportSize()!.height);
+        for (const p of await pictures(page, ".class-view")) expect(overlap({ x: b.x, y: b.y, w: b.width, h: b.height }, p), name).toBe(false);
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), id).toBeLessThanOrEqual(390);
+      await page.getByRole("button", { name: "Back to the controls" }).click();
+      await expect(page.locator(".class-view")).toHaveCount(0);
+    }
+  });
+});
+
+test.describe("on a phone held sideways", () => {
+  test.use({ ...phone("iPhone 13 landscape") });
+
+  test("shown to the class, every button is on the screen, clear of the pictures; the trampoline's picture keeps a readable width", async ({ page }) => {
+    const { width, height } = page.viewportSize()!;
+    for (const [id] of SIMULATIONS) {
+      await open(page, id);
+      await page.getByRole("button", { name: "Show to class" }).first().click();
+      const view = page.locator(".class-view").first();
+      await expect(view).toBeVisible();
+      const shown = await pictures(page, ".class-view");
+      for (const button of await view.getByRole("button").all()) {
+        if (!(await button.isVisible())) continue;
+        await button.scrollIntoViewIfNeeded();
+        const b = (await button.boundingBox())!;
+        const name = `${id}: ${(await button.textContent())?.trim() || (await button.getAttribute("aria-label"))}`;
+        expect(b.x >= 0 && b.x + b.width <= width && b.y >= 0 && b.y + b.height <= height, name).toBe(true);
+        for (const p of shown) expect(overlap({ x: b.x, y: b.y, w: b.width, h: b.height }, p), name).toBe(false);
+      }
+      if (id === "trampoline") expect(shown[0].w).toBeGreaterThanOrEqual(110);
+      await page.getByRole("button", { name: "Back to the controls" }).click();
+      await expect(page.locator(".class-view")).toHaveCount(0);
+    }
+  });
+});
+
+test.describe("on a 4 : 3 projector", () => {
+  test.use({ viewport: { width: 1024, height: 768 } });
+
+  test("shown to the class, two wide pictures go one above the other where that makes them bigger", async ({ page }) => {
+    for (const [id, stacked] of [["induction", true], ["collisions", true], ["reaction-rates", true], ["generator", false], ["photoelectric", false]] as const) {
+      await open(page, id);
+      await page.getByRole("button", { name: "Show to class" }).first().click();
+      await expect(page.locator(".class-view").first()).toBeVisible();
+      const [a, b] = await pictures(page, ".class-view");
+      if (stacked) {
+        expect(b.y, id).toBeGreaterThanOrEqual(a.y + a.h - 1);
+        // Wider than either could be side by side.
+        expect(Math.max(a.w, b.w), id).toBeGreaterThan(1024 / 2);
+      } else {
+        expect(b.x, id).toBeGreaterThanOrEqual(a.x + a.w - 1);
+      }
+      await page.getByRole("button", { name: "Back to the controls" }).click();
+    }
+  });
+
+  test("shown to the class, the readings are big enough for the back of the room", async ({ page }) => {
+    await open(page, "collisions");
+    await page.getByRole("button", { name: "Show to class" }).first().click();
+    const size = await page.locator(".class-view .sim-readout-value").first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
+    expect(size).toBeGreaterThanOrEqual(24);
+  });
+});

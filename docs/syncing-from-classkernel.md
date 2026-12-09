@@ -28,9 +28,12 @@ them, keep **this** version:
 `.github/workflows/`.
 
 These are ClassKernel Science's own and don't exist in ClassKernel: `src/tools/phone.css`, `src/tools/phone.ts`,
-`src/tools/pwa.ts`, `src/tools/sw.js`, `src/tools/precache.ts`, `public/manifest.webmanifest`, `public/icons/`,
-`e2e/phone.e2e.ts`. `phone.css` works from the tools' class names: if a sync renames a class it uses, the phone
-browser tests are the ones that notice.
+`src/tools/simulations.css`, `src/tools/explanations.tsx`, `src/tools/explanations.css`, `src/tools/pwa.ts`,
+`src/tools/sw.js`, `src/tools/precache.ts`, `public/manifest.webmanifest`, `public/icons/`, `e2e/phone.e2e.ts`,
+`e2e/screens.e2e.ts`, and the trampoline (`src/plugins/trampoline/`, its entry in `registry.ts` and its tests in
+`e2e/tools.e2e.ts`). `phone.css`, `simulations.css` and `explanations.css` work from the tools' class names: if a sync
+renames a class they use, the browser tests in `phone.e2e.ts`, `screens.e2e.ts` and `tools-site.e2e.ts` are the ones
+that notice.
 
 The noise meter's messages (`src/plugins/noise-meter/noiseStore.ts`, `NoiseMeter.tsx`) were reworded for a browser
 rather than the desktop app; keep this version if a sync touches those lines.
@@ -76,8 +79,11 @@ Then sort out what the merge leaves:
    sure, delete it and see whether `npx tsc` still passes.
 
 5. **A new tool**: add its id to `ALL_TOOLS` in `e2e/fixtures.ts`; the phone tests then check it fits a phone's screen.
-   If it has two columns like the simulations, add its classes to the lists in `src/tools/phone.css` so its memo goes
-   after its settings on a phone.
+   If it is a simulation like the others (two columns, a memo, **Show to class**), add its classes to the lists in
+   `src/tools/simulations.css`, so its pictures fit the window and its memo goes after its settings, and to
+   `SIMULATIONS` in `e2e/screens.e2e.ts`. If it has grey notes under its settings, add its id to `EXPLAINED_TOOLS` in
+   `src/tools/explanations.tsx` (and its note class to `explanations.css`, if it has one of its own), and to the
+   Explanations test in `e2e/tools-site.e2e.ts`.
 
 6. **New browser tests in `e2e/tools.e2e.ts`**: ClassKernel's tests switch a tool on first with
    `await enableTools(page, […]);`. Delete those lines. `openTool` works as it is.
