@@ -27,6 +27,14 @@ them, keep **this** version:
 `index.html`, `vite.config.ts`, `package.json`, `playwright.config.ts`, `README.md`, `docs/development.md`,
 `.github/workflows/`.
 
+These are ClassKernel Science's own and don't exist in ClassKernel: `src/tools/phone.css`, `src/tools/phone.ts`,
+`src/tools/pwa.ts`, `src/tools/sw.js`, `src/tools/precache.ts`, `public/manifest.webmanifest`, `public/icons/`,
+`e2e/phone.e2e.ts`. `phone.css` works from the tools' class names: if a sync renames a class it uses, the phone
+browser tests are the ones that notice.
+
+The noise meter's messages (`src/plugins/noise-meter/noiseStore.ts`, `NoiseMeter.tsx`) were reworded for a browser
+rather than the desktop app; keep this version if a sync touches those lines.
+
 Everything else in ClassKernel (`src-tauri/`, the class pages in `src/components/` and `src/lib/`, `src/App.tsx`,
 `src/hooks/`, the rest of the user guide) was deleted on purpose and should stay deleted.
 
@@ -67,10 +75,14 @@ Then sort out what the merge leaves:
    Delete any that are part of the desktop app (`src-tauri/`, class pages, the app's user guide). If you are not
    sure, delete it and see whether `npx tsc` still passes.
 
-5. **New browser tests in `e2e/tools.e2e.ts`**: ClassKernel's tests switch a tool on first with
+5. **A new tool**: add its id to `ALL_TOOLS` in `e2e/fixtures.ts`; the phone tests then check it fits a phone's screen.
+   If it has two columns like the simulations, add its classes to the lists in `src/tools/phone.css` so its memo goes
+   after its settings on a phone.
+
+6. **New browser tests in `e2e/tools.e2e.ts`**: ClassKernel's tests switch a tool on first with
    `await enableTools(page, […]);`. Delete those lines. `openTool` works as it is.
 
-6. **The tools guide**: git usually follows the move to `docs/tools-guide.md`. If ClassKernel's changes land in a
+7. **The tools guide**: git usually follows the move to `docs/tools-guide.md`. If ClassKernel's changes land in a
    new `docs/user-guide/09-teaching-tools.md` instead, copy the new sections into `docs/tools-guide.md` and delete the
    old file. Pictures for a new tool: add its steps to `scripts/screenshots/tools.shots.ts` and run
    `npm run docs:screenshots`.

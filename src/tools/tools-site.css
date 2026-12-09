@@ -140,3 +140,15 @@
   .site-search { flex-basis: 100%; margin-left: 0; }
   .site-tool-go { display: none; }
 }
+
+/* ---------- "Install ClassKernel Science" (src/tools/pwa.ts) ---------- */
+.site-install {
+  display: flex; align-items: center; gap: 12px; margin: 0 0 20px; padding: 12px 16px;
+  border-radius: var(--md-shape-m); background: var(--g-classroom-soft); color: var(--g-classroom-ink);
+}
+.site-install p { margin: 0; flex: 1; font-size: 14px; line-height: 1.45; }
+.site-install-icon {
+  width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 50%;
+  background: var(--g-classroom); color: var(--g-classroom-on);
+}
+.site-install button { flex: none; }

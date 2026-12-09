@@ -8,6 +8,8 @@ import Icon from "../components/Icon";
 import ToolsHome from "./ToolsHome";
 import { toolFromHash, toolHash } from "./routing";
 import "./tools-site.css";
+// After the site's own styles: what changes on a phone and in the installed app.
+import "./phone.css";
 
 // ClassKernel Science: the teaching tools in any browser, with nothing to
 // install and nothing uploaded (`npm run build`; see docs/development.md), in

@@ -18,6 +18,16 @@ Downloads folder). Pictures are 300 dpi PNGs that Word inserts at their true siz
 working on and the test timer's saved timers are remembered by this browser, so they are there next time on the same
 computer, but not on another one.
 
+**On a phone.** Every tool fits a phone's screen. The chemistry reference scrolls as one page with its tabs held along
+the top; the full periodic table slides sideways (or turn the phone: all 18 groups fit across), and **Simplified**
+fits the screen as it is. In a simulation, the settings come straight after the picture and the memo after them.
+
+**Installing it.** On the front page, **Install** (Android, and Chrome or Edge on a computer) puts ClassKernel Science
+on the home screen as an app. On an iPhone or iPad, tap **Share** in Safari, then **Add to Home Screen**. It opens
+full-screen and works with no signal: everything it needs is kept on the device after the first visit (the site does
+this even when it isn't installed). When a new version is published, a message offers **Reload**; otherwise the
+new version starts the next time the app is opened afresh.
+
 | Tool | In one line |
 | --- | --- |
 | [Test timer](#test-timer) | A big countdown with reading and writing time. |
