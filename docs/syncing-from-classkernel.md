@@ -39,6 +39,9 @@ browser tests in `phone.e2e.ts`, `screens.e2e.ts` and `tools-site.e2e.ts` are th
 The noise meter's messages (`src/plugins/noise-meter/noiseStore.ts`, `NoiseMeter.tsx`) were reworded for a browser
 rather than the desktop app; keep this version if a sync touches those lines.
 
+`src/tools/ToolsApp.tsx` sends a view to the visit counts (`countView`, from `src/tools/analytics.ts`) whenever the
+open tool changes; keep that line if a sync touches it.
+
 The collisions and the magnet drop step through their runs a millisecond at a time with the shared step controls. The
 lines that do it are this site's: in `src/plugins/collisions/` the step size and `goTo` in `collisionStore.ts`, the
 controls and the **Time** reading in `CollisionsView.tsx`, and the sketch's time to three decimals in `drawing.ts`; in

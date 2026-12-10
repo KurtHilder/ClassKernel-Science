@@ -72,5 +72,5 @@ npm run build             # the site, into dist/
 ```
 
 React + TypeScript + Vite and Zustand; no server. Every push to `main` publishes the site to GitHub Pages, where
-Cloudflare Web Analytics counts the visits (no cookies; `src/tools/analytics.ts`). See
-[Development](docs/development.md), and [`src/plugins/README.md`](src/plugins/README.md) to add a tool.
+Cloudflare Web Analytics counts the visits and GoatCounter the tools opened (no cookies; `src/tools/analytics.ts`).
+See [Development](docs/development.md), and [`src/plugins/README.md`](src/plugins/README.md) to add a tool.

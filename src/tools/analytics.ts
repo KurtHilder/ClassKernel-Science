@@ -1,16 +1,23 @@
-// Counting visits to the live site with Cloudflare Web Analytics, which (as
-// Cloudflare describes it) uses no cookies, stores nothing in the browser and
-// doesn't follow visitors from page to page. The tools' set-ups and saved
-// files still never leave the device. ClassKernel Science's own.
+// Counting visits to the live site, two ways, neither with cookies:
 //
-// The tools' addresses are after a # (#/collisions), which Cloudflare has said
-// its Web Analytics doesn't count as pages of their own: expect numbers for the
-// site as a whole.
+// - Cloudflare Web Analytics: visits, where they came from, devices and how
+//   fast the pages load. The tools' addresses are after a # (#/collisions),
+//   which Cloudflare has said it doesn't count as pages of their own, so its
+//   numbers are for the site as a whole.
+// - GoatCounter: each tool opened, counted by its address, so its numbers say
+//   which tools are used.
+//
+// Both describe themselves as storing nothing in the browser to follow a
+// visitor. The tools' set-ups and saved files still never leave the device.
+// ClassKernel Science's own.
+
+import { toolHash } from "./routing";
 
 /**
  * Where the site is published (.github/workflows/tools-site.yml: GitHub
  * Pages). Only visits there are counted: not `npm run dev`, not the browser
- * tests. A move to another address needs it added here and in Cloudflare.
+ * tests. A move to another address needs it added here, in Cloudflare and in
+ * GoatCounter's settings.
  */
 export const LIVE_HOSTS: readonly string[] = ["kurthilder.github.io"];
 
@@ -19,6 +26,10 @@ export const BEACON_SRC = "https://static.cloudflareinsights.com/beacon.min.js";
 
 /** The site's token, from the same page. Not a secret: every visitor's browser is sent it. */
 const TOKEN = "86ae5154fe5e46f09223291afd57ccdf";
+
+/** GoatCounter's script, and where it sends the counts: the site's GoatCounter, classkernel-science. */
+export const GOATCOUNTER_SRC = "https://gc.zgo.at/count.js";
+export const GOATCOUNTER_ENDPOINT = "https://classkernel-science.goatcounter.com/count";
 
 /** Whether visits to a page at this host name are counted. */
 export function countsVisits(hostname: string): boolean {
@@ -30,10 +41,55 @@ export function beaconAttributes(): Record<string, string> {
   return { type: "module", src: BEACON_SRC, "data-cf-beacon": JSON.stringify({ token: TOKEN }) };
 }
 
-/** On the live site, add Cloudflare's script to the page; anywhere else, nothing. */
+/**
+ * The attributes of GoatCounter's script tag. It counts nothing by itself
+ * (`no_onload`): the site counts each view with countView as the open tool
+ * changes, so that a tool opened from the front page counts too.
+ */
+export function goatCounterAttributes(): Record<string, string> {
+  return {
+    src: GOATCOUNTER_SRC,
+    "data-goatcounter": GOATCOUNTER_ENDPOINT,
+    "data-goatcounter-settings": JSON.stringify({ no_onload: true }),
+  };
+}
+
+/** What GoatCounter lists a view under: the page's path, then the tool's address (#/collisions). */
+export function viewPath(pathname: string, toolId: string | null): string {
+  return pathname + toolHash(toolId);
+}
+
+type View = { path: string; title: string };
+type GoatCounter = { count?: (view: View) => void };
+
+/** Views from before GoatCounter's script arrived, counted once it has. */
+let waiting: View[] = [];
+
+/** Count the views waiting for GoatCounter's script, if it is here. */
+function sendWaiting(): void {
+  const count = (window as unknown as { goatcounter?: GoatCounter }).goatcounter?.count;
+  if (!count) return;
+  for (const view of waiting) count(view);
+  waiting = [];
+}
+
+/** On the live site, add Cloudflare's and GoatCounter's scripts to the page; anywhere else, nothing. */
 export function startAnalytics(): void {
   if (!countsVisits(location.hostname)) return;
-  const script = document.createElement("script");
-  for (const [name, value] of Object.entries(beaconAttributes())) script.setAttribute(name, value);
-  document.body.appendChild(script);
+  for (const attrs of [beaconAttributes(), goatCounterAttributes()]) {
+    const script = document.createElement("script");
+    for (const [name, value] of Object.entries(attrs)) script.setAttribute(name, value);
+    if (attrs.src === GOATCOUNTER_SRC) script.addEventListener("load", sendWaiting);
+    document.body.appendChild(script);
+  }
+}
+
+/**
+ * A view of the front page (null) or of a tool, for GoatCounter, on the live
+ * site only. Called whenever the open tool changes, the first screen included.
+ */
+export function countView(toolId: string | null): void {
+  if (!countsVisits(location.hostname)) return;
+  waiting.push({ path: viewPath(location.pathname, toolId), title: document.title });
+  sendWaiting();
 }
