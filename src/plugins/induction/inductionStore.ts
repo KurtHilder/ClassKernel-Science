@@ -4,6 +4,7 @@
 
 import { create } from "zustand";
 import { DROP_TURNS, Speed, Supply, Trial } from "./induction";
+import { knownStep } from "../shared/timeSteps";
 
 export type Tab = "push" | "drop" | "ring";
 
@@ -19,6 +20,8 @@ export interface InductionParams {
   height: number;
   /** Play the drop at a tenth of real speed. */
   slow: boolean;
+  /** How far one press of a step button moves the drop, s (shared/timeSteps.ts). */
+  step: number;
   /** EM-06: the primary's supply, and the AC's (slowed) frequency, Hz. */
   supply: Supply;
   frequency: number;
@@ -39,6 +42,7 @@ export const DEFAULT_PARAMS: InductionParams = {
   dropMagnet: "standard",
   height: 0.005,
   slow: true,
+  step: 0.001,
   supply: "dc",
   frequency: 1,
 };
@@ -57,6 +61,7 @@ function loadParams(): InductionParams {
     if (out.pushTurns !== 150 && out.pushTurns !== 300) out.pushTurns = 150;
     out.height = Math.min(0.3, Math.max(0, out.height));
     out.frequency = Math.min(2, Math.max(0.2, out.frequency));
+    out.step = knownStep(out.step);
     return out;
   } catch {
     return { ...DEFAULT_PARAMS };

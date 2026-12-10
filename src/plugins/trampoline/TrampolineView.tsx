@@ -1,4 +1,4 @@
-import { PointerEvent as ReactPointerEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAppPick } from "../../store/appStore";
 import { savePluginFile } from "../host";
 import { canvasToPng, mm } from "../png";
@@ -8,7 +8,9 @@ import Icon from "../../components/Icon";
 import Segmented from "../../components/Segmented";
 import { printCanvas, sizeCanvas } from "../shared/canvas";
 import { Memo, NumberField, Sub } from "../shared/SimControls";
-import { HOLD_HEIGHT, Hold, Mat, Plan, RELEASES, Release, STEPS, canLetGo, plan, releaseMode, stateAt, stepTime } from "./trampoline";
+import TimeControls, { useStepKeys } from "../shared/TimeControls";
+import { stepTime } from "../shared/timeSteps";
+import { HOLD_HEIGHT, Hold, Mat, Plan, RELEASES, Release, canLetGo, plan, releaseMode, stateAt } from "./trampoline";
 import { GRAPH_H, GRAPH_W, GraphSize, SCENE_H, SCENE_W, drawGraphs, drawScene } from "./drawing";
 import { Positive, memo, n2 } from "./memo";
 import { useTrampoline } from "./trampolineStore";
@@ -21,11 +23,6 @@ const PRINT_MM_PER_UNIT = 0.2;
 function speed(v: number): string {
   if (Math.abs(v) < 0.005) return "at rest";
   return `${n2(Math.abs(v))} m·s⁻¹ ${v > 0 ? "↑" : "↓"}`;
-}
-
-/** A step's size as the buttons say it: "1 ms", "10 ms", "0,1 s". */
-function stepLabel(step: number): string {
-  return step < 0.1 ? `${formatNumber(step * 1000, 0)} ms` : `${formatNumber(step, 1)} s`;
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -50,57 +47,6 @@ function graphSize(graph: HTMLCanvasElement, scene: HTMLCanvasElement | null, fi
   }
   const k = clamp(box.width / 440, 0.8, 1);
   return { w: box.width / k, h: 620 };
-}
-
-/**
- * One step back or on a press (or with Enter or Space), and on and on while
- * it is held down.
- */
-function StepButton({ dir, step, onStep }: { dir: 1 | -1; step: number; onStep: (dir: 1 | -1) => void }) {
-  const timer = useRef<number | null>(null);
-  // A press held long enough to repeat has done its steps: the click that ends it adds none.
-  const repeated = useRef(false);
-  const stop = () => {
-    if (timer.current !== null) window.clearTimeout(timer.current);
-    timer.current = null;
-  };
-  useEffect(() => stop, []);
-  const hold = (e: ReactPointerEvent) => {
-    if (e.button !== 0) return;
-    repeated.current = false;
-    stop();
-    const again = (delay: number) => {
-      timer.current = window.setTimeout(() => {
-        repeated.current = true;
-        onStep(dir);
-        again(60);
-      }, delay);
-    };
-    again(450);
-  };
-  const label = stepLabel(step);
-  const name = `${dir < 0 ? "Back" : "Forward"} ${label}`;
-  return (
-    <button
-      className="tr-step"
-      onPointerDown={hold}
-      onPointerUp={stop}
-      onPointerLeave={stop}
-      onPointerCancel={stop}
-      onContextMenu={(e) => e.preventDefault()}
-      onClick={(e) => {
-        if (e.detail === 0 || !repeated.current) onStep(dir);
-        repeated.current = false;
-      }}
-      aria-label={name}
-      title={`${name} (${dir < 0 ? "←" : "→"} key; hold to keep going)`}
-    >
-      {dir < 0 && <Icon name="chevron_left" size={20} />}
-      {dir < 0 ? "−" : "+"}
-      {label}
-      {dir > 0 && <Icon name="chevron_right" size={20} />}
-    </button>
-  );
 }
 
 /**
@@ -181,17 +127,7 @@ export default function TrampolineView() {
   }, []);
 
   // The arrow keys step too, unless a field, a list or a slider has them.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.key !== "ArrowLeft" && e.key !== "ArrowRight") || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-      const at = e.target as HTMLElement | null;
-      if (at?.closest("input, select, textarea, [contenteditable='true'], [role='slider'], [role='radiogroup'], [role='tablist'], [role='dialog']")) return;
-      e.preventDefault();
-      stepBy(e.key === "ArrowLeft" ? -1 : 1);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [stepBy]);
+  useStepKeys(stepBy);
 
   // ---------- actions ----------
 
@@ -295,30 +231,7 @@ export default function TrampolineView() {
 
   // The time: a step back or on, a slider through the run, and the size of a step.
   const reach = Number.isFinite(pl.tEnd) ? pl.tEnd : Math.max(s.reached, t, 1);
-  const timeStrip = (
-    <div className="tr-time sim-wide" role="group" aria-label="Choose the moment">
-      <StepButton dir={-1} step={o.step} onStep={stepBy} />
-      <input
-        type="range"
-        className="tr-scrub"
-        aria-label="Time into the run"
-        aria-valuetext={`${formatFixed(t, 3)} s`}
-        min={0}
-        max={reach}
-        step={o.step}
-        value={Math.min(t, reach)}
-        onChange={(e) => s.goTo(Math.min(pl.tEnd, Number(e.target.value)))}
-      />
-      <StepButton dir={1} step={o.step} onStep={stepBy} />
-      <Segmented<number>
-        small
-        label="Step size"
-        options={STEPS.map((v) => ({ value: v, label: stepLabel(v) }))}
-        value={o.step}
-        onChange={(v) => s.setOptions({ step: v })}
-      />
-    </div>
-  );
+  const timeStrip = <TimeControls t={t} end={reach} step={o.step} onStep={stepBy} onGo={(v) => s.goTo(Math.min(pl.tEnd, v))} onStepSize={(v) => s.setOptions({ step: v })} />;
   const questionButton = (
     <button onClick={() => s.setOptions({ question: !q })}>
       <Icon name={q ? "visibility" : "quiz"} size={20} /> {q ? "Show the answers" : "Question mode"}

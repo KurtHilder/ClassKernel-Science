@@ -3,7 +3,8 @@
 // and the display options (localStorage); nothing goes into the data folder.
 
 import { create } from "zustand";
-import { DEFAULT_PARAMS, RELEASES, STEPS, TrampParams, canLetGo } from "./trampoline";
+import { DEFAULT_PARAMS, RELEASES, TrampParams, canLetGo } from "./trampoline";
+import { STEPS } from "../shared/timeSteps";
 import type { Positive } from "./memo";
 
 export interface TrampOptions {

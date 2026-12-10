@@ -278,6 +278,56 @@ test.describe("electromagnetic induction", () => {
     await expect(rows).toHaveCount(4, { timeout: 6000 });
     await expect(page.locator(".sim-notes")).toContainText("transformer needs AC");
   });
+
+  test("drop: step it a millisecond at a time, pause it and carry on; stepped back once it has fallen, its peak can still be recorded", async ({ page }) => {
+    await page.evaluate(() => {
+      Math.random = () => 0.5;
+    });
+    await page.getByRole("button", { name: "Drop", exact: true }).click();
+    const time = page.locator(".sim-readout", { hasText: /^Time/ }).locator(".sim-readout-value");
+    const record = page.getByRole("button", { name: "Record the first peak" });
+    await expect(time).toHaveText("0,000 s");
+    // A step on before it is dropped lets it go, and waits a millisecond later.
+    await page.getByRole("button", { name: "Forward 1 ms" }).click();
+    await expect(time).toHaveText("0,001 s");
+    await expect(page.getByRole("button", { name: "Carry on" })).toBeVisible();
+    await page.getByRole("group", { name: "Step size" }).getByRole("button", { name: "10 ms", exact: true }).click();
+    for (let i = 0; i < 8; i++) await page.getByRole("button", { name: "Forward 10 ms" }).click();
+    await expect(time).toHaveText("0,080 s");
+    await page.keyboard.press("ArrowLeft");
+    await expect(time).toHaveText("0,070 s");
+    // Part-way, the peaks are still to come.
+    await expect(record).toBeDisabled();
+    await expect(page.locator(".sim-readout", { hasText: "First peak" }).locator(".sim-readout-value")).toHaveText("?");
+    await page.getByLabel("Slow motion (a tenth of real speed)").uncheck();
+    await page.getByRole("button", { name: "Carry on" }).click();
+    await expect(page.getByRole("button", { name: "Drop it" })).toBeVisible({ timeout: 5000 });
+    await expect(record).toBeEnabled();
+    // Stepped back from the end it waits there, and the peak it reached is recorded.
+    await page.getByRole("button", { name: "Back 10 ms" }).click();
+    await expect(page.getByRole("button", { name: "Carry on" })).toBeVisible();
+    await record.click();
+    await expect(page.locator(".em-trials tbody tr").first().locator("td").nth(1)).toHaveText(/^0,\d\d$/);
+    await expect(page.getByRole("button", { name: "Carry on" })).toBeVisible();
+    // Paused while it falls, it stays where it was.
+    await page.getByRole("button", { name: "Pick it up" }).click();
+    await expect(time).toHaveText("0,000 s");
+    await page.getByLabel("Slow motion (a tenth of real speed)").check();
+    await page.getByRole("button", { name: "Drop it" }).click();
+    await page.waitForTimeout(300);
+    await page.getByRole("button", { name: "Pause" }).click();
+    const paused = await time.textContent();
+    expect(paused).not.toBe("0,000 s");
+    await page.waitForTimeout(300);
+    await expect(time).toHaveText(paused!);
+    // Shown to the class, it steps the same way.
+    await page.getByRole("button", { name: "Show to class" }).click();
+    const board = page.locator(".sim-board.class-view");
+    await board.getByRole("button", { name: "Forward 10 ms" }).click();
+    await expect(board.locator(".sim-readout", { hasText: /^Time/ }).locator(".sim-readout-value")).not.toHaveText(paused!);
+    await expect(board.getByRole("button", { name: "Carry on" })).toBeVisible();
+    await page.getByRole("button", { name: "Back to the controls" }).click();
+  });
 });
 
 test.describe("collisions", () => {
@@ -324,6 +374,39 @@ test.describe("collisions", () => {
     const download = page.waitForEvent("download");
     await page.getByRole("button", { name: "Save the graphs…" }).click();
     expect((await download).suggestedFilename()).toBe("collision_stick_graphs.png");
+  });
+
+  test("choosing the moment: a millisecond back or on, bigger steps, the arrow keys, in front of the class; nothing to step through when it can't happen", async ({ page }) => {
+    const time = page.locator(".sim-readout", { hasText: /^Time/ }).locator(".sim-readout-value");
+    const seconds = async () => Number((await time.textContent())!.replace(" s", "").replace(",", "."));
+    await expect(time).toHaveText("0,000 s");
+    const on = page.getByRole("button", { name: "Forward 1 ms" });
+    for (let i = 0; i < 3; i++) await on.click();
+    await expect(time).toHaveText("0,003 s");
+    await page.getByRole("button", { name: "Back 1 ms" }).click();
+    await expect(time).toHaveText("0,002 s");
+    // Running, a step pauses it on the next whole step; the arrow keys step too.
+    await page.getByRole("group", { name: "Step size" }).getByRole("button", { name: "0,1 s", exact: true }).click();
+    await page.getByRole("button", { name: "Run", exact: true }).click();
+    await page.waitForTimeout(300);
+    await page.getByRole("button", { name: "Forward 0,1 s" }).click();
+    await expect(page.getByRole("button", { name: "Run", exact: true })).toBeVisible();
+    await expect(time).toHaveText(/^\d,\d00 s$/);
+    const at = await seconds();
+    await page.keyboard.press("ArrowRight");
+    await expect.poll(seconds).toBeCloseTo(at + 0.1, 6);
+    // Shown to the class, the moment is chosen the same way.
+    await page.getByRole("button", { name: "Show to class" }).click();
+    const board = page.locator(".sim-board.class-view");
+    await board.getByRole("button", { name: "Back 0,1 s" }).click();
+    await expect.poll(seconds).toBeCloseTo(at, 6);
+    await page.getByRole("button", { name: "Back to the controls" }).click();
+    // Numbers that can't happen can't be run, or stepped through.
+    await page.getByLabel("Example").selectOption("given-bounce");
+    await page.getByLabel("Velocity of A after in m·s⁻¹").fill("3");
+    await expect(page.locator(".sim-warn")).toContainText("Impossible");
+    await expect(page.getByRole("button", { name: "Forward 0,1 s" })).toBeDisabled();
+    await expect(page.getByLabel("Time into the run")).toBeDisabled();
   });
 });
 
@@ -424,18 +507,22 @@ test.describe("trampoline and teddy", () => {
     await expect(page.locator(".sim-board.class-view")).toHaveCount(0);
   });
 
-  test("with the button: let go, step back to before it and let go again, and the teddy is let go earlier", async ({ page }) => {
-    await page.getByRole("group", { name: "Step size" }).getByRole("button", { name: "0,1 s" }).click();
-    const on = page.getByRole("button", { name: "Forward 0,1 s" });
-    for (let i = 0; i < 5; i++) await on.click();
+  test("with the button: let go to the millisecond, step back to before it and let go again, and the teddy is let go earlier", async ({ page }) => {
+    const size = (name: string) => page.getByRole("group", { name: "Step size" }).getByRole("button", { name, exact: true }).click();
+    await size("0,1 s");
+    for (let i = 0; i < 5; i++) await page.getByRole("button", { name: "Forward 0,1 s" }).click();
+    await size("1 ms");
+    for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Forward 1 ms" }).click();
     const letGo = page.getByRole("button", { name: "Let go of the teddy" });
     await letGo.click();
     await expect(letGo).toBeDisabled();
-    await expect(page.locator(".sim-notes")).toContainText("At t = 0,50 s");
+    // The memo gives the moment as the Time readout does, to the millisecond.
+    await expect(page.locator(".sim-notes")).toContainText("At t = 0,503 s");
+    await size("0,1 s");
     await page.getByRole("button", { name: "Back 0,1 s" }).click();
     await expect(letGo).toBeEnabled();
     await letGo.click();
-    await expect(page.locator(".sim-notes")).toContainText("At t = 0,40 s");
+    await expect(page.locator(".sim-notes")).toContainText("At t = 0,500 s");
   });
 });
 

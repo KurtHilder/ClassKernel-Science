@@ -1,4 +1,4 @@
-import { PointerEvent as ReactPointerEvent, useCallback, useEffect, useRef, useState } from "react";
+import { PointerEvent as ReactPointerEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAppPick } from "../../store/appStore";
 import { savePluginFile } from "../host";
 import { canvasToPng, mm } from "../png";
@@ -8,6 +8,8 @@ import Icon from "../../components/Icon";
 import Segmented from "../../components/Segmented";
 import { printCanvas, sizeCanvas } from "../shared/canvas";
 import { NumberField } from "../shared/SimControls";
+import TimeControls, { useStepKeys } from "../shared/TimeControls";
+import { stepTime } from "../shared/timeSteps";
 import {
   DROP_GRAPH_H,
   DROP_GRAPH_W,
@@ -119,9 +121,12 @@ export default function InductionView() {
   const readoutClock = useRef(0);
 
   // ---------- EM-05's drop ----------
-  const drop = useRef<{ run: DropRun; t: number; done: boolean; recorded: boolean; height: number } | null>(null);
+  // done: it has reached the end (so its peaks are known), even if stepped back since; paused: not falling.
+  const drop = useRef<{ run: DropRun; t: number; done: boolean; recorded: boolean; height: number; paused: boolean } | null>(null);
   const previousDrop = useRef<DropRun | null>(null);
-  const [dropState, setDropState] = useState<"ready" | "falling" | "done">("ready");
+  const [dropState, setDropState] = useState<"ready" | "falling" | "paused" | "done">("ready");
+  /** The drop's time, s, for the readout and the time controls. */
+  const [dropTime, setDropTime] = useState(0);
 
   // ---------- EM-06's ring ----------
   const ring = useRef({ closed: false, since: 100, from: 0, clock: 0, current: 0, emf: 0, needle: 0 });
@@ -240,13 +245,15 @@ export default function InductionView() {
         }
       } else if (st.tab === "drop") {
         const d = drop.current;
-        if (d && !d.done) {
+        if (d && !d.paused) {
           d.t += dt * (st.params.slow ? 0.1 : 1);
           if (d.t >= d.run.end) {
             d.t = d.run.end;
             d.done = true;
+            d.paused = true;
             setDropState("done");
           }
+          setDropTime(d.t);
         }
       } else {
         const R = ring.current;
@@ -329,31 +336,69 @@ export default function InductionView() {
 
   // ---------- EM-05's actions ----------
 
-  const dropNow = () => {
+  /** A new drop at its start, not yet falling; the last one stays, dashed, to compare. */
+  const newDrop = () => {
     const st = useInduction.getState().params;
     if (drop.current?.run) previousDrop.current = drop.current.run;
     const jitter = Math.random() * 2 - 1;
     const setup = trialSetup({ turns: st.dropTurns, moment: magnetById(st.dropMagnet).moment, height: st.height }, jitter);
-    drop.current = { run: dropRun(setup), t: 0, done: false, recorded: false, height: st.height };
+    drop.current = { run: dropRun(setup), t: 0, done: false, recorded: false, height: st.height, paused: true };
+    setDropTime(0);
+    return drop.current;
+  };
+  const dropNow = () => {
+    newDrop().paused = false;
+    setDropState("falling");
+  };
+  const pauseDrop = () => {
+    if (drop.current) drop.current.paused = true;
+    setDropState("paused");
+  };
+  const carryOn = () => {
+    if (drop.current) drop.current.paused = false;
     setDropState("falling");
   };
   const resetDrop = () => {
     drop.current = null;
+    setDropTime(0);
     setDropState("ready");
   };
+  /** Pause the drop at a chosen moment (the step buttons, the slider): before it is dropped, it is let go there. */
+  const goToDrop = (t: number) => {
+    const d = drop.current ?? newDrop();
+    d.t = Math.min(d.run.end, Math.max(0, t));
+    d.paused = true;
+    if (d.t >= d.run.end) d.done = true;
+    setDropTime(d.t);
+    setDropState(d.t >= d.run.end ? "done" : "paused");
+  };
+  const stepDrop = (dir: 1 | -1) => {
+    const d = drop.current;
+    if (!d && dir < 0) return;
+    const step = useInduction.getState().params.step;
+    goToDrop(d ? stepTime(d.t, step, dir, d.run.end) : step);
+  };
+  // The arrow keys step the drop too, unless a field, a list or a slider has them.
+  useStepKeys(stepDrop, tab === "drop");
+  /** How far the time slider reaches before there is a drop: this set-up's. */
+  const plannedEnd = useMemo(
+    () => dropRun({ turns: p.dropTurns, moment: magnetById(p.dropMagnet).moment, height: p.height }).end,
+    [p.dropTurns, p.dropMagnet, p.height],
+  );
   const recordPeak = () => {
     const d = drop.current;
     if (!d || !d.done || d.recorded) return;
     const st = useInduction.getState().params;
-    s.addTrial({ turns: st.dropTurns, peak: Math.abs(d.run.first.emf), magnetId: st.dropMagnet, height: d.height });
+    // Marked first, so Record is greyed out when the table redraws.
     d.recorded = true;
-    setDropState("done");
+    s.addTrial({ turns: st.dropTurns, peak: Math.abs(d.run.first.emf), magnetId: st.dropMagnet, height: d.height });
   };
-  // A new coil, magnet or height: the next drop starts from the top.
+  // A new coil, magnet or height: the next drop starts from the top (a finished one stays, dashed).
   useEffect(() => {
-    if (drop.current?.done) {
-      previousDrop.current = drop.current.run;
+    if (drop.current?.paused) {
+      if (drop.current.done) previousDrop.current = drop.current.run;
       drop.current = null;
+      setDropTime(0);
       setDropState("ready");
     }
   }, [p.dropTurns, p.dropMagnet, p.height]);
@@ -577,16 +622,30 @@ export default function InductionView() {
     </>
   );
 
+  // Drop it; while it falls, Pause; paused part-way, Carry on.
+  const dropButton =
+    dropState === "falling" ? (
+      <button onClick={pauseDrop}>
+        <Icon name="pause" size={20} /> Pause
+      </button>
+    ) : dropState === "paused" ? (
+      <button className="primary" onClick={carryOn}>
+        <Icon name="play_arrow" size={20} /> Carry on
+      </button>
+    ) : (
+      <button className="primary" onClick={dropNow}>
+        <Icon name="play_arrow" size={20} /> Drop it
+      </button>
+    );
+
   const dropControls = (
     <>
       {topPanel}
       <div className="panel">
         <h3>Drop the magnet</h3>
         <div className="row sim-row">
-          <button className="primary" disabled={dropState === "falling"} onClick={dropNow}>
-            <Icon name="play_arrow" size={20} /> Drop it
-          </button>
-          <button disabled={dropState !== "done" || !drop.current || drop.current.recorded || trialTable(s.trials).find((r) => r.turns === p.dropTurns)!.peaks.length >= TRIALS_PER_COIL} onClick={recordPeak}>
+          {dropButton}
+          <button disabled={!drop.current?.done || drop.current.recorded || trialTable(s.trials).find((r) => r.turns === p.dropTurns)!.peaks.length >= TRIALS_PER_COIL} onClick={recordPeak}>
             <Icon name="note_add" size={20} /> Record the first peak
           </button>
           <button disabled={dropState === "ready"} onClick={resetDrop}>
@@ -901,6 +960,10 @@ export default function InductionView() {
   const dropReadouts = (
     <div className="sim-readouts">
       <div className="sim-readout">
+        <span className="sim-readout-label">Time</span>
+        <span className="sim-readout-value">{formatFixed(dropTime, 3)} s</span>
+      </div>
+      <div className="sim-readout">
         <span className="sim-readout-label">Coil</span>
         <span className="sim-readout-value">{formatNumber(p.dropTurns, 0)} turns</span>
       </div>
@@ -933,6 +996,9 @@ export default function InductionView() {
       <div className="sim-canvas-box">
         <canvas ref={graphRef} className="sim-canvas" role="img" aria-label="The induced emf against time" />
       </div>
+      {tab === "drop" && (
+        <TimeControls t={dropTime} end={d ? d.run.end : plannedEnd} step={p.step} onStep={stepDrop} onGo={goToDrop} onStepSize={(v) => s.setParams({ step: v })} />
+      )}
       {tab === "push" && pushReadouts}
       {tab === "drop" && dropReadouts}
       {classView && (
@@ -947,11 +1013,7 @@ export default function InductionView() {
               </button>
             </>
           )}
-          {tab === "drop" && (
-            <button className="primary" disabled={dropState === "falling"} onClick={dropNow}>
-              <Icon name="play_arrow" size={20} /> Drop it
-            </button>
-          )}
+          {tab === "drop" && dropButton}
           {tab === "ring" && p.supply === "dc" && (
             <button className="primary" onClick={toggleSwitch}>
               {closed ? "Open the switch" : "Close the switch"}

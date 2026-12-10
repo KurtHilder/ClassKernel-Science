@@ -208,7 +208,8 @@ export function drawSketch(
   if (look.sign > 0) arrow(ctx, sx, 26, sx + 60, 26, 10);
   else arrow(ctx, sx + 60, 26, sx, 26, 10);
   text(ctx, "+", look.sign > 0 ? sx + 74 : sx - 14, 26, "center", 20, INK, "700");
-  text(ctx, `t = ${formatFixed(s.t, 2)} s`, SKETCH_W / 2, 26, "center", 15, look.screen ? GREY : INK);
+  // To the millisecond, as the Time readout and the step buttons go.
+  text(ctx, `t = ${formatFixed(s.t, 3)} s`, SKETCH_W / 2, 26, "center", 15, look.screen ? GREY : INK);
 }
 
 // ---------- the graphs ----------
