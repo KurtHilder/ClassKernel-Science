@@ -389,6 +389,54 @@ test.describe("trampoline and teddy", () => {
     await expect(page.locator(".sim-notes")).toContainText("The bounce is taken as instantaneous");
     await expect(page.locator(".sim-notes")).toContainText("its base reaches 2,70 m above the mat");
   });
+
+  test("choosing the moment: a millisecond back or on, bigger steps, the arrow keys, the slider, and in front of the class", async ({ page }) => {
+    await page.getByLabel("When the teddy is let go").selectOption("top");
+    const time = page.locator(".sim-readout", { hasText: /^Time/ }).locator(".sim-readout-value");
+    await expect(time).toHaveText("0,000 s");
+    const on = page.getByRole("button", { name: "Forward 1 ms" });
+    for (let i = 0; i < 3; i++) await on.click();
+    await expect(time).toHaveText("0,003 s");
+    await page.getByRole("button", { name: "Back 1 ms" }).click();
+    await expect(time).toHaveText("0,002 s");
+    // Steps of 10 ms: from the time shown to the next whole step; the arrow keys step too.
+    await page.getByRole("group", { name: "Step size" }).getByRole("button", { name: "10 ms" }).click();
+    await page.getByRole("button", { name: "Forward 10 ms" }).click();
+    await expect(time).toHaveText("0,010 s");
+    await page.keyboard.press("ArrowRight");
+    await expect(time).toHaveText("0,020 s");
+    for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowLeft");
+    await expect(time).toHaveText("0,000 s");
+    // The slider, to the end of the run: the teddy lies still.
+    const slider = page.getByLabel("Time into the run");
+    await slider.focus();
+    await slider.press("End");
+    await expect(readout(page, "Teddy's velocity")).toHaveText("at rest");
+    await expect(readout(page, "Teddy hit the mat at")).toHaveText("7,27 m·s⁻¹");
+    // Shown to the class, the moment is chosen the same way: back from the end to the whole 10 ms before.
+    const end = Number((await time.textContent())?.replace(" s", "").replace(",", "."));
+    const before = `${((Math.ceil(end * 100 - 1e-6) - 1) / 100).toFixed(3).replace(".", ",")} s`;
+    await page.getByRole("button", { name: "Show to class" }).click();
+    const board = page.locator(".sim-board.class-view");
+    await board.getByRole("button", { name: "Back 10 ms" }).click();
+    await expect(board.locator(".sim-readout", { hasText: /^Time/ }).locator(".sim-readout-value")).toHaveText(before);
+    await page.getByRole("button", { name: "Back to the controls" }).click();
+    await expect(page.locator(".sim-board.class-view")).toHaveCount(0);
+  });
+
+  test("with the button: let go, step back to before it and let go again, and the teddy is let go earlier", async ({ page }) => {
+    await page.getByRole("group", { name: "Step size" }).getByRole("button", { name: "0,1 s" }).click();
+    const on = page.getByRole("button", { name: "Forward 0,1 s" });
+    for (let i = 0; i < 5; i++) await on.click();
+    const letGo = page.getByRole("button", { name: "Let go of the teddy" });
+    await letGo.click();
+    await expect(letGo).toBeDisabled();
+    await expect(page.locator(".sim-notes")).toContainText("At t = 0,50 s");
+    await page.getByRole("button", { name: "Back 0,1 s" }).click();
+    await expect(letGo).toBeEnabled();
+    await letGo.click();
+    await expect(page.locator(".sim-notes")).toContainText("At t = 0,40 s");
+  });
 });
 
 test.describe("photoelectric effect and spectra", () => {

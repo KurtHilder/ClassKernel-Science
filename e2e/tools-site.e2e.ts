@@ -168,3 +168,57 @@ test("a running timer follows to the list as a pop-up that opens the timer again
   await expect(title(page)).toHaveText("Test timer");
   expect(await hash(page)).toBe("#/test-timer");
 });
+
+test("Explanations: a switch in each simulation's header hides the notes under its settings, and the browser remembers it", async ({ page }) => {
+  const SIMULATIONS = ["slope-simulator", "collisions", "trampoline", "generator", "induction", "circuit-builder", "photoelectric", "reaction-rates", "titration", "galvanic-cell", "electrolytic-cell"];
+  const explanations = page.getByRole("switch", { name: "Explanations" });
+  // The grey notes in the settings column, as they are seen.
+  const shownNotes = page
+    .locator(".plugin-body :is(.sim-controls, .sl-controls, .gen-controls, .cb-controls, .ti-controls, .gc-controls) p.muted:is(.sim-note, .sl-note, .gen-note, .cb-note, .gc-note, .ti-note)")
+    .filter({ visible: true });
+
+  // Not on the front page, nor on a tool that isn't a simulation.
+  await page.goto(SITE);
+  await expect(explanations).toHaveCount(0);
+  await page.goto(`${SITE}#/stopwatch`);
+  await expect(title(page)).toHaveText("Stopwatch");
+  await expect(explanations).toHaveCount(0);
+
+  await page.goto(`${SITE}#/galvanic-cell`);
+  await expect(explanations).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByText("Pick what goes in each beaker.", { exact: false })).toBeVisible();
+  await explanations.click();
+  await expect(explanations).toHaveAttribute("aria-checked", "false");
+  await expect(page.locator(".toast")).toContainText("Explanations hidden");
+  await expect(page.getByText("Pick what goes in each beaker.", { exact: false })).toBeHidden();
+
+  // Off in every simulation. Left: the generator's note on its dashed graphs (it reports, not explains),
+  // and the slope's note with its "Make it horizontal" button (a setting).
+  for (const id of SIMULATIONS) {
+    await page.goto(`${SITE}#/${id}`);
+    await expect(explanations).toHaveAttribute("aria-checked", "false");
+    await expect(page.locator(".plugin-body canvas, .plugin-body svg").first()).toBeVisible();
+    if (id === "generator") await expect(shownNotes).toHaveText(["Turn it first: then keep its graphs dashed, change something and turn it again."]);
+    else if (id === "slope-simulator") await expect(shownNotes).toHaveText([/Make it horizontal$/]);
+    else await expect(shownNotes, id).toHaveCount(0);
+  }
+  // The memo's notes stay.
+  await page.goto(`${SITE}#/slope-simulator`);
+  await expect(page.getByText("as on the data sheet. The free-body diagrams are drawn to scale.")).toBeVisible();
+  // The mystery tube's answer stays too.
+  await page.goto(`${SITE}#/photoelectric`);
+  await page.getByRole("button", { name: "Emission spectra" }).click();
+  await page.getByRole("button", { name: "Element fingerprints" }).click();
+  await page.getByRole("button", { name: "Mystery tube" }).click();
+  await page.getByRole("button", { name: "Reveal" }).click();
+  await expect(page.getByText(/The mystery tube is \w+: its lines match line for line\./)).toBeVisible();
+
+  // Remembered; and back on.
+  await page.reload();
+  await expect(explanations).toHaveAttribute("aria-checked", "false");
+  await explanations.click();
+  await expect(page.locator(".toast")).toContainText("Explanations shown under the settings");
+  await expect(shownNotes.first()).toBeVisible();
+  await page.reload();
+  await expect(explanations).toHaveAttribute("aria-checked", "true");
+});

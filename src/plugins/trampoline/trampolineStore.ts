@@ -3,7 +3,7 @@
 // and the display options (localStorage); nothing goes into the data folder.
 
 import { create } from "zustand";
-import { DEFAULT_PARAMS, RELEASES, TrampParams } from "./trampoline";
+import { DEFAULT_PARAMS, RELEASES, STEPS, TrampParams, canLetGo } from "./trampoline";
 import type { Positive } from "./memo";
 
 export interface TrampOptions {
@@ -15,9 +15,11 @@ export interface TrampOptions {
   showA: boolean;
   values: boolean;
   question: boolean;
+  /** How far one press of a step button moves the run, s. */
+  step: number;
 }
 
-const DEFAULT_OPTIONS: TrampOptions = { positive: "up", rate: 0.5, showX: true, showV: true, showA: true, values: true, question: false };
+const DEFAULT_OPTIONS: TrampOptions = { positive: "up", rate: 0.5, showX: true, showV: true, showA: true, values: true, question: false, step: 0.001 };
 
 const PARAMS_KEY = "classkernel.trampoline.params";
 const OPTIONS_KEY = "classkernel.trampoline.options";
@@ -29,6 +31,7 @@ const CHOICES: Record<string, readonly unknown[]> = {
   release: RELEASES.map((r) => r.id),
   positive: ["up", "down"],
   rate: [1, 0.5, 0.25],
+  step: [...STEPS],
 };
 
 function load<T extends object>(key: string, fallback: T): T {
@@ -64,11 +67,15 @@ export interface TrampState {
   running: boolean;
   /** When Let go was pressed (with the button), or null. */
   pressedAt: number | null;
+  /** The furthest the run has got, s: how far the time slider reaches while the end isn't known yet. */
+  reached: number;
 
   setParams(patch: Partial<TrampParams>): void;
   setOptions(patch: Partial<TrampOptions>): void;
   setT(t: number): void;
   setRunning(running: boolean): void;
+  /** Pause at a chosen moment (the step buttons, the slider). */
+  goTo(t: number): void;
   letGo(): void;
   reset(): void;
 }
@@ -79,17 +86,20 @@ export const useTrampoline = create<TrampState>((set, get) => ({
   t: 0,
   running: false,
   pressedAt: null,
+  reached: 0,
 
   // Any change starts the run again from the beginning.
-  setParams: (patch) => set({ params: { ...get().params, ...patch }, t: 0, running: false, pressedAt: null }),
+  setParams: (patch) => set({ params: { ...get().params, ...patch }, t: 0, running: false, pressedAt: null, reached: 0 }),
   setOptions: (patch) => set({ options: { ...get().options, ...patch } }),
-  setT: (t) => set({ t }),
+  setT: (t) => set({ t, reached: Math.max(get().reached, t) }),
   setRunning: (running) => set({ running }),
+  goTo: (t) => set({ t: Math.max(0, t), running: false, reached: Math.max(get().reached, t) }),
+  // Going back to before the moment Let go was pressed and pressing it again moves letting go to now.
   letGo: () => {
     const s = get();
-    if (s.params.release === "button" && s.pressedAt === null) set({ pressedAt: s.t });
+    if (canLetGo(s.params, s.pressedAt, s.t)) set({ pressedAt: s.t });
   },
-  reset: () => set({ t: 0, running: false, pressedAt: null }),
+  reset: () => set({ t: 0, running: false, pressedAt: null, reached: 0 }),
 }));
 
 useTrampoline.subscribe((s, before) => {

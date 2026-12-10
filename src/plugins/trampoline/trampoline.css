@@ -1,5 +1,65 @@
-/* The trampoline: the tall picture beside the graphs, the readouts under both. */
-.sim-board.tr-board:not(.class-view) { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
-.sim-board.tr-board:not(.class-view) .sim-readouts { grid-column: 1 / -1; }
-.sim-board.tr-board.class-view { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+/* The trampoline: the tall picture beside the graphs, the time controls and
+   the readouts under both.
+
+   The picture is 400 × 720 (5 : 9). Its column is as wide as lets the whole
+   board — picture, time controls and readouts — fit the window's height
+   (100svh less the header, the paddings, the time controls and the readouts:
+   about 250 px), but never more than 40 % of the board or less than 200 px.
+   The graphs take the rest of the width at the picture's height
+   (TrampolineView.tsx draws them to that shape). On a phone held upright they
+   go under it instead. */
+.sim-board.tr-board:not(.class-view) {
+  display: grid;
+  grid-template-columns: min(40%, max(200px, calc((100vh - 250px) * 5 / 9))) minmax(0, 1fr);
+  grid-template-columns: min(40%, max(200px, calc((100svh - 250px) * 5 / 9))) minmax(0, 1fr);
+  align-items: start;
+}
+.sim-board.tr-board:not(.class-view) > :not(.sim-canvas-box) { grid-column: 1 / -1; }
+
+@media (max-width: 600px) {
+  .sim-board.tr-board:not(.class-view) { grid-template-columns: minmax(0, 1fr); }
+  /* The picture, then the time controls and the readouts, then the graphs. */
+  .sim-board.tr-board:not(.class-view) > .tr-graph-box { order: 1; }
+  /* No taller than the screen leaves room for with the time controls. */
+  .sim-board.tr-board:not(.class-view) > .sim-canvas-box:first-child {
+    justify-self: center;
+    width: min(100%, max(200px, calc((100vh - 190px) * 5 / 9)));
+    width: min(100%, max(200px, calc((100svh - 190px) * 5 / 9)));
+  }
+}
+
+/* Shown to the class: the picture's column as wide as its height allows, the graphs the rest. */
+.sim-board.tr-board.class-view {
+  grid-template-columns: min(40%, calc((100vh - 240px) * 5 / 9)) minmax(0, 1fr);
+  grid-template-columns: min(40%, calc((100svh - 240px) * 5 / 9)) minmax(0, 1fr);
+}
+/* On a short screen (a phone held sideways) the site puts the bar of buttons in the page and
+   makes the paddings smaller (src/tools/simulations.css): about 170 px for everything under
+   the picture, with the time controls on one row. */
+@media (max-height: 500px) {
+  .sim-board.tr-board.class-view {
+    grid-template-columns: min(40%, calc((100vh - 170px) * 5 / 9)) minmax(0, 1fr);
+    grid-template-columns: min(40%, calc((100svh - 170px) * 5 / 9)) minmax(0, 1fr);
+  }
+  .sim-board.tr-board.class-view .tr-scrub { flex-basis: 160px; }
+}
+
 .trampoline .tr-letgo { flex: 1; justify-content: center; }
+
+/* ---------- the time: a step back or on, a slider through the run, the size of a step ---------- */
+.trampoline .tr-time { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.trampoline .tr-step { flex: none; min-width: 96px; padding: 0 12px; gap: 2px; font-variant-numeric: tabular-nums; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.trampoline .tr-scrub { flex: 1 1 160px; min-width: 120px; margin: 0; }
+.trampoline .tr-time .seg { flex: none; }
+.sim-board.class-view .tr-time { justify-content: center; }
+.sim-board.class-view .tr-scrub { flex-basis: 320px; max-width: 640px; }
+
+/* On a phone: the slider along a row of its own; under it, back, the step size and on. */
+@media (max-width: 600px) {
+  .trampoline .tr-time { gap: 8px 6px; }
+  .trampoline .tr-scrub { order: -1; flex-basis: 100%; }
+  .trampoline .tr-time .seg { order: 1; }
+  .trampoline .tr-step:last-of-type { order: 2; }
+  .trampoline .tr-step { flex: 1 1 0; min-width: 64px; padding: 0 8px; }
+  .trampoline .tr-step svg { display: none; }
+}

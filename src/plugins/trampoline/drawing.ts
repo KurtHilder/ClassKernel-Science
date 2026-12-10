@@ -10,7 +10,7 @@
 // go dashed. Before the teddy is let go the window scrolls with the run;
 // afterwards it shows the last bounce before and everything after.
 
-import { niceScale } from "../scale";
+import { niceScale, tickValues } from "../scale";
 import { formatFixed } from "../numbers";
 import { FONT, INK, arrow, arrowHead, line, text } from "../shared/canvas";
 import { Frame, drawAxes, frame, plot } from "../shared/graph";
@@ -211,8 +211,48 @@ function velocity(ctx: CanvasRenderingContext2D, x: number, y: number, v: number
     ctx.arc(x, y, 3, 0, Math.PI * 2);
     ctx.fill();
   }
+  haloText(ctx, label, x + (side === "left" ? -4 : 4), velocityLabelY(y, v, vmax), side === "left" ? "right" : "left", 14, look.screen ? colour : INK);
+}
+
+/** Bold words with a thin white edge, so a dashed line behind them doesn't run through them. */
+function haloText(ctx: CanvasRenderingContext2D, words: string, x: number, y: number, align: CanvasTextAlign, size: number, colour: string) {
+  ctx.save();
+  ctx.font = `700 ${size}px ${FONT}`;
+  ctx.textAlign = align;
+  ctx.textBaseline = "middle";
+  ctx.strokeStyle = "#fff";
+  ctx.lineWidth = 4;
+  ctx.lineJoin = "round";
+  ctx.setLineDash([]);
+  ctx.strokeText(words, x, y);
+  ctx.restore();
+  text(ctx, words, x, y, align, size, colour, "700");
+}
+
+/** Where a velocity arrow's label goes: past the arrow's tip, or just above its dot when at rest. */
+function velocityLabelY(y: number, v: number, vmax: number): number {
+  const len = (Math.abs(v) / vmax) * 120;
   const ly = len > 3 ? y - Math.sign(v) * (len + 14) : y - 14;
-  text(ctx, label, x + (side === "left" ? -4 : 4), Math.max(56, Math.min(SCENE_H - 40, ly)), side === "left" ? "right" : "left", 14, look.screen ? colour : INK, "700");
+  return Math.max(56, Math.min(SCENE_H - 40, ly));
+}
+
+interface LabelBox { x0: number; x1: number; y: number }
+
+/**
+ * Where the label of a dashed line at `lineY` goes: just above the line, or
+ * just under it when that keeps it clear of the labels already there (a
+ * label is about 14 high); if neither is clear, just clear of the label in
+ * the way, on the side nearer the line.
+ */
+function lineLabelY(lineY: number, x0: number, x1: number, taken: LabelBox[]): number {
+  const near = taken.filter((b) => x0 < b.x1 && b.x0 < x1);
+  const clear = (y: number) => near.every((b) => Math.abs(y - b.y) >= 15);
+  for (const y of [lineY - 10, lineY + 12]) if (clear(y)) return y;
+  const nudged = near
+    .flatMap((b) => [b.y - 15, b.y + 15])
+    .filter((y) => clear(y) && Math.abs(y - lineY) <= 24)
+    .sort((a, b) => Math.abs(a - lineY) - Math.abs(b - lineY));
+  return nudged[0] ?? lineY - 10;
 }
 
 /** The trampoline, the child and the teddy at this moment, with the heights and the velocities. */
@@ -286,29 +326,47 @@ export function drawScene(ctx: CanvasRenderingContext2D, p: TrampParams, pl: Pla
   }
   ctx.stroke();
 
-  // Where it was let go, and its highest point since.
+  // The child's feet and the teddy's base in the picture; the velocity labels' words.
+  const feet = Y(s.child.y);
+  const ty = Y(s.teddy.y);
   const r = pl.release;
   const released = !s.teddy.held && r;
+  const vmax = velocityScale(p, pl);
+  const hide = look.question && !!released;
+  const label = (v: number) => (hide ? "v = ?" : Math.abs(v) < 0.005 ? "at rest" : `${n2(Math.abs(v))} m·s⁻¹`);
+  const teddyArrow = { x: teddyX + 0.22 * k, y: ty - 0.17 * k };
+
+  // Where it was let go, and its highest point since: each label above its line,
+  // or under it when the teddy's velocity is written there.
   if (released) {
+    ctx.font = `700 14px ${FONT}`;
+    const tx = teddyArrow.x + 4;
+    const taken: LabelBox[] = [{ x0: tx, x1: tx + ctx.measureText(label(s.teddy.v)).width, y: velocityLabelY(teddyArrow.y, s.teddy.v, vmax) }];
+    const lineLabel = (words: string, lineY: number, colour: string) => {
+      ctx.font = `700 12px ${FONT}`;
+      const x1 = SCENE_W - 10;
+      const x0 = x1 - ctx.measureText(words).width;
+      const y = lineLabelY(lineY, x0, x1, taken);
+      taken.push({ x0, x1, y });
+      haloText(ctx, words, x1, y, "right", 12, colour);
+    };
     ctx.strokeStyle = look.screen ? COL.release : INK;
     ctx.lineWidth = 1.4;
     ctx.setLineDash([6, 5]);
     line(ctx, teddyX - 30, Y(r.y), SCENE_W - 8, Y(r.y));
     ctx.setLineDash([]);
-    text(ctx, "let go", SCENE_W - 10, Y(r.y) - 10, "right", 12, look.screen ? COL.release : INK, "700");
+    lineLabel("let go", Y(r.y), look.screen ? COL.release : INK);
     const peak = pl.teddy?.peaks[0];
     if (peak && s.t >= peak.t && (peak.y - r.y) * k > 16) {
       ctx.strokeStyle = look.screen ? COL.teddy : INK;
       ctx.setLineDash([2, 4]);
       line(ctx, teddyX - 30, Y(peak.y), SCENE_W - 8, Y(peak.y));
       ctx.setLineDash([]);
-      text(ctx, look.question ? "highest" : `highest: ${n2(peak.y)} m`, SCENE_W - 10, Y(peak.y) - 10, "right", 12, look.screen ? COL.teddy : INK, "700");
+      lineLabel(look.question ? "highest" : `highest: ${n2(peak.y)} m`, Y(peak.y), look.screen ? COL.teddy : INK);
     }
   }
 
   // The child, then the teddy in front.
-  const feet = Y(s.child.y);
-  const ty = Y(s.teddy.y);
   // Hands: on the teddy while it is held; where they were when it was let go, after.
   const handsAt = (base: number): [number, number] => [teddyX - 0.075 * k, base - 0.16 * k];
   const hands: [number, number] = s.teddy.held ? handsAt(ty) : handsAt(feet - pl.hold * k);
@@ -326,11 +384,8 @@ export function drawScene(ctx: CanvasRenderingContext2D, p: TrampParams, pl: Pla
   }
 
   // Velocity arrows, to the same scale for both.
-  const vmax = velocityScale(p, pl);
-  const hide = look.question && !!released;
-  const label = (v: number) => (hide ? "v = ?" : Math.abs(v) < 0.005 ? "at rest" : `${n2(Math.abs(v))} m·s⁻¹`);
   velocity(ctx, childX - 0.32 * k, feet - 0.75 * k, s.child.v, vmax, COL.child, label(s.child.v), "left", look);
-  velocity(ctx, teddyX + 0.22 * k, ty - 0.17 * k, s.teddy.v, vmax, COL.teddy, label(s.teddy.v), "right", look);
+  velocity(ctx, teddyArrow.x, teddyArrow.y, s.teddy.v, vmax, COL.teddy, label(s.teddy.v), "right", look);
 
   // The time, what is happening, and the sign convention.
   const what = s.teddy.held
@@ -342,7 +397,8 @@ export function drawScene(ctx: CanvasRenderingContext2D, p: TrampParams, pl: Pla
         : r && s.t - r.t < 0.25
           ? "Let go!"
           : "The teddy in free fall";
-  text(ctx, `t = ${formatFixed(s.t, 2)} s`, 14, 14, "left", 15, look.screen ? GREY : INK, "700");
+  // To the millisecond, so a step of 1 ms shows.
+  text(ctx, `t = ${formatFixed(s.t, 3)} s`, 14, 14, "left", 15, look.screen ? GREY : INK, "700");
   text(ctx, what, SCENE_W / 2 + 10, 14, "center", 15, look.screen ? (s.teddy.held ? GREY : COL.release) : INK, "700");
   ctx.strokeStyle = INK;
   ctx.fillStyle = INK;
@@ -366,6 +422,12 @@ export interface GraphLook {
   values: boolean;
   sign: number;
   show: { x: boolean; v: boolean; a: boolean };
+}
+
+/** The graphs' size in drawing units: GRAPH_W × GRAPH_H when saved; on screen, the shape of their box. */
+export interface GraphSize {
+  w: number;
+  h: number;
 }
 
 /**
@@ -393,7 +455,8 @@ function plotClipped(ctx: CanvasRenderingContext2D, f: Frame, pts: Array<[number
   ctx.restore();
 }
 
-export function drawGraphs(ctx: CanvasRenderingContext2D, p: TrampParams, pl: Plan, now: number, look: GraphLook) {
+export function drawGraphs(ctx: CanvasRenderingContext2D, p: TrampParams, pl: Plan, now: number, look: GraphLook, size: GraphSize = { w: GRAPH_W, h: GRAPH_H }) {
+  const { w: W, h: H } = size;
   const sg = look.sign;
   const [w0, w1] = graphWindow(pl, now);
   const xs = niceScale(w0, w1, w0 <= 0, 7);
@@ -414,33 +477,56 @@ export function drawGraphs(ctx: CanvasRenderingContext2D, p: TrampParams, pl: Pl
   if (look.show.v) panels.push({ key: "v", label: "v (m·s⁻¹)" });
   if (look.show.a) panels.push({ key: "a", label: "a (m·s⁻²)" });
   if (!panels.length) {
-    text(ctx, "Tick a graph under Display to draw it here.", GRAPH_W / 2, GRAPH_H / 2, "center", 16, look.screen ? GREY : INK);
+    text(ctx, "Tick a graph under Display to draw it here.", W / 2, H / 2, "center", 16, look.screen ? GREY : INK);
     return;
   }
 
-  // The key.
-  const keyLine = (x: number, k: "child" | "teddy", label: string) => {
-    ctx.strokeStyle = colour(k);
-    ctx.lineWidth = k === "child" ? 5 : 2.4;
-    line(ctx, x, 16, x + 26, 16);
-    text(ctx, label, x + 32, 16, "left", 13, INK);
-  };
-  keyLine(70, "child", "child");
-  keyLine(150, "teddy", "teddy");
-  let kx = 230;
-  if (p.mat === "springy") {
-    ctx.fillStyle = look.screen ? COL.band : "rgba(0,0,0,0.08)";
-    ctx.fillRect(kx, 9, 22, 14);
-    text(ctx, "child on the mat", kx + 28, 16, "left", 13, INK);
-    kx += 150;
-  }
-  if (pl.release) {
-    ctx.strokeStyle = look.screen ? COL.release : INK;
-    ctx.lineWidth = 1.5;
-    ctx.setLineDash([5, 4]);
-    line(ctx, kx + 4, 9, kx + 4, 23);
-    ctx.setLineDash([]);
-    text(ctx, "let go", kx + 11, 16, "left", 13, INK);
+  // The key, along the top: onto a second row when the graphs are narrow (a phone).
+  ctx.font = `400 13px ${FONT}`;
+  const items: Array<{ width: number; draw: (x: number, y: number) => void }> = [];
+  const keyLine = (k: "child" | "teddy", label: string) =>
+    items.push({
+      width: 32 + ctx.measureText(label).width,
+      draw: (x, y) => {
+        ctx.strokeStyle = colour(k);
+        ctx.lineWidth = k === "child" ? 5 : 2.4;
+        line(ctx, x, y, x + 26, y);
+        text(ctx, label, x + 32, y, "left", 13, INK);
+      },
+    });
+  keyLine("child", "child");
+  keyLine("teddy", "teddy");
+  if (p.mat === "springy")
+    items.push({
+      width: 28 + ctx.measureText("child on the mat").width,
+      draw: (x, y) => {
+        ctx.fillStyle = look.screen ? COL.band : "rgba(0,0,0,0.08)";
+        ctx.fillRect(x, y - 7, 22, 14);
+        text(ctx, "child on the mat", x + 28, y, "left", 13, INK);
+      },
+    });
+  if (pl.release)
+    items.push({
+      width: 11 + ctx.measureText("let go").width,
+      draw: (x, y) => {
+        ctx.strokeStyle = look.screen ? COL.release : INK;
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([5, 4]);
+        line(ctx, x + 4, y - 7, x + 4, y + 7);
+        ctx.setLineDash([]);
+        text(ctx, "let go", x + 11, y, "left", 13, INK);
+      },
+    });
+  const keyLeft = W >= 520 ? 70 : 14;
+  let kx = keyLeft;
+  let ky = 16;
+  for (const item of items) {
+    if (kx > keyLeft && kx + item.width > W - 10) {
+      kx = keyLeft;
+      ky += 22;
+    }
+    item.draw(kx, ky);
+    kx += item.width + 22;
   }
 
   const vm = velocityScale(p, pl) * 1.08;
@@ -449,15 +535,15 @@ export function drawGraphs(ctx: CanvasRenderingContext2D, p: TrampParams, pl: Pl
     v: [-vm, vm],
     a: p.mat === "springy" ? [-G * 1.15, c.maxAccel * 1.08] : [-G * 1.4, G * 1.4],
   };
-  const topY = 34;
-  const panelH = (GRAPH_H - topY) / panels.length;
+  const topY = ky + 18;
+  const panelH = (H - topY) / panels.length;
   const contacts = childContacts(c, from, until);
   let offScale = 0;
 
   panels.forEach((panel, i) => {
     const [lo, hi] = ranges[panel.key];
     const ys = niceScale(Math.min(sg * lo, sg * hi), Math.max(sg * lo, sg * hi), true, panels.length === 3 ? 4 : 6);
-    const f = frame(70, GRAPH_W - 40, topY + i * panelH + 30, topY + (i + 1) * panelH - 34, xs, ys);
+    const f = frame(70, W - 40, topY + i * panelH + 30, topY + (i + 1) * panelH - 34, xs, ys);
     // The child on the mat, shaded.
     if (p.mat === "springy") {
       ctx.fillStyle = look.screen ? COL.band : "rgba(0,0,0,0.08)";
@@ -478,13 +564,33 @@ export function drawGraphs(ctx: CanvasRenderingContext2D, p: TrampParams, pl: Pl
     const pick = (st: SceneState["child"]) => sg * (panel.key === "x" ? st.y : panel.key === "v" ? st.v : st.a);
     plotClipped(ctx, f, times.map((t, j) => [t, pick(states[j].child)]), colour("child"), 5);
     plotClipped(ctx, f, times.map((t, j) => [t, pick(states[j].teddy)]), colour("teddy"), 2.4);
+    // On screen, where each line has got to: the moment shown in the picture.
+    if (look.screen && states.length && now >= xs.min && now <= xs.max) {
+      const last = states[states.length - 1];
+      for (const k of ["child", "teddy"] as const) {
+        const y = pick(last[k]);
+        if (y < f.y.min || y > f.y.max) continue;
+        ctx.fillStyle = colour(k);
+        ctx.strokeStyle = "#fff";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(f.X(until), f.Y(y), k === "child" ? 5 : 4, 0, 2 * Math.PI);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
 
     if (panel.key === "a") {
       // Off the scale: the teddy's short, hard push from the mat.
       for (const st of states) offScale = Math.max(offScale, Math.abs(st.teddy.a) > Math.max(Math.abs(lo), Math.abs(hi)) ? Math.abs(st.teddy.a) : 0);
       if (offScale > 0) {
         const how = look.values ? ` (up to ${formatFixed(offScale, 0)} m·s⁻²)` : "";
-        text(ctx, `the teddy's push from the mat goes off the scale${how}`, f.right, f.top - 12, "right", 12, look.screen ? COL.teddy : INK, "700");
+        // Shorter where the graphs are narrow, clear of the axis's label.
+        ctx.font = `700 12px ${FONT}`;
+        const room = f.right - f.left - 80;
+        const long = `the teddy's push from the mat goes off the scale${how}`;
+        const note = ctx.measureText(long).width <= room ? long : `the teddy's push: off the scale${how}`;
+        text(ctx, note, f.right, f.top - 12, "right", 12, look.screen ? COL.teddy : INK, "700");
       }
       // On the instant mat a bounce is an infinite acceleration for no time: an arrow.
       if (p.mat === "instant") {
@@ -502,12 +608,15 @@ export function drawGraphs(ctx: CanvasRenderingContext2D, p: TrampParams, pl: Pl
         if (pl.teddy) for (const l of pl.teddy.landings) if (l.speedOut > 0) spike(l.t, "teddy");
         text(ctx, "arrows: the instant bounces", f.right, f.top - 12, "right", 12, look.screen ? GREY : INK);
       }
-      // g, where the lines are flat (in the air, whichever way they move): like a tick label, left of the axis.
+      // g, where the lines are flat (in the air, whichever way they move): like a tick label, left of
+      // the axis, in place of a number on the axis too close to it to read (on a short graph).
       if (look.values) {
         const zx = f.x.min <= 0 && f.x.max >= 0 ? f.X(0) : f.left;
+        const gy = f.Y(-sg * G);
         ctx.fillStyle = "#fff";
-        ctx.fillRect(zx - 40, f.Y(-sg * G) - 7, 36, 14);
-        text(ctx, `${sg > 0 ? "−" : ""}9,8`, zx - 8, f.Y(-sg * G), "right", 13, look.screen ? COL.release : INK, "700");
+        for (const v of tickValues(f.y)) if (v !== 0 && Math.abs(f.Y(v) - gy) < 14) ctx.fillRect(zx - 44, f.Y(v) - 8, 40, 16);
+        ctx.fillRect(zx - 40, gy - 7, 36, 14);
+        text(ctx, `${sg > 0 ? "−" : ""}9,8`, zx - 8, gy, "right", 13, look.screen ? COL.release : INK, "700");
       }
     }
   });

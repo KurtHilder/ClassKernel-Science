@@ -39,7 +39,12 @@ Conventions worth keeping to:
   share.
 - **Check it on a phone.** Add its id to `ALL_TOOLS` in `e2e/fixtures.ts`, and the phone tests check that it fits
   a 320-pixel screen. Phone-only layout goes in `src/tools/phone.css` (by the tool's class names), not in the
-  tool's own stylesheet, so the tool stays the same as in ClassKernel.
+  tool's own stylesheet, so the tool stays the same as in ClassKernel. A simulation is also laid out for every
+  screen by `src/tools/simulations.css` (and checked by `e2e/screens.e2e.ts`): add its classes there.
+- **Explain its settings in grey notes** (`<p className="muted sim-note">`, or the tool's own note class) under the
+  setting they explain, and add the tool's id to `EXPLAINED_TOOLS` in `src/tools/explanations.tsx`: the header's
+  **Explanations** switch then hides them for a teacher who knows the tool. A note that reports something the
+  teacher did belongs elsewhere, or needs an exception in `explanations.css`.
 - **Don't let two files differ only in case.** `GraphPaper.tsx` beside a
   `graphPaper.ts` builds here and fails on Windows, where they are the same
   name. A test in `registry.test.ts` guards the whole of `src/` against it.

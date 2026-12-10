@@ -7,9 +7,12 @@ import Overlays from "../components/Overlays";
 import Icon from "../components/Icon";
 import ToolsHome from "./ToolsHome";
 import { toolFromHash, toolHash } from "./routing";
+import { EXPLAINED_TOOLS, ExplanationsSwitch, useExplanations } from "./explanations";
 import "./tools-site.css";
-// After the site's own styles: what changes on a phone and in the installed app.
+// After the site's own styles: what changes on a phone and in the installed app,
+// and how the simulations fit each screen.
 import "./phone.css";
+import "./simulations.css";
 
 // ClassKernel Science: the teaching tools in any browser, with nothing to
 // install and nothing uploaded (`npm run build`; see docs/development.md), in
@@ -36,11 +39,21 @@ function setBrowserColour(colour: string) {
 }
 
 export default function ToolsApp() {
-  const { view, activePlugin, openPlugin, setView } = useAppPick("view", "activePlugin", "openPlugin", "setView");
+  const { view, activePlugin, openPlugin, setView, showToast } = useAppPick("view", "activePlugin", "openPlugin", "setView", "showToast");
   const theme = useTheme((t) => t.theme);
   const [ready, setReady] = useState(false);
   // The tool last closed, so the front page can put you back beside it.
   const [returnTo, setReturnTo] = useState<string | null>(null);
+  // The notes under the simulations' settings, shown or hidden (the switch in the header). On a
+  // phone they are under the picture, out of sight, so a message says what the switch did.
+  const [explain, setExplain] = useExplanations();
+  const switchExplanations = useCallback(
+    (on: boolean) => {
+      setExplain(on);
+      showToast(on ? "Explanations shown under the settings" : "Explanations hidden");
+    },
+    [setExplain, showToast],
+  );
 
   // Open the tool the address names (a bookmark, a shared link) before the
   // first screen, so the address is never rewritten on the way in.
@@ -82,7 +95,7 @@ export default function ToolsApp() {
   if (!ready) return <div className="boot-screen">Loading…</div>;
 
   return (
-    <div className="app-shell tools-site">
+    <div className={`app-shell tools-site ${explain ? "" : "no-explain"}`}>
       <div className="app-body">
         <header className="top-bar site-bar no-print">
           {tool ? (
@@ -98,6 +111,7 @@ export default function ToolsApp() {
             <span className="site-overline">{tool ? toolGroup(tool.group).name : "Physical Sciences"}</span>
             <h1 className="top-bar-title">{tool ? tool.name : SITE_NAME}</h1>
           </div>
+          {tool && EXPLAINED_TOOLS.has(tool.id) && <ExplanationsSwitch shown={explain} onChange={switchExplanations} />}
         </header>
         <main className={`main-pane ${tool ? "site-tool-pane" : "site-home-pane"}`}>
           {tool ? <PluginPane key={tool.id} plugin={tool} /> : <ToolsHome groups={GROUPS} returnTo={returnTo} onOpen={openPlugin} />}

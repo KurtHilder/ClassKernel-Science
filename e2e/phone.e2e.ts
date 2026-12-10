@@ -19,10 +19,13 @@ async function chemistryTab(page: Page, tab: string) {
 
 /**
  * What reaches past the right-hand edge of the page's content, other than inside the
- * periodic table and the chemistry tabs, which slide sideways on purpose.
+ * periodic table and the chemistry tabs, which slide sideways on purpose. Measured once
+ * the page has drawn two frames: a simulation fits its pictures to the screen as it
+ * first draws them, and until then a canvas is the browser's 300 pixels wide.
  */
 function pastTheEdge(page: Page): Promise<string[]> {
-  return page.evaluate(() => {
+  return page.evaluate(async () => {
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
     const pane = document.querySelector(".main-pane")!;
     const edge = pane.getBoundingClientRect().right - parseFloat(getComputedStyle(pane).paddingRight);
     const out = [...document.querySelectorAll(".plugin-body *")].filter((e) => {
