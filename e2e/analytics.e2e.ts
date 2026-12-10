@@ -95,3 +95,12 @@ test.describe("visit counts", () => {
     await page.unrouteAll({ behavior: "ignoreErrors" });
   });
 });
+
+test("the front page says visits are counted, and links to GitHub to report a problem or suggest an idea", async ({ page }) => {
+  await page.goto("/");
+  const foot = page.locator(".site-foot");
+  await expect(foot).toContainText("counted anonymously, without cookies");
+  const link = foot.getByRole("link", { name: "Report a problem or suggest an idea (on GitHub)" });
+  await expect(link).toHaveAttribute("href", "https://github.com/KurtHilder/ClassKernel-Science/issues/new/choose");
+  await expect(link).toHaveAttribute("target", "_blank");
+});

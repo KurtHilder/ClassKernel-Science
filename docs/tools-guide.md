@@ -11,9 +11,11 @@ ClassKernel Science is a set of Physical Sciences teaching tools that open in an
 jump to it, **Enter** to open the only match). Each tool opens full-page with a **←** back to the front page, beside the
 tool you closed. Each tool also has its own address to bookmark or share (for example `…/#/galvanic-cell`). **Light**,
 **Dark** or **Match this device** at the bottom of the front page is remembered by this browser; printing is always in
-the light colours.
+the light colours. Also at the bottom: **Report a problem or suggest an idea**, which opens the site's GitHub page (a free
+GitHub account is needed to post), and a note that visits, and which tools are opened, are counted anonymously, without
+cookies.
 
-**Saving.** Nothing is uploaded or stored online. A **Save…** button downloads the file to this device (usually the
+**Saving.** Nothing you make is uploaded or stored online. A **Save…** button downloads the file to this device (usually the
 Downloads folder). Pictures are 300 dpi PNGs that Word inserts at their true size. Set-ups, the circuit you were
 working on and the test timer's saved timers are remembered by this browser, so they are there next time on the same
 computer, but not on another one.
