@@ -1,6 +1,7 @@
 {
   "name": "classkernel-science",
   "private": true,
+  "license": "MIT",
   "version": "0.1.0",
   "description": "ClassKernel Science: Physical Sciences teaching tools that open in any browser, with nothing to install.",
   "type": "module",
