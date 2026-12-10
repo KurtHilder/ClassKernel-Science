@@ -11,9 +11,11 @@ ClassKernel Science is a set of Physical Sciences teaching tools that open in an
 jump to it, **Enter** to open the only match). Each tool opens full-page with a **←** back to the front page, beside the
 tool you closed. Each tool also has its own address to bookmark or share (for example `…/#/galvanic-cell`). **Light**,
 **Dark** or **Match this device** at the bottom of the front page is remembered by this browser; printing is always in
-the light colours.
+the light colours. Also at the bottom: **Report a problem or suggest an idea**, which opens the site's GitHub page (a free
+GitHub account is needed to post), and a note that visits, and which tools are opened, are counted anonymously, without
+cookies.
 
-**Saving.** Nothing is uploaded or stored online. A **Save…** button downloads the file to this device (usually the
+**Saving.** Nothing you make is uploaded or stored online. A **Save…** button downloads the file to this device (usually the
 Downloads folder). Pictures are 300 dpi PNGs that Word inserts at their true size. Set-ups, the circuit you were
 working on and the test timer's saved timers are remembered by this browser, so they are there next time on the same
 computer, but not on another one.
@@ -275,6 +277,12 @@ it (*Slow motion through the collision*) — and move apart, each with a velocit
 springs for a bounce, putty pads when they stick, and a thread holds the spring compressed before an explosion.
 **Reset** starts again.
 
+**Choosing the moment.** Under the graphs, **−1 ms** and **+1 ms** step the run back or on and pause it there
+(**Run** carries on from that moment); hold one down to keep going, or use the **←** and **→** keys. The slider moves
+through the whole run, and the step size can be **1 ms**, **10 ms** or **0,1 s**. The **Time** reading and the sketch
+give the time to the millisecond, and the graphs are drawn up to it: step through the contact a millisecond at a time
+and the shaded impulse grows under the force graph. When the numbers can't happen, there is nothing to step through.
+
 **The graphs**, drawn as it runs: velocity and momentum against time for A and B — the total momentum a flat line —
 and the force on each during the contact, equal and opposite, with the area under B's curve (the impulse, Δp) shaded
 and the average force Δp/Δt dashed beside it. **Compare at double the contact time** keeps the first force graph
@@ -288,8 +296,9 @@ graphs round, the velocities you type included.
 
 **Question mode** hides what happens after the collision (the velocities, Σp and Eₖ after, the numbers on the graphs
 and the memo);
-**Show to class** puts the track and the graphs side by side across the screen. **Save the sketch…** and **Save the
-graphs…** save black-and-white 300 dpi PNGs. The set-up is remembered by this browser; nothing is uploaded.
+**Show to class** puts the track and the graphs side by side across the screen, with the time controls under them.
+**Save the sketch…** and **Save the graphs…** save black-and-white 300 dpi PNGs. The set-up is remembered by this
+browser; nothing is uploaded.
 
 ## Trampoline and teddy
 
@@ -320,8 +329,9 @@ still. The highest point it reaches and the height it was let go from are marked
 
 **Choosing the moment.** Under the picture, **−1 ms** and **+1 ms** step the run back or on and pause it there; hold
 one down to keep going, or use the **←** and **→** keys. The slider moves through the whole run, and the step size
-can be **1 ms**, **10 ms** or **0,1 s**; the time is shown to the millisecond. With *When I press Let go*, step back to
-before the moment you let go and press **Let go of the teddy** again to let go there instead.
+can be **1 ms**, **10 ms** or **0,1 s**; the time is shown to the millisecond, and the memo gives the moment the teddy
+is let go to the millisecond too. With *When I press Let go*, step back to before the moment you let go and press
+**Let go of the teddy** again to let go there instead.
 
 **The graphs**: position, velocity and acceleration against time for both, the child's line thick under the teddy's,
 the child's time on the mat shaded and the moment of letting go dashed. Before letting go the lines lie on top of
@@ -409,6 +419,11 @@ memo explains each observation with Faraday's and Lenz's laws in the SAG's words
   the coil (0 to 30 cm; *just above the coil* for the formal part). **Drop it** — in **slow motion** if you like — and
   the trace draws its two peaks of opposite sign, the second larger, with both marked. The last drop stays dashed
   behind the next.
+- **Pause** stops the magnet where it is and **Carry on** lets it fall again. Under the picture, **−1 ms** and
+  **+1 ms** step it back or on (from the top, **+1 ms** lets it go and pauses it), with a slider through the whole
+  fall, the same step sizes and keys as the collisions and the **Time** to the millisecond, to see where the magnet is
+  at each peak. Once it has fallen all the way, its first peak can be recorded even if you step back afterwards;
+  **Pick it up** starts again.
 - **Record the first peak** puts it into the results table: three trials per coil, and their average. No two drops are
   quite the same (the hand lets go a few millimetres higher or lower), so the trials scatter a little, as at the
   bench. If the magnet or the height changes between trials, a warning says the test is no longer fair.

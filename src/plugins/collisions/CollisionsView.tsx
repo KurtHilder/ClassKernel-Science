@@ -2,12 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAppPick } from "../../store/appStore";
 import { savePluginFile } from "../host";
 import { canvasToPng, mm } from "../png";
-import { formatNumber } from "../numbers";
+import { formatFixed, formatNumber } from "../numbers";
 import { enterFullscreen, restoreWindow } from "../../lib/teachingWindow";
 import Icon from "../../components/Icon";
 import Segmented from "../../components/Segmented";
 import { printCanvas, sizeCanvas } from "../shared/canvas";
 import { Memo, NumberField, Sub } from "../shared/SimControls";
+import TimeControls, { useStepKeys } from "../shared/TimeControls";
+import { stepTime } from "../shared/timeSteps";
 import { EXAMPLES, Kind, Plan, impulseOf, plan, stateAt } from "./collisions";
 import { GRAPH_H, GRAPH_W, SKETCH_H, SKETCH_W, drawGraphs, drawSketch } from "./drawing";
 import { Positive, direction, memo, n2 } from "./memo";
@@ -87,6 +89,17 @@ export default function CollisionsView() {
     if (graph) drawGraphs(graph, st.params, plan, st.t, st.held, { screen: true, values: st.options.values && !st.options.question, sign, average: st.options.average && !st.options.question });
   };
 
+  // ---------- choosing a moment ----------
+
+  /** A step back or on, from wherever the run is: it pauses there. */
+  const stepBy = useCallback((dir: 1 | -1) => {
+    const st = useCollisions.getState();
+    const plan = planRef.current;
+    if (plan.out.possible) st.goTo(stepTime(st.t, st.options.step, dir, plan.tEnd));
+  }, []);
+  // The arrow keys step too, unless a field, a list or a slider has them.
+  useStepKeys(stepBy);
+
   // ---------- actions ----------
 
   const run = () => {
@@ -147,8 +160,15 @@ export default function CollisionsView() {
   const hidden = "?";
   const verdict = !out.collides ? "No collision" : !out.possible ? "Impossible" : out.verdict === "elastic" ? "Elastic" : out.verdict === "inelastic" ? "Inelastic" : "Explosion: Eₖ gained";
   const wall = p.kind === "wall";
+  const time = (
+    <div className="sim-readout">
+      <span className="sim-readout-label">Time</span>
+      <span className="sim-readout-value">{formatFixed(t, 3)} s</span>
+    </div>
+  );
   const readouts = wall ? (
     <div className="sim-readouts">
+      {time}
       <div className="sim-readout">
         <span className="sim-readout-label">p before</span>
         <span className="sim-readout-value">{n2(sg * out.pBefore)} kg·m·s⁻¹</span>
@@ -172,6 +192,7 @@ export default function CollisionsView() {
     </div>
   ) : (
     <div className="sim-readouts">
+      {time}
       <div className="sim-readout">
         <span className="sim-readout-label">Σp before</span>
         <span className="sim-readout-value">{n2(sg * out.pBefore)} kg·m·s⁻¹</span>
@@ -345,6 +366,7 @@ export default function CollisionsView() {
           <div className="sim-canvas-box">
             <canvas ref={graphRef} className="sim-canvas" role="img" aria-label="Velocity, momentum and force against time" />
           </div>
+          <TimeControls t={t} end={pl.tEnd} step={o.step} onStep={stepBy} onGo={s.goTo} onStepSize={(v) => s.setOptions({ step: v })} disabled={!out.possible} />
           {readouts}
           {classView && (
             <div className="sim-class-bar">

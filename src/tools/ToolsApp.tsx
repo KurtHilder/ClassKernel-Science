@@ -7,6 +7,7 @@ import Overlays from "../components/Overlays";
 import Icon from "../components/Icon";
 import ToolsHome from "./ToolsHome";
 import { toolFromHash, toolHash } from "./routing";
+import { countView } from "./analytics";
 import { EXPLAINED_TOOLS, ExplanationsSwitch, useExplanations } from "./explanations";
 import "./tools-site.css";
 // After the site's own styles: what changes on a phone and in the installed app,
@@ -90,6 +91,8 @@ export default function ToolsApp() {
     const want = toolHash(tool?.id ?? null);
     if (location.hash !== want) history.pushState(null, "", want || location.pathname + location.search);
     document.title = tool ? `${tool.name} — ${SITE_NAME}` : SITE_NAME;
+    // A view of this tool (or the front page) for the visit counts, on the live site only.
+    countView(tool?.id ?? null);
   }, [ready, tool]);
 
   if (!ready) return <div className="boot-screen">Loading…</div>;

@@ -3,7 +3,8 @@
 // child's), free fall at g, up to its highest point and down to the mat with
 // the equations of motion, what the child does meanwhile, and the teddy's
 // bounce. Values to two decimals with the decimal comma, in the chosen sign
-// convention; g = 9,8 m·s⁻², as on the data sheet.
+// convention, but the moment it is let go to the millisecond, as the Time
+// readout gives it; g = 9,8 m·s⁻², as on the data sheet.
 
 import type { MemoStep } from "../shared/SimControls";
 import { formatFixed, formatNumber } from "../numbers";
@@ -68,7 +69,7 @@ export function memo(p: TrampParams, pl: Plan, positive: Positive): MemoStep[] {
   steps.push({
     head: "Letting go",
     lines: [
-      `At t = ${n2(r.t)} s ${where}`,
+      `At t = ${formatFixed(r.t, 3)} s ${where}`,
       `Letting go takes away the force of the hands, not the velocity: the teddy starts with the child's velocity, v_i = ${n2(sg * r.v)} m·s⁻¹${vWhy}.`,
     ],
   });

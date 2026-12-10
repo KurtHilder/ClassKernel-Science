@@ -12,7 +12,7 @@ The tools sit exactly where ClassKernel keeps them, so a new tool or a fix to on
 
 | Kept as in ClassKernel | |
 | --- | --- |
-| `src/plugins/<tool>/` | Every tool's code, unchanged. |
+| `src/plugins/<tool>/` | Every tool's code, unchanged except for the few lines listed at the end of this section. |
 | `src/plugins/registry.ts` | The catalogue. Only the two class-record tools (dashboards, parent reports) were removed. |
 | `src/tools/` | The website shell (front page, addresses, search), renamed to ClassKernel Science. |
 | `e2e/tools.e2e.ts`, `e2e/tools-site.e2e.ts` | The tools' browser tests, now run against the site. |
@@ -29,14 +29,25 @@ them, keep **this** version:
 
 These are ClassKernel Science's own and don't exist in ClassKernel: `src/tools/phone.css`, `src/tools/phone.ts`,
 `src/tools/simulations.css`, `src/tools/explanations.tsx`, `src/tools/explanations.css`, `src/tools/pwa.ts`,
-`src/tools/sw.js`, `src/tools/precache.ts`, `public/manifest.webmanifest`, `public/icons/`, `e2e/phone.e2e.ts`,
-`e2e/screens.e2e.ts`, and the trampoline (`src/plugins/trampoline/`, its entry in `registry.ts` and its tests in
-`e2e/tools.e2e.ts`). `phone.css`, `simulations.css` and `explanations.css` work from the tools' class names: if a sync
-renames a class they use, the browser tests in `phone.e2e.ts`, `screens.e2e.ts` and `tools-site.e2e.ts` are the ones
-that notice.
+`src/tools/sw.js`, `src/tools/precache.ts`, `src/tools/analytics.ts`, `public/manifest.webmanifest`, `public/icons/`,
+`e2e/phone.e2e.ts`, `e2e/analytics.e2e.ts`, `e2e/screens.e2e.ts`, the step controls the simulations share
+(`src/plugins/shared/TimeControls.tsx`, `timeSteps.ts`, `time-controls.css` and `timeSteps.test.ts`), and the
+trampoline (`src/plugins/trampoline/`, its entry in `registry.ts` and its tests in `e2e/tools.e2e.ts`). `phone.css`,
+`simulations.css` and `explanations.css` work from the tools' class names: if a sync renames a class they use, the
+browser tests in `phone.e2e.ts`, `screens.e2e.ts` and `tools-site.e2e.ts` are the ones that notice.
 
 The noise meter's messages (`src/plugins/noise-meter/noiseStore.ts`, `NoiseMeter.tsx`) were reworded for a browser
 rather than the desktop app; keep this version if a sync touches those lines.
+
+`src/tools/ToolsApp.tsx` sends a view to the visit counts (`countView`, from `src/tools/analytics.ts`) whenever the
+open tool changes; keep that line if a sync touches it.
+
+The collisions and the magnet drop step through their runs a millisecond at a time with the shared step controls. The
+lines that do it are this site's: in `src/plugins/collisions/` the step size and `goTo` in `collisionStore.ts`, the
+controls and the **Time** reading in `CollisionsView.tsx`, and the sketch's time to three decimals in `drawing.ts`; in
+`src/plugins/induction/` the step size in `inductionStore.ts`, and **Pause**, **Carry on**, the controls and the
+**Time** reading in `InductionView.tsx`. Their tests are the collisions' *choosing the moment* and the drop's *step it
+a millisecond at a time* in `e2e/tools.e2e.ts`. If a sync touches those lines, keep them, and run those tests.
 
 Everything else in ClassKernel (`src-tauri/`, the class pages in `src/components/` and `src/lib/`, `src/App.tsx`,
 `src/hooks/`, the rest of the user guide) was deleted on purpose and should stay deleted.

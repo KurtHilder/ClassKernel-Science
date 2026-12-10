@@ -124,6 +124,7 @@ const outcome = await savePluginFile({
 | `shared/canvas.ts` | Sizing a canvas to its box, the print canvas, lines, arrows, text with subscripts, and a seeded random-number generator — for the simulations (collisions, photoelectric effect, reaction rates). |
 | `shared/graph.ts` | Graph axes the way a paper draws them (arrows, the x-axis through zero, labels with units) and plotting on them. |
 | `shared/SimControls.tsx` | The simulations' number fields (decimal comma, optional slider) and memo layout; styles and the shared two-pane layout in `shared/sim-controls.css`. |
+| `shared/TimeControls.tsx`, `shared/timeSteps.ts` | This site's own: the time under a simulation's pictures, to choose a moment (a step back, a slider, a step on, the step size; the ← and → keys) and the step arithmetic — for the collisions, the magnet drop and the trampoline (styles in `shared/time-controls.css`). |
 | `shared/tool-layout.css` | The two-pane layout the graph tools and the noise meter share: controls left, sheet right. |
 | `src/components/TimerMini.tsx`, `NoiseMini.tsx` | The test timer's and noise meter's corner pop-ups, the pieces outside the plugin pane. |
 | `src/components/PluginView.tsx` | Lazy loading and the error boundary. |

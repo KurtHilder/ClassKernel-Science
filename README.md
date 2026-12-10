@@ -38,10 +38,10 @@ without installing, the site keeps working offline once it has been visited.
 | | **Practical graph plotter** | Readings in; graph, line of best fit, gradient and R² out. |
 | | **Motion graph builder** | x–t, v–t and a–t graphs from one journey, so they always agree. |
 | Physics | **Block on a slope** | An inclined-plane question run: the block stays put or slides as F<sub>net</sub> = ma says, with its free-body diagrams to scale, a v–t graph and the memo; a hanging mass over a pulley, tilt until it slips, cut the string. |
-| | **Collisions and impulse** | Two trolleys collide (stick, bounce, or a spring pushes them apart): momentum and Eₖ before and after, v–t, p–t and F–t graphs with the impulse shaded, and the memo. |
+| | **Collisions and impulse** | Two trolleys collide (stick, bounce, or a spring pushes them apart): momentum and Eₖ before and after, v–t, p–t and F–t graphs with the impulse shaded, and the memo; step it a millisecond at a time. |
 | | **Trampoline and teddy** | A child bouncing on a trampoline lets go of a teddy, above the head or at the chest: free fall, the teddy's bounce, x–t, v–t and a–t graphs of both, and the memo; step it a millisecond at a time. |
 | | **Generator** | An AC (slip rings) or DC (commutator) generator turned steadily or by hand, with Φ, ΔΦ/Δt and the emf drawn against time or the angle of rotation. |
-| | **Electromagnetic induction** | A magnet pushed into and pulled out of a coil with a centre-zero galvanometer and Lenz's induced poles; a magnet dropped through 200-, 400- and 800-turn coils; two coils on an iron ring. |
+| | **Electromagnetic induction** | A magnet pushed into and pulled out of a coil with a centre-zero galvanometer and Lenz's induced poles; a magnet dropped through 200-, 400- and 800-turn coils, paused or stepped a millisecond at a time; two coils on an iron ring. |
 | | **Circuit builder** | Exam-style circuits (IEC symbols) built on a grid and run: the meters read, the lamps glow, the current moves; saved as a 300 dpi PNG for a paper. |
 | | **Photoelectric effect and spectra** | Light on a metal in a photocell: photoelectrons out (or none below f₀), the Eₖ(max)–f graph and the memo; hydrogen's energy levels and line spectrum, and the discharge tubes' fingerprints. |
 | Chemistry | **Chemistry reference** | The periodic table, colour-coded and tap-for-details, common substances with their bonds and polarity, the polyatomic ions with Lewis diagrams, a quiz, the data sheet's tables and an equation balancer. |
@@ -71,5 +71,6 @@ npm run docs:screenshots  # retake the tools guide's pictures
 npm run build             # the site, into dist/
 ```
 
-React + TypeScript + Vite and Zustand; no server. Every push to `main` publishes the site to GitHub Pages. See
-[Development](docs/development.md), and [`src/plugins/README.md`](src/plugins/README.md) to add a tool.
+React + TypeScript + Vite and Zustand; no server. Every push to `main` publishes the site to GitHub Pages, where
+Cloudflare Web Analytics counts the visits and GoatCounter the tools opened (no cookies; `src/tools/analytics.ts`).
+See [Development](docs/development.md), and [`src/plugins/README.md`](src/plugins/README.md) to add a tool.

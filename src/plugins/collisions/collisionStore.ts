@@ -6,6 +6,7 @@
 import { create } from "zustand";
 import { CollParams, DEFAULT_PARAMS, EXAMPLES } from "./collisions";
 import type { Positive } from "./memo";
+import { knownStep } from "../shared/timeSteps";
 
 export interface CollOptions {
   positive: Positive;
@@ -15,9 +16,11 @@ export interface CollOptions {
   average: boolean;
   values: boolean;
   question: boolean;
+  /** How far one press of a step button moves the run, s (shared/timeSteps.ts). */
+  step: number;
 }
 
-const DEFAULT_OPTIONS: CollOptions = { positive: "right", slowMo: true, average: true, values: true, question: false };
+const DEFAULT_OPTIONS: CollOptions = { positive: "right", slowMo: true, average: true, values: true, question: false, step: 0.001 };
 
 const PARAMS_KEY = "classkernel.collisions.params";
 const OPTIONS_KEY = "classkernel.collisions.options";
@@ -33,6 +36,12 @@ function load<T extends object>(key: string, fallback: T): T {
   } catch {
     return { ...fallback };
   }
+}
+
+/** The display options, with a step size that is one of the step buttons'. */
+function loadOptions(): CollOptions {
+  const o = load(OPTIONS_KEY, DEFAULT_OPTIONS);
+  return { ...o, step: knownStep(o.step) };
 }
 
 function remember(key: string, value: object) {
@@ -59,6 +68,8 @@ export interface CollState {
   loadExample(id: string): void;
   setT(t: number): void;
   setRunning(running: boolean): void;
+  /** Pause at a chosen moment (the step buttons, the slider). */
+  goTo(t: number): void;
   reset(): void;
   hold(dp: number, dt: number, label: string): void;
   clearHeld(): void;
@@ -66,7 +77,7 @@ export interface CollState {
 
 export const useCollisions = create<CollState>((set, get) => ({
   params: load(PARAMS_KEY, DEFAULT_PARAMS),
-  options: load(OPTIONS_KEY, DEFAULT_OPTIONS),
+  options: loadOptions(),
   example: "",
   t: 0,
   running: false,
@@ -81,6 +92,7 @@ export const useCollisions = create<CollState>((set, get) => ({
   },
   setT: (t) => set({ t }),
   setRunning: (running) => set({ running }),
+  goTo: (t) => set({ t: Math.max(0, t), running: false }),
   reset: () => set({ t: 0, running: false }),
   hold: (dp, dt, label) => set({ held: { dp, dt, label } }),
   clearHeld: () => set({ held: null }),

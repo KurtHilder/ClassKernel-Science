@@ -122,6 +122,8 @@
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px;
   margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--md-outline-variant); font-size: 13px;
 }
+.site-foot-text { display: flex; flex-direction: column; gap: 4px; }
+.site-foot-link { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; min-height: 32px; color: var(--md-primary); font-weight: 500; }
 
 @media (prefers-reduced-motion: reduce) {
   .site-tool, .site-tool-go { transition: none; }

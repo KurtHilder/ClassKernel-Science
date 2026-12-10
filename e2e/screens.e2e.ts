@@ -5,13 +5,14 @@ import { expect, test } from "./fixtures";
 // stylesheet): a big screen, a laptop, a projector, a tablet, and a phone either way up.
 // The order of a phone's page is in phone.e2e.ts.
 
-/** Each simulation: its picture, its second panel of settings and its memo. */
+/** Each simulation (and a tab of one, after a colon): its picture, its second panel of settings and its memo. */
 const SIMULATIONS: [id: string, picture: string, settings: string, memo: string][] = [
   ["slope-simulator", ".sl-board", ".sl-controls > .panel:nth-child(2)", ".sl-memo"],
   ["collisions", ".sim-board", ".sim-controls > .panel:nth-child(2)", ".sim-notes"],
   ["trampoline", ".sim-board", ".sim-controls > .panel:nth-child(2)", ".sim-notes"],
   ["generator", ".gen-board", ".gen-controls > .panel:nth-child(2)", ".gen-notes"],
   ["induction", ".sim-board", ".sim-controls > .panel:nth-child(2)", ".sim-notes"],
+  ["induction:Drop", ".sim-board", ".sim-controls > .panel:nth-child(2)", ".sim-notes"],
   ["circuit-builder", ".cb-stage", ".cb-controls > .panel:nth-child(2)", ".cb-memo"],
   ["photoelectric", ".sim-board", ".sim-controls > .panel:nth-child(2)", ".sim-notes"],
   ["reaction-rates", ".sim-board", ".sim-controls > .panel:nth-child(2)", ".sim-notes"],
@@ -28,8 +29,10 @@ function phone(name: string) {
 }
 
 async function open(page: Page, id: string) {
-  await page.goto(`/#/${id}`);
+  const [tool, tab] = id.split(":");
+  await page.goto(`/#/${tool}`);
   await expect(page.locator(".plugin-loading")).toHaveCount(0);
+  if (tab) await page.getByRole("button", { name: tab, exact: true }).click();
   await expect(page.locator(".plugin-body :is(canvas, svg)").first()).toBeVisible();
 }
 

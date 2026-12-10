@@ -6,6 +6,9 @@ import Icon from "../components/Icon";
 import Segmented from "../components/Segmented";
 import { findTools } from "./find";
 import { isAppleMobile, promptInstall, useInstall } from "./pwa";
+
+/** Where problems are reported and ideas suggested: the repository's issues, opening on its two templates. */
+const ISSUES_URL = "https://github.com/KurtHilder/ClassKernel-Science/issues/new/choose";
 import { toolHash } from "./routing";
 
 // The front page: the tools under their four headings, side
@@ -71,7 +74,7 @@ export default function ToolsHome({
       <div className="site-intro">
         <p>
           Teaching tools to open in any browser, with nothing to install. Pick one below, or search by topic. Nothing
-          is uploaded or saved online; pictures you save are downloaded to this device.
+          you make is uploaded or saved online; pictures you save are downloaded to this device.
         </p>
         <div className="site-search" role="search">
           <Icon name="search" size={20} className="site-search-icon" />
@@ -142,7 +145,13 @@ export default function ToolsHome({
       )}
 
       <footer className="site-foot">
-        <span className="muted">ClassKernel Science: Physical Sciences teaching tools, built from the ClassKernel classroom app.</span>
+        <div className="site-foot-text">
+          <span className="muted">ClassKernel Science: Physical Sciences teaching tools, built from the ClassKernel classroom app.</span>
+          <span className="muted">Visits, and which tools are opened, are counted anonymously, without cookies.</span>
+          <a className="site-foot-link" href={ISSUES_URL} target="_blank" rel="noopener noreferrer">
+            <Icon name="chat_bubble" size={18} /> Report a problem or suggest an idea (on GitHub)
+          </a>
+        </div>
         <Segmented options={THEME_OPTIONS} value={themeChoice} onChange={setThemeChoice} label="Colours" small />
       </footer>
     </div>
