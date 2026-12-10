@@ -4,6 +4,7 @@ import ToolsApp from "./tools/ToolsApp";
 import { initTheme } from "./store/theme";
 import { startPwa } from "./tools/pwa";
 import { startPhoneHelpers } from "./tools/phone";
+import { startAnalytics } from "./tools/analytics";
 // Roboto, bundled rather than fetched from a font service: the three weights
 // the site uses, Latin and Latin Extended only.
 import "@fontsource/roboto/latin-400.css";
@@ -19,6 +20,8 @@ initTheme();
 // Installing as an app and the offline copy (src/tools/pwa.ts).
 startPwa();
 startPhoneHelpers();
+// Visit counts, on the live site only (src/tools/analytics.ts).
+startAnalytics();
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
