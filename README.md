@@ -55,7 +55,7 @@ your device; set-ups are remembered by your browser. Light and dark themes; prin
 
 ## Where it comes from
 
-ClassKernel Science is the browser tools of [ClassKernel](https://github.com/J4ckR4bbit/ClassKernel), a Windows
+ClassKernel Science is the browser tools of [ClassKernel](https://github.com/KurtHilder/ClassKernel-App), a Windows
 classroom app for registers, seating, behaviour and marks, on their own. The tools' code is kept in the same place
 as in ClassKernel, so new tools and fixes there can still be brought across: see
 [Bringing in updates from ClassKernel](docs/syncing-from-classkernel.md).
