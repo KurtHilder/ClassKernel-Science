@@ -1,25 +1,26 @@
-// Renders the app icons in public/icons/ from the flask drawn below, with the
-// browser Playwright already has. Run after changing the design:
+// Renders the app icons in public/icons/ from the prism in public/favicon.svg, with
+// the browser Playwright already has, and writes the prism alone (prism.svg) for the
+// header's logo. Run after changing the favicon:
 //   node scripts/icons/make-icons.mjs
 // (the browser tests' Chromium must be installed: npx playwright install chromium)
 
 import { chromium } from "@playwright/test";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const OUT = fileURLToPath(new URL("../../public/icons/", import.meta.url));
 
-// The flask on a gold rule, in a 64 × 64 box: the favicon's drawing.
-const FLASK =
-  '<rect x="4" y="54" width="56" height="5" rx="2.5" fill="#d1ad53"/>' +
-  '<path d="M25 11h14M28 11v14L16 44c-2 4 0 7 5 7h22c5 0 7-3 5-7L36 25V11" fill="none" stroke="#d1ad53" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>' +
-  '<path d="M21 42h22l3 5c1 2 0 3-2 3H20c-2 0-3-1-2-3z" fill="#d1ad53"/>';
+// The favicon's drawing, in a 64 × 64 box: a prism, a gold beam going in and three
+// rays coming out.
+const FAVICON = readFileSync(new URL("../../public/favicon.svg", import.meta.url), "utf8");
+const PRISM = FAVICON.match(/<g id="prism">([\s\S]*?)<\/g>/)?.[1];
+if (!PRISM) throw new Error('public/favicon.svg has no <g id="prism"> to draw the icons from');
 
 /** The drawing on navy, shrunk to `scale` of the square about its centre; rounded corners or full bleed. */
 const svg = (scale, rounded) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">` +
   `<rect width="64" height="64" ${rounded ? 'rx="14"' : ""} fill="#323276"/>` +
-  `<g transform="translate(32 32) scale(${scale}) translate(-32 -35)">${FLASK}</g></svg>`;
+  `<g transform="translate(32 32) scale(${scale}) translate(-32 -32)">${PRISM}</g></svg>`;
 
 const ICONS = [
   // Browsers and Android's launcher where it doesn't mask: the favicon as it is.
@@ -32,6 +33,10 @@ const ICONS = [
 ];
 
 mkdirSync(OUT, { recursive: true });
+// The header's logo (src/tools/ToolsApp.tsx): no navy square, so the bar's own colour,
+// light or dark, shows behind the prism.
+writeFileSync(OUT + "prism.svg", `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${PRISM}</svg>\n`);
+console.log("wrote prism.svg");
 const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
 const page = await browser.newPage();
 for (const icon of ICONS) {

@@ -42,6 +42,18 @@ test("the free tools open; the full toolbox's are shown greyed out, each with a 
   await expect(title(page)).toHaveText("AC Generator");
 });
 
+test("each group lists its locked tools last, in search results too, until the browser is unlocked", async ({ page }) => {
+  const physics = () => page.getByRole("region", { name: "Physics" }).locator(".site-tool-name");
+  const freeFirst = ["Inclined Plane", "Collisions", "AC Generator", "Trampoline", "Faraday's Law", "Circuits", "Photoelectric Effect"];
+  await expect(physics()).toHaveText(freeFirst);
+  await expect(page.getByRole("region", { name: "Classroom" }).locator(".site-tool-name").last()).toHaveText("Noise Meter");
+  await page.getByRole("searchbox").fill("physics");
+  await expect(physics()).toHaveText(freeFirst);
+
+  await rememberUnlock(page);
+  await expect(physics()).toHaveText(["Inclined Plane", "Collisions", "Trampoline", "AC Generator", "Faraday's Law", "Circuits", "Photoelectric Effect"]);
+});
+
 test("a locked tool asks for the password; a wrong one is refused; Close goes back to the tool's row", async ({ page }) => {
   await row(page, "Circuits").click();
   await expect(dialog(page)).toBeVisible();

@@ -7,6 +7,7 @@ import {
   PASSWORD_HASH,
   PASSWORD_ROUNDS,
   PASSWORD_SALT,
+  freeFirst,
   isLocked,
   passwordHash,
   passwordMatches,
@@ -59,6 +60,14 @@ describe("free and full access", () => {
     expect(isLocked("circuits", true)).toBe(false);
     expect(isLocked("clock", false)).toBe(false);
     expect(isLocked("clock", true)).toBe(false);
+  });
+
+  it("lists a group's locked tools after its free ones, each in the usual order, until unlocked", () => {
+    const physics = ["inclined-plane", "collisions", "trampoline", "ac-generator", "faradays-law", "circuits", "photoelectric-effect"].map((id) => ({ id }));
+    expect(freeFirst(physics, false).map((t) => t.id)).toEqual([
+      "inclined-plane", "collisions", "ac-generator", "trampoline", "faradays-law", "circuits", "photoelectric-effect",
+    ]);
+    expect(freeFirst(physics, true)).toEqual(physics);
   });
 
   it("accepts the password exactly: capitals and symbols count, spaces around it don't", async () => {

@@ -50,6 +50,15 @@ export function isLocked(id: string, unlocked: boolean): boolean {
 }
 
 /**
+ * A group's tools with the locked ones moved to the end, each part keeping its
+ * usual order, so the tools that open come first. Once unlocked, the usual order.
+ */
+export function freeFirst<T extends { id: string }>(tools: readonly T[], unlocked: boolean): T[] {
+  if (unlocked) return [...tools];
+  return [...tools.filter((t) => !isLocked(t.id, false)), ...tools.filter((t) => isLocked(t.id, false))];
+}
+
+/**
  * Thrown when this browser can't check a password. Browsers offer the hashing
  * (WebCrypto) only on a secure address: https, or localhost on this computer.
  */

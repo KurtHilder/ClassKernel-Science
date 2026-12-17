@@ -16,9 +16,9 @@ GitHub account is needed to post), and a note that visits, and which tools are o
 cookies.
 
 **Free and full access.** Most tools are free to everyone. The rest (marked 🔒 in the table below) are the full
-toolbox: they are shown on the front page greyed out, with a lock, and a tap asks for the access password. **Log in**
-beside the search does the same. Once the password is in, every tool opens on that browser until **Log out**; a link
-straight to a locked tool asks for the password first, then opens the tool. No password? **Request access** in the same
+toolbox: they are shown on the front page greyed out, with a lock, after each group's free tools, and a tap asks for the
+access password. **Log in** beside the search does the same. Once the password is in, every tool opens on that browser
+until **Log out**, in the usual order; a link straight to a locked tool asks for the password first, then opens the tool. No password? **Request access** in the same
 dialog explains how to ask for one: **Email the creator** opens a new email in your own email app, addressed and ready
 to fill in (with the tool you tapped already named), **Copy address** copies classkernel@protonmail.com for a computer
 with no email app set up, and **Request or report on GitHub** opens the site's GitHub issues. Access is at the

@@ -30,9 +30,9 @@ The bar's **×** hides it for good on that device; **Install the app** in the fo
 ## Free and full access
 
 Most of the tools are free to everyone. The rest, marked 🔒 below, are the full toolbox, shared by invitation while
-the project is in development: they show on the front page greyed out, and open with an access password, remembered
-by the browser until **Log out**. **Request access** on the site explains how to ask for one, by email
-(classkernel@protonmail.com) or on GitHub. Access is at the creator's discretion.
+the project is in development: they show on the front page greyed out, after each group's free tools, and open with
+an access password, remembered by the browser until **Log out**. **Request access** on the site explains how to ask
+for one, by email (classkernel@protonmail.com) or on GitHub. Access is at the creator's discretion.
 
 The password only keeps a polite door shut: the code is [open source](#licence), so the site holds a hash of it, never
 the password itself (see [Development](docs/development.md#free-and-full-access)). What the site keeps, and what happens

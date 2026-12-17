@@ -8,7 +8,7 @@ import { modalOpen } from "../components/Modal";
 import { findTools } from "./find";
 import { hideInstallOffer, isAppleMobile, promptInstall, showInstallOffer, useInstall } from "./pwa";
 import { ISSUES_URL, LICENSE_URL, REPO_URL } from "./contact";
-import { isLocked } from "./access";
+import { freeFirst, isLocked } from "./access";
 import PrivacyNotice from "./PrivacyNotice";
 import { toolHash } from "./routing";
 
@@ -47,7 +47,9 @@ export default function ToolsHome({
   const themeChoice = useTheme((t) => t.choice);
   const setThemeChoice = useTheme((t) => t.setChoice);
   const [query, setQuery] = useState("");
-  const shown = useMemo(() => findTools(groups, query), [groups, query]);
+  // The locked tools go to the end of their group, in search results too, until this browser is unlocked.
+  const ordered = useMemo(() => groups.map((g) => ({ ...g, tools: freeFirst(g.tools, unlocked) })), [groups, unlocked]);
+  const shown = useMemo(() => findTools(ordered, query), [ordered, query]);
   const found = shown.flatMap((g) => g.tools);
   const searchRef = useRef<HTMLInputElement>(null);
   const [privacy, setPrivacy] = useState(false);

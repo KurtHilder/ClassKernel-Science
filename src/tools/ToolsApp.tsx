@@ -158,9 +158,8 @@ export default function ToolsApp() {
               <Icon name="arrow_back" />
             </button>
           ) : (
-            <span className="site-logo" aria-hidden>
-              <Icon name="science" size={24} />
-            </span>
+            // The app icon's prism without its navy square (scripts/icons/make-icons.mjs), so the bar's colour shows behind it.
+            <img className="site-logo" src="icons/prism.svg" alt="" width={40} height={40} />
           )}
           <div className="site-titles">
             <span className="site-overline">{tool ? toolGroup(tool.group).name : HEADER_OVERLINE}</span>
