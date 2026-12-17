@@ -19,14 +19,14 @@ export const FREE_TOOLS: ReadonlySet<string> = new Set([
   "clock",
   "stopwatch",
   "graph-paper",
-  "practical-graph",
-  "motion-graph",
-  "slope-simulator",
+  "plot-data",
+  "kinematic-graphs",
+  "inclined-plane",
   "collisions",
-  "generator",
-  "chemistry-reference",
-  "reaction-rates",
-  "titration",
+  "ac-generator",
+  "periodic-table",
+  "collision-theory",
+  "ph-curves",
 ]);
 
 /** Where this browser remembers that it was unlocked: the password's hash, until Log out. */

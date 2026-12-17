@@ -29,7 +29,7 @@ app's.
 
 | Layer | Where | Notes |
 | --- | --- | --- |
-| Site shell | `src/main.tsx`, `src/tools/` | `ToolsApp.tsx` is the page: the header (two lines of the same size in Roboto Mono, bundled like Roboto: "science tools" over "ClassKernel", or a tool's group over its name), the open tool or the front page (`ToolsHome.tsx`: the tools under the groups in `TOOL_GROUPS`, with a search by topic in `find.ts`), and each tool at its own `#/<id>` address (`routing.ts`). Its styles are in `tools-site.css`, all under `.tools-site`. |
+| Site shell | `src/main.tsx`, `src/tools/` | `ToolsApp.tsx` is the page: the header (two lines of the same size in Roboto Mono, bundled like Roboto: "science tools" over "ClassKernel", or a tool's group over its name), the open tool or the front page (`ToolsHome.tsx`: the tools under the groups in `TOOL_GROUPS`, with a search by topic in `find.ts`), and each tool at its own `#/<id>` address (`routing.ts`, where `RENAMED_TOOLS` forwards the addresses tools had before they were renamed). Its styles are in `tools-site.css`, all under `.tools-site`. |
 | Tools | `src/plugins/` | One folder per tool, listed in `registry.ts` and loaded the first time it is opened. See [`src/plugins/README.md`](../src/plugins/README.md) to add one. |
 | State | `src/store/appStore.ts` | A small Zustand store: which tool is open, the toast and dialog every tool can raise, and the test timer's saved timers (kept in `localStorage`). Tools with a set-up to remember keep their own small store beside them. |
 | Shared pieces | `src/components/`, `src/lib/` | The icon set (`Icon.tsx`), segmented buttons, the modal and dialog, the error boundary around a tool (`PluginView.tsx`), and the timer's and noise meter's corner pop-ups. In `lib/`: light and dark (`theme.ts`, with `store/theme.ts`), time zones, full screen for **Show to class**, and the timer's chime. |
@@ -77,7 +77,7 @@ message or a pull request.
 - **Browser tests**: `e2e/*.e2e.ts`, run by Playwright against the built site with a fake microphone for the noise
   meter. `tools.e2e.ts` opens and uses every tool; `tools-site.e2e.ts` covers the front page, the search, the
   addresses, Back and Forward, the theme and the pop-ups; `phone.e2e.ts` runs at a phone's size (every tool fits
-  320 pixels, the chemistry reference and the simulations as `phone.css` lays them out) and checks that the site is
+  320 pixels, Periodic Table and the simulations as `phone.css` lays them out) and checks that the site is
   installable and works offline; `access.e2e.ts` the locked tools, **Log in**, **Request access** and the privacy notice; `screens.e2e.ts` checks the simulations on a big screen, a laptop, a projector, a
   tablet and a phone either way up, as `simulations.css` lays them out. Every test fails if anything reaches the
   browser console as an error.

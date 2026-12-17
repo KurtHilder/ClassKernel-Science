@@ -4,14 +4,14 @@ import { expect, home, openTool, test } from "./fixtures";
 // The tools: each one opened from the front page and used.
 
 test("test timer: start, pause, resume, the pop-up elsewhere, stop", async ({ page }) => {
-  await openTool(page, "Test timer");
+  await openTool(page, "Test Timer");
   await page.locator("main button.primary", { hasText: "Start" }).click();
   await page.getByRole("button", { name: "Pause" }).click();
   await page.getByRole("button", { name: "Resume" }).click();
   await openTool(page, "Clock");
   await expect(page.locator(".mini-stack .timer-mini")).toBeVisible();
   await page.locator(".timer-mini").getByRole("button", { name: "Open the test timer" }).click();
-  await expect(page.locator(".top-bar-title")).toHaveText("Test timer");
+  await expect(page.locator(".top-bar-title")).toHaveText("Test Timer");
   await page.locator("main button", { hasText: "Stop" }).click();
   await home(page);
   await expect(page.locator(".timer-mini")).toHaveCount(0);
@@ -32,12 +32,12 @@ test("clock and stopwatch", async ({ page }) => {
 });
 
 test("graph tools: graph paper saves a PNG, the plotter takes readings, the motion graph its choices", async ({ page }) => {
-  await openTool(page, "Graph paper generator");
+  await openTool(page, "Graph Paper");
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Save PNG…" }).click();
   expect((await download).suggestedFilename()).toMatch(/\.png$/);
 
-  await openTool(page, "Practical graph plotter");
+  await openTool(page, "Plot Data");
   const remove = page.getByRole("button", { name: "Remove this reading" });
   // The tool loads on demand: count its rows once they are there.
   await expect(remove.first()).toBeVisible();
@@ -53,7 +53,7 @@ test("graph tools: graph paper saves a PNG, the plotter takes readings, the moti
   await remove.first().click();
   await expect(remove).toHaveCount(before + 3);
 
-  await openTool(page, "Motion graph builder");
+  await openTool(page, "Kinematic Graphs");
   const choice = page.locator("main .seg.small").first();
   await choice.locator("button").nth(1).click();
   await expect(choice.locator("button.on")).toHaveCount(1);
@@ -61,7 +61,7 @@ test("graph tools: graph paper saves a PNG, the plotter takes readings, the moti
 });
 
 test("practical graph plotter: an example fills an empty sheet, and Clear empties it again", async ({ page }) => {
-  await openTool(page, "Practical graph plotter");
+  await openTool(page, "Plot Data");
   await expect(page.getByRole("button", { name: "Save PNG…" })).toBeDisabled();
   await page.getByRole("button", { name: "Try an example" }).click();
   await expect(page.locator("canvas.pg-canvas")).toBeVisible();
@@ -75,7 +75,7 @@ test("practical graph plotter: an example fills an empty sheet, and Clear emptie
 
 test.describe("block on a slope", () => {
   test.beforeEach(async ({ page }) => {
-    await openTool(page, "Block on a slope");
+    await openTool(page, "Inclined Plane");
   });
   const state = (page: Page) => page.locator(".sl-state .sl-readout-value");
   const velocity = (page: Page) => page.locator(".sl-readout", { hasText: "v (up +)" }).locator(".sl-readout-value");
@@ -131,9 +131,9 @@ test.describe("block on a slope", () => {
   });
 });
 
-test.describe("generator", () => {
+test.describe("AC generator", () => {
   test.beforeEach(async ({ page }) => {
-    await openTool(page, "Generator");
+    await openTool(page, "AC Generator");
   });
   const readout = (page: Page, label: string) => page.locator(".gen-readout", { hasText: label }).locator(".gen-readout-value");
 
@@ -202,7 +202,7 @@ test.describe("generator", () => {
 
 test.describe("electromagnetic induction", () => {
   test.beforeEach(async ({ page }) => {
-    await openTool(page, "Electromagnetic induction");
+    await openTool(page, "Faraday's Law");
   });
 
   test("magnet and coil: pushing in and pulling out deflect opposite ways, and Lenz explains why", async ({ page }) => {
@@ -332,7 +332,7 @@ test.describe("electromagnetic induction", () => {
 
 test.describe("collisions", () => {
   test.beforeEach(async ({ page }) => {
-    await openTool(page, "Collisions and impulse");
+    await openTool(page, "Collisions");
   });
   const readout = (page: Page, label: string) => page.locator(".sim-readout", { hasText: label }).locator(".sim-readout-value");
 
@@ -412,7 +412,7 @@ test.describe("collisions", () => {
 
 test.describe("trampoline and teddy", () => {
   test.beforeEach(async ({ page }) => {
-    await openTool(page, "Trampoline and teddy");
+    await openTool(page, "Trampoline");
   });
   const readout = (page: Page, label: string) => page.locator(".sim-readout", { hasText: label }).locator(".sim-readout-value");
   const run = (page: Page) => page.getByRole("button", { name: "Run", exact: true });
@@ -528,7 +528,7 @@ test.describe("trampoline and teddy", () => {
 
 test.describe("photoelectric effect and spectra", () => {
   test.beforeEach(async ({ page }) => {
-    await openTool(page, "Photoelectric effect and spectra");
+    await openTool(page, "Photoelectric Effect");
   });
   const readout = (page: Page, label: string) => page.locator(".sim-readout", { hasText: label }).locator(".sim-readout-value");
 
@@ -635,7 +635,7 @@ test.describe("photoelectric effect and spectra", () => {
 
 test.describe("reaction rates", () => {
   test.beforeEach(async ({ page }) => {
-    await openTool(page, "Reaction rates");
+    await openTool(page, "Collision Theory");
   });
   const readout = (page: Page, label: string) => page.locator(".sim-readout", { hasText: label }).locator(".sim-readout-value");
   const count = async (page: Page, label: string) => Number((await readout(page, label).innerText()).split(" ")[0].replace(/\s/g, ""));
@@ -708,7 +708,7 @@ test.describe("circuit builder", () => {
   const meterRow = (page: Page, label: RegExp) => page.locator(".cb-memo tbody tr", { has: page.locator("td", { hasText: label }) }).first();
 
   test.beforeEach(async ({ page }) => {
-    await openTool(page, "Circuit builder");
+    await openTool(page, "Circuits");
   });
 
   test("build a circuit from parts and wire, run it and read the ammeter", async ({ page }) => {
@@ -881,7 +881,7 @@ test.describe("circuit builder", () => {
 });
 
 test("galvanic cell: the reading follows the half-cells and the salt bridge, question mode hides it", async ({ page }) => {
-  await openTool(page, "Galvanic cell animator");
+  await openTool(page, "Galvanic Cells");
   const memo = page.locator(".gc-memo");
   await expect(memo).toContainText("Zn(s) | Zn²⁺(aq) || Cu²⁺(aq) | Cu(s)");
   await expect(memo).toContainText("+1,10 V");
@@ -913,7 +913,7 @@ test("galvanic cell: the reading follows the half-cells and the salt bridge, que
 
 test("galvanic cell: the electrons still move with Windows set to show fewer animations", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await openTool(page, "Galvanic cell animator");
+  await openTool(page, "Galvanic Cells");
   // The top quarter of the picture: the wire, its electrons and the voltmeter.
   const wire = () =>
     page.locator("canvas.gc-canvas").evaluate((c: HTMLCanvasElement) => {
@@ -929,7 +929,7 @@ test("galvanic cell: the electrons still move with Windows set to show fewer ani
 });
 
 test("electrolytic cell: what forms at each electrode, Faraday's law for a set time, question mode hides it", async ({ page }) => {
-  await openTool(page, "Electrolytic cell");
+  await openTool(page, "Electrolytic Cells");
   const memo = page.locator(".ec-memo");
   // CuCl₂ with carbon electrodes.
   await expect(memo).toContainText("Cu²⁺(aq) + 2e⁻ → Cu(s)");
@@ -969,7 +969,7 @@ test("electrolytic cell: what forms at each electrode, Faraday's law for a set t
 });
 
 test("chemistry reference: the periodic table, its views and highlights, and an element's pop-up", async ({ page }) => {
-  await openTool(page, "Chemistry reference");
+  await openTool(page, "Periodic Table");
   await expect(page.locator(".pt-cell.shown")).toHaveCount(118);
   await expect(page.locator(".pt-cell[data-z='17'] .pt-mass")).toHaveText("35,5");
   await expect(page.locator(".pt-cell[data-z='17'] .pt-en")).toHaveText("3,0");
@@ -995,7 +995,7 @@ test("chemistry reference: the periodic table, its views and highlights, and an 
 });
 
 test("chemistry reference: substances show their bonds, enthalpies and polarity", async ({ page }) => {
-  await openTool(page, "Chemistry reference");
+  await openTool(page, "Periodic Table");
   await page.locator("main .md-tab", { hasText: "Substances & bonds" }).click();
   const detail = page.locator(".sub-detail");
   await expect(detail).toContainText("Water");
@@ -1020,7 +1020,7 @@ test("chemistry reference: substances show their bonds, enthalpies and polarity"
 });
 
 test("chemistry reference: polyatomic ions open a pop-up with the Lewis diagram and the solubility rule", async ({ page }) => {
-  await openTool(page, "Chemistry reference");
+  await openTool(page, "Periodic Table");
   await page.locator("main .md-tab", { hasText: "Polyatomic ions" }).click();
   await expect(page.locator(".ion-card")).toHaveCount(32);
   await page.locator("main .chip", { hasText: "Syllabus table" }).click();
@@ -1039,7 +1039,7 @@ test("chemistry reference: polyatomic ions open a pop-up with the Lewis diagram 
 });
 
 test("chemistry reference: quiz, data sheet and equations", async ({ page }) => {
-  await openTool(page, "Chemistry reference");
+  await openTool(page, "Periodic Table");
   // Quiz: four choices, tapping one reveals the answer and counts the score.
   await page.locator("main .md-tab", { hasText: "Quiz" }).click();
   await expect(page.locator(".quiz-option")).toHaveCount(4);
@@ -1071,7 +1071,7 @@ test("chemistry reference: quiz, data sheet and equations", async ({ page }) => 
 });
 
 test("titration: measured additions move the burette and the pH, the indicator turns, the memo knows the end point", async ({ page }) => {
-  await openTool(page, "Titration simulator");
+  await openTool(page, "pH Curves");
   const reading = page.locator(".ti-readout", { hasText: "Burette reading" }).locator(".ti-readout-value");
   const ph = page.locator(".ti-readout", { hasText: /^pH/ }).locator(".ti-readout-value");
   await expect(reading).toHaveText("0,00 cm³");
@@ -1099,7 +1099,7 @@ test("titration: measured additions move the burette and the pH, the indicator t
 });
 
 test("titration: a rough titre, then accurate ones until two agree, and their average", async ({ page }) => {
-  await openTool(page, "Titration simulator");
+  await openTool(page, "pH Curves");
   const five = page.locator(".ti-add button", { hasText: "+5,00" });
   const titrate = async (n: number) => {
     for (let i = 0; i < n; i++) await five.click();
@@ -1121,7 +1121,7 @@ test("titration: a rough titre, then accurate ones until two agree, and their av
 });
 
 test("titration: no stirrer to work, and the numbers take the decimal comma", async ({ page }) => {
-  await openTool(page, "Titration simulator");
+  await openTool(page, "pH Curves");
   // The flask is swirled as it goes: no Stir button, no auto-mix to switch.
   await expect(page.locator(".ti-controls button", { hasText: "Open tap" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Stir" })).toHaveCount(0);
@@ -1143,7 +1143,7 @@ test("titration: no stirrer to work, and the numbers take the decimal comma", as
 
 test.describe("noise meter", () => {
   const startMeter = async (page: Page) => {
-    await openTool(page, "Class noise meter");
+    await openTool(page, "Noise Meter");
     await page.locator("main button.primary", { hasText: "Start" }).click();
     await expect(page.locator(".nm-reading")).toContainText(/\d/, { timeout: 10_000 });
   };
@@ -1171,7 +1171,7 @@ test.describe("noise meter", () => {
   test("keeps listening on other screens as a pop-up, stacked with the timer", async ({ page }) => {
     await startMeter(page);
     await expect(page.locator(".noise-mini")).toHaveCount(0); // not on its own screen
-    await openTool(page, "Test timer");
+    await openTool(page, "Test Timer");
     await page.locator("main button.primary", { hasText: "Start" }).click();
     await home(page);
     await expect(page.locator(".mini-stack .noise-mini")).toBeVisible();
@@ -1179,7 +1179,7 @@ test.describe("noise meter", () => {
     await expect(page.locator(".noise-mini-pct")).toContainText(/\d+%/);
 
     await page.locator(".noise-mini").getByRole("button", { name: "Open the noise meter" }).click();
-    await expect(page.locator(".top-bar-title")).toHaveText("Class noise meter");
+    await expect(page.locator(".top-bar-title")).toHaveText("Noise Meter");
   });
 
   test("the pop-up flashes red with the alarm, and Stop closes the microphone", async ({ page }) => {
@@ -1189,7 +1189,7 @@ test.describe("noise meter", () => {
     await expect(page.locator(".noise-mini.alarm")).toBeVisible({ timeout: 8_000 });
     await page.locator(".noise-mini").getByRole("button", { name: "Stop listening" }).click();
     await expect(page.locator(".noise-mini")).toHaveCount(0);
-    await openTool(page, "Class noise meter");
+    await openTool(page, "Noise Meter");
     await expect(page.locator(".nm-controls button", { hasText: "Start" })).toBeVisible();
   });
 });

@@ -34,7 +34,7 @@ describe("plugin catalogue", () => {
     expect(web.map((g) => g.id)).toEqual(groups);
     expect(web.flatMap((g) => g.tools)).toEqual(webTools());
     expect(web.find((g) => g.id === "classroom")?.tools.map((t) => t.id)).toContain("noise-meter");
-    expect(web.find((g) => g.id === "assessment")?.tools.map((t) => t.id)).toEqual(["graph-paper", "practical-graph", "motion-graph"]);
+    expect(web.find((g) => g.id === "assessment")?.tools.map((t) => t.id)).toEqual(["graph-paper", "plot-data", "kinematic-graphs"]);
   });
 });
 

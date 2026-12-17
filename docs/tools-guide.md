@@ -6,10 +6,10 @@ ClassKernel Science is a set of Physical Sciences teaching tools that open in an
 
 ![The front page](images/home.png)
 
-**The front page** lists the tools under four headings — **Classroom**, **Assessment tools**, **Physics** and
+**The front page** lists the tools under four headings — **Classroom**, **Assessment Tools**, **Physics** and
 **Chemistry** — side by side, with a search that finds a tool by its topic (*pH*, *momentum*, *Nernst*; press **/** to
 jump to it, **Enter** to open the only match). Each tool opens full-page with a **←** back to the front page, beside the
-tool you closed. Each tool also has its own address to bookmark or share (for example `…/#/galvanic-cell`). **Light**,
+tool you closed. Each tool also has its own address to bookmark or share (for example `…/#/galvanic-cells`). **Light**,
 **Dark** or **Match this device** at the bottom of the front page is remembered by this browser; printing is always in
 the light colours. Also at the bottom: **Report a problem or suggest an idea**, which opens the site's GitHub page (a free
 GitHub account is needed to post), and a note that visits, and which tools are opened, are counted anonymously, without
@@ -37,7 +37,7 @@ notes under the settings that say what each one does, once you know them. The se
 stay, and so does a note that reports something you did (such as the mystery tube's answer). This browser remembers
 the choice, for every simulation. On a phone it is the round **ⓘ** button, gold while the explanations are shown.
 
-**On a phone.** Every tool fits a phone's screen. The chemistry reference scrolls as one page with its tabs held along
+**On a phone.** Every tool fits a phone's screen. **Periodic Table** scrolls as one page with its tabs held along
 the top; the full periodic table slides sideways (or turn the phone: all 18 groups fit across), and **Simplified**
 fits the screen as it is. In a simulation, the settings come straight after the picture and the memo after them (on a
 tablet held upright too), each step of the memo above its working; every button, toggle and tick box is big enough to
@@ -55,27 +55,27 @@ new version starts the next time the app is opened afresh.
 
 | Tool | In one line |
 | --- | --- |
-| [Test timer](#test-timer) | A big countdown with reading and writing time. |
+| [Test Timer](#test-timer) | A big countdown with reading and writing time. |
 | [Clock](#clock) | A full-screen classroom clock. |
 | [Stopwatch](#stopwatch) | A lab stopwatch with laps. |
-| [Graph paper generator](#graph-paper-generator) | Printable grids and axes at an exact size. |
-| [Practical graph plotter](#practical-graph-plotter) | Readings in, graph and gradient out. |
-| [Motion graph builder](#motion-graph-builder) | x–t, v–t and a–t graphs that always agree. |
-| [Block on a slope](#block-on-a-slope) | Will it slide? A slope question run, with its free-body diagrams. |
-| [Collisions and impulse](#collisions-and-impulse) | Two trolleys collide: momentum, kinetic energy and the impulse. |
-| 🔒 [Trampoline and teddy](#trampoline-and-teddy) | A child lets go of a teddy mid-bounce: free fall, graphed. |
-| [Generator](#generator) | Turn the coil; Φ, ΔΦ/Δt and the emf are drawn against time. |
-| 🔒 [Electromagnetic induction](#electromagnetic-induction) | A magnet in a coil, dropped through coils, and two coils on an iron ring. |
-| 🔒 [Circuit builder](#circuit-builder) | Build an exam-style circuit, run it and read the meters. |
-| 🔒 [Photoelectric effect and spectra](#photoelectric-effect-and-spectra) | Photons in, photoelectrons out; hydrogen's energy levels and line spectrum. |
-| [Reaction rates](#reaction-rates) | Collision theory in a beaker, with the Maxwell–Boltzmann curve. |
-| 🔒 [Galvanic cell animator](#galvanic-cell-animator) | An animated cell whose reading follows the Nernst equation. |
-| 🔒 [Electrolytic cell](#electrolytic-cell) | Switch on the supply: what forms at each electrode, and how much. |
-| [Chemistry reference](#chemistry-reference) | The periodic table, with every element's details a tap away. |
-| [Titration simulator](#titration-simulator) | A burette, a flask, an indicator and the pH curve. |
-| 🔒 [Class noise meter](#class-noise-meter) | Warns the class when it's too loud. |
+| [Graph Paper](#graph-paper) | Printable grids and axes at an exact size. |
+| [Plot Data](#plot-data) | Readings in, graph and gradient out. |
+| [Kinematic Graphs](#kinematic-graphs) | x–t, v–t and a–t graphs that always agree. |
+| [Inclined Plane](#inclined-plane) | Will it slide? A slope question run, with its free-body diagrams. |
+| [Collisions](#collisions) | Two trolleys collide: momentum, kinetic energy and the impulse. |
+| 🔒 [Trampoline](#trampoline) | A child lets go of a teddy mid-bounce: free fall, graphed. |
+| [AC Generator](#ac-generator) | Turn the coil; Φ, ΔΦ/Δt and the emf are drawn against time. |
+| 🔒 [Faraday's Law](#faradays-law) | A magnet in a coil, dropped through coils, and two coils on an iron ring. |
+| 🔒 [Circuits](#circuits) | Build an exam-style circuit, run it and read the meters. |
+| 🔒 [Photoelectric Effect](#photoelectric-effect) | Photons in, photoelectrons out; hydrogen's energy levels and line spectrum. |
+| [Collision Theory](#collision-theory) | Collision theory in a beaker, with the Maxwell–Boltzmann curve. |
+| 🔒 [Galvanic Cells](#galvanic-cells) | An animated cell whose reading follows the Nernst equation. |
+| 🔒 [Electrolytic Cells](#electrolytic-cells) | Switch on the supply: what forms at each electrode, and how much. |
+| [Periodic Table](#periodic-table) | The periodic table, with every element's details a tap away. |
+| [pH Curves](#ph-curves) | A burette, a flask, an indicator and the pH curve. |
+| 🔒 [Noise Meter](#noise-meter) | Warns the class when it's too loud. |
 
-## Test timer
+## Test Timer
 
 A big countdown for tests and timed tasks.
 
@@ -146,11 +146,11 @@ A seven-segment LED-style stopwatch to hundredths of a second, for practicals an
 Laps are listed newest first, with each lap's time and the running total; the **fastest** and **slowest** laps are
 marked. The stopwatch keeps running if you leave the screen. Nothing is saved.
 
-## Graph paper generator
+## Graph Paper
 
 Builds graph paper and axes at an exact size, for worksheets and tests.
 
-![The graph paper generator](images/graph-paper.png)
+![Graph Paper](images/graph-paper.png)
 
 | Section | Settings |
 | --- | --- |
@@ -164,11 +164,11 @@ The preview updates as you change things. The size line at the top (e.g. *100 mm
 **Save PNG…** saves a 300 dpi image that drops into Word at exactly that size. **Reset** goes back to the defaults.
 A sheet too large to draw says so instead of saving.
 
-## Practical graph plotter
+## Plot Data
 
 Type or paste a table of readings and get the plotted graph, a least-squares line of best fit, and its gradient.
 
-![The practical graph plotter](images/practical-graph.png)
+![Plot Data](images/practical-graph.png)
 
 | Section | What to do |
 | --- | --- |
@@ -180,12 +180,12 @@ Type or paste a table of readings and get the plotted graph, a least-squares lin
 **Save PNG…** saves a 300 dpi image at the printed size, for a practical write-up or a memo. **Clear** empties the
 readings.
 
-## Motion graph builder
+## Kinematic Graphs
 
 Describe a journey a stage at a time and get the **position–time**, **velocity–time** and
 **acceleration–time** graphs worked out from it, so the three can never contradict each other.
 
-![The motion graph builder](images/motion-graph.png)
+![Kinematic Graphs](images/motion-graph.png)
 
 **The journey**
 
@@ -206,13 +206,13 @@ the curve colour.
 
 **Save PNG…** saves a 300 dpi image; **Reset** goes back to the example journey.
 
-## Block on a slope
+## Inclined Plane
 
 An inclined-plane question on the board: set it up, ask the class whether the block will move, then run it. The
 block stays put while static friction can hold it, or slides — speeding up, slowing down, stopping — exactly as
 F<sub>net</sub> = ma says, with its free-body diagrams beside it.
 
-![Block on a slope: the sketch, the readings and the free-body diagrams](images/slope-simulator.png)
+![Inclined Plane: the sketch, the readings and the free-body diagrams](images/slope-simulator.png)
 
 **Setting it up**
 
@@ -261,7 +261,7 @@ with the sketch and the readings beside the diagrams. **Save the sketch…** sav
 the diagrams…** the free-body diagrams for a memo. g = 9,8 m·s⁻². The set-up is remembered by this browser;
 nothing is uploaded.
 
-## Collisions and impulse
+## Collisions
 
 Two trolleys on a frictionless horizontal track — A on the left, B on the right — for the momentum, impulse and
 Newton's third law work in Paper 1. They collide (or a spring pushes them apart), and the tool draws what happens and
@@ -312,7 +312,7 @@ and the memo);
 **Save the sketch…** and **Save the graphs…** save black-and-white 300 dpi PNGs. The set-up is remembered by this
 browser; nothing is uploaded.
 
-## Trampoline and teddy
+## Trampoline
 
 A child bouncing on a trampoline lets go of a teddy, for the vertical projectile motion work in Paper 1 (G12). The
 child and the teddy are drawn side by side and graphed together, before and after letting go, and the memo works the
@@ -361,7 +361,7 @@ height and the highest point it reaches; **Show to class** puts the picture and 
 screen, with the time controls under them. **Save the picture…** and **Save the graphs…** save black-and-white 300 dpi
 PNGs. g = 9,8 m·s⁻², air resistance ignored. The set-up is remembered by this browser; nothing is uploaded.
 
-## Generator
+## AC Generator
 
 An AC or DC generator drawn the way the papers draw it, and the three graphs they ask about — the flux, its rate
 of change and the emf against time — drawn as the coil turns.
@@ -404,12 +404,12 @@ The SAG examines these relationships **qualitatively**; the numbers are there to
 generator…** and **Save the graphs…** save black-and-white 300 dpi PNGs; **Show to class** puts the generator and the
 graphs side by side across the screen. The set-up is remembered by this browser; nothing is uploaded.
 
-## Electromagnetic induction
+## Faraday's Law
 
 The G12 induction practicals — EM-04, EM-05 (the formal assessment) and EM-06 — on the board, in three tabs. The
 memo explains each observation with Faraday's and Lenz's laws in the SAG's words.
 
-![Electromagnetic induction: a magnet and a coil](images/induction.png)
+![Faraday's Law: a magnet and a coil](images/induction.png)
 
 **Magnet & coil** (EM-04)
 
@@ -461,13 +461,13 @@ matter. **Save the picture…**, **Save the graph…** and, for the drop, **Save
 300 dpi PNGs. The set-up is remembered by this browser; the logs and trials last until the page is closed or reloaded; nothing is
 uploaded.
 
-## Circuit builder
+## Circuits
 
 Draw a circuit the way the exam papers do — black and white, the IEC symbols, wires at right angles — then run it:
 the ammeters and voltmeters show their readings, each lamp glows with the power it uses and each LED with its current,
 the resistors warm up from blue to red, and the current moves round the wires.
 
-![The circuit builder running: the ammeter reads and each lamp glows with its power](images/circuit-builder.png)
+![Circuits running: the ammeter reads and each lamp glows with its power](images/circuit-builder.png)
 
 **Building** (the **Build** button)
 
@@ -556,7 +556,7 @@ the picture* for a memo version. **Save circuit…** writes the circuit, Non-ohm
 and **Open circuit…** reads one back (one saved with a lamp ticked as a filament lamp opens with Non-ohmic on). This
 browser remembers the circuit you were working on, the speed and the heat colours; nothing is uploaded.
 
-## Photoelectric effect and spectra
+## Photoelectric Effect
 
 Photons and electrons, for the last topic of Paper 1, in two tabs. Every number is worked with the data sheet's
 constants — h = 6,6 × 10⁻³⁴ J·s, c = 3 × 10⁸ m·s⁻¹, mₑ = 9,1 × 10⁻³¹ kg, 1 eV = 1,6 × 10⁻¹⁹ J — so it matches what a
@@ -613,7 +613,7 @@ with the pictures and a small bar of buttons. **Save the photocell…**, **Save 
 **Save the spectrum…** save black-and-white 300 dpi PNGs. Photons and electrons keep moving even when the device is set to
 show fewer animations. The set-up is remembered by this browser; nothing is uploaded.
 
-## Reaction rates
+## Collision Theory
 
 Collision theory for the Grade 11 and 12 rates work in Paper 2: a metal reacting with an acid (like magnesium in
 hydrochloric acid) — or hydrogen peroxide decomposing on a catalyst — seen as particles, with the two graphs the
@@ -668,14 +668,14 @@ temperature than this beaker. The notes say so too.
 the graphs side by side. **Save the particles…** and **Save the graphs…** save black-and-white 300 dpi PNGs. The
 conditions are remembered by this browser; nothing is uploaded.
 
-## Galvanic cell animator
+## Galvanic Cells
 
 An animated galvanic cell for the board, for the Grade 12 electrochemistry work: two beakers, their electrodes, the
 salt bridge and the wire with a voltmeter. Electrons move along the wire from the anode to the cathode, ions move
 in the solutions and through the salt bridge, and the voltmeter reading is worked out from the standard electrode
 potentials and the **Nernst equation**, so it answers every "what happens to the reading if…" question honestly.
 
-![The galvanic cell animator](images/galvanic-cell.png)
+![Galvanic Cells](images/galvanic-cell.png)
 
 **The half-cells**
 
@@ -726,7 +726,7 @@ concentrations have turned a cell round compared with standard conditions, it sa
 **Save PNG…** saves the picture as it is — answers shown or hidden — for a worksheet or a memo. Nothing is
 uploaded.
 
-## Electrolytic cell
+## Electrolytic Cells
 
 An electrolytic cell for the board, for the Grade 12 electrochemistry work: a DC supply with an ammeter, one beaker
 and two electrodes. The tool works out what is reduced at the cathode and oxidised at the anode from the standard
@@ -789,7 +789,7 @@ changes, the sludge in refining, and why an object to be plated must be the cath
 **Save PNG…** saves the picture as it is — answers shown or hidden, with the ammeter showing the current — for a
 worksheet or a memo. Nothing is uploaded.
 
-## Chemistry reference
+## Periodic Table
 
 A chemistry reference for the board, built in modules that sit as tabs across the top: the **periodic table**,
 **substances and their bonds**, the **polyatomic ions**, a **quiz**, the **data sheet**'s tables and an
@@ -902,12 +902,12 @@ The `syllabus` flag in `src/plugins/chemistry/ions.ts` marks the SAG table as be
   **oxidation numbers** in every substance by the school rules.
 - **Question mode** shows the unbalanced equation only until you reveal it.
 
-## Titration simulator
+## pH Curves
 
 A titration on the board: a burette over a conical flask on a white tile, the pH graph beside it, and the memo
 underneath.
 
-![The titration simulator](images/titration.png)
+![pH Curves](images/titration.png)
 
 **Setting up**
 
@@ -950,12 +950,12 @@ mixed cases all behave, including the two end points of sodium carbonate and the
 Ka and Kb values are the CRC Handbook's at 25 °C; they sit in one editable file, `src/plugins/titration/chemistry.ts`.
 The titration keeps going if you leave the screen; nothing is saved.
 
-## Class noise meter
+## Noise Meter
 
 Listens through the computer's microphone and shows the class how loud the room is against a limit you set.
 **Nothing is recorded or saved**; the microphone is only open while the meter runs.
 
-![The class noise meter](images/noise-meter.png)
+![Noise Meter](images/noise-meter.png)
 
 **Reading the display**
 

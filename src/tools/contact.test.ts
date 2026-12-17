@@ -11,16 +11,16 @@ describe("contact and the access-request email", () => {
   });
 
   it("opens a new email to the creator, with the subject and the form filled in", () => {
-    const link = new URL(requestMailto("Circuit builder"));
+    const link = new URL(requestMailto("Circuits"));
     expect(link.protocol).toBe("mailto:");
     expect(link.pathname).toBe(CONTACT_EMAIL);
     expect(link.searchParams.get("subject")).toBe(REQUEST_SUBJECT);
     const body = link.searchParams.get("body")!;
-    expect(body).toBe(requestBody("Circuit builder"));
+    expect(body).toBe(requestBody("Circuits"));
     for (const line of ["Name: ", "School or organisation: ", "Role (teacher / student / other): ", "Subjects and grades: ", "What I'd change or add: "]) {
       expect(body).toContain(line);
     }
-    expect(body).toContain("Tools I'd like to use: Circuit builder");
+    expect(body).toContain("Tools I'd like to use: Circuits");
     // Lines end the way email expects, and spaces are %20, not +.
     expect(body).toContain("\r\n");
     expect(requestMailto()).not.toContain("+");

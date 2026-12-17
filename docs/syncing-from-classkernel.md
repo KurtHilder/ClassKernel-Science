@@ -13,7 +13,7 @@ The tools sit exactly where ClassKernel keeps them, so a new tool or a fix to on
 | Kept as in ClassKernel | |
 | --- | --- |
 | `src/plugins/<tool>/` | Every tool's code, unchanged except for the few lines listed at the end of this section. |
-| `src/plugins/registry.ts` | The catalogue. Only the two class-record tools (dashboards, parent reports) were removed. |
+| `src/plugins/registry.ts` | The catalogue. The two class-record tools (dashboards, parent reports) were removed, and the tools renamed (see below). |
 | `src/tools/` | The website shell (front page, addresses, search), renamed to ClassKernel Science. |
 | `e2e/tools.e2e.ts`, `e2e/tools-site.e2e.ts` | The tools' browser tests, now run against the site. |
 | `docs/tools-guide.md` | ClassKernel's `docs/user-guide/09-teaching-tools.md`, moved and reworded for the site. |
@@ -38,6 +38,13 @@ browser tests in `phone.e2e.ts`, `screens.e2e.ts` and `tools-site.e2e.ts` are th
 
 The noise meter's messages (`src/plugins/noise-meter/noiseStore.ts`, `NoiseMeter.tsx`) were reworded for a browser
 rather than the desktop app; keep this version if a sync touches those lines.
+
+The tools have the site's own names and addresses (December 2026): `name` and `id` in `registry.ts`, such as
+**Circuits** at `#/circuits` for ClassKernel's **Circuit builder** at `#/circuit-builder`. `RENAMED_TOOLS` in
+`src/tools/routing.ts` forwards the old addresses. Their folders and code keep ClassKernel's names. If a sync touches
+a tool's entry in `registry.ts`, keep this version's `id` and `name`; the free tools (`src/tools/access.ts`), the
+explanations (`src/tools/explanations.tsx`) and the browser tests go by these. A new tool from ClassKernel keeps its own
+name and id until it is given one here.
 
 `src/tools/ToolsApp.tsx` sends a view to the visit counts (`countView`, from `src/tools/analytics.ts`) whenever the
 open tool changes; keep that line if a sync touches it.

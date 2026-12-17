@@ -45,7 +45,7 @@ test.describe("on the narrowest phone (320 pixels)", () => {
       await page.goto(`/#/${id}`);
       await expect(page.locator(".plugin-loading")).toHaveCount(0);
       await expect(page.locator(".plugin-body > *").first()).toBeVisible();
-      const tabs = id === "chemistry-reference" ? CHEMISTRY_TABS : [null];
+      const tabs = id === "periodic-table" ? CHEMISTRY_TABS : [null];
       for (const tab of tabs) {
         if (tab) await chemistryTab(page, tab);
         expect(await pastTheEdge(page), `${id}${tab ? ` › ${tab}` : ""}`).toEqual([]);
@@ -59,7 +59,7 @@ test.describe("the header on the narrowest phone (320 pixels)", () => {
   test.use(phone("iPhone SE"));
 
   test("its two lines fit, on the front page and in the tool with the longest name", async ({ page }) => {
-    for (const address of ["/", "/#/photoelectric"]) {
+    for (const address of ["/", "/#/photoelectric-effect"]) {
       await page.goto(address);
       for (const line of [page.locator(".site-overline"), page.locator(".top-bar-title")]) {
         const box = (await line.boundingBox())!;
@@ -77,7 +77,7 @@ test.describe("on a phone", () => {
   test.use(phone("iPhone 13"));
 
   test("the full periodic table has squares to read and tap, and slides sideways; the simplified one fits", async ({ page }) => {
-    await openTool(page, "Chemistry reference");
+    await openTool(page, "Periodic Table");
     const grid = page.locator(".pt-grid.full");
     const iron = page.locator(".pt-cell[data-z='26']");
     expect((await iron.boundingBox())!.width).toBeGreaterThanOrEqual(38);
@@ -95,7 +95,7 @@ test.describe("on a phone", () => {
   });
 
   test("the chemistry reference scrolls as one page, its tabs one row held at the top", async ({ page }) => {
-    await openTool(page, "Chemistry reference");
+    await openTool(page, "Periodic Table");
     await chemistryTab(page, "Data sheet");
     const tabs = page.locator(".chemistry > .md-tabs");
     expect((await tabs.boundingBox())!.height).toBeLessThan(60);
@@ -107,7 +107,7 @@ test.describe("on a phone", () => {
   });
 
   test("the data sheet shows every electrode potential in full", async ({ page }) => {
-    await openTool(page, "Chemistry reference");
+    await openTool(page, "Periodic Table");
     await chemistryTab(page, "Data sheet");
     const box = page.locator(".ds-table-box").first();
     expect(await box.evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
@@ -115,7 +115,7 @@ test.describe("on a phone", () => {
   });
 
   test("a substance tapped far down the list brings its details into view", async ({ page }) => {
-    await openTool(page, "Chemistry reference");
+    await openTool(page, "Periodic Table");
     await chemistryTab(page, "Substances & bonds");
     const card = page.locator(".sub-card", { hasText: "Potassium nitrate" });
     await card.scrollIntoViewIfNeeded();
@@ -127,10 +127,10 @@ test.describe("on a phone", () => {
 
   test("a simulation's settings come straight after its picture, and the memo after them", async ({ page }) => {
     for (const [name, picture, settings, memo] of [
-      ["Photoelectric effect and spectra", ".sim-board", ".sim-controls > .panel:nth-child(2)", ".sim-notes"],
-      ["Block on a slope", ".sl-board", ".sl-controls > .panel:nth-child(2)", ".sl-memo"],
-      ["Galvanic cell animator", ".gc-stage", ".gc-controls > .panel:nth-child(2)", ".gc-analysis"],
-      ["Titration simulator", ".ti-bench", ".ti-controls > .panel:nth-child(2)", ".ti-memo"],
+      ["Photoelectric Effect", ".sim-board", ".sim-controls > .panel:nth-child(2)", ".sim-notes"],
+      ["Inclined Plane", ".sl-board", ".sl-controls > .panel:nth-child(2)", ".sl-memo"],
+      ["Galvanic Cells", ".gc-stage", ".gc-controls > .panel:nth-child(2)", ".gc-analysis"],
+      ["pH Curves", ".ti-bench", ".ti-controls > .panel:nth-child(2)", ".ti-memo"],
     ]) {
       await openTool(page, name);
       const y = async (selector: string) => (await page.locator(selector).first().boundingBox())!.y;
@@ -141,7 +141,7 @@ test.describe("on a phone", () => {
   });
 
   test("typing in a field doesn't zoom an iPhone in: every field is 16 px", async ({ page }) => {
-    for (const name of ["Test timer", "Practical graph plotter", "Titration simulator"]) {
+    for (const name of ["Test Timer", "Plot Data", "pH Curves"]) {
       await openTool(page, name);
       const fields = page.locator(".plugin-body :is(input[type='text'], input[type='number'], input:not([type]), select)");
       // The tool's code arrives after its name: wait for its first field.
@@ -194,9 +194,9 @@ test.describe("installed on Android", () => {
     await page.reload();
     await expect(page.locator(".site-tool")).toHaveCount(ALL_TOOLS.length);
     // Tools never opened online come from the cache too.
-    await openTool(page, "Titration simulator");
+    await openTool(page, "pH Curves");
     await expect(page.locator(".ti-bench")).toBeVisible();
-    await openTool(page, "Chemistry reference");
+    await openTool(page, "Periodic Table");
     await expect(page.locator(".pt-cell[data-z='1']")).toBeVisible();
     await expect(page.getByText("stopped working")).toHaveCount(0);
   });

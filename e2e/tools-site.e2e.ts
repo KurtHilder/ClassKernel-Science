@@ -68,14 +68,14 @@ test("the footer says the code is open source under the MIT licence, with links 
   );
 });
 
-test("the front page groups the tools: Classroom, Assessment tools, Physics, Chemistry", async ({ page }) => {
+test("the front page groups the tools: Classroom, Assessment Tools, Physics, Chemistry", async ({ page }) => {
   await page.goto(SITE);
-  await expect(page.getByRole("heading", { level: 2 })).toHaveText(["Classroom", "Assessment tools", "Physics", "Chemistry"]);
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText(["Classroom", "Assessment Tools", "Physics", "Chemistry"]);
   const group = (name: string) => page.getByRole("region", { name }).locator(".site-tool-name");
-  await expect(group("Classroom")).toHaveText(["Test timer", "Clock", "Stopwatch", "Class noise meter"]);
-  await expect(group("Assessment tools")).toHaveText(["Graph paper generator", "Practical graph plotter", "Motion graph builder"]);
-  await expect(group("Physics")).toContainText(["Block on a slope", "Collisions and impulse", "Generator", "Circuit builder"]);
-  await expect(group("Chemistry")).toContainText(["Chemistry reference", "Reaction rates", "Titration simulator", "Galvanic cell animator"]);
+  await expect(group("Classroom")).toHaveText(["Test Timer", "Clock", "Stopwatch", "Noise Meter"]);
+  await expect(group("Assessment Tools")).toHaveText(["Graph Paper", "Plot Data", "Kinematic Graphs"]);
+  await expect(group("Physics")).toContainText(["Inclined Plane", "Collisions", "AC Generator", "Circuits"]);
+  await expect(group("Chemistry")).toContainText(["Periodic Table", "Collision Theory", "pH Curves", "Galvanic Cells"]);
   // Every tool is in view at once on a classroom screen.
   for (const row of await tools(page).all()) await expect(row).toBeInViewport();
 });
@@ -138,12 +138,12 @@ test("finds a tool by its topic: Enter opens the only match, Escape shows them a
   await expect(search).toBeFocused();
   await search.fill("Nernst");
   await expect(tools(page)).toHaveCount(1);
-  await expect(tools(page)).toHaveText(/Galvanic cell animator/);
+  await expect(tools(page)).toHaveText(/Galvanic Cells/);
   await expect(page.getByRole("heading", { level: 2 })).toHaveText(["Chemistry"]);
   await search.press("Escape");
   await expect(tools(page)).toHaveCount(WEB_TOOLS.length);
   await search.fill("momentum");
-  await expect(tools(page).filter({ hasText: "Collisions and impulse" })).toHaveCount(1);
+  await expect(tools(page).filter({ hasText: "Collisions" })).toHaveCount(1);
   await search.fill("no such topic");
   await expect(tools(page)).toHaveCount(0);
   await expect(page.getByText("No tool matches")).toBeVisible();
@@ -152,18 +152,18 @@ test("finds a tool by its topic: Enter opens the only match, Escape shows them a
   await search.fill("pH");
   await search.fill("titration");
   await search.press("Enter");
-  await expect(title(page)).toHaveText("Titration simulator");
-  expect(await hash(page)).toBe("#/titration");
+  await expect(title(page)).toHaveText("pH Curves");
+  expect(await hash(page)).toBe("#/ph-curves");
 });
 
 test("a tool's address opens it directly, and Back and Forward move between the list and the tool", async ({ page }) => {
-  await page.goto(`${SITE}#/galvanic-cell`);
-  await expect(title(page)).toHaveText("Galvanic cell animator");
-  await expect(page).toHaveTitle("Galvanic cell animator — ClassKernel Science");
+  await page.goto(`${SITE}#/galvanic-cells`);
+  await expect(title(page)).toHaveText("Galvanic Cells");
+  await expect(page).toHaveTitle("Galvanic Cells — ClassKernel Science");
   await page.getByRole("button", { name: "Back to all tools" }).click();
   await expect(title(page)).toHaveText("ClassKernel");
   await page.goBack();
-  await expect(title(page)).toHaveText("Galvanic cell animator");
+  await expect(title(page)).toHaveText("Galvanic Cells");
   await page.goForward();
   await expect(title(page)).toHaveText("ClassKernel");
 });
@@ -174,6 +174,23 @@ test("arriving by a tool's address adds nothing to the history: Back leaves the 
   await expect(title(page)).toHaveText("Clock");
   await page.goBack();
   expect(page.url()).toBe("about:blank");
+});
+
+test("a renamed tool's old address opens it at its new address, adding nothing to the history", async ({ page }) => {
+  await page.goto("about:blank");
+  await page.goto(`${SITE}#/titration`);
+  await expect(title(page)).toHaveText("pH Curves");
+  expect(await hash(page)).toBe("#/ph-curves");
+  await page.goBack();
+  expect(page.url()).toBe("about:blank");
+
+  // An old address followed from inside the site (a link, or typed while a tool is open).
+  await page.goto(`${SITE}#/clock`);
+  await page.evaluate(() => (location.hash = "#/slope-simulator"));
+  await expect(title(page)).toHaveText("Inclined Plane");
+  expect(await hash(page)).toBe("#/inclined-plane");
+  await page.goBack();
+  await expect(title(page)).toHaveText("Clock");
 });
 
 test("an address that names no tool, or one of ClassKernel's class-record tools, shows the list", async ({ page }) => {
@@ -190,7 +207,7 @@ test("the test timer's presets are remembered by the browser", async ({ page }) 
   await page.locator(".modal button.primary").click();
   await expect(page.locator("main select option", { hasText: "Physics P1" })).toHaveCount(1);
   await page.reload();
-  await expect(title(page)).toHaveText("Test timer");
+  await expect(title(page)).toHaveText("Test Timer");
   await expect(page.locator("main select option", { hasText: "Physics P1" })).toHaveCount(1);
 });
 
@@ -200,12 +217,12 @@ test("a running timer follows to the list as a pop-up that opens the timer again
   await page.getByRole("button", { name: "Back to all tools" }).click();
   await expect(page.locator(".timer-mini")).toBeVisible();
   await page.locator(".timer-mini").getByRole("button", { name: "Open the test timer" }).click();
-  await expect(title(page)).toHaveText("Test timer");
+  await expect(title(page)).toHaveText("Test Timer");
   expect(await hash(page)).toBe("#/test-timer");
 });
 
 test("Explanations: a switch in each simulation's header hides the notes under its settings, and the browser remembers it", async ({ page }) => {
-  const SIMULATIONS = ["slope-simulator", "collisions", "trampoline", "generator", "induction", "circuit-builder", "photoelectric", "reaction-rates", "titration", "galvanic-cell", "electrolytic-cell"];
+  const SIMULATIONS = ["inclined-plane", "collisions", "trampoline", "ac-generator", "faradays-law", "circuits", "photoelectric-effect", "collision-theory", "ph-curves", "galvanic-cells", "electrolytic-cells"];
   const explanations = page.getByRole("switch", { name: "Explanations" });
   // The grey notes in the settings column, as they are seen.
   const shownNotes = page
@@ -219,7 +236,7 @@ test("Explanations: a switch in each simulation's header hides the notes under i
   await expect(title(page)).toHaveText("Stopwatch");
   await expect(explanations).toHaveCount(0);
 
-  await page.goto(`${SITE}#/galvanic-cell`);
+  await page.goto(`${SITE}#/galvanic-cells`);
   await expect(explanations).toHaveAttribute("aria-checked", "true");
   await expect(page.getByText("Pick what goes in each beaker.", { exact: false })).toBeVisible();
   await explanations.click();
@@ -233,15 +250,15 @@ test("Explanations: a switch in each simulation's header hides the notes under i
     await page.goto(`${SITE}#/${id}`);
     await expect(explanations).toHaveAttribute("aria-checked", "false");
     await expect(page.locator(".plugin-body canvas, .plugin-body svg").first()).toBeVisible();
-    if (id === "generator") await expect(shownNotes).toHaveText(["Turn it first: then keep its graphs dashed, change something and turn it again."]);
-    else if (id === "slope-simulator") await expect(shownNotes).toHaveText([/Make it horizontal$/]);
+    if (id === "ac-generator") await expect(shownNotes).toHaveText(["Turn it first: then keep its graphs dashed, change something and turn it again."]);
+    else if (id === "inclined-plane") await expect(shownNotes).toHaveText([/Make it horizontal$/]);
     else await expect(shownNotes, id).toHaveCount(0);
   }
   // The memo's notes stay.
-  await page.goto(`${SITE}#/slope-simulator`);
+  await page.goto(`${SITE}#/inclined-plane`);
   await expect(page.getByText("as on the data sheet. The free-body diagrams are drawn to scale.")).toBeVisible();
   // The mystery tube's answer stays too.
-  await page.goto(`${SITE}#/photoelectric`);
+  await page.goto(`${SITE}#/photoelectric-effect`);
   await page.getByRole("button", { name: "Emission spectra" }).click();
   await page.getByRole("button", { name: "Element fingerprints" }).click();
   await page.getByRole("button", { name: "Mystery tube" }).click();

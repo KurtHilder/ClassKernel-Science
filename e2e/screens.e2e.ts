@@ -7,18 +7,18 @@ import { expect, test } from "./fixtures";
 
 /** Each simulation (and a tab of one, after a colon): its picture, its second panel of settings and its memo. */
 const SIMULATIONS: [id: string, picture: string, settings: string, memo: string][] = [
-  ["slope-simulator", ".sl-board", ".sl-controls > .panel:nth-child(2)", ".sl-memo"],
+  ["inclined-plane", ".sl-board", ".sl-controls > .panel:nth-child(2)", ".sl-memo"],
   ["collisions", ".sim-board", ".sim-controls > .panel:nth-child(2)", ".sim-notes"],
   ["trampoline", ".sim-board", ".sim-controls > .panel:nth-child(2)", ".sim-notes"],
-  ["generator", ".gen-board", ".gen-controls > .panel:nth-child(2)", ".gen-notes"],
-  ["induction", ".sim-board", ".sim-controls > .panel:nth-child(2)", ".sim-notes"],
+  ["ac-generator", ".gen-board", ".gen-controls > .panel:nth-child(2)", ".gen-notes"],
+  ["faradays-law", ".sim-board", ".sim-controls > .panel:nth-child(2)", ".sim-notes"],
   ["induction:Drop", ".sim-board", ".sim-controls > .panel:nth-child(2)", ".sim-notes"],
-  ["circuit-builder", ".cb-stage", ".cb-controls > .panel:nth-child(2)", ".cb-memo"],
-  ["photoelectric", ".sim-board", ".sim-controls > .panel:nth-child(2)", ".sim-notes"],
-  ["reaction-rates", ".sim-board", ".sim-controls > .panel:nth-child(2)", ".sim-notes"],
-  ["titration", ".ti-bench", ".ti-controls > .panel:nth-child(2)", ".ti-memo"],
-  ["galvanic-cell", ".gc-stage", ".gc-controls > .panel:nth-child(2)", ".gc-analysis"],
-  ["electrolytic-cell", ".gc-stage", ".gc-controls > .panel:nth-child(2)", ".gc-analysis"],
+  ["circuits", ".cb-stage", ".cb-controls > .panel:nth-child(2)", ".cb-memo"],
+  ["photoelectric-effect", ".sim-board", ".sim-controls > .panel:nth-child(2)", ".sim-notes"],
+  ["collision-theory", ".sim-board", ".sim-controls > .panel:nth-child(2)", ".sim-notes"],
+  ["ph-curves", ".ti-bench", ".ti-controls > .panel:nth-child(2)", ".ti-memo"],
+  ["galvanic-cells", ".gc-stage", ".gc-controls > .panel:nth-child(2)", ".gc-analysis"],
+  ["electrolytic-cells", ".gc-stage", ".gc-controls > .panel:nth-child(2)", ".gc-analysis"],
 ];
 
 /** A phone's screen, touch and user agent, kept in Chromium (the descriptors would pick each phone's own browser). */
@@ -180,7 +180,7 @@ test.describe("on a 4 : 3 projector", () => {
   test.use({ viewport: { width: 1024, height: 768 } });
 
   test("shown to the class, two wide pictures go one above the other where that makes them bigger", async ({ page }) => {
-    for (const [id, stacked] of [["induction", true], ["collisions", true], ["reaction-rates", true], ["generator", false], ["photoelectric", false]] as const) {
+    for (const [id, stacked] of [["faradays-law", true], ["collisions", true], ["collision-theory", true], ["ac-generator", false], ["photoelectric-effect", false]] as const) {
       await open(page, id);
       await page.getByRole("button", { name: "Show to class" }).first().click();
       await expect(page.locator(".class-view").first()).toBeVisible();
