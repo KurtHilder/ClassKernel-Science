@@ -2,9 +2,9 @@
 // white, IEC symbols (a lamp is a circle with a cross, a resistor a plain
 // rectangle, a cell a long thin and a short thick plate), labels in Arial with
 // subscript numbers. On screen it adds the editing aids (grid dots, the
-// selection, loose ends), the meter readouts, the lamps' glow and the moving
-// current; the saved picture leaves all of that out unless asked for the
-// readings.
+// selection, loose ends), the meter readouts, the lamps' and LEDs' glow, the
+// resistors' heat colours and the moving current; the saved picture leaves
+// all of that out unless asked for the readings.
 //
 // Everything is drawn in scene units — G per grid step — and the caller sets
 // the transform, so the same code fills the screen and a 300 dpi PNG.
@@ -13,6 +13,7 @@ import { formatNumber } from "../numbers";
 import {
   COLS,
   Circuit,
+  LedColour,
   Part,
   PartType,
   Pt,
@@ -23,7 +24,7 @@ import {
   labelRuns,
   terminals,
 } from "./circuit";
-import { PartReading, SHORT_CURRENT, Solution, meterValue } from "./solve";
+import { PartReading, RATED_TEMP, ROOM, SHORT_CURRENT, Solution, meterValue } from "./solve";
 
 /** Scene units per grid step. */
 export const G = 40;
@@ -45,8 +46,10 @@ export interface Look {
   junctionDots: boolean;
   /** Meter readouts: shown, shown as "?" for the class to predict, or not drawn. */
   readings: "show" | "hide" | "none";
-  /** Lamps glow with their power. */
+  /** Lamps glow with their power, and LEDs with their current. */
   glow: boolean;
+  /** Resistors and rheostats are filled with their temperature's colour (see heatColour). */
+  heat?: boolean;
   precision: Precision;
   selectedPart?: string | null;
   selectedWires?: Set<string>;
@@ -102,7 +105,7 @@ function formatFixedComma(n: number, decimals: number): string {
 }
 
 /** A value as it is printed beside a symbol: "12 Ω", "emf = 12 V; r = 1 Ω", "2 A". */
-export function valueText(p: Part): string {
+export function valueText(p: Part, nonOhmic = false): string {
   const n = (v: number) => formatNumber(v, 3);
   switch (p.type) {
     case "cell":
@@ -110,8 +113,10 @@ export function valueText(p: Part): string {
     case "resistor":
       return `${n(p.R)} Ω`;
     case "lamp":
-      // A filament lamp is labelled the way a bulb is sold: its rated pd.
-      return p.filament ? `${n(p.ratedV)} V` : `${n(p.R)} Ω`;
+      // In a non-ohmic circuit a lamp is a filament lamp, labelled the way a bulb is sold: its rated pd.
+      return nonOhmic ? `${n(p.ratedV)} V` : `${n(p.R)} Ω`;
+    case "led":
+      return p.colour;
     case "rheostat":
       return `${n(Math.min(p.R, p.Rmax))} Ω`;
     case "fuse":
@@ -140,8 +145,52 @@ function halfHeight(type: PartType): number {
       return 18;
     case "diode":
       return 11;
+    case "led":
+      return 22;
   }
 }
+
+// ---------- colour ----------
+
+/**
+ * The thermal-camera colours a resistor goes through as it warms, from room
+ * temperature (0) to the 150 °C it settles at converting its rated power (1).
+ */
+export const HEAT_STOPS: Array<[number, string]> = [
+  [0, "#64b5f6"],
+  [0.2, "#4dd0e1"],
+  [0.4, "#81c784"],
+  [0.6, "#fff176"],
+  [0.8, "#ffb74d"],
+  [1, "#e53935"],
+];
+
+/** A temperature's colour (°C): light blue at room temperature, through green, yellow and orange, to red at 150 °C and above. */
+export function heatColour(T: number): string {
+  const f = Math.min(1, Math.max(0, (T - ROOM) / (RATED_TEMP - ROOM)));
+  for (let i = 1; i < HEAT_STOPS.length; i++) {
+    const [f1, c1] = HEAT_STOPS[i];
+    if (f > f1) continue;
+    const [f0, c0] = HEAT_STOPS[i - 1];
+    const k = (f - f0) / (f1 - f0);
+    const rgb = [1, 3, 5].map((j) => {
+      const a = parseInt(c0.slice(j, j + 2), 16);
+      const b = parseInt(c1.slice(j, j + 2), 16);
+      return Math.round(a + (b - a) * k);
+    });
+    return `rgb(${rgb.join(", ")})`;
+  }
+  return HEAT_STOPS[HEAT_STOPS.length - 1][1];
+}
+
+/** Each LED colour's light (r, g, b). A white LED's is drawn a cool blue-white, so it shows on white paper. */
+const LED_RGB: Record<LedColour, [number, number, number]> = {
+  red: [244, 46, 46],
+  yellow: [255, 193, 7],
+  green: [0, 200, 83],
+  blue: [41, 98, 255],
+  white: [130, 177, 255],
+};
 
 // ---------- text ----------
 
@@ -223,14 +272,14 @@ function drawSymbol(ctx: CanvasRenderingContext2D, p: Part, ink: string, reading
   switch (p.type) {
     case "resistor": {
       leads(23);
-      ctx.fillStyle = PAPER;
+      ctx.fillStyle = look.heat && reading ? heatColour(reading.T) : PAPER;
       ctx.fillRect(-23, -9, 46, 18);
       ctx.strokeRect(-23, -9, 46, 18);
       break;
     }
     case "rheostat": {
       leads(23);
-      ctx.fillStyle = PAPER;
+      ctx.fillStyle = look.heat && reading ? heatColour(reading.T) : PAPER;
       ctx.fillRect(-23, -9, 46, 18);
       ctx.strokeRect(-23, -9, 46, 18);
       // The IEC variable arrow, corner to corner and out past the box.
@@ -314,6 +363,45 @@ function drawSymbol(ctx: CanvasRenderingContext2D, p: Part, ink: string, reading
       line(ctx, 10, -11, 10, 11);
       break;
     }
+    case "led": {
+      // A diode with two arrows for the light coming out of it. On paper, filled
+      // black like any diode; on screen, with its colour: pale while dark,
+      // strong when lit, grey and crossed out once burnt out.
+      leads(10);
+      const [r, g, b] = LED_RGB[p.colour];
+      const lit = look.glow && reading ? Math.min(1, reading.glow) : 0;
+      ctx.beginPath();
+      ctx.moveTo(-10, -11);
+      ctx.lineTo(-10, 11);
+      ctx.lineTo(10, 0);
+      ctx.closePath();
+      ctx.fillStyle = !look.screen ? ink : p.blown ? "#9e9e9e" : `rgba(${r}, ${g}, ${b}, ${(lit > 0.01 ? 0.45 + 0.55 * lit : 0.22).toFixed(3)})`;
+      ctx.fill();
+      ctx.stroke();
+      line(ctx, 10, -11, 10, 11);
+      // The arrows go above it (to the right, standing up), whichever way round it is turned.
+      const side = p.rot >= 2 ? 1 : -1;
+      ctx.lineWidth = 1.6;
+      for (const x0 of [-5, 3]) {
+        const x1 = x0 + 9;
+        const y1 = 22 * side;
+        line(ctx, x0, 13 * side, x1, y1);
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x1 - 5.5, y1 - 1.2 * side);
+        ctx.lineTo(x1 - 1.2, y1 - 5.5 * side);
+        ctx.closePath();
+        ctx.fillStyle = ink;
+        ctx.fill();
+      }
+      if (p.blown && look.screen) {
+        ctx.strokeStyle = "#c62828";
+        ctx.lineWidth = LINE;
+        line(ctx, -7, -7, 7, 7);
+        line(ctx, -7, 7, 7, -7);
+      }
+      break;
+    }
   }
 }
 
@@ -395,17 +483,19 @@ export function drawCircuit(ctx: CanvasRenderingContext2D, c: Circuit, solution:
       }
   }
 
-  // The lamps' glow, under everything.
+  // The lamps' and LEDs' glow, under everything.
   if (look.glow && solution) {
     for (const p of c.parts) {
-      if (p.type !== "lamp") continue;
+      if (p.type !== "lamp" && p.type !== "led") continue;
       const g = solution.parts[p.id]?.glow ?? 0;
       if (g < 0.005) continue;
       const strength = Math.min(1.5, g);
-      const radius = 18 + 34 * Math.sqrt(strength);
-      const halo = ctx.createRadialGradient(p.x * G, p.y * G, 10, p.x * G, p.y * G, radius);
-      halo.addColorStop(0, `rgba(255, 214, 51, ${(0.8 * Math.min(1, g)).toFixed(3)})`);
-      halo.addColorStop(1, "rgba(255, 214, 51, 0)");
+      const led = p.type === "led";
+      const radius = led ? 12 + 26 * Math.sqrt(strength) : 18 + 34 * Math.sqrt(strength);
+      const [r, gr, b] = led ? LED_RGB[p.colour] : [255, 214, 51];
+      const halo = ctx.createRadialGradient(p.x * G, p.y * G, led ? 6 : 10, p.x * G, p.y * G, radius);
+      halo.addColorStop(0, `rgba(${r}, ${gr}, ${b}, ${(0.8 * Math.min(1, g)).toFixed(3)})`);
+      halo.addColorStop(1, `rgba(${r}, ${gr}, ${b}, 0)`);
       ctx.fillStyle = halo;
       ctx.beginPath();
       ctx.arc(p.x * G, p.y * G, radius, 0, Math.PI * 2);
@@ -475,9 +565,9 @@ export function drawCircuit(ctx: CanvasRenderingContext2D, c: Circuit, solution:
   const ghost = look.ghost;
   for (const p of c.parts) {
     const faint = look.moving === p.id;
-    drawPart(ctx, p, solution?.parts[p.id], look, faint ? "rgba(0,0,0,0.25)" : INK, faint ? undefined : box);
+    drawPart(ctx, p, solution?.parts[p.id], look, faint ? "rgba(0,0,0,0.25)" : INK, faint ? undefined : box, c.nonOhmic);
   }
-  if (ghost) drawPart(ctx, ghost.part, undefined, { ...look, glow: false }, ghost.ok ? "rgba(46, 125, 50, 0.85)" : "rgba(198, 40, 40, 0.85)");
+  if (ghost) drawPart(ctx, ghost.part, undefined, { ...look, glow: false, heat: false }, ghost.ok ? "rgba(46, 125, 50, 0.85)" : "rgba(198, 40, 40, 0.85)", undefined, c.nonOhmic);
 
   // Junction dots, loose ends, a wire being drawn.
   if (look.junctionDots) {
@@ -515,7 +605,7 @@ export function drawCircuit(ctx: CanvasRenderingContext2D, c: Circuit, solution:
 }
 
 /** One part: its symbol in its rotated frame, then its upright letter, label and value. */
-function drawPart(ctx: CanvasRenderingContext2D, p: Part, reading: PartReading | undefined, look: Look, ink: string, box?: Bounds) {
+function drawPart(ctx: CanvasRenderingContext2D, p: Part, reading: PartReading | undefined, look: Look, ink: string, box?: Bounds, nonOhmic = false) {
   ctx.save();
   ctx.translate(p.x * G, p.y * G);
   ctx.rotate((p.rot * Math.PI) / 2);
@@ -535,7 +625,7 @@ function drawPart(ctx: CanvasRenderingContext2D, p: Part, reading: PartReading |
     drawText(ctx, p.label, s.label.x, s.label.y, { align: s.label.align, baseline: s.label.baseline, colour: ink, box });
   }
   if (p.showValue) {
-    const v = valueText(p);
+    const v = valueText(p, nonOhmic);
     if (v) drawText(ctx, v, s.value.x, s.value.y, { align: s.value.align, baseline: s.value.baseline, subs: false, colour: ink, box });
   }
 }
@@ -602,8 +692,9 @@ export function drawPaletteIcon(ctx: CanvasRenderingContext2D, type: PartType | 
     r: 0,
     cells: 2,
     R: 1,
-    filament: false,
     ratedV: 2.5,
+    watts: 10,
+    colour: "red",
     Rmax: 1,
     closed: false,
     rating: 1,

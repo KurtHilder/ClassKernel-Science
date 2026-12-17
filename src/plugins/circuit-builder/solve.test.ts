@@ -1,13 +1,35 @@
 import { describe, expect, it } from "vitest";
 import { Circuit, edgeKey, updatePart } from "./circuit";
 import { build } from "./presets";
-import { cellFigures, meterValue, solve, solveLinear } from "./solve";
+import {
+  ALPHA,
+  LED_MAX,
+  LED_RS,
+  ROOM,
+  cellFigures,
+  ledCurrent,
+  meterValue,
+  settledTemperature,
+  solve,
+  solveLinear,
+  warmResistance,
+} from "./solve";
 
 // The circuits here are drawn on the grid the way a teacher would draw them,
 // and every expected value is worked by hand, the way the memo would.
 
 /** A loop: a cell at the top (+ on the right), parts down the right-hand side, wire back along the bottom and left. */
-function loop(cell: { emf: number; r?: number }, ...right: Array<{ t: "resistor" | "lamp" | "ammeter" | "voltmeter" | "switch" | "fuse" | "diode"; R?: number; closed?: boolean; rating?: number; rev?: boolean }>): Circuit {
+type LoopPart = {
+  t: "resistor" | "lamp" | "ammeter" | "voltmeter" | "switch" | "fuse" | "diode" | "led";
+  R?: number;
+  closed?: boolean;
+  rating?: number;
+  rev?: boolean;
+  watts?: number;
+  colour?: "red" | "green" | "blue";
+  blown?: boolean;
+};
+function loop(cell: { emf: number; r?: number }, ...right: LoopPart[]): Circuit {
   // Cell centred at (4,2): terminals (3,2) − and (5,2) +. Parts stacked vertically on x = 8 from y = 3.
   const specs = [{ t: "cell" as const, at: [4, 2] as [number, number], emf: cell.emf, r: cell.r ?? 0 }];
   const paths: Array<Array<[number, number]>> = [[[5, 2], [8, 2], [8, 3]]];
@@ -270,6 +292,121 @@ describe("fuses", () => {
     const blown = updatePart(c, c.parts[1].id, { blown: true });
     expect(solve(blown).parts[c.parts[2].id].I).toBe(0);
     expect(solve(blown).blown).toEqual([]);
+  });
+});
+
+describe("LEDs", () => {
+  it("carry 20 mA at their colour's pd, next to nothing below it, and nothing backwards", () => {
+    expect(ledCurrent("red", 2.0)).toBeCloseTo(0.02, 9);
+    expect(ledCurrent("blue", 3.2)).toBeCloseTo(0.02, 9);
+    expect(ledCurrent("red", 1.5)).toBeLessThan(1e-4);
+    expect(ledCurrent("blue", 2.5)).toBeLessThan(1e-6);
+    expect(Math.abs(ledCurrent("red", -5))).toBeLessThan(1e-12);
+    // The curve: more pd, more current, faster and faster.
+    expect(ledCurrent("red", 2.1) - ledCurrent("red", 2.0)).toBeGreaterThan(ledCurrent("red", 2.0) - ledCurrent("red", 1.9));
+  });
+
+  it("with a series resistor: about 2 V across a red LED and the rest across the resistor", () => {
+    const c = loop({ emf: 6 }, { t: "led" }, { t: "resistor", R: 200 });
+    const s = solve(c);
+    const led = s.parts[c.parts[1].id];
+    const res = s.parts[c.parts[2].id];
+    expect(s.settled).toBe(true);
+    expect(led.I).toBeGreaterThan(0.018);
+    expect(led.I).toBeLessThan(0.021);
+    expect(led.I).toBeCloseTo(res.I, 12);
+    expect(led.V + res.V).toBeCloseTo(6, 9);
+    expect(led.I).toBeCloseTo(ledCurrent("red", led.V), 9);
+    expect(led.on).toBe(true);
+    expect(led.glow).toBeCloseTo(led.I / 0.02, 12);
+    expect(led.R).toBeCloseTo(led.V / led.I, 9);
+  });
+
+  it("turned round, it carries nothing and has the whole emf across it", () => {
+    const c = loop({ emf: 6 }, { t: "led", rev: true }, { t: "resistor", R: 200 });
+    const s = solve(c);
+    const led = s.parts[c.parts[1].id];
+    expect(led.I).toBe(0);
+    expect(led.on).toBe(false);
+    expect(led.glow).toBe(0);
+    expect(Math.abs(led.V)).toBeCloseTo(6, 6);
+  });
+
+  it("a blue LED needs more pd than a red one: on 2,5 V the red one lights and the blue one doesn't", () => {
+    const blue = loop({ emf: 2.5 }, { t: "led", colour: "blue" }, { t: "resistor", R: 47 });
+    expect(solve(blue).parts[blue.parts[1].id].on).toBe(false);
+    const red = loop({ emf: 2.5 }, { t: "led", colour: "red" }, { t: "resistor", R: 47 });
+    expect(solve(red).parts[red.parts[1].id].on).toBe(true);
+  });
+
+  it("with nothing to hold the current down it is overloaded; burnt out, it carries nothing", () => {
+    const c = loop({ emf: 6 }, { t: "led" });
+    const s = solve(c);
+    const I = s.parts[c.parts[1].id].I;
+    expect(I).toBeGreaterThan(LED_MAX);
+    // Only its own few ohms hold it: 6 V = its junction's pd + I·Rs.
+    expect(I).toBeLessThan(6 / LED_RS);
+    expect(s.overloaded).toEqual([c.parts[1].id]);
+    const burnt = updatePart(c, c.parts[1].id, { blown: true });
+    const t = solve(burnt);
+    expect(t.parts[c.parts[1].id].I).toBe(0);
+    expect(t.overloaded).toEqual([]);
+  });
+
+  it("two in parallel, facing opposite ways: one lights whichever way round the cell is", () => {
+    const c = build(
+      [
+        { t: "cell", at: [4, 2], emf: 6 },
+        { t: "resistor", at: [8, 4], v: true, R: 220 },
+        { t: "led", at: [5, 6], rev: true },
+        { t: "led", at: [5, 8], colour: "green" },
+      ],
+      [
+        [[5, 2], [8, 2], [8, 3]],
+        [[8, 5], [8, 6], [6, 6]],
+        [[3, 2], [2, 2], [2, 6], [4, 6]],
+        [[4, 6], [4, 8]],
+        [[6, 6], [6, 8]],
+      ],
+      1,
+    );
+    const s = solve(c);
+    expect(s.parts[c.parts[2].id].on).toBe(true);
+    expect(s.parts[c.parts[3].id].on).toBe(false);
+  });
+});
+
+describe("heat", () => {
+  it("a resistor settles at 150 °C converting its rated power, and its resistance rises about 5 % there", () => {
+    expect(settledTemperature({ watts: 10 }, 10)).toBeCloseTo(150, 12);
+    expect(settledTemperature({ watts: 10 }, 0)).toBe(ROOM);
+    expect(settledTemperature({ watts: 10 }, 5)).toBeCloseTo(85, 12);
+    expect(warmResistance(100, ROOM)).toBe(100);
+    expect(warmResistance(100, 150)).toBeCloseTo(100 * (1 + ALPHA * 130), 12);
+    expect(warmResistance(100, 150) / 100 - 1).toBeGreaterThan(0.05);
+    expect(warmResistance(100, 150) / 100 - 1).toBeLessThan(0.06);
+  });
+
+  it("ohmic: 12 V across 4 Ω (50 W rating) converts 36 W and settles at 113,6 °C, still 4 Ω", () => {
+    const c = loop({ emf: 12 }, { t: "resistor", R: 4, watts: 50 });
+    const r = reading(c, 1);
+    expect(r.P).toBeCloseTo(36, 6);
+    expect(r.T).toBeCloseTo(20 + (130 * 36) / 50, 6);
+    expect(r.R).toBe(4);
+    expect(Math.abs(r.I)).toBeCloseTo(3, 9);
+  });
+
+  it("non-ohmic: the resistor settles where its temperature, resistance and power agree, carrying a little less", () => {
+    const c = { ...loop({ emf: 12 }, { t: "resistor", R: 4, watts: 50 }), nonOhmic: true };
+    const s = solve(c);
+    const r = s.parts[c.parts[1].id];
+    expect(s.settled).toBe(true);
+    expect(r.T).toBeCloseTo(settledTemperature({ watts: 50 }, r.P), 6);
+    expect(r.R).toBeCloseTo(warmResistance(4, r.T), 9);
+    expect(Math.abs(r.V / r.I)).toBeCloseTo(r.R, 9);
+    // About 110 °C, so about 4 % more resistance: 2,90 A instead of 3 A.
+    expect(Math.abs(r.I)).toBeLessThan(2.91);
+    expect(Math.abs(r.I)).toBeGreaterThan(2.88);
   });
 });
 

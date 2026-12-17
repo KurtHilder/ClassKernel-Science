@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Circuit, Part, fromFile, junctions, looseEnds, terminals, toFile, updatePart, inGrid, fits } from "./circuit";
 import { PRESETS, presetById } from "./presets";
-import { FILAMENT_COLD, cellFigures, filamentResistance, meterValue, solve } from "./solve";
+import { FILAMENT_COLD, LED_MAX, ROOM, cellFigures, filamentResistance, meterValue, solve } from "./solve";
 
 // Every example circuit against the answers worked by hand, so the readings a
 // teacher copies into a memo are right.
@@ -136,6 +136,43 @@ describe("the examples' readings", () => {
     expect(power(c, "L2")).toBe(0);
   });
 
+  it("which resistor gets hottest: R1 takes the whole 1,5 A (9 W); R2 and R3 share 6 V (6 W and 3 W)", () => {
+    const c = load("heating");
+    expect(meter(c, "A")).toBeCloseTo(1.5, 9);
+    expect(power(c, "R1")).toBeCloseTo(9, 9);
+    expect(power(c, "R2")).toBeCloseTo(6, 9);
+    expect(power(c, "R3")).toBeCloseTo(3, 9);
+    // The more power, the hotter it settles: R1 the hottest, all under their 10 W rating's 150 °C.
+    const T = (label: string) => solve(c).parts[byLabel(c, label).id].T;
+    expect(T("R1")).toBeGreaterThan(T("R2"));
+    expect(T("R2")).toBeGreaterThan(T("R3"));
+    expect(T("R3")).toBeGreaterThan(ROOM);
+    expect(T("R1")).toBeLessThan(150);
+    // Non-ohmic: warmer means more resistance, so a little less current.
+    const warm = { ...c, nonOhmic: true };
+    expect(meter(warm, "A")).toBeLessThan(1.5);
+    expect(meter(warm, "A")).toBeGreaterThan(1.4);
+  });
+
+  it("LED: about 2 V across the red LED and about 20 mA through it; the green one, turned round, stays dark", () => {
+    const c = load("led");
+    const s = solve(c);
+    const red = s.parts[byLabel(c, "LED1").id];
+    const green = s.parts[byLabel(c, "LED2").id];
+    expect(meter(c, "V")).toBeGreaterThan(1.9);
+    expect(meter(c, "V")).toBeLessThan(2.1);
+    expect(meter(c, "A")).toBeGreaterThan(0.018);
+    expect(meter(c, "A")).toBeLessThan(0.022);
+    expect(red.on).toBe(true);
+    expect(green.on).toBe(false);
+    expect(green.glow).toBeLessThan(0.001);
+    expect(s.overloaded).toEqual([]);
+    // Short out the resistor: far too much current, and the LED is overloaded.
+    const shorted = solve(toggle(c, "S2"));
+    expect(shorted.parts[byLabel(c, "LED1").id].I).toBeGreaterThan(LED_MAX);
+    expect(shorted.overloaded).toEqual([byLabel(c, "LED1").id]);
+  });
+
   it("draw junction dots where branches meet", () => {
     // The parallel example has its junctions at the four corners of the branches.
     expect(junctions(load("parallel-ammeters")).length).toBeGreaterThanOrEqual(4);
@@ -177,7 +214,7 @@ describe("a filament lamp (not ohmic)", () => {
   it("switched to ohmic, the same lamp gives a straight line through the origin", () => {
     const c = load("filament-lamp");
     const lamp = byLabel(c, "L");
-    const ohmic = updatePart(c, lamp.id, { filament: false });
+    const ohmic = { ...c, nonOhmic: false };
     for (const R of [30, 10, 0]) {
       const r = solve(withRheostat(ohmic, R)).parts[lamp.id];
       expect(Math.abs(r.V / r.I)).toBeCloseTo(8.3, 9);
@@ -188,7 +225,7 @@ describe("a filament lamp (not ohmic)", () => {
     const c = load("filament-lamp");
     const back = fromFile(toFile(c))!;
     const lamp = back.parts.find((p) => p.type === "lamp")!;
-    expect(lamp.filament).toBe(true);
+    expect(back.nonOhmic).toBe(true);
     expect(lamp.ratedV).toBe(2.5);
   });
 });
