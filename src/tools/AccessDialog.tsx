@@ -73,20 +73,32 @@ function LogIn({
   const unlock = useAccess((a) => a.unlock);
   const [text, setText] = useState("");
   const [shown, setShown] = useState(false);
-  const [wrong, setWrong] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [problem, setProblem] = useState<"wrong" | "no-check" | null>(null);
   const field = useRef<HTMLInputElement>(null);
   const fieldId = useId();
   const errorId = useId();
 
-  const submit = () => {
-    if (!text.trim()) return;
-    if (unlock(text)) {
+  const submit = async () => {
+    if (!text.trim() || checking) return;
+    // The hash is slow on purpose (src/tools/access.ts): a moment's "Checking…".
+    setChecking(true);
+    let right: boolean;
+    try {
+      right = await unlock(text);
+    } catch {
+      setChecking(false);
+      setProblem("no-check");
+      return;
+    }
+    if (right) {
       countEvent("unlocked");
       onUnlocked();
-    } else {
-      setWrong(true);
-      field.current?.select();
+      return;
     }
+    setChecking(false);
+    setProblem("wrong");
+    field.current?.select();
   };
 
   const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
@@ -123,11 +135,12 @@ function LogIn({
           autoCapitalize="off"
           autoCorrect="off"
           spellCheck={false}
-          aria-invalid={wrong || undefined}
-          aria-describedby={wrong ? errorId : undefined}
+          readOnly={checking}
+          aria-invalid={problem === "wrong" || undefined}
+          aria-describedby={problem ? errorId : undefined}
           onChange={(e) => {
             setText(e.target.value);
-            setWrong(false);
+            setProblem(null);
           }}
           onKeyDown={onKey}
         />
@@ -142,9 +155,11 @@ function LogIn({
           <Icon name={shown ? "visibility_off" : "visibility"} size={20} />
         </button>
       </div>
-      {wrong && (
+      {problem && (
         <p id={errorId} className="access-error" role="alert">
-          That password isn't right. Check the capitals and symbols.
+          {problem === "wrong"
+            ? "That password isn't right. Check the capitals and symbols."
+            : "This browser can't check a password on this connection. Open the site from its https:// address."}
         </p>
       )}
       <p className="access-note">No password yet? You can ask for one.</p>
@@ -156,8 +171,8 @@ function LogIn({
         <button type="button" onClick={onClose}>
           Close
         </button>
-        <button type="button" className="primary" disabled={!text.trim()} onClick={submit}>
-          Unlock
+        <button type="button" className="primary" disabled={!text.trim() || checking} onClick={submit}>
+          {checking ? "Checking…" : "Unlock"}
         </button>
       </div>
     </>

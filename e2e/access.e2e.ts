@@ -70,6 +70,21 @@ test("a locked tool asks for the password; a wrong one is refused; Close goes ba
   expect(await page.evaluate((key) => localStorage.getItem(key), ACCESS_KEY)).toBeNull();
 });
 
+test("where the browser can't check a password (not on https), the dialog says so", async ({ page }) => {
+  // Browsers offer the hashing (WebCrypto) only on a secure address; here it is taken away.
+  await page.addInitScript(() => Object.defineProperty(window.crypto, "subtle", { get: () => undefined }));
+  await page.reload();
+  await row(page, "Circuit builder").click();
+  const field = dialog(page).getByLabel("Access password");
+  await field.fill("c = 3 x 10^8");
+  await field.press("Enter");
+  await expect(dialog(page).getByRole("alert")).toHaveText(
+    "This browser can't check a password on this connection. Open the site from its https:// address.",
+  );
+  await expect(dialog(page).getByRole("button", { name: "Unlock" })).toBeEnabled();
+  expect(await page.evaluate((key) => localStorage.getItem(key), ACCESS_KEY)).toBeNull();
+});
+
 test("a link to a locked tool shows the front page asking for the password, not the tool", async ({ page }) => {
   await page.goto("/#/circuit-builder");
   await expect(dialog(page)).toContainText("Circuit builder is part of the full toolbox.");

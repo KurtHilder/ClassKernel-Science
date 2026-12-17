@@ -6,8 +6,11 @@ import { ACCESS_KEY, PASSWORD_HASH, passwordMatches, rememberedUnlock } from "./
 
 interface AccessState {
   unlocked: boolean;
-  /** Unlocks the full toolbox if `typed` is the password; false if it isn't. */
-  unlock(typed: string): boolean;
+  /**
+   * Unlocks the full toolbox if `typed` is the password; false if it isn't.
+   * Rejects with NoPasswordCheck where the browser can't check one (not on https).
+   */
+  unlock(typed: string): Promise<boolean>;
   /** Log out: the full toolbox is locked again on this browser. */
   lock(): void;
 }
@@ -23,8 +26,8 @@ function readUnlocked(): boolean {
 export const useAccess = create<AccessState>((set) => ({
   unlocked: readUnlocked(),
 
-  unlock(typed) {
-    if (!passwordMatches(typed)) return false;
+  async unlock(typed) {
+    if (!(await passwordMatches(typed))) return false;
     try {
       localStorage.setItem(ACCESS_KEY, PASSWORD_HASH);
     } catch {

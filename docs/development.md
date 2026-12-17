@@ -52,8 +52,11 @@ safe but slow to check by eye, so it has been left for now.
 Most tools are free; the rest open with one access password. **It is a courtesy, not security**: the site is static
 files and the code is public under the MIT licence, so anyone determined can read the code, get round the check in
 their browser or run every tool from a copy of the code. What it does keep private is the password itself: the code
-holds only `PASSWORD_HASH`, the SHA-256 of `classkernel:` and the password (`src/lib/sha256.ts`, which works on any
-page, unlike the browser's own). Never put the password in the code, a test, a commit message or a pull request.
+holds only `PASSWORD_HASH`, the password's PBKDF2-SHA256 hash (salt `classkernel:`, 600 000 rounds). A slow hash makes
+each guess at the published hash slow too; checking a password takes the browser a moment ("Checking…"). Browsers
+offer the hashing (WebCrypto) only on a secure address, https or `localhost`, so a phone reaching `npm run dev -- --host`
+over Wi-Fi can't unlock: test the locked tools on this computer. Never put the password in the code, a test, a commit
+message or a pull request.
 
 - **Which tools are free:** `FREE_TOOLS` in `src/tools/access.ts`. A tool not listed is locked, so a new tool is part of
   the full toolbox until it is added there. `src/tools/access.test.ts` lists both sets, so a change is deliberate.
@@ -98,8 +101,8 @@ It reuses a preview server already running on port 4173, or builds and starts on
 `npm run dev -- --host` also serves the site to other devices on the network: open the address it prints on a phone
 on the same Wi-Fi. Installing and the offline copy need the built site (`npm run build`, then `npm run preview`) and
 a secure address: `localhost` on this computer, or https (the published site), not a phone reaching this computer
-over Wi-Fi. In a desktop browser, the developer tools' device toolbar shows a phone's screen; Application → Service
-workers and Manifest show the offline copy and what installing would use.
+over Wi-Fi; so does unlocking the full toolbox. In a desktop browser, the developer tools' device toolbar shows a
+phone's screen; Application → Service workers and Manifest show the offline copy and what installing would use.
 
 ## Publishing
 

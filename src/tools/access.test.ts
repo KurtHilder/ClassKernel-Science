@@ -1,13 +1,28 @@
-import { createHash } from "node:crypto";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { webTools } from "../plugins/registry";
-import { ACCESS_KEY, FREE_TOOLS, PASSWORD_HASH, PASSWORD_SALT, isLocked, passwordHash, passwordMatches, rememberedUnlock } from "./access";
-import { PASSWORD_SALT as SCRIPT_SALT, accessHash } from "../../scripts/access/hash-password.mjs";
+import {
+  ACCESS_KEY,
+  FREE_TOOLS,
+  NoPasswordCheck,
+  PASSWORD_HASH,
+  PASSWORD_ROUNDS,
+  PASSWORD_SALT,
+  isLocked,
+  passwordHash,
+  passwordMatches,
+  rememberedUnlock,
+} from "./access";
+import { PASSWORD_ROUNDS as SCRIPT_ROUNDS, PASSWORD_SALT as SCRIPT_SALT, accessHash } from "../../scripts/access/hash-password.mjs";
 
 // The real password never appears here: the repository is public. These tests
-// use a made-up one, hashed the same way.
+// use a made-up one, hashed by npm run access:hash's own code (Node's PBKDF2),
+// so the site's (the browser's WebCrypto) is checked against it.
 const TEST_PASSWORD = "[t]=Test*Password^1";
-const TEST_HASH = createHash("sha256").update(PASSWORD_SALT + TEST_PASSWORD).digest("hex");
+const TEST_HASH = accessHash(TEST_PASSWORD);
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe("free and full access", () => {
   it("leaves these tools free, and locks the rest", () => {
@@ -46,19 +61,29 @@ describe("free and full access", () => {
     expect(isLocked("clock", true)).toBe(false);
   });
 
-  it("accepts the password exactly: capitals and symbols count, spaces around it don't", () => {
-    expect(passwordMatches(TEST_PASSWORD, TEST_HASH)).toBe(true);
-    expect(passwordMatches(`  ${TEST_PASSWORD}\n`, TEST_HASH)).toBe(true);
-    expect(passwordMatches(TEST_PASSWORD.toLowerCase(), TEST_HASH)).toBe(false);
-    expect(passwordMatches(TEST_PASSWORD.replace(/[[\]]/g, ""), TEST_HASH)).toBe(false);
-    expect(passwordMatches("", TEST_HASH)).toBe(false);
+  it("accepts the password exactly: capitals and symbols count, spaces around it don't", async () => {
+    expect(await passwordMatches(TEST_PASSWORD, TEST_HASH)).toBe(true);
+    expect(await passwordMatches(`  ${TEST_PASSWORD}\n`, TEST_HASH)).toBe(true);
+    expect(await passwordMatches(TEST_PASSWORD.toLowerCase(), TEST_HASH)).toBe(false);
+    expect(await passwordMatches(TEST_PASSWORD.replace(/[[\]]/g, ""), TEST_HASH)).toBe(false);
+    expect(await passwordMatches("", TEST_HASH)).toBe(false);
+    expect(await passwordMatches("   ", TEST_HASH)).toBe(false);
   });
 
-  it("keeps only a hash of the password, made the way npm run access:hash makes it", () => {
+  it("keeps only a slow hash of the password, made the way npm run access:hash makes it", async () => {
     expect(PASSWORD_HASH).toMatch(/^[0-9a-f]{64}$/);
     expect(SCRIPT_SALT).toBe(PASSWORD_SALT);
-    expect(accessHash(TEST_PASSWORD)).toBe(TEST_HASH);
-    expect(passwordHash(TEST_PASSWORD)).toBe(TEST_HASH);
+    expect(SCRIPT_ROUNDS).toBe(PASSWORD_ROUNDS);
+    // OWASP's figure for PBKDF2-SHA256: fewer makes guessing at the published hash quicker.
+    expect(PASSWORD_ROUNDS).toBeGreaterThanOrEqual(600_000);
+    expect(await passwordHash(TEST_PASSWORD)).toBe(TEST_HASH);
+    expect(accessHash(` ${TEST_PASSWORD} `)).toBe(TEST_HASH);
+  });
+
+  it("says so where the browser can't check a password (WebCrypto only comes with https)", async () => {
+    vi.stubGlobal("crypto", undefined);
+    await expect(passwordHash(TEST_PASSWORD)).rejects.toBeInstanceOf(NoPasswordCheck);
+    await expect(passwordMatches(TEST_PASSWORD, TEST_HASH)).rejects.toBeInstanceOf(NoPasswordCheck);
   });
 
   it("remembers an unlock only while it is for the current password", () => {

@@ -7,22 +7,24 @@
 // code: the repository is public. Changing it asks every device for the new
 // password, as the hash each one remembers no longer matches.
 
-import { createHash } from "node:crypto";
+import { pbkdf2Sync } from "node:crypto";
 import { createInterface } from "node:readline";
 import { pathToFileURL } from "node:url";
 
-/** What comes before the password when it is hashed (the same as PASSWORD_SALT in src/tools/access.ts). */
+/** The salt and rounds the password is hashed with (the same as PASSWORD_SALT and PASSWORD_ROUNDS in src/tools/access.ts). */
 export const PASSWORD_SALT = "classkernel:";
+export const PASSWORD_ROUNDS = 600_000;
 
+/** PBKDF2-SHA256 of the password, as the site hashes what is typed (spaces before or after don't count). */
 export function accessHash(password) {
-  return createHash("sha256").update(PASSWORD_SALT + password, "utf8").digest("hex");
+  return pbkdf2Sync(password.trim(), PASSWORD_SALT, PASSWORD_ROUNDS, 32, "sha256").toString("hex");
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const rl = createInterface({ input: process.stdin, output: process.stderr, terminal: process.stdin.isTTY });
   rl.question("New access password: ", (password) => {
     rl.close();
-    if (!password) {
+    if (!password.trim()) {
       console.error("No password typed; nothing to do.");
       process.exit(1);
     }
