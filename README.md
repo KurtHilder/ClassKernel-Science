@@ -2,7 +2,7 @@
 
 Physical Sciences teaching tools that open in any browser, with **nothing to install** and **nothing uploaded**:
 simulations to run on the board, each with its memo, graph makers for tests and practicals, an interactive periodic
-table, and classroom timers. Made for St Benedict's College, in its navy and gold.
+table, and classroom timers. Made by a Physical Sciences teacher, in navy and gold.
 
 **[Open ClassKernel Science →](https://kurthilder.github.io/ClassKernel-Science/)**
 
@@ -74,3 +74,12 @@ npm run build             # the site, into dist/
 React + TypeScript + Vite and Zustand; no server. Every push to `main` publishes the site to GitHub Pages, where
 Cloudflare Web Analytics counts the visits and GoatCounter the tools opened (no cookies; `src/tools/analytics.ts`).
 See [Development](docs/development.md), and [`src/plugins/README.md`](src/plugins/README.md) to add a tool.
+
+## Licence
+
+ClassKernel Science is open source under the [MIT licence](LICENSE): you may use, copy, change and share the code,
+keeping the copyright notice with it. Problems and ideas are best raised as
+[GitHub issues](https://github.com/KurtHilder/ClassKernel-Science/issues/new/choose).
+
+Parts made by others keep their own licences: the icons are Google's Material Symbols (Apache License 2.0), and the
+Roboto and Roboto Mono fonts are under the SIL Open Font License 1.1.

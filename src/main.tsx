@@ -13,6 +13,9 @@ import "@fontsource/roboto/latin-500.css";
 import "@fontsource/roboto/latin-ext-500.css";
 import "@fontsource/roboto/latin-700.css";
 import "@fontsource/roboto/latin-ext-700.css";
+// Roboto Mono, for the header's two lines.
+import "@fontsource/roboto-mono/latin-500.css";
+import "@fontsource/roboto-mono/latin-ext-500.css";
 import "./styles.css";
 
 // Before the first render, so a dark theme never starts with a white flash.

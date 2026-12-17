@@ -23,8 +23,8 @@ export const useTheme = create<ThemeState>((set) => ({
 }));
 
 /**
- * Colour the page. The colour scheme is always St Benedict's College's navy
- * and gold (the `navy` palette in styles.css); only light or dark changes.
+ * Colour the page. The colour scheme is always navy and gold (the `navy`
+ * palette in styles.css); only light or dark changes.
  */
 function apply(theme: Theme) {
   const root = document.documentElement;

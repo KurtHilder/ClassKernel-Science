@@ -17,13 +17,16 @@ import "./simulations.css";
 
 // ClassKernel Science: the teaching tools in any browser, with nothing to
 // install and nothing uploaded (`npm run build`; see docs/development.md), in
-// St Benedict's College's navy and gold (store/theme.ts sets the colours).
+// navy and gold (store/theme.ts sets the colours).
 //
 // Each tool has an address of its own (…/#/galvanic-cell) to bookmark or share,
 // and the front page lists them as links to those addresses.
 
-/** The site's name, in the header and the browser tab. */
+/** The site's name, in the browser tab and when it is installed as an app. */
 export const SITE_NAME = "ClassKernel Science";
+/** The header on the front page: "science tools" over "ClassKernel" (a tool shows its group over its name instead). */
+export const HEADER_OVERLINE = "science tools";
+export const HEADER_NAME = "ClassKernel";
 
 const TOOLS = webTools();
 const GROUPS = webToolGroups();
@@ -111,8 +114,8 @@ export default function ToolsApp() {
             </span>
           )}
           <div className="site-titles">
-            <span className="site-overline">{tool ? toolGroup(tool.group).name : "Physical Sciences"}</span>
-            <h1 className="top-bar-title">{tool ? tool.name : SITE_NAME}</h1>
+            <span className="site-overline">{tool ? toolGroup(tool.group).name : HEADER_OVERLINE}</span>
+            <h1 className="top-bar-title">{tool ? tool.name : HEADER_NAME}</h1>
           </div>
           {tool && EXPLAINED_TOOLS.has(tool.id) && <ExplanationsSwitch shown={explain} onChange={switchExplanations} />}
         </header>

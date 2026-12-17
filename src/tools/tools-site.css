@@ -1,8 +1,8 @@
-/* The tools website (ToolsApp.tsx, ToolsHome.tsx): St Benedict's College's
-   navy and gold. The page itself takes the app's navy palette (set in
-   main.tsx); these are the site's own pieces — the navy header with its gold
-   rule, and the front page with a colour for each group. Everything is under
-   .tools-site, so none of it can reach the desktop app. */
+/* The tools website (ToolsApp.tsx, ToolsHome.tsx), in navy and gold. The page
+   itself takes the app's navy palette (set in main.tsx); these are the site's
+   own pieces — the navy header with its gold rule, and the front page with a
+   colour for each group. Everything is under .tools-site, so none of it can
+   reach the desktop app. */
 
 .tools-site {
   --site-bar: #323276;
@@ -45,12 +45,16 @@
   width: 40px; height: 40px; flex: none; border-radius: var(--md-shape-m);
   display: grid; place-items: center; background: var(--site-gold); color: var(--site-navy);
 }
-.tools-site .site-titles { display: flex; flex-direction: column; min-width: 0; }
-.tools-site .site-overline {
-  font-size: 11px; font-weight: 700; line-height: 14px; letter-spacing: 1px; text-transform: uppercase;
-  color: var(--site-gold);
+/* Two lines in Roboto Mono, the same size: "science tools" over "ClassKernel" on the
+   front page, a tool's group over its name in a tool. --title-size sets both, so a
+   narrower screen (below, phone.css, explanations.css) shrinks them together. */
+.tools-site .site-titles { --title-size: 18px; display: flex; flex-direction: column; min-width: 0; }
+.tools-site :is(.site-overline, .site-bar .top-bar-title) {
+  font-family: "Roboto Mono", ui-monospace, monospace; font-size: var(--title-size); line-height: 1.3;
+  font-weight: 500; letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.tools-site .site-bar .top-bar-title { font-size: 20px; line-height: 26px; font-weight: 500; color: var(--on-site-bar); }
+.tools-site .site-overline { color: var(--site-gold); text-transform: lowercase; }
+.tools-site .site-bar .top-bar-title { color: var(--on-site-bar); }
 
 /* A tool gets as much of the screen as it can. */
 .tools-site .site-tool-pane { padding: 16px 20px; }
@@ -138,7 +142,7 @@
   .tools-site .site-home-pane { padding: 16px 12px; }
   .tools-site .site-tool-pane { padding: 12px; }
   .tools-site .site-bar { padding: 6px 12px 6px 8px; }
-  .tools-site .site-bar .top-bar-title { font-size: 18px; }
+  .tools-site .site-titles { --title-size: 16px; }
   .site-search { flex-basis: 100%; margin-left: 0; }
   .site-tool-go { display: none; }
 }

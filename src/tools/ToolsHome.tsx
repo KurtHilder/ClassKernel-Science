@@ -7,8 +7,12 @@ import Segmented from "../components/Segmented";
 import { findTools } from "./find";
 import { isAppleMobile, promptInstall, useInstall } from "./pwa";
 
+/** The source code, on GitHub. */
+export const REPO_URL = "https://github.com/KurtHilder/ClassKernel-Science";
 /** Where problems are reported and ideas suggested: the repository's issues, opening on its two templates. */
-const ISSUES_URL = "https://github.com/KurtHilder/ClassKernel-Science/issues/new/choose";
+export const ISSUES_URL = `${REPO_URL}/issues/new/choose`;
+/** The MIT licence the code is shared under. */
+export const LICENSE_URL = `${REPO_URL}/blob/main/LICENSE`;
 import { toolHash } from "./routing";
 
 // The front page: the tools under their four headings, side
@@ -148,6 +152,16 @@ export default function ToolsHome({
         <div className="site-foot-text">
           <span className="muted">ClassKernel Science: Physical Sciences teaching tools, built from the ClassKernel classroom app.</span>
           <span className="muted">Visits, and which tools are opened, are counted anonymously, without cookies.</span>
+          <span className="muted">
+            Open source under the{" "}
+            <a href={LICENSE_URL} target="_blank" rel="noopener noreferrer">
+              MIT licence
+            </a>
+            {" · "}
+            <a href={REPO_URL} target="_blank" rel="noopener noreferrer">
+              Source code on GitHub
+            </a>
+          </span>
           <a className="site-foot-link" href={ISSUES_URL} target="_blank" rel="noopener noreferrer">
             <Icon name="chat_bubble" size={18} /> Report a problem or suggest an idea (on GitHub)
           </a>

@@ -30,7 +30,7 @@
   .tools-site .site-explain[aria-checked="true"] { background: var(--site-gold); border-color: var(--site-gold); color: var(--site-navy); }
 }
 @media (max-width: 360px) {
-  .tools-site .site-bar:has(.site-explain) .top-bar-title { font-size: 16px; }
+  .tools-site .site-bar:has(.site-explain) .site-titles { --title-size: 15px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

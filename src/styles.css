@@ -220,13 +220,12 @@
   }
 }
 
-/* Navy and gold: St Benedict's College's colours, from the school's website
-   (navy #323276, gold #D1AD53). Tonal-spot roles from material-color-utilities
-   with navy as primary, an antique gold (chroma 24) as secondary, the crest's
-   light blue as tertiary, and cool blue-grey neutrals (hue 255). Primary is
-   the school's own navy, darker than the generated tone 40; text on the gold
-   containers is navy; and the navigation's "you are here" is the school's gold
-   itself. Only the roles and the greys built on them change: the meanings
+/* Navy and gold (navy #323276, gold #D1AD53). Tonal-spot roles from
+   material-color-utilities with navy as primary, an antique gold (chroma 24)
+   as secondary, a light blue as tertiary, and cool blue-grey neutrals (hue
+   255). Primary is the navy itself, darker than the generated tone 40; text
+   on the gold containers is navy; and the navigation's "you are here" is the
+   gold itself. Only the roles and the greys built on them change: the meanings
    above (absent, late, good, bad, ...) keep their colours. */
 :root[data-palette="navy"] {
   --md-primary: #323276;
