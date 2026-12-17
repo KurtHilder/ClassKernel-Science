@@ -1,6 +1,7 @@
 import { Locator, Page, devices } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 import { expect, home, openTool, test } from "../../e2e/fixtures";
+import { ACCESS_KEY, PASSWORD_HASH } from "../../src/tools/access";
 
 // Every picture in the tools guide (docs/tools-guide.md) and the README. The
 // site is opened fresh, as the browser tests do; each tool is set up the way
@@ -52,10 +53,24 @@ async function shotOf(page: Page, targets: Locator | Locator[], name: string, pa
   await page.screenshot({ path: `${OUT}${name}.png`, clip: { x, y, width: right - x, height: bottom - y } });
 }
 
-test("the front page", async ({ page }) => {
+/** Forget the unlock (as a first visit), or remember it again, and start the page afresh. */
+async function setUnlocked(page: Page, unlocked: boolean) {
+  await page.evaluate(([key, hash, on]) => (on ? localStorage.setItem(key, hash) : localStorage.removeItem(key)), [ACCESS_KEY, PASSWORD_HASH, unlocked] as const);
+  await page.reload();
+  await expect(page.locator(".site-tool").first()).toBeVisible();
   await prep(page);
-  await page.setViewportSize({ width: 1400, height: 900 });
-  await shot(page, "home");
+}
+
+test.describe("the front page, as a visitor first sees it", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test("the front page, and Log in", async ({ page }) => {
+    await prep(page);
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await shot(page, "home");
+    await page.locator(".site-tool.is-locked", { hasText: "Circuit builder" }).click();
+    await shotOf(page, page.locator(".modal"), "access-login", 12);
+  });
 });
 
 test("the tools", async ({ page }) => {
@@ -246,8 +261,10 @@ test.describe("on a phone", () => {
   test.use({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: devices["iPhone 13"].userAgent });
 
   test("the phone pictures", async ({ page }) => {
-    await prep(page);
+    // The front page as a visitor first sees it; then unlocked, for the tools.
+    await setUnlocked(page, false);
     await shot(page, "phone-home");
+    await setUnlocked(page, true);
     await openTool(page, "Chemistry reference");
     // The table's top just under the tabs held at the top of the page.
     await page.locator(".pt-grid.full").evaluate((grid) => {

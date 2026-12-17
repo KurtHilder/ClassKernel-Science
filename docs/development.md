@@ -38,12 +38,36 @@ app's.
 | Phones | `src/tools/phone.css`, `src/tools/phone.ts` | Everything phone-shaped, by the tools' class names, so no tool's own file changes: room for the notch and the home bar, 16 px fields (an iPhone zooms in on smaller ones), the chemistry reference as one scrolling page with its tabs held at the top, and the periodic table's squares and the data sheet's columns. Every rule starts `.tools-site` to outrank the tool's own stylesheet, which loads later. `phone.ts` does the one thing a stylesheet can't: a substance tapped far down the list scrolls its details into view. |
 | The simulations on every screen | `src/tools/simulations.css` | Also by the tools' class names and starting `.tools-site`: each picture no taller than the window (a box is at most the window's height ÷ its picture's shape wide, as the tools size a canvas to its box's width), the memo after the settings once the columns stack (900 px and narrower), the memo in one column on a phone, 40 px tap targets on a touch screen, and **Show to class**: readings that grow with the screen, two wide pictures one above the other where that makes them bigger, and on a small screen the bar of buttons in the page, under the pictures. The trampoline, being this site's own tool, does the same in its own stylesheet. |
 | Explanations | `src/tools/explanations.tsx`, `src/tools/explanations.css` | The switch in the header of each simulation listed in `EXPLAINED_TOOLS`, remembered in `localStorage` (`classkernel.site.explanations`). Off, the site gets the class `no-explain`, and `explanations.css` hides the grey notes under the settings (`p.muted` with each tool's note class), except the few that report what was done. |
+| Free and full access | `src/tools/access.ts`, `accessStore.ts`, `AccessDialog.tsx`, `contact.ts`, `access.css` | Which tools are free (`FREE_TOOLS`; every other tool is locked), the password's hash, and whether this browser is unlocked (`localStorage`, `classkernel.site.access`, until **Log out**). `ToolsApp.tsx` asks for the password before a locked tool opens, however it was asked for: a tap, the search, a link or a corner pop-up. `AccessDialog.tsx` is **Log in** and **Request access**; `contact.ts` holds the addresses and the access-request email. See [Free and full access](#free-and-full-access). |
+| Privacy | `PRIVACY.md`, `src/tools/PrivacyNotice.tsx` | The privacy notice, on GitHub and in the site (**Privacy** in the footer, and in **Request access**). They say the same: change both, and the date (`PRIVACY_UPDATED` in `contact.ts`), which a unit test checks against `PRIVACY.md`. |
 | Choosing a moment | `src/plugins/shared/TimeControls.tsx`, `timeSteps.ts`, `time-controls.css` | The time under the trampoline's, the collisions' and the magnet drop's pictures: a step back, a slider through the run, a step on, the step size (1 ms, 10 ms or 0,1 s) and the ← and → keys. Each tool remembers its step size and pauses at the moment chosen. Unlike the rows above, this changes two of ClassKernel's tools' own files: see [Bringing in updates from ClassKernel](syncing-from-classkernel.md). |
 | Installing and offline | `public/manifest.webmanifest`, `public/icons/`, `src/tools/sw.js`, `src/tools/precache.ts`, `src/tools/pwa.ts` | The manifest and icons make it installable (`scripts/icons/make-icons.mjs` draws the icons). At build, a small plugin in `vite.config.ts` turns `sw.js` into `dist/sw.js` with every file of the build listed (`precache.ts`), so the first visit keeps the whole site on the device. A new version waits until the page reloads: `pwa.ts` offers **Reload** as a toast, and also keeps Chrome's install event for the front page's **Install** button (on an iPhone, the front page explains Share → Add to Home Screen instead). |
 | Visit counts | `src/tools/analytics.ts` | Two counters, added to the page only at the live address (`LIVE_HOSTS`: kurthilder.github.io), so `npm run dev` and the browser tests count nothing. **Cloudflare Web Analytics** (its script and the site's token): visits, where they came from, devices and page speed, in the Cloudflare dashboard under Web Analytics. It counts the site as a whole, because the tools' addresses are after a `#`, which Cloudflare has said it doesn't count as pages of their own. **GoatCounter** (classkernel-science.goatcounter.com): a view for each tool opened, under its address (`/ClassKernel-Science/#/collisions`). Its script counts nothing by itself (`no_onload`); `ToolsApp.tsx` calls `countView` whenever the open tool changes, the first screen included. Both describe themselves as using no cookies. `e2e/analytics.e2e.ts` checks both scripts on the live address and nowhere else, and the views sent to GoatCounter. If the site moves to another address, add it to `LIVE_HOSTS`, in Cloudflare and in GoatCounter's settings. |
 
 `src/styles.css` still holds ClassKernel's styles for its class pages, which the site never shows. Trimming them is
 safe but slow to check by eye, so it has been left for now.
+
+## Free and full access
+
+Most tools are free; the rest open with one access password. **It is a courtesy, not security**: the site is static
+files and the code is public under the MIT licence, so anyone determined can read the code, get round the check in
+their browser or run every tool from a copy of the code. What it does keep private is the password itself: the code
+holds only `PASSWORD_HASH`, the password's PBKDF2-SHA256 hash (salt `classkernel:`, 600 000 rounds). A slow hash makes
+each guess at the published hash slow too; checking a password takes the browser a moment ("Checking…"). Browsers
+offer the hashing (WebCrypto) only on a secure address, https or `localhost`, so a phone reaching `npm run dev -- --host`
+over Wi-Fi can't unlock: test the locked tools on this computer. Never put the password in the code, a test, a commit
+message or a pull request.
+
+- **Which tools are free:** `FREE_TOOLS` in `src/tools/access.ts`. A tool not listed is locked, so a new tool is part of
+  the full toolbox until it is added there. `src/tools/access.test.ts` lists both sets, so a change is deliberate.
+- **Changing the password:** run `npm run access:hash`, type the new password (it is read from the keyboard, not the
+  command line, so it stays out of the shell's history), and paste the hash it prints into `PASSWORD_HASH`. Every
+  browser that was unlocked asks for the new password, because what it remembers no longer matches.
+- **Interest:** on the live site, GoatCounter counts a locked tool tapped (`locked/<id>`), **Request access**, **Email
+  the creator**, **GitHub** and a successful unlock as events (`countEvent` in `analytics.ts`). Nothing typed is sent.
+- **Tests:** the browser tests start unlocked (`storageState` in `playwright.config.ts`, the same for the screenshots),
+  so every tool opens; `e2e/access.e2e.ts` starts locked. The real password is never typed in a test: a remembered
+  unlock stands in for it, and the unit tests check the hashing with a made-up password.
 
 ## Tests
 
@@ -54,7 +78,7 @@ safe but slow to check by eye, so it has been left for now.
   meter. `tools.e2e.ts` opens and uses every tool; `tools-site.e2e.ts` covers the front page, the search, the
   addresses, Back and Forward, the theme and the pop-ups; `phone.e2e.ts` runs at a phone's size (every tool fits
   320 pixels, the chemistry reference and the simulations as `phone.css` lays them out) and checks that the site is
-  installable and works offline; `screens.e2e.ts` checks the simulations on a big screen, a laptop, a projector, a
+  installable and works offline; `access.e2e.ts` the locked tools, **Log in**, **Request access** and the privacy notice; `screens.e2e.ts` checks the simulations on a big screen, a laptop, a projector, a
   tablet and a phone either way up, as `simulations.css` lays them out. Every test fails if anything reaches the
   browser console as an error.
 
@@ -77,8 +101,8 @@ It reuses a preview server already running on port 4173, or builds and starts on
 `npm run dev -- --host` also serves the site to other devices on the network: open the address it prints on a phone
 on the same Wi-Fi. Installing and the offline copy need the built site (`npm run build`, then `npm run preview`) and
 a secure address: `localhost` on this computer, or https (the published site), not a phone reaching this computer
-over Wi-Fi. In a desktop browser, the developer tools' device toolbar shows a phone's screen; Application → Service
-workers and Manifest show the offline copy and what installing would use.
+over Wi-Fi; so does unlocking the full toolbox. In a desktop browser, the developer tools' device toolbar shows a
+phone's screen; Application → Service workers and Manifest show the offline copy and what installing would use.
 
 ## Publishing
 

@@ -15,6 +15,18 @@ the light colours. Also at the bottom: **Report a problem or suggest an idea**, 
 GitHub account is needed to post), and a note that visits, and which tools are opened, are counted anonymously, without
 cookies.
 
+**Free and full access.** Most tools are free to everyone. The rest (marked 🔒 in the table below) are the full
+toolbox: they are shown on the front page greyed out, with a lock, and a tap asks for the access password. **Log in**
+beside the search does the same. Once the password is in, every tool opens on that browser until **Log out**; a link
+straight to a locked tool asks for the password first, then opens the tool. No password? **Request access** in the same
+dialog explains how to ask for one: **Email the creator** opens a new email in your own email app, addressed and ready
+to fill in (with the tool you tapped already named), **Copy address** copies classkernel@protonmail.com for a computer
+with no email app set up, and **Request or report on GitHub** opens the site's GitHub issues. Access is at the
+creator's discretion while the project is in development. **Privacy**, at the bottom of the front page, says what the
+site keeps and what happens to an email you send (the same as [PRIVACY.md](../PRIVACY.md)).
+
+![Unlocking the full toolbox](images/access-login.png)
+
 **Saving.** Nothing you make is uploaded or stored online. A **Save…** button downloads the file to this device (usually the
 Downloads folder). Pictures are 300 dpi PNGs that Word inserts at their true size. Set-ups, the circuit you were
 working on and the test timer's saved timers are remembered by this browser, so they are there next time on the same
@@ -51,17 +63,17 @@ new version starts the next time the app is opened afresh.
 | [Motion graph builder](#motion-graph-builder) | x–t, v–t and a–t graphs that always agree. |
 | [Block on a slope](#block-on-a-slope) | Will it slide? A slope question run, with its free-body diagrams. |
 | [Collisions and impulse](#collisions-and-impulse) | Two trolleys collide: momentum, kinetic energy and the impulse. |
-| [Trampoline and teddy](#trampoline-and-teddy) | A child lets go of a teddy mid-bounce: free fall, graphed. |
+| 🔒 [Trampoline and teddy](#trampoline-and-teddy) | A child lets go of a teddy mid-bounce: free fall, graphed. |
 | [Generator](#generator) | Turn the coil; Φ, ΔΦ/Δt and the emf are drawn against time. |
-| [Electromagnetic induction](#electromagnetic-induction) | A magnet in a coil, dropped through coils, and two coils on an iron ring. |
-| [Circuit builder](#circuit-builder) | Build an exam-style circuit, run it and read the meters. |
-| [Photoelectric effect and spectra](#photoelectric-effect-and-spectra) | Photons in, photoelectrons out; hydrogen's energy levels and line spectrum. |
+| 🔒 [Electromagnetic induction](#electromagnetic-induction) | A magnet in a coil, dropped through coils, and two coils on an iron ring. |
+| 🔒 [Circuit builder](#circuit-builder) | Build an exam-style circuit, run it and read the meters. |
+| 🔒 [Photoelectric effect and spectra](#photoelectric-effect-and-spectra) | Photons in, photoelectrons out; hydrogen's energy levels and line spectrum. |
 | [Reaction rates](#reaction-rates) | Collision theory in a beaker, with the Maxwell–Boltzmann curve. |
-| [Galvanic cell animator](#galvanic-cell-animator) | An animated cell whose reading follows the Nernst equation. |
-| [Electrolytic cell](#electrolytic-cell) | Switch on the supply: what forms at each electrode, and how much. |
+| 🔒 [Galvanic cell animator](#galvanic-cell-animator) | An animated cell whose reading follows the Nernst equation. |
+| 🔒 [Electrolytic cell](#electrolytic-cell) | Switch on the supply: what forms at each electrode, and how much. |
 | [Chemistry reference](#chemistry-reference) | The periodic table, with every element's details a tap away. |
 | [Titration simulator](#titration-simulator) | A burette, a flask, an indicator and the pH curve. |
-| [Class noise meter](#class-noise-meter) | Warns the class when it's too loud. |
+| 🔒 [Class noise meter](#class-noise-meter) | Warns the class when it's too loud. |
 
 ## Test timer
 

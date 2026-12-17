@@ -96,6 +96,58 @@ test.describe("visit counts", () => {
   });
 });
 
+test.describe("interest in the full toolbox", () => {
+  // A first visit to the live site: nothing unlocked.
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test("counted as GoatCounter events on the live site: a locked tool tapped, Request access, Email the creator, GitHub", async ({ page }) => {
+    // GoatCounter's stand-in keeps each event's name, marked as an event.
+    await page.route("https://gc.zgo.at/**", (route: Route) =>
+      route.fulfill({
+        contentType: "text/javascript",
+        body: "window.goatcounter = { count: (v) => (window.views = window.views || []).push(v.event ? `event:${v.path}` : v.path) };",
+      }),
+    );
+    await page.route("https://static.cloudflareinsights.com/**", (route: Route) =>
+      route.fulfill({ contentType: "text/javascript", headers: { "access-control-allow-origin": "*" }, body: "" }),
+    );
+    await page.route("https://*.goatcounter.com/**", (route: Route) => route.fulfill({ status: 204 }));
+    await page.route(`${LIVE}**`, (route: Route) => {
+      const file = DIST + (new URL(route.request().url()).pathname.slice("/ClassKernel-Science/".length) || "index.html");
+      return existsSync(file) && statSync(file).isFile() ? route.fulfill({ path: file }) : route.fulfill({ status: 404 });
+    });
+
+    await page.goto(LIVE);
+    const front = "/ClassKernel-Science/";
+    await expect.poll(() => views(page)).toEqual([front]);
+    await page.locator(".site-tool.is-locked", { hasText: "Circuit builder" }).click();
+    await expect.poll(() => views(page)).toEqual([front, "event:locked/circuit-builder"]);
+    // Neither a wrong password nor anything typed is sent.
+    await page.getByLabel("Access password").fill("not it");
+    await page.getByRole("button", { name: "Unlock" }).click();
+    await page.getByRole("button", { name: "Request access" }).click();
+    await expect.poll(() => views(page)).toEqual([front, "event:locked/circuit-builder", "event:request-access"]);
+    // Followed, these would open an email app and GitHub: only the counting is under test.
+    await page.locator(".access-links a").evaluateAll((links) => links.forEach((a) => a.addEventListener("click", (e) => e.preventDefault())));
+    await page.getByRole("link", { name: "Email the creator" }).click();
+    await page.getByRole("link", { name: "Request or report on GitHub" }).click();
+    await expect
+      .poll(() => views(page))
+      .toEqual([front, "event:locked/circuit-builder", "event:request-access", "event:email-creator", "event:github"]);
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+  });
+
+  test("nothing is counted anywhere else", async ({ page }) => {
+    await page.route("https://gc.zgo.at/**", (route: Route) => route.fulfill({ contentType: "text/javascript", body: GOATCOUNTER_STAND_IN }));
+    await page.goto("/");
+    await page.locator(".site-tool.is-locked", { hasText: "Circuit builder" }).click();
+    await page.getByRole("button", { name: "Request access" }).click();
+    await expect(page.getByRole("dialog", { name: "Request full access" })).toBeVisible();
+    expect(await views(page)).toEqual([]);
+    await expect(page.locator("script[data-goatcounter]")).toHaveCount(0);
+  });
+});
+
 test("the front page says visits are counted, and links to GitHub to report a problem or suggest an idea", async ({ page }) => {
   await page.goto("/");
   const foot = page.locator(".site-foot");

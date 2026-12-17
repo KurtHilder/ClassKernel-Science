@@ -1,0 +1,59 @@
+/* The full toolbox's dialog (AccessDialog.tsx: Log in and Request access) and the
+   privacy notice (PrivacyNotice.tsx). ClassKernel Science's own. */
+
+.tools-site .modal.access-dialog { width: min(560px, 92vw); }
+.access-dialog p { line-height: 1.5; }
+.access-lead { margin: 0 0 16px; }
+
+/* Log in */
+.access-label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 500; color: var(--text-dim); }
+.access-field { position: relative; }
+.tools-site .access-field input {
+  width: 100%; min-height: 48px; padding-right: 52px; font-size: 16px;
+  font-family: "Roboto Mono", ui-monospace, monospace; letter-spacing: 0.5px;
+}
+.access-field input[aria-invalid="true"] { border-color: var(--md-error); }
+.access-reveal { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); }
+.access-error { margin: 8px 0 0; font-size: 14px; color: var(--md-error); }
+.access-note { margin: 16px 0 0; font-size: 14px; color: var(--text-dim); }
+.tools-site .modal .access-actions { flex-wrap: wrap; align-items: center; }
+.access-gap { flex: 1; }
+.tools-site .modal .access-actions button.text { padding: 0 12px; }
+
+/* Request access */
+.access-copy p { margin: 0 0 12px; }
+.access-fine { font-size: 14px; font-style: italic; color: var(--text-dim); }
+.access-links { display: grid; gap: 8px; margin: 16px 0 8px; }
+.tools-site .access-link {
+  display: flex; align-items: center; justify-content: flex-start; gap: 10px; min-height: 44px; padding: 0 16px;
+  border: 1px solid var(--md-outline); border-radius: 22px; background: transparent; color: var(--md-primary);
+  font: inherit; font-weight: 500; text-decoration: none;
+}
+.tools-site a.access-link:hover { background: color-mix(in srgb, var(--md-primary) 8%, transparent); }
+.tools-site .access-link.primary { background: var(--md-primary); border-color: transparent; color: var(--md-on-primary); }
+.tools-site .access-link.primary:hover { background: var(--md-primary); box-shadow: var(--md-elev-1); }
+.access-link:focus-visible { outline: 3px solid var(--md-primary); outline-offset: 2px; }
+.access-address { margin: 4px 0 16px; font-size: 14px; }
+.access-email { font-family: "Roboto Mono", ui-monospace, monospace; user-select: all; overflow-wrap: anywhere; }
+.access-open { padding: 12px 14px; border-radius: var(--md-shape-m); background: var(--md-surface-container); font-size: 14px; }
+.access-open p { margin: 0; }
+.tools-site :is(.access-open, .privacy-text) a { color: var(--md-primary); font-weight: 500; }
+.access-open p + p { margin-top: 6px; }
+/* "How I handle your details" opens a dialog, so it is a button, made to look like the link beside it. */
+.tools-site button.access-inline {
+  display: inline; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none;
+  color: var(--md-primary); font: inherit; text-decoration: underline;
+}
+.tools-site button.access-inline::before { display: none; }
+
+/* The privacy notice */
+.tools-site .modal.privacy-dialog { width: min(640px, 92vw); }
+.privacy-text h3 { margin: 18px 0 4px; font-size: 16px; font-weight: 500; line-height: 22px; }
+.privacy-text p { margin: 0 0 8px; line-height: 1.5; }
+.privacy-text > p:first-child { margin-top: -8px; font-size: 13px; }
+
+/* On a phone the buttons take the whole width, one under another. */
+@media (max-width: 480px) {
+  .tools-site .modal .access-actions { flex-direction: column-reverse; align-items: stretch; }
+  .access-gap { display: none; }
+}
