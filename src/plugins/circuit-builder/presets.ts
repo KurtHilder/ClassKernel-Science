@@ -15,8 +15,17 @@ export interface Spec extends Partial<Omit<Part, "id" | "type" | "x" | "y" | "ro
   rev?: boolean;
 }
 
-export function build(specs: Spec[], paths: Array<Array<[number, number]>>, glowAt?: number): Circuit {
-  let c: Circuit = { ...EMPTY, parts: [] };
+export interface BuildOptions {
+  /** The lamps' full glow, W (left out: the brightest lamp's power). */
+  glowAt?: number;
+  /** Parts change resistance as they warm. */
+  nonOhmic?: boolean;
+}
+
+/** A circuit from part specs and wire paths (each a list of corners). A number for `options` is the full glow. */
+export function build(specs: Spec[], paths: Array<Array<[number, number]>>, options: number | BuildOptions = {}): Circuit {
+  const { glowAt, nonOhmic = false } = typeof options === "number" ? { glowAt: options } : options;
+  let c: Circuit = { ...EMPTY, parts: [], nonOhmic };
   specs.forEach((s, i) => {
     const { t, at, v, rev, ...props } = s;
     const rot = ((v ? 1 : 0) + (rev ? 2 : 0)) as Rot;
@@ -107,9 +116,9 @@ export const PRESETS: Preset[] = [
         [
           { t: "cell", at: [8, 3], emf: 12, cells: 3, showValue: true },
           { t: "ammeter", at: [13, 3], label: "A1" },
-          { t: "resistor", at: [10, 7], label: "R1", R: 4 },
+          { t: "resistor", at: [10, 7], label: "R1", R: 4, watts: 50 },
           { t: "ammeter", at: [14, 7], label: "A2" },
-          { t: "resistor", at: [10, 11], label: "R2", R: 6 },
+          { t: "resistor", at: [10, 11], label: "R2", R: 6, watts: 50 },
           { t: "ammeter", at: [14, 11], label: "A3" },
           { t: "voltmeter", at: [10, 13], label: "V" },
         ],
@@ -216,13 +225,13 @@ export const PRESETS: Preset[] = [
   {
     id: "filament-lamp",
     name: "Ohm's law: a filament lamp is not ohmic",
-    note: "G11 (EC-01). A 2,5 V filament lamp with a rheostat, an ammeter and a voltmeter across the lamp. Slide the rheostat, read V and I, and plot V against I: the graph curves, because the lamp's resistance rises as it heats. Switch the lamp to ohmic (or use a resistor) for the straight line.",
+    note: "G11 (EC-01). A 2,5 V filament lamp with a rheostat, an ammeter and a voltmeter across the lamp, in a non-ohmic circuit. Slide the rheostat, read V and I, and plot V against I: the graph curves, because the lamp's resistance rises as it heats. Turn Non-ohmic off (or use a resistor) for the straight line.",
     make: () =>
       build(
         [
           { t: "cell", at: [9, 4], emf: 3, r: 0.2, cells: 2, showValue: true },
           { t: "ammeter", at: [16, 7], v: true, label: "A" },
-          { t: "lamp", at: [12, 10], label: "L", R: 8.3, filament: true, ratedV: 2.5, showValue: true },
+          { t: "lamp", at: [12, 10], label: "L", R: 8.3, ratedV: 2.5, showValue: true },
           { t: "voltmeter", at: [12, 13], label: "V" },
           { t: "rheostat", at: [7, 10], R: 10, Rmax: 30 },
         ],
@@ -233,6 +242,61 @@ export const PRESETS: Preset[] = [
           [[11, 10], [11, 13]],
           [[13, 10], [13, 13]],
           [[6, 10], [4, 10], [4, 4], [8, 4]],
+        ],
+        { nonOhmic: true },
+      ),
+  },
+  {
+    id: "heating",
+    name: "Which resistor gets hottest?",
+    note: "G11. P = I²R = V²/R. R1 carries the whole 1,5 A and converts 9 W; R2 and R3 share the same 6 V, so the smaller resistance converts more (6 W against 3 W). Run it and watch them warm (fast-forward: a resistor takes a minute or two to settle). Turn on Non-ohmic and the current falls a little as they heat.",
+    make: () =>
+      build(
+        [
+          { t: "cell", at: [8, 3], emf: 12, cells: 3, showValue: true },
+          { t: "ammeter", at: [13, 3], label: "A" },
+          { t: "resistor", at: [17, 6], v: true, label: "R1", R: 4 },
+          { t: "resistor", at: [12, 9], label: "R2", R: 6 },
+          { t: "resistor", at: [12, 12], label: "R3", R: 12 },
+        ],
+        [
+          [[9, 3], [12, 3]],
+          [[14, 3], [17, 3], [17, 5]],
+          [[17, 7], [17, 12], [13, 12]],
+          [[17, 9], [13, 9]],
+          [[11, 9], [4, 9]],
+          [[7, 3], [4, 3], [4, 12], [11, 12]],
+        ],
+      ),
+  },
+  {
+    id: "led",
+    name: "An LED and its series resistor",
+    note: "G12, with the diodes. An LED conducts only along its arrow, and lights only once its pd reaches about 2 V (red): the green one points the other way and stays dark. The 200 Ω resistor takes the rest of the 6 V and holds the current near 20 mA. Close S2 to short out the resistor and the LED burns out (tap it to replace it).",
+    make: () =>
+      build(
+        [
+          { t: "cell", at: [8, 3], emf: 6, cells: 2, showValue: true },
+          { t: "switch", at: [12, 3], label: "S1", closed: true },
+          { t: "ammeter", at: [16, 6], v: true, label: "A" },
+          { t: "resistor", at: [13, 10], label: "R", R: 200, rev: true, flip: true },
+          { t: "switch", at: [13, 12], label: "S2", flip: true },
+          { t: "led", at: [8, 10], label: "LED1", rev: true, flip: true },
+          { t: "voltmeter", at: [8, 7], label: "V" },
+          { t: "led", at: [8, 13], label: "LED2", colour: "green", flip: true },
+        ],
+        [
+          [[9, 3], [11, 3]],
+          [[13, 3], [16, 3], [16, 5]],
+          [[16, 7], [16, 10], [14, 10]],
+          [[12, 10], [9, 10]],
+          [[14, 10], [14, 12]],
+          [[12, 10], [12, 12]],
+          [[7, 10], [4, 10], [4, 3], [7, 3]],
+          [[7, 10], [7, 7]],
+          [[9, 10], [9, 7]],
+          [[7, 10], [7, 13]],
+          [[9, 10], [9, 13]],
         ],
       ),
   },
@@ -314,7 +378,7 @@ export const PRESETS: Preset[] = [
           [[15, 10], [15, 12]],
           [[17, 10], [17, 12]],
         ],
-        6,
+        { glowAt: 6 },
       ),
   },
 ];

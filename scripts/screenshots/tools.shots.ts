@@ -154,6 +154,13 @@ test("the tools", async ({ page }) => {
   await page.getByLabel("Example circuit").selectOption("series-parallel-lamps");
   await toTop(page, ".cb-controls");
   await shot(page, "circuit-builder", 1200);
+  // Five minutes after switch-on, at a hundred times the speed: the resistors in their heat colours, and the Heat panel.
+  await page.getByLabel("Example circuit").selectOption("heating");
+  await page.getByRole("button", { name: "×100", exact: true }).click();
+  await expect(page.locator(".cb-time .cb-clock")).toHaveText(/^t = [3-9]\d\d s$/, { timeout: 15_000 });
+  await page.getByRole("button", { name: "Pause", exact: true }).click();
+  await page.locator(".cb-controls").evaluate((e) => (e.scrollTop = 266));
+  await shot(page, "circuit-builder-heat", 300);
 
   await openTool(page, "Photoelectric effect and spectra");
   await page.getByLabel("Compare with").selectOption("zinc");

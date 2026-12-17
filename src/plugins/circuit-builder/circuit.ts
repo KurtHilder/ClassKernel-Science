@@ -13,7 +13,11 @@
 export const COLS = 24;
 export const ROWS = 16;
 
-export type PartType = "cell" | "resistor" | "lamp" | "rheostat" | "ammeter" | "voltmeter" | "switch" | "fuse" | "diode";
+export type PartType = "cell" | "resistor" | "lamp" | "rheostat" | "ammeter" | "voltmeter" | "switch" | "fuse" | "diode" | "led";
+
+/** An LED's colour, which sets the pd it lights at (see LED_VOLTS in solve.ts). */
+export type LedColour = "red" | "yellow" | "green" | "blue" | "white";
+export const LED_COLOUR_NAMES: LedColour[] = ["red", "yellow", "green", "blue", "white"];
 
 /** Direction from terminal a to terminal b: 0 right, 1 down, 2 left, 3 up. */
 export type Rot = 0 | 1 | 2 | 3;
@@ -38,24 +42,32 @@ export interface Part {
   r: number;
   /** Cell: how many cells the symbol draws (a battery of 2 or 3 looks like one on paper). */
   cells: number;
-  /** Resistor and lamp: resistance in Ω (a filament lamp: when working at its rated pd). Rheostat: its setting now. */
+  /**
+   * Resistor: resistance in Ω, at room temperature. Rheostat: its setting now.
+   * Lamp: resistance in Ω; in a non-ohmic circuit, its working resistance, at
+   * its rated pd.
+   */
   R: number;
   /**
-   * Lamp: a filament lamp, not ohmic. Its filament heats as it carries more
-   * current and its resistance rises, from about a fifth of R cold to R at
-   * its rated pd (see filamentResistance in solve.ts). Off by default: the
-   * IEB treats lamps as ohmic.
+   * Lamp: the pd it is made to work at, V (a "2,5 V bulb"). In a non-ohmic
+   * circuit its filament has about a fifth of R cold and R at this pd (see
+   * filamentResistance in solve.ts).
    */
-  filament: boolean;
-  /** Filament lamp: the pd it is made to work at, V (a "2,5 V bulb"). */
   ratedV: number;
+  /**
+   * Resistor and rheostat: its power rating, W. Converting that much, it
+   * settles at 150 °C (drawn red); its temperature follows its power.
+   */
+  watts: number;
+  /** LED: its colour. */
+  colour: LedColour;
   /** Rheostat: its largest resistance in Ω. */
   Rmax: number;
   /** Switch: closed. */
   closed: boolean;
   /** Fuse: the current in A above which it blows. */
   rating: number;
-  /** Fuse: blown (stays blown until it is replaced). */
+  /** Fuse: blown. LED: burnt out. Either stays that way until it is replaced. */
   blown: boolean;
   /** Print the value (12 Ω, emf = 6 V…) beside the symbol. */
   showValue: boolean;
@@ -69,21 +81,28 @@ export interface Circuit {
   wires: string[];
   /** The power (W) at which a lamp glows at full brightness. */
   glowAt: number;
+  /**
+   * Resistors, rheostats and lamps change resistance as they heat: a lamp's
+   * filament a lot, a resistor a little. Off, they keep it, as the IEB
+   * assumes. (LEDs are never ohmic.)
+   */
+  nonOhmic: boolean;
 }
 
-export const EMPTY: Circuit = { parts: [], wires: [], glowAt: 1 };
+export const EMPTY: Circuit = { parts: [], wires: [], glowAt: 1, nonOhmic: false };
 
 /** What the palette and the property panel call each part, and its label prefix. */
 export const PART_INFO: Record<PartType, { name: string; prefix: string; hint: string }> = {
   cell: { name: "Cell / battery", prefix: "", hint: "emf and internal resistance; the long plate is +" },
-  resistor: { name: "Resistor", prefix: "R", hint: "a fixed resistance" },
-  lamp: { name: "Lamp", prefix: "L", hint: "ohmic: its resistance stays the same (or a filament lamp, whose resistance rises as it heats)" },
+  resistor: { name: "Resistor", prefix: "R", hint: "a fixed resistance; it warms with the power it converts" },
+  lamp: { name: "Lamp", prefix: "L", hint: "ohmic: its resistance stays the same (in a non-ohmic circuit, a filament lamp, whose resistance rises as it heats)" },
   rheostat: { name: "Rheostat", prefix: "", hint: "a variable resistor" },
   ammeter: { name: "Ammeter", prefix: "A", hint: "ideal: no resistance" },
   voltmeter: { name: "Voltmeter", prefix: "V", hint: "ideal: infinite resistance" },
   switch: { name: "Switch", prefix: "S", hint: "tap it to open or close it" },
   fuse: { name: "Fuse", prefix: "F", hint: "blows above its rating" },
   diode: { name: "Diode", prefix: "D", hint: "ideal: conducts only along the arrow" },
+  led: { name: "LED", prefix: "LED", hint: "lights along its arrow above about 2 V (3 V blue or white), and burns out above 50 mA" },
 };
 
 export const PART_TYPES = Object.keys(PART_INFO) as PartType[];
@@ -146,8 +165,9 @@ export function defaultPart(type: PartType, id: string, x: number, y: number, ro
     r: 0,
     cells: type === "cell" ? 2 : 1,
     R: type === "lamp" ? 4 : type === "rheostat" ? 10 : 10,
-    filament: false,
     ratedV: 2.5,
+    watts: type === "rheostat" ? 25 : 10,
+    colour: "red",
     Rmax: 20,
     closed: false,
     rating: 2,
@@ -448,7 +468,9 @@ export function fromFile(text: string | null): Circuit | null {
   if (!data || typeof data !== "object") return null;
   const d = data as Record<string, unknown>;
   if (d.kind !== FILE_KIND || !Array.isArray(d.parts) || !Array.isArray(d.wires)) return null;
-  let c: Circuit = { parts: [], wires: [], glowAt: num(d.glowAt, 1, 1e-6, 1e6) };
+  // A lamp ticked as a filament lamp (files from before the whole circuit could be): the circuit is non-ohmic.
+  const filament = d.parts.some((raw) => !!raw && typeof raw === "object" && (raw as Record<string, unknown>).filament === true);
+  let c: Circuit = { parts: [], wires: [], glowAt: num(d.glowAt, 1, 1e-6, 1e6), nonOhmic: d.nonOhmic === true || filament };
   for (const raw of d.parts) {
     if (!raw || typeof raw !== "object") continue;
     const r = raw as Record<string, unknown>;
@@ -469,8 +491,9 @@ export function fromFile(text: string | null): Circuit | null {
           r: num(r.r, base.r, 0, 1e6),
           cells: Math.round(num(r.cells, base.cells, 1, 4)),
           R: num(r.R, base.R, 0, 1e7),
-          filament: type === "lamp" && r.filament === true,
           ratedV: num(r.ratedV, base.ratedV, 0.01, 1e4),
+          watts: num(r.watts, base.watts, 1e-3, 1e6),
+          colour: LED_COLOUR_NAMES.includes(r.colour as LedColour) ? (r.colour as LedColour) : base.colour,
           Rmax: num(r.Rmax, base.Rmax, 0, 1e7),
           closed: r.closed === true,
           rating: num(r.rating, base.rating, 1e-3, 1e4),

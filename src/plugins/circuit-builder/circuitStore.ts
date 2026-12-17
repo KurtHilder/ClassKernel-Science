@@ -12,6 +12,10 @@ export type Mode = "build" | "run";
 export type Tool = "select" | "wire" | "erase" | PartType;
 export type Selection = { kind: "part"; id: string } | { kind: "wire"; edges: string[] } | null;
 
+/** How fast time runs while it runs: a hundredth (to watch a lamp's filament warm) to a hundred times (a resistor's). */
+export const SPEEDS = [0.01, 0.1, 1, 10, 100] as const;
+export type Speed = (typeof SPEEDS)[number];
+
 export interface CircuitOptions {
   grid: boolean;
   junctionDots: boolean;
@@ -22,6 +26,10 @@ export interface CircuitOptions {
   precision: Precision;
   /** Readouts show "?" so the class can predict first. */
   hideReadings: boolean;
+  /** Resistors and rheostats show their temperature: blue when cold, red at 150 °C. */
+  heatColours: boolean;
+  /** How fast time runs in Run. */
+  speed: Speed;
 }
 
 const DEFAULT_OPTIONS: CircuitOptions = {
@@ -31,6 +39,8 @@ const DEFAULT_OPTIONS: CircuitOptions = {
   electrons: false,
   precision: "dp2",
   hideReadings: false,
+  heatColours: true,
+  speed: 1,
 };
 
 const CIRCUIT_KEY = "classkernel.circuit.bench";
@@ -55,6 +65,7 @@ function loadOptions(): CircuitOptions {
       if (typeof saved[k] === typeof DEFAULT_OPTIONS[k]) (out as Record<string, unknown>)[k] = saved[k];
     }
     if (out.precision !== "dp2" && out.precision !== "sf3") out.precision = "dp2";
+    if (!SPEEDS.includes(out.speed)) out.speed = 1;
     return out;
   } catch {
     return { ...DEFAULT_OPTIONS };

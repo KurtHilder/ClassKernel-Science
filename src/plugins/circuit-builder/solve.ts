@@ -7,15 +7,19 @@
 //   no resistance, so the points they join are one electrical node. They are
 //   merged first (union–find), which is what makes a wire across a lamp short
 //   it out and an ammeter across a lamp take all the current.
-// - Resistors, lamps (ohmic, as the IEB assumes) and rheostats are
-//   conductances between nodes (a lamp marked as a filament lamp is not ohmic:
-//   its resistance follows the pd across it, found by solving again until the
-//   two agree — see solve); a cell is its emf in series with its internal
-//   resistance (a Norton source), or, with none, an exact voltage source. One
-//   with no internal resistance and only wire across it is given a micro-ohm,
-//   so the short circuit comes out as an enormous current instead of a matrix
-//   that can't be solved — and is reported as one.
-// - Voltmeters, open switches, blown fuses and blocking diodes carry nothing.
+// - Resistors, lamps and rheostats are conductances between nodes; a cell is
+//   its emf in series with its internal resistance (a Norton source), or, with
+//   none, an exact voltage source. One with no internal resistance and only
+//   wire across it is given a micro-ohm, so the short circuit comes out as an
+//   enormous current instead of a matrix that can't be solved — and is
+//   reported as one.
+// - Voltmeters, open switches, blown fuses, blocking diodes and burnt-out LEDs
+//   carry nothing.
+// - An LED is a real one: a junction whose current grows exponentially with
+//   the pd across it, I = Is(e^(V/nVt) − 1), in series with a few ohms. That
+//   isn't linear, so it is solved by Newton's method: each LED is replaced by
+//   the straight line that touches its curve where it is, the circuit solved,
+//   and again from there until nothing moves.
 //
 // The node voltages come from Gaussian elimination, one reference node per
 // separate piece of circuit. The currents in the zero-resistance links (each
@@ -28,8 +32,15 @@
 // carrying current backwards (or blocking a forward voltage) is flipped until
 // the guesses agree. Fuses blow one at a time, worst overload first, until
 // none is over its rating.
+//
+// Heat: every resistor, rheostat and lamp warms with the power it converts.
+// In an ohmic circuit (the exam's) that changes nothing but its colour and
+// its glow; in a non-ohmic one its resistance rises with its temperature — a
+// lamp's filament a lot, a resistor a little. solve() gives the circuit as it
+// settles, once everything has warmed up; solveNow() the circuit at a moment,
+// with the parts as warm as they are then (heat.ts moves the time on).
 
-import { Circuit, Part, edgeEnds, ptKey, terminals } from "./circuit";
+import { Circuit, LedColour, Part, edgeEnds, ptKey, terminals } from "./circuit";
 
 /** What a cell with no internal resistance is given, so a short circuit stays solvable. */
 export const IDEAL_R = 1e-6;
@@ -37,14 +48,142 @@ export const IDEAL_R = 1e-6;
 export const SHORT_CURRENT = 1e5;
 const EPS = 1e-9;
 
+// ---------- heat ----------
+
+/** Room temperature, °C: where every part starts, and the temperature a resistor's value is given at. */
+export const ROOM = 20;
+/** A resistor or rheostat converting its rated power settles at this temperature, °C (drawn red). */
+export const RATED_TEMP = 150;
+/**
+ * How much a resistor's resistance rises for each degree it warms, K⁻¹: that
+ * of nichrome, the wire in wire-wound resistors and in the school's
+ * resistance-wire practical. At 150 °C it is about 5 % up.
+ */
+export const ALPHA = 0.0004;
+/** A filament lamp's cold resistance, as a fraction of its working resistance. */
+export const FILAMENT_COLD = 0.2;
+
+/** The temperature a resistor or rheostat settles at converting P watts: 150 °C at its rating, °C. */
+export function settledTemperature(p: Pick<Part, "watts">, P: number): number {
+  return ROOM + ((RATED_TEMP - ROOM) * Math.abs(P)) / Math.max(p.watts, EPS);
+}
+
+/** A resistance given at room temperature, at temperature T (°C), in a non-ohmic circuit: R(1 + α(T − 20 °C)). */
+export function warmResistance(R: number, T: number): number {
+  return Math.max(0, R * (1 + ALPHA * (T - ROOM)));
+}
+
+/**
+ * A filament lamp's resistance with its filament warmed by `heat` watts (the
+ * power it settles at, once it has caught up). Its resistance rises with its
+ * temperature: R = R_cold + β·heat, with R_cold a fifth of the working
+ * resistance R and β set so that R is the working resistance at the rated pd.
+ */
+export function filamentAt(p: Pick<Part, "R" | "ratedV">, heat: number): number {
+  const hot = Math.max(p.R, EPS);
+  const cold = FILAMENT_COLD * hot;
+  const beta = ((hot - cold) * hot) / Math.max(p.ratedV * p.ratedV, EPS);
+  return cold + beta * Math.max(0, heat);
+}
+
+/**
+ * A filament lamp's resistance once it has settled with a pd V across it:
+ * the heat it settles at is the power it converts, V²/R, so
+ * R = R_cold + βV²/R, or R² − R_cold·R − βV² = 0.
+ */
+export function filamentResistance(p: Pick<Part, "R" | "ratedV">, V: number): number {
+  const hot = Math.max(p.R, EPS);
+  const cold = FILAMENT_COLD * hot;
+  const beta = ((hot - cold) * hot) / Math.max(p.ratedV * p.ratedV, EPS);
+  return (cold + Math.sqrt(cold * cold + 4 * beta * V * V)) / 2;
+}
+
+/**
+ * How warm the parts are at a moment: what solveNow() takes. A part that
+ * isn't listed is cold (at room temperature).
+ */
+export interface Warmth {
+  /** Resistors and rheostats: temperature, °C. */
+  T: Record<string, number>;
+  /** Lamps: the power their filament has warmed to, W (once it catches up, the power it converts). */
+  filament: Record<string, number>;
+}
+
+// ---------- LEDs ----------
+
+/** Each colour's pd at its working current (20 mA), V: about 2 V red to green, 3 V blue and white. */
+export const LED_VOLTS: Record<LedColour, number> = { red: 2.0, yellow: 2.1, green: 2.2, blue: 3.2, white: 3.2 };
+/** An LED's working current, A: full brightness. */
+export const LED_RATED = 0.02;
+/** The most an LED can take, A: more than this for a moment and it burns out. */
+export const LED_MAX = 0.05;
+/** n·kT/q for the junction, V (an ideality factor n of about 2 at room temperature). */
+const LED_NVT = 0.05;
+/** The resistance in series with the junction (its leads and the chip), Ω. */
+export const LED_RS = 10;
+/** A whisker of conductance across each junction, S, so a blocking LED still joins the circuit's arithmetic. */
+const GMIN = 1e-12;
+
+/** The junction's saturation current, A, set so that the LED carries its working current at its colour's pd. */
+function ledIs(colour: LedColour): number {
+  const vj = LED_VOLTS[colour] - LED_RATED * LED_RS;
+  return LED_RATED / Math.expm1(vj / LED_NVT);
+}
+
+/** The knee of a junction's curve, V: where Newton starts its pd with nothing better to go on. */
+const critical = (Is: number) => LED_NVT * Math.log(LED_NVT / (Math.SQRT2 * Is));
+
+/** The current through the junction (A) with pd v across it, and its slope dI/dv (S). */
+function junction(Is: number, v: number): { I: number; g: number } {
+  const e = Math.exp(Math.min(v / LED_NVT, 200));
+  return { I: Is * (e - 1), g: (Is * e) / LED_NVT };
+}
+
+/**
+ * Keep a Newton step on a junction's exponential sensible (the simulators'
+ * "pnjlim"): far up the curve, a step in pd becomes the step in pd that the
+ * same change in current would make, so e^(V/nVt) never runs away.
+ */
+function limitStep(next: number, last: number, Is: number): number {
+  const knee = critical(Is);
+  if (next > knee && Math.abs(next - last) > 2 * LED_NVT) {
+    if (last > 0) {
+      const arg = 1 + (next - last) / LED_NVT;
+      return arg > 0 ? last + LED_NVT * Math.log(arg) : knee;
+    }
+    return LED_NVT * Math.log(next / LED_NVT);
+  }
+  return next;
+}
+
+/** The current an LED carries with a pd V across it (anode + by V), A: its I–V curve, for the tests and the guide. */
+export function ledCurrent(colour: LedColour, V: number): number {
+  // I = Is(e^((V − I·Rs)/nVt) − 1): solved for I by Newton, from below.
+  const Is = ledIs(colour);
+  if (V <= 0) return junction(Is, V).I;
+  let I = 0;
+  for (let k = 0; k < 200; k++) {
+    const j = junction(Is, V - I * LED_RS);
+    const f = j.I - I;
+    const step = f / (1 + j.g * LED_RS);
+    I += step;
+    if (Math.abs(step) < 1e-15) break;
+  }
+  return I;
+}
+
 export interface PartReading {
   /** Current through the part from terminal a to terminal b, in A (for a cell: from − to + inside it). */
   I: number;
   /** V(a) − V(b): the potential difference across the part, in V. */
   V: number;
-  /** Power converted in the part, in W: I²R for a resistor or lamp; for a cell, what it delivers to the rest of the circuit. */
+  /** Power converted in the part, in W: I²R for a resistor or lamp, VI for an LED; for a cell, what it delivers to the rest of the circuit. */
   P: number;
-  /** Lamp: brightness as a fraction of full glow (P / glowAt), uncapped. */
+  /** Resistor, rheostat and lamp: its resistance now, Ω (in a non-ohmic circuit, at its temperature). LED: V/I (∞ while it is off). */
+  R: number;
+  /** Resistor and rheostat: its temperature, °C. */
+  T: number;
+  /** Lamp: brightness as a fraction of full glow (its filament's heat / glowAt), uncapped. LED: as a fraction of its brightness at 20 mA. */
   glow: number;
   /** Diode: conducting. */
   on: boolean;
@@ -58,9 +197,11 @@ export interface Solution {
   wires: Record<string, number>;
   /** Fuses that blow in this circuit as it stands (on top of any already blown). */
   blown: string[];
+  /** LEDs carrying more than they can take (LED_MAX): left like that, they burn out. */
+  overloaded: string[];
   /** Cells with nothing but wire (or other zero-resistance parts) across them. */
   shorted: string[];
-  /** False when the diodes never settled (it shouldn't happen; the last guess is shown). */
+  /** False when the diodes never settled, or Newton never did for the LEDs (it shouldn't happen; the last guess is shown). */
   settled: boolean;
 }
 
@@ -162,7 +303,10 @@ function shareFlows(vertexCount: number, edges: Array<[number, number]>, outflow
   return flows;
 }
 
-type Role = "link" | "conductor" | "cell" | "open";
+type Role = "link" | "conductor" | "cell" | "led" | "open";
+
+/** A resistor's, rheostat's or lamp's resistance as set, Ω (a rheostat: the part of its winding in use). */
+const resistanceOf = (p: Part) => (p.type === "rheostat" ? Math.min(p.R, p.Rmax) : p.R);
 
 /** How a part behaves electrically, given which fuses are blown and which diodes conduct. */
 function roleOf(p: Part, blown: Set<string>, diodeOn: Map<string, boolean>): Role {
@@ -171,9 +315,8 @@ function roleOf(p: Part, blown: Set<string>, diodeOn: Map<string, boolean>): Rol
       return "cell";
     case "resistor":
     case "lamp":
-      return p.R > EPS ? "conductor" : "link";
     case "rheostat":
-      return Math.min(p.R, p.Rmax) > EPS ? "conductor" : "link";
+      return resistanceOf(p) > EPS ? "conductor" : "link";
     case "ammeter":
       return "link";
     case "voltmeter":
@@ -184,20 +327,36 @@ function roleOf(p: Part, blown: Set<string>, diodeOn: Map<string, boolean>): Rol
       return blown.has(p.id) ? "open" : "link";
     case "diode":
       return diodeOn.get(p.id) ? "link" : "open";
+    case "led":
+      return p.blown ? "open" : "led";
   }
 }
 
-const resistanceOf = (p: Part) => (p.type === "rheostat" ? Math.min(p.R, p.Rmax) : p.R);
+/** How solveWith() is to take the parts that warm. */
+interface How {
+  /** Each resistor's, rheostat's and lamp's resistance now, Ω. */
+  Rof: (p: Part) => number;
+  /** Each resistor's and rheostat's temperature now, °C. Left out: where the power it converts now settles it. */
+  T?: (p: Part) => number;
+  /** Each lamp's filament heat now, W. Left out: the power it converts now (it has settled). */
+  heat?: (p: Part) => number;
+  /** Each LED junction's pd, V: where Newton starts, and is left where it ends. */
+  vj: Record<string, number>;
+  /** Work out the current along each wire step (only the drawing needs them). */
+  wires: boolean;
+}
 
-interface Static {
+interface Fixed {
   readings: Record<string, PartReading>;
   wires: Record<string, number>;
   /** V(a) − V(b) for each part, whether or not it conducts. */
   across: Record<string, number>;
+  /** False when Newton ran out of steps before the LEDs settled. */
+  converged: boolean;
 }
 
-/** One solve with the diodes and fuses fixed. */
-function solveFixed(c: Circuit, blown: Set<string>, diodeOn: Map<string, boolean>): Static {
+/** One solve with the diodes and fuses fixed (and, for the LEDs, Newton until it settles). */
+function solveFixed(c: Circuit, blown: Set<string>, diodeOn: Map<string, boolean>, how: How): Fixed {
   // Points, and the zero-resistance links that merge them into nodes.
   const index = new Map<string, number>();
   const sets = new Sets();
@@ -219,6 +378,7 @@ function solveFixed(c: Circuit, blown: Set<string>, diodeOn: Map<string, boolean
     return { a: at(p.x, p.y), b: at(q.x, q.y) };
   });
   const roles = c.parts.map((p) => roleOf(p, blown, diodeOn));
+  const Rnow = c.parts.map((p, i) => (roles[i] === "conductor" ? Math.max(how.Rof(p), EPS) : 0));
   for (const w of wireEnds) sets.union(w.a, w.b);
   c.parts.forEach((_, i) => roles[i] === "link" && sets.union(ends[i].a, ends[i].b));
 
@@ -234,7 +394,7 @@ function solveFixed(c: Circuit, blown: Set<string>, diodeOn: Map<string, boolean
   const pieces = new Sets();
   for (let i = 0; i < nodeCount; i++) pieces.add();
   c.parts.forEach((_, i) => {
-    if (roles[i] === "conductor" || roles[i] === "cell") pieces.union(nodeOf[ends[i].a], nodeOf[ends[i].b]);
+    if (roles[i] === "conductor" || roles[i] === "cell" || roles[i] === "led") pieces.union(nodeOf[ends[i].a], nodeOf[ends[i].b]);
   });
   // One reference node (0 V) per piece; the rest are unknowns.
   const unknown = new Array<number>(nodeCount).fill(-1);
@@ -245,6 +405,10 @@ function solveFixed(c: Circuit, blown: Set<string>, diodeOn: Map<string, boolean
     if (seenPiece.has(piece)) unknown[n] = count++;
     else seenPiece.add(piece);
   }
+  // Each LED has a node of its own inside it, between its series resistance (from a) and its junction (to b).
+  const leds = c.parts.flatMap((_, i) => (roles[i] === "led" ? [i] : []));
+  const inner = new Map(leds.map((i, k) => [i, count + k]));
+  const nodeUnknowns = count + leds.length;
 
   // A cell with no internal resistance is an exact voltage source (an extra
   // row: V+ − V− = emf, and its current as an extra unknown) — unless wire
@@ -268,21 +432,20 @@ function solveFixed(c: Circuit, blown: Set<string>, diodeOn: Map<string, boolean
   const sourceRow = new Map<number, number>(); // part index → its current's unknown
   for (const i of idealCells) {
     const g = idealGroups.find(nodeOf[ends[i].a]);
-    if (groupCells.get(g)! <= groupNodes.get(g)! - 1) sourceRow.set(i, count + sourceRow.size);
+    if (groupCells.get(g)! <= groupNodes.get(g)! - 1) sourceRow.set(i, nodeUnknowns + sourceRow.size);
   }
-  const size = count + sourceRow.size;
+  const size = nodeUnknowns + sourceRow.size;
 
   // Stamp the conductances, the cells' source currents and the exact sources.
   const A = Array.from({ length: size }, () => new Array<number>(size).fill(0));
   const rhs = new Array<number>(size).fill(0);
-  const stampG = (a: number, b: number, g: number) => {
-    const ia = unknown[a];
-    const ib = unknown[b];
-    if (ia >= 0) A[ia][ia] += g;
-    if (ib >= 0) A[ib][ib] += g;
+  /** A conductance g between two unknowns (−1: the reference node, 0 V). */
+  const stamp = (M: number[][], ia: number, ib: number, g: number) => {
+    if (ia >= 0) M[ia][ia] += g;
+    if (ib >= 0) M[ib][ib] += g;
     if (ia >= 0 && ib >= 0) {
-      A[ia][ib] -= g;
-      A[ib][ia] -= g;
+      M[ia][ib] -= g;
+      M[ib][ia] -= g;
     }
   };
   const inject = (n: number, current: number) => {
@@ -291,7 +454,8 @@ function solveFixed(c: Circuit, blown: Set<string>, diodeOn: Map<string, boolean
   c.parts.forEach((p, i) => {
     const a = nodeOf[ends[i].a];
     const b = nodeOf[ends[i].b];
-    if (roles[i] === "conductor") stampG(a, b, 1 / resistanceOf(p));
+    if (roles[i] === "conductor") stamp(A, unknown[a], unknown[b], 1 / Rnow[i]);
+    else if (roles[i] === "led") stamp(A, unknown[a], inner.get(i)!, 1 / LED_RS);
     else if (sourceRow.has(i)) {
       // Its current I (a → b inside the cell) leaves node a and arrives at node b; V(b) − V(a) = emf.
       const k = sourceRow.get(i)!;
@@ -306,13 +470,53 @@ function solveFixed(c: Circuit, blown: Set<string>, diodeOn: Map<string, boolean
       rhs[k] = p.emf;
     } else if (roles[i] === "cell") {
       const r = Math.max(p.r, IDEAL_R);
-      stampG(a, b, 1 / r);
+      stamp(A, unknown[a], unknown[b], 1 / r);
       // The emf drives p.emf / r from the − terminal (a) round to the + terminal (b).
       inject(b, p.emf / r);
       inject(a, -p.emf / r);
     }
   });
-  const solved = solveLinear(A, rhs);
+
+  // Solve. With LEDs, each junction is first replaced by the straight line
+  // touching its curve at its pd now — a conductance and a current source —
+  // and the pd that solve gives is the next guess (kept from running away up
+  // the exponential), until no junction's pd moves.
+  const Is = leds.map((i) => ledIs(c.parts[i].colour));
+  const vj = leds.map((i, k) => {
+    const v = how.vj[c.parts[i].id];
+    return typeof v === "number" && Number.isFinite(v) ? v : critical(Is[k]);
+  });
+  const below = (i: number) => unknown[nodeOf[ends[i].b]];
+  let solved: number[] = [];
+  let converged = true;
+  for (let step = 0; ; step++) {
+    const M = leds.length ? A.map((row) => row.slice()) : A;
+    const r = leds.length ? rhs.slice() : rhs;
+    leds.forEach((i, k) => {
+      const m = inner.get(i)!;
+      const nb = below(i);
+      const j = junction(Is[k], vj[k]);
+      const Ieq = j.I - j.g * vj[k]; // the line's current at 0 V
+      stamp(M, m, nb, j.g + GMIN);
+      r[m] -= Ieq;
+      if (nb >= 0) r[nb] += Ieq;
+    });
+    solved = solveLinear(M, r);
+    if (!leds.length) break;
+    let moved = 0;
+    leds.forEach((i, k) => {
+      const nb = below(i);
+      const next = limitStep(solved[inner.get(i)!] - (nb >= 0 ? solved[nb] : 0), vj[k], Is[k]);
+      moved = Math.max(moved, Math.abs(next - vj[k]));
+      vj[k] = next;
+    });
+    if (moved < 1e-9) break;
+    if (step >= 200) {
+      converged = false;
+      break;
+    }
+  }
+  leds.forEach((i, k) => (how.vj[c.parts[i].id] = vj[k]));
   const V = unknown.map((u) => (u >= 0 ? solved[u] : 0));
 
   // Each part's current, and what it pushes out of each point into the non-link parts.
@@ -328,8 +532,11 @@ function solveFixed(c: Circuit, blown: Set<string>, diodeOn: Map<string, boolean
     let I = 0;
     let P = 0;
     if (roles[i] === "conductor") {
-      I = v / resistanceOf(p);
-      P = (v * v) / resistanceOf(p);
+      I = v / Rnow[i];
+      P = (v * v) / Rnow[i];
+    } else if (roles[i] === "led") {
+      I = (V[a] - solved[inner.get(i)!]) / LED_RS;
+      P = v * I;
     } else if (roles[i] === "cell") {
       // v = V(a) − V(b) = −(terminal voltage)
       I = sourceRow.has(i) ? solved[sourceRow.get(i)!] : (p.emf + v) / Math.max(p.r, IDEAL_R);
@@ -339,7 +546,8 @@ function solveFixed(c: Circuit, blown: Set<string>, diodeOn: Map<string, boolean
       outflow[ends[i].a] += I;
       outflow[ends[i].b] -= I;
     }
-    readings[p.id] = { I, V: v, P, glow: 0, on: p.type === "diode" ? !!diodeOn.get(p.id) : false, floating };
+    const on = p.type === "diode" ? !!diodeOn.get(p.id) : false;
+    readings[p.id] = { I, V: v, P, R: Rnow[i], T: ROOM, glow: 0, on, floating };
   });
 
   // Inside each node, in two steps so the arithmetic stays exact. First the
@@ -365,21 +573,23 @@ function solveFixed(c: Circuit, blown: Set<string>, diodeOn: Map<string, boolean
     linkParts.map((l) => [islandOf[l.a], islandOf[l.b]]),
     (v) => islandOut[v],
   );
-  // Then the wire steps within each island, carrying what the parts and those links push in and out.
-  const pointOut = [...outflow];
-  linkParts.forEach((l, k) => {
-    readings[l.id].I = linkFlows[k];
-    pointOut[l.a] += linkFlows[k];
-    pointOut[l.b] -= linkFlows[k];
-  });
-  const wireFlows = shareFlows(
-    sets.parent.length,
-    wireEnds.map((w) => [w.a, w.b]),
-    (v) => pointOut[v],
-  );
+  linkParts.forEach((l, k) => (readings[l.id].I = linkFlows[k]));
   const wires: Record<string, number> = {};
-  c.wires.forEach((w, i) => (wires[w] = wireFlows[i]));
-  return { readings, wires, across };
+  if (how.wires) {
+    // Then the wire steps within each island, carrying what the parts and those links push in and out.
+    const pointOut = [...outflow];
+    linkParts.forEach((l, k) => {
+      pointOut[l.a] += linkFlows[k];
+      pointOut[l.b] -= linkFlows[k];
+    });
+    const wireFlows = shareFlows(
+      sets.parent.length,
+      wireEnds.map((w) => [w.a, w.b]),
+      (v) => pointOut[v],
+    );
+    c.wires.forEach((w, i) => (wires[w] = wireFlows[i]));
+  }
+  return { readings, wires, across, converged };
 }
 
 /** Clean rounding noise to exact zeros, so an idle meter reads 0,00 and not −0,00. */
@@ -387,51 +597,15 @@ function tidy(n: number, scale: number): number {
   return Math.abs(n) < 1e-9 * Math.max(1, scale) ? 0 : n;
 }
 
-/**
- * A filament lamp's resistance with a pd V across it. The filament warms until
- * the heat it gives off balances the power it converts, and its resistance
- * rises with its temperature: R = R_cold + βP, with R_cold a fifth of the
- * working resistance R at the rated pd V_r and β set so that R(V_r) = R.
- * With P = V²/R that is R² − R_cold·R − βV² = 0.
- */
-export const FILAMENT_COLD = 0.2;
-export function filamentResistance(p: Pick<Part, "R" | "ratedV">, V: number): number {
-  const hot = Math.max(p.R, EPS);
-  const cold = FILAMENT_COLD * hot;
-  const beta = ((hot - cold) * hot) / Math.max(p.ratedV * p.ratedV, EPS);
-  return (cold + Math.sqrt(cold * cold + 4 * beta * V * V)) / 2;
-}
+/** The current at which an LED counts as lit (on), A. */
+const LED_LIT = 0.001;
 
-/** Solve the circuit as it stands: every part's current, voltage and power, and every wire's current. */
-export function solve(c: Circuit): Solution {
-  const lamps = c.parts.filter((p) => p.type === "lamp" && p.filament && p.R > EPS);
-  if (lamps.length === 0) return solveOhmic(c);
-  // Each filament lamp starts at its working resistance; solve, set each to
-  // the resistance its pd gives, and repeat (half-steps, so it settles) until
-  // nothing changes. The readings are then those of the lamps as they are.
-  const R = new Map(lamps.map((l) => [l.id, l.R]));
-  let sol = solveOhmic(c);
-  for (let round = 0; round < 300; round++) {
-    const withR: Circuit = { ...c, parts: c.parts.map((p) => (R.has(p.id) ? { ...p, R: R.get(p.id)! } : p)) };
-    sol = solveOhmic(withR);
-    let change = 0;
-    for (const l of lamps) {
-      const target = filamentResistance(l, Math.abs(sol.parts[l.id]?.V ?? 0));
-      const now = R.get(l.id)!;
-      const next = round < 200 ? now + 0.5 * (target - now) : target;
-      change = Math.max(change, Math.abs(next - now) / Math.max(now, EPS));
-      R.set(l.id, next);
-    }
-    if (change < 1e-10) break;
-  }
-  return sol;
-}
-
-function solveOhmic(c: Circuit): Solution {
+/** Solve the circuit with each part's resistance (and warmth) as `how` gives it: the diodes settled and any overloaded fuse blown. */
+function solveWith(c: Circuit, how: How): Solution {
   const blown = new Set(c.parts.filter((p) => p.type === "fuse" && p.blown).map((p) => p.id));
   const newlyBlown: string[] = [];
   const diodes = c.parts.filter((p) => p.type === "diode");
-  let result: Static | null = null;
+  let result: Fixed | null = null;
   let settled = true;
 
   for (let round = 0; round <= c.parts.length; round++) {
@@ -439,7 +613,7 @@ function solveOhmic(c: Circuit): Solution {
     const diodeOn = new Map(diodes.map((d) => [d.id, true]));
     settled = false;
     for (let tries = 0; tries < 4 * diodes.length + 8; tries++) {
-      result = solveFixed(c, blown, diodeOn);
+      result = solveFixed(c, blown, diodeOn, how);
       let worst: string | null = null;
       let worstBy = EPS;
       for (const d of diodes) {
@@ -475,19 +649,88 @@ function solveOhmic(c: Circuit): Solution {
   const wires: Record<string, number> = result?.wires ?? {};
   const scale = Math.max(1, ...c.parts.map((p) => (p.type === "cell" ? p.emf : 0)));
   const shorted: string[] = [];
+  const overloaded: string[] = [];
   for (const p of c.parts) {
     const r = readings[p.id];
     if (!r) continue;
     r.I = tidy(r.I, 1);
     r.V = tidy(r.V, scale);
     r.P = tidy(r.P, 1);
-    if (p.type === "lamp") r.glow = c.glowAt > 0 ? r.P / c.glowAt : 0;
+    if (p.type === "resistor" || p.type === "rheostat") r.T = how.T ? how.T(p) : settledTemperature(p, r.P);
+    if (p.type === "lamp") r.glow = c.glowAt > 0 ? (how.heat ? how.heat(p) : r.P) / c.glowAt : 0;
+    if (p.type === "led") {
+      r.R = r.I !== 0 ? r.V / r.I : Infinity;
+      r.glow = Math.max(0, r.I) / LED_RATED;
+      r.on = r.I >= LED_LIT;
+      if (r.I > LED_MAX) overloaded.push(p.id);
+    }
     // A cell is short-circuited when nothing but zero-resistance links joins its terminals.
     // Or when it drives a current only a short could (two cells with no internal resistance fighting in parallel).
     if (p.type === "cell" && p.emf > 0 && Math.abs(r.I) > 0 && (Math.abs(r.V) < 1e-6 * p.emf || Math.abs(r.I) >= SHORT_CURRENT)) shorted.push(p.id);
   }
   for (const k of Object.keys(wires)) wires[k] = tidy(wires[k], 1);
-  return { parts: readings, wires, blown: newlyBlown, shorted, settled };
+  return { parts: readings, wires, blown: newlyBlown, overloaded, shorted, settled: settled && !!result?.converged };
+}
+
+/** A resistor's, rheostat's or lamp's resistance now, Ω: as set in an ohmic circuit; in a non-ohmic one, at its warmth (cold if `w` doesn't say). */
+export function resistanceNow(c: Circuit, p: Part, w?: Warmth): number {
+  const R = resistanceOf(p);
+  if (!c.nonOhmic) return R;
+  if (p.type === "lamp") return filamentAt(p, w?.filament[p.id] ?? 0);
+  if (p.type === "resistor" || p.type === "rheostat") return warmResistance(R, w?.T[p.id] ?? ROOM);
+  return R;
+}
+
+/**
+ * Solve the circuit as it settles, once everything has warmed up: every part's
+ * current, voltage and power, every wire's current, and each resistor's
+ * temperature. In a non-ohmic circuit the parts' resistances depend on how
+ * warm they are, which depends on the power they convert, which depends on
+ * their resistances: so guess (lamps at their working resistance, resistors
+ * cold), solve, warm each part halfway to where that power settles it, and
+ * repeat until nothing changes.
+ */
+export function solve(c: Circuit): Solution {
+  const vj: Record<string, number> = {};
+  const warms = (p: Part) => (p.type === "resistor" || p.type === "rheostat" || p.type === "lamp") && resistanceOf(p) > EPS;
+  const heated = c.nonOhmic ? c.parts.filter(warms) : [];
+  if (heated.length === 0) return solveWith(c, { Rof: resistanceOf, vj, wires: true });
+  const w: Warmth = { T: {}, filament: {} };
+  for (const p of heated) {
+    if (p.type === "lamp") w.filament[p.id] = (p.ratedV * p.ratedV) / p.R;
+    else w.T[p.id] = ROOM;
+  }
+  const Rof = (p: Part) => resistanceNow(c, p, w);
+  for (let round = 0; round < 300; round++) {
+    const sol = solveWith(c, { Rof, vj, wires: false });
+    const k = round < 200 ? 0.5 : 1;
+    let change = 0;
+    for (const p of heated) {
+      const P = Math.abs(sol.parts[p.id]?.P ?? 0);
+      const before = Rof(p);
+      if (p.type === "lamp") w.filament[p.id] += k * (P - w.filament[p.id]);
+      else w.T[p.id] += k * (settledTemperature(p, P) - w.T[p.id]);
+      change = Math.max(change, Math.abs(Rof(p) - before) / Math.max(before, EPS));
+    }
+    if (change < 1e-10) break;
+  }
+  return solveNow(c, w, vj);
+}
+
+/**
+ * Solve the circuit at a moment, with its parts as warm as `w` says (a part it
+ * doesn't list is cold): what heat.ts shows as time runs. In an ohmic circuit
+ * only the temperatures and the lamps' glow depend on it. LEDs start Newton
+ * from `vj`, which is left where they ended, for next time.
+ */
+export function solveNow(c: Circuit, w: Warmth, vj: Record<string, number> = {}, wires = true): Solution {
+  return solveWith(c, {
+    Rof: (p) => resistanceNow(c, p, w),
+    T: (p) => w.T[p.id] ?? ROOM,
+    heat: (p) => w.filament[p.id] ?? 0,
+    vj,
+    wires,
+  });
 }
 
 /** What a meter shows: the size of its current or voltage (digital meters in an exam read positive). */

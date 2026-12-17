@@ -2,7 +2,7 @@ import { Fragment, PointerEvent as ReactPointerEvent, ReactNode, useCallback, us
 import { useAppPick } from "../../store/appStore";
 import { savePluginFile } from "../host";
 import { canvasToPng, mm } from "../png";
-import { formatNumber } from "../numbers";
+import { formatFixed, formatNumber, formatSigFigs } from "../numbers";
 import { prefersReducedMotion } from "../../lib/motion";
 import { enterFullscreen, restoreWindow } from "../../lib/teachingWindow";
 import Icon from "../../components/Icon";
@@ -11,6 +11,8 @@ import {
   COLS,
   Circuit,
   EMPTY,
+  LED_COLOUR_NAMES,
+  LedColour,
   PART_INFO,
   PART_TYPES,
   Part,
@@ -37,11 +39,15 @@ import {
   wireAt,
   wireRun,
 } from "./circuit";
-import { Look, Precision, G, SCENE_H, SCENE_W, advanceFlow, drawCircuit, drawPaletteIcon, measure, readingText } from "./drawing";
+import { HEAT_STOPS, Look, Precision, G, SCENE_H, SCENE_W, advanceFlow, drawCircuit, drawPaletteIcon, measure, readingText } from "./drawing";
 import { PRESETS, brightestLamp, presetById } from "./presets";
-import { PartReading, SHORT_CURRENT, cellFigures, filamentResistance, meterValue, solve } from "./solve";
-import { Mode, Tool, useCircuit } from "./circuitStore";
+import { LED_MAX, PartReading, RATED_TEMP, ROOM, SHORT_CURRENT, Solution, cellFigures, meterValue, solve, solveNow } from "./solve";
+import { Mode, SPEEDS, Speed, Tool, useCircuit } from "./circuitStore";
+import { Moment, advance, switchOn } from "./heat";
 import "./circuit-builder.css";
+
+/** Shown to the class: the space below the bar of buttons, and between it and the circuit (px; see .cb-class-bar). */
+const CLASS_BAR_GAP = 14;
 
 /** Millimetres per grid step in the saved picture: a lamp comes out about 9 mm across, as on a printed paper. */
 const PRINT_GRID_MM = 9;
@@ -53,6 +59,28 @@ const PRECISIONS: Array<{ value: Precision; label: string }> = [
   { value: "sf3", label: "3 sig. figs" },
 ];
 
+const SPEED_OPTIONS: Array<{ value: Speed; label: string }> = SPEEDS.map((v) => ({ value: v, label: `×${formatNumber(v, 2)}` }));
+
+const LED_COLOURS: Array<{ value: LedColour; label: string }> = LED_COLOUR_NAMES.map((c) => ({ value: c, label: c[0].toUpperCase() + c.slice(1) }));
+
+/** The clock: seconds since switch-on, to as many decimals as the speed makes worth reading. */
+function clockText(t: number, speed: Speed): string {
+  const decimals = speed <= 0.01 ? 3 : speed <= 0.1 ? 2 : speed <= 1 ? 1 : 0;
+  return `t = ${formatFixed(t, decimals)} s`;
+}
+
+/** The heat colours' key: a strip from room temperature to the 150 °C of a resistor at its rated power. */
+function HeatKey() {
+  const strip = `linear-gradient(to right, ${HEAT_STOPS.map(([f, c]) => `${c} ${f * 100}%`).join(", ")})`;
+  return (
+    <span className="cb-heat-key" title="A resistor's colour shows its temperature: it reaches 150 °C converting its rated power">
+      <span className="cb-num">{ROOM} °C</span>
+      <span className="cb-heat-strip" style={{ background: strip }} aria-hidden />
+      <span className="cb-num">{RATED_TEMP} °C</span>
+    </span>
+  );
+}
+
 /** "R1" → R<sub>1</sub>, the way the diagram writes it. */
 function Label({ text }: { text: string }) {
   return (
@@ -62,13 +90,17 @@ function Label({ text }: { text: string }) {
   );
 }
 
+/** A label that already says what the part is ("LED1"): it stands alone, without the kind in front. */
+const saysWhatItIs = (p: Part) => p.label.toUpperCase().startsWith(PART_INFO[p.type].name.toUpperCase());
+
 /** What the memo and the property panel call a part: its label, or its kind (numbered if there are several unlabelled). */
 function partName(c: Circuit, p: Part): ReactNode {
   const kind = PART_INFO[p.type].name.replace(" / battery", "");
   if (p.label) {
+    const alone = p.type === "ammeter" || p.type === "voltmeter" || saysWhatItIs(p);
     return (
       <>
-        {p.type === "ammeter" || p.type === "voltmeter" ? "" : `${kind} `}
+        {alone ? "" : `${kind} `}
         <Label text={p.label} />
       </>
     );
@@ -217,27 +249,52 @@ export default function CircuitBuilder() {
     setDragState(d);
   };
 
+  // ---------- time ----------
+  // In Run, time runs from switch-on: every part warms towards where its power
+  // takes it (heat.ts). The moment lives here, moved on by the drawing loop.
+  const moment = useRef<Moment>(switchOn());
+  const [playing, setPlaying] = useState(true);
+  /** Bumped as time runs (a few times a second) and when it jumps, so the readings follow the clock. */
+  const [tick, setTick] = useState(0);
+  /** The readings at the latest frame, while time runs (the drawing uses them; the memo catches up at the next tick). */
+  const frameSolution = useRef<Solution | null>(null);
+  const restart = useCallback(() => {
+    moment.current = switchOn();
+    frameSolution.current = null;
+    setTick((n) => n + 1);
+  }, []);
+  const pause = useCallback(() => {
+    setPlaying(false);
+    setTick((n) => n + 1); // the readings at the very moment it stopped
+  }, []);
+
   // The circuit on screen: while erasing, the working copy.
   const shown = drag?.kind === "erase" ? drag.working : circuit;
-  const solution = useMemo(() => solve(shown), [shown]);
-  const loose = useMemo(() => looseEnds(shown), [shown]);
   const running = mode === "run";
+  // Building: the circuit as it settles (for the checks). Running: at the moment on the clock.
+  // (`tick` stands for the moment, which is kept in a ref.)
+  const solution = useMemo(
+    () => (running ? solveNow(shown, moment.current, { ...moment.current.vj }) : solve(shown)),
+    [shown, running, tick],
+  );
+  const loose = useMemo(() => looseEnds(shown), [shown]);
 
   // A fuse that blows while the circuit runs stays blown — part of the change that blew it.
   useEffect(() => {
     if (!running || !solution.blown.length || drag) return;
-    let next = circuit;
-    for (const id of solution.blown) next = updatePart(next, id, { blown: true });
-    s.amend(next);
-  }, [running, solution, circuit, drag, s]);
+    const st = useCircuit.getState();
+    let next = st.circuit;
+    for (const id of solution.blown) if (next.parts.some((p) => p.id === id && !p.blown)) next = updatePart(next, id, { blown: true });
+    if (next !== st.circuit) st.amend(next);
+  }, [running, solution, drag]);
 
   const selectedPart = selection?.kind === "part" ? circuit.parts.find((p) => p.id === selection.id) ?? null : null;
 
   // ---------- drawing ----------
 
   const phase = useRef(new Map<string, number>());
-  const live = useRef({ shown, solution, mode, options, selection, drag, hover, tool, placeRot, loose });
-  live.current = { shown, solution, mode, options, selection, drag, hover, tool, placeRot, loose };
+  const live = useRef({ shown, solution, mode, options, selection, drag, hover, tool, placeRot, loose, playing });
+  live.current = { shown, solution, mode, options, selection, drag, hover, tool, placeRot, loose, playing };
   const dirty = useRef(true);
   dirty.current = true;
 
@@ -261,6 +318,7 @@ export default function CircuitBuilder() {
       junctionDots: L.options.junctionDots,
       readings: run ? (L.options.hideReadings ? "hide" : "show") : "none",
       glow: run,
+      heat: run && L.options.heatColours,
       precision: L.options.precision,
       selectedPart: L.selection?.kind === "part" ? L.selection.id : null,
       selectedWires: L.selection?.kind === "wire" ? new Set(L.selection.edges) : undefined,
@@ -272,11 +330,15 @@ export default function CircuitBuilder() {
     };
   }, []);
 
-  // Size the canvas to its box, at the screen's pixel density.
+  // Size the canvas to its box, at the screen's pixel density. Shown to the
+  // class, the bar of buttons along the bottom can wrap onto a second row (on
+  // a phone, or a narrow window): the circuit keeps above it, however tall.
   const fit = useCallback(() => {
     const canvas = canvasRef.current;
     const stage = stageRef.current;
     if (!canvas || !stage) return;
+    const bar = stage.querySelector<HTMLElement>(".cb-class-bar");
+    stage.style.paddingBottom = bar ? `${bar.offsetHeight + 2 * CLASS_BAR_GAP}px` : "";
     const box = stage.getBoundingClientRect();
     const style = getComputedStyle(stage);
     const padX = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
@@ -296,7 +358,10 @@ export default function CircuitBuilder() {
     const stage = stageRef.current;
     if (!stage || typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(fit);
-    observer.observe(stage);
+    // The border box: fit changes the stage's padding, which must not set it off again.
+    observer.observe(stage, { box: "border-box" });
+    const bar = stage.querySelector(".cb-class-bar");
+    if (bar) observer.observe(bar);
     return () => observer.disconnect();
   }, [fit, classView]);
 
@@ -306,25 +371,45 @@ export default function CircuitBuilder() {
   const target = useRef<{ circuit: Circuit | null; mode: Mode | null; view: View }>({ circuit: null, mode: null, view: FULL_VIEW });
   const scratch = useRef<CanvasRenderingContext2D | null>(null);
 
-  // The loop: move the current on, and draw when anything changed. The
-  // current moves even when the computer asks for fewer animations (Windows'
-  // "Animation effects" off, common on school machines): here the movement is
-  // the lesson. Only the glide to the zoomed view is skipped then.
+  // The loop: move time and the current on, and draw when anything changed.
+  // Time and the current move even when the computer asks for fewer
+  // animations (Windows' "Animation effects" off, common on school machines):
+  // here the movement is the lesson. Only the glide to the zoomed view is
+  // skipped then.
   useEffect(() => {
     let frame = 0;
     let last = performance.now();
-    const tick = (now: number) => {
-      frame = requestAnimationFrame(tick);
+    let published = last;
+    const loop = (now: number) => {
+      frame = requestAnimationFrame(loop);
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       const L = live.current;
       const still = prefersReducedMotion();
-      const animate = L.mode === "run" && L.options.flow;
-      if (animate) advanceFlow(phase.current, L.shown, L.solution, dt, L.options.electrons);
-      if (target.current.circuit !== L.shown || target.current.mode !== L.mode) {
+      const run = L.mode === "run";
+      const timeRuns = run && L.playing;
+      // In Run the store holds the circuit on screen (nothing is being erased), and is ahead of a render.
+      const shownNow = run ? useCircuit.getState().circuit : L.shown;
+      let sol = L.solution;
+      if (timeRuns) {
+        const step = advance(shownNow, moment.current, dt * L.options.speed);
+        moment.current = step.moment;
+        frameSolution.current = step.solution;
+        sol = step.solution;
+        // A fuse that blew, or an LED that burnt out, stays that way: part of the change that did it.
+        if (step.circuit !== shownNow) useCircuit.getState().amend(step.circuit);
+        if (now - published > 150) {
+          published = now;
+          setTick((n) => n + 1);
+        }
+        dirty.current = true;
+      }
+      const animate = timeRuns && L.options.flow;
+      if (animate) advanceFlow(phase.current, shownNow, sol, dt, L.options.electrons);
+      if (target.current.circuit !== shownNow || target.current.mode !== L.mode) {
         scratch.current ??= document.createElement("canvas").getContext("2d");
-        const goal = L.mode === "run" && scratch.current ? fitView(scratch.current, L.shown) : FULL_VIEW;
-        target.current = { circuit: L.shown, mode: L.mode, view: goal };
+        const goal = run && scratch.current ? fitView(scratch.current, shownNow) : FULL_VIEW;
+        target.current = { circuit: shownNow, mode: L.mode, view: goal };
       }
       const goal = target.current.view;
       const v = view.current;
@@ -351,9 +436,9 @@ export default function CircuitBuilder() {
       const sx = canvas.width / v.w;
       const sy = canvas.height / v.h;
       ctx.setTransform(sx, 0, 0, sy, -v.x * sx, -v.y * sy);
-      drawCircuit(ctx, L.shown, L.solution, lookNow());
+      drawCircuit(ctx, shownNow, sol, lookNow());
     };
-    frame = requestAnimationFrame(tick);
+    frame = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(frame);
   }, [lookNow]);
 
@@ -460,7 +545,7 @@ export default function CircuitBuilder() {
       const p = circuit.parts.find((q) => q.id === d.id);
       if (!p) return;
       if (p.type === "switch") s.commit(updatePart(circuit, p.id, { closed: !p.closed }));
-      else if (p.type === "fuse" && p.blown) s.commit(updatePart(circuit, p.id, { blown: false }));
+      else if ((p.type === "fuse" || p.type === "led") && p.blown) s.commit(updatePart(circuit, p.id, { blown: false }));
       s.select({ kind: "part", id: p.id });
     }
   };
@@ -468,7 +553,7 @@ export default function CircuitBuilder() {
   const cursorFor = (g: { x: number; y: number }) => {
     if (running) {
       const p = partAt(circuit, g.x, g.y);
-      return p && (p.type === "switch" || (p.type === "fuse" && p.blown)) ? "pointer" : p ? "default" : "default";
+      return p && (p.type === "switch" || ((p.type === "fuse" || p.type === "led") && p.blown)) ? "pointer" : "default";
     }
     if (tool === "wire" || tool in PART_INFO) return "crosshair";
     if (tool === "erase") return "not-allowed";
@@ -495,16 +580,24 @@ export default function CircuitBuilder() {
     else showToast("There's no room to turn it");
   }, [showToast]);
 
-  const changeMode = useCallback((m: Mode) => {
-    const st = useCircuit.getState();
-    if (m === "run") {
-      // Off the scale (a circuit built from scratch, or changed a lot): make the brightest lamp full glow.
-      const brightest = brightestLamp(st.circuit);
-      if (brightest > 1.5 * st.circuit.glowAt || brightest < 0.1 * st.circuit.glowAt) st.amend({ ...st.circuit, glowAt: brightest });
-    }
-    st.setMode(m);
-    setDrag(null);
-  }, []);
+  const changeMode = useCallback(
+    (m: Mode) => {
+      const st = useCircuit.getState();
+      if (m === "run") {
+        // Off the scale (a circuit built from scratch, or changed a lot): make the brightest lamp full glow.
+        const brightest = brightestLamp(st.circuit);
+        if (brightest > 1.5 * st.circuit.glowAt || brightest < 0.1 * st.circuit.glowAt) st.amend({ ...st.circuit, glowAt: brightest });
+        // Running is switching on: from cold, with the clock going.
+        if (st.mode !== "run") {
+          restart();
+          setPlaying(true);
+        }
+      }
+      st.setMode(m);
+      setDrag(null);
+    },
+    [restart],
+  );
 
   const loadPreset = (id: string) => {
     setPresetId(id);
@@ -513,6 +606,7 @@ export default function CircuitBuilder() {
     s.commit(preset.make());
     s.select(null);
     phase.current.clear();
+    restart();
   };
 
   const classViewRef = useRef(classView);
@@ -628,6 +722,7 @@ export default function CircuitBuilder() {
     }
     s.commit(c);
     s.select(null);
+    restart();
     setStatus(`Opened ${file.name}`);
   };
 
@@ -642,6 +737,8 @@ export default function CircuitBuilder() {
   const fmt = (v: number) => readingText(v, options.precision);
   const cells = circuit.parts.filter((p) => p.type === "cell");
   const blownNow = circuit.parts.filter((p) => p.type === "fuse" && p.blown);
+  const burntNow = circuit.parts.filter((p) => p.type === "led" && p.blown);
+  const heaters = circuit.parts.some((p) => p.type === "resistor" || p.type === "rheostat");
   const meters = circuit.parts.filter((p) => p.type === "ammeter" || p.type === "voltmeter");
   const others = circuit.parts.filter((p) => p.type !== "ammeter" && p.type !== "voltmeter" && p.type !== "cell");
   const hidden = options.hideReadings;
@@ -661,14 +758,52 @@ export default function CircuitBuilder() {
     );
   }
   for (const f of blownNow) warnings.push(<>Fuse {partName(circuit, f)} has blown. Tap it to replace it (open a switch first, or it will blow again).</>);
+  for (const l of burntNow) {
+    warnings.push(<>{partName(circuit, l)} has burnt out: more than {formatNumber(LED_MAX * 1000, 0)} mA went through it. Tap it to replace it (with a resistor in series, or it will burn out again).</>);
+  }
+  for (const id of solution.overloaded) {
+    const l = circuit.parts.find((q) => q.id === id);
+    if (!l) continue;
+    warnings.push(
+      <>
+        {partName(circuit, l)} is carrying {fmt((solution.parts[id]?.I ?? 0) * 1000)} mA, more than the {formatNumber(LED_MAX * 1000, 0)} mA it can take: it burns out as soon as
+        time runs. An LED needs a resistor in series.
+      </>,
+    );
+  }
+  for (const p of circuit.parts) {
+    if (p.type !== "resistor" && p.type !== "rheostat") continue;
+    const P = Math.abs(solution.parts[p.id]?.P ?? 0);
+    if (P > p.watts * (1 + 1e-9)) {
+      warnings.push(
+        <>
+          {partName(circuit, p)} is converting {fmt(P)} W, more than its {formatNumber(p.watts, 3)} W rating: it heads for over {RATED_TEMP} °C (a real one might
+          burn out). Give it a higher rating, or more resistance.
+        </>,
+      );
+    }
+  }
   if (loose.length) warnings.push(<>{loose.length === 1 ? "A wire end or terminal is" : `${loose.length} wire ends or terminals are`} joined to nothing (circled in red while building).</>);
   if (!cells.length && circuit.parts.length) warnings.push(<>There's no cell, so nothing flows. Add a cell or battery.</>);
-  if (!solution.settled) warnings.push(<>The diodes in this circuit never settled on a consistent state; the readings may be wrong.</>);
+  if (!solution.settled) warnings.push(<>The diodes or LEDs in this circuit never settled on a consistent state; the readings may be wrong.</>);
 
   const ariaSummary = useMemo(() => {
     const bits = meters.map((p) => `${p.label || PART_INFO[p.type].name} reads ${hidden || !running ? "?" : readingText(meterValue(p, solution.parts[p.id]), options.precision)} ${p.type === "ammeter" ? "A" : "V"}`);
     return `Circuit with ${circuit.parts.length} parts. ${bits.join(". ")}`;
   }, [meters, circuit.parts.length, hidden, running, solution, options.precision]);
+
+  // Pause and Carry on.
+  const playButton = (small: boolean) =>
+    playing ? (
+      <button className={small ? "small" : ""} onClick={pause}>
+        <Icon name="pause" size={small ? 18 : 20} /> Pause
+      </button>
+    ) : (
+      <button className={small ? "small primary" : "primary"} onClick={() => setPlaying(true)}>
+        <Icon name="play_arrow" size={small ? 18 : 20} /> Carry on
+      </button>
+    );
+  const clock = clockText(moment.current.t, options.speed);
 
   const modeSwitch = (
     <Segmented<Mode>
@@ -699,7 +834,7 @@ export default function CircuitBuilder() {
             </div>
             <p className="muted cb-note">
               {running
-                ? "Running: the meters read and the lamps glow. Tap a switch to open or close it; tap any part to change its value."
+                ? "Running from switch-on: the meters read, the lamps glow and the parts warm up. Tap a switch to open or close it; tap any part to change its value."
                 : "Building: pick a part, then tap the grid to place it. Drag from an end to draw a wire; drop a part on a wire to cut it in."}
             </p>
             <div className="row cb-row">
@@ -750,6 +885,28 @@ export default function CircuitBuilder() {
             </label>
             {presetId && <p className="muted cb-note">{presetById(presetId)?.note}</p>}
             <p className="muted cb-note">Loading one replaces the circuit; Undo brings yours back.</p>
+          </div>
+
+          <div className="panel">
+            <h3>Heat</h3>
+            <label className="cb-check">
+              <input type="checkbox" checked={circuit.nonOhmic} onChange={(e) => s.commit({ ...circuit, nonOhmic: e.target.checked })} />
+              Non-ohmic: resistance rises as the parts heat up
+            </label>
+            <p className="muted cb-note cb-under-check">
+              {circuit.nonOhmic
+                ? "Every lamp is a filament lamp: cold, it has about a fifth of its working resistance, which it reaches at its rated pd. A resistor's resistance rises about 5 % by 150 °C. Their V–I graphs curve."
+                : "Resistors and lamps keep their resistance however hot they get (ohmic), as the exam assumes. LEDs are never ohmic."}
+            </p>
+            <label className="cb-check">
+              <input type="checkbox" checked={options.heatColours} onChange={(e) => s.setOptions({ heatColours: e.target.checked })} />
+              Heat colours: resistors go from blue to red as they warm
+            </label>
+            {options.heatColours && <HeatKey />}
+            <p className="muted cb-note">
+              Time runs in Run, from switch-on with everything cold. A lamp's filament warms in a tenth of a second (slow time down to watch it); a resistor takes a
+              minute or two (speed it up). The more power a resistor converts, the hotter it settles: 150 °C at its power rating.
+            </p>
           </div>
 
           {!running && (
@@ -819,6 +976,7 @@ export default function CircuitBuilder() {
               key={selectedPart.id}
               part={selectedPart}
               circuit={circuit}
+              nonOhmic={circuit.nonOhmic}
               reading={r(selectedPart)}
               running={running}
               hidden={hidden}
@@ -899,6 +1057,19 @@ export default function CircuitBuilder() {
           {classView && (
             <div className="cb-class-bar">
               {modeSwitch}
+              {running && (
+                <>
+                  {playButton(false)}
+                  <span className="cb-clock cb-num">{clock}</span>
+                  <select aria-label="Time speed" value={options.speed} onChange={(e) => s.setOptions({ speed: Number(e.target.value) as Speed })}>
+                    {SPEED_OPTIONS.map((o) => (
+                      <option key={o.value} value={o.value}>
+                        {o.label}
+                      </option>
+                    ))}
+                  </select>
+                </>
+              )}
               <button onClick={() => s.setOptions({ hideReadings: !hidden })}>
                 <Icon name={hidden ? "visibility" : "quiz"} size={20} /> {hidden ? "Show the readings" : "Question mode"}
               </button>
@@ -912,6 +1083,23 @@ export default function CircuitBuilder() {
             </div>
           )}
         </div>
+
+        {!classView && running && (
+          <div className="panel cb-time" role="group" aria-label="Time">
+            {playButton(true)}
+            <button className="small" onClick={restart} title="Back to switch-on: no time gone, everything cold">
+              <Icon name="restart_alt" size={18} /> Start again
+            </button>
+            <span className="cb-clock cb-num">{clock}</span>
+            <Segmented<Speed> small label="Time speed" options={SPEED_OPTIONS} value={options.speed} onChange={(v) => s.setOptions({ speed: v })} />
+            {options.heatColours && heaters && (
+              <>
+                <span className="cb-spacer" />
+                <HeatKey />
+              </>
+            )}
+          </div>
+        )}
 
         {!classView && (
           <div className="panel cb-memo">
@@ -954,7 +1142,7 @@ export default function CircuitBuilder() {
                   </table>
                 )}
                 {cells.map((p) => {
-                  const f = cellFigures(p, r(p) ?? { I: 0, V: 0, P: 0, glow: 0, on: false, floating: false });
+                  const f = cellFigures(p, r(p) ?? { I: 0, V: 0, P: 0, R: 0, T: ROOM, glow: 0, on: false, floating: false });
                   const short = Math.abs(f.current) >= SHORT_CURRENT;
                   return (
                     <dl className="cb-facts" key={p.id}>
@@ -997,6 +1185,7 @@ export default function CircuitBuilder() {
                         <th className="cb-right">V (V)</th>
                         <th className="cb-right">I (A)</th>
                         <th className="cb-right">P (W)</th>
+                        {heaters && <th className="cb-right">T (°C)</th>}
                         <th>State</th>
                       </tr>
                     </thead>
@@ -1007,10 +1196,11 @@ export default function CircuitBuilder() {
                         return (
                           <tr key={p.id}>
                             <td>{partName(circuit, p)}</td>
-                            <td className="cb-right cb-num">{resistanceText(p, pr)}</td>
+                            <td className="cb-right cb-num">{resistanceText(p, pr, circuit.nonOhmic)}</td>
                             <td className="cb-right cb-num">{fmt(Math.abs(pr?.V ?? 0))}</td>
                             <td className="cb-right cb-num">{short ? "∞" : fmt(Math.abs(pr?.I ?? 0))}</td>
                             <td className="cb-right cb-num">{hasPower(p) ? fmt(Math.abs(pr?.P ?? 0)) : "—"}</td>
+                            {heaters && <td className="cb-right cb-num">{warms(p) ? formatFixed(pr?.T ?? ROOM, 1) : "—"}</td>}
                             <td className="muted">{stateText(p, pr)}</td>
                           </tr>
                         );
@@ -1019,8 +1209,11 @@ export default function CircuitBuilder() {
                   </table>
                 )}
                 <p className="muted cb-note">
-                  Ideal meters (an ammeter has no resistance, a voltmeter infinite), ohmic lamps and ideal diodes, as the exam assumes. A lamp marked as a filament lamp is not ohmic: its resistance rises as it heats.
-                  Meters show the size of the reading.
+                  Ideal meters (an ammeter has no resistance, a voltmeter infinite) and ideal diodes, as the exam assumes.{" "}
+                  {circuit.nonOhmic
+                    ? "Non-ohmic: each lamp's resistance rises as its filament heats, and each resistor's a little as it warms. "
+                    : "Ohmic resistors and lamps: their resistance stays the same however hot they get. "}
+                  LEDs are real ones. Readings are at the moment on the clock ({clock}). Meters show the size of the reading.
                 </p>
               </>
             )}
@@ -1042,8 +1235,9 @@ const EMPTY_PART: Part = {
   r: 0,
   cells: 2,
   R: 1,
-  filament: false,
   ratedV: 2.5,
+  watts: 10,
+  colour: "red",
   Rmax: 1,
   closed: false,
   rating: 1,
@@ -1053,19 +1247,25 @@ const EMPTY_PART: Part = {
 };
 
 function hasPower(p: Part) {
-  return p.type === "resistor" || p.type === "lamp" || p.type === "rheostat";
+  return p.type === "resistor" || p.type === "lamp" || p.type === "rheostat" || p.type === "led";
 }
 
-function resistanceText(p: Part, r?: PartReading): string {
+/** A resistor or a rheostat: it has a temperature, and a heat colour. */
+function warms(p: Part) {
+  return p.type === "resistor" || p.type === "rheostat";
+}
+
+/** Its resistance for the memo: in a non-ohmic circuit, what it is now (R = V/I, to 3 significant figures); an LED's always is. */
+function resistanceText(p: Part, r: PartReading | undefined, nonOhmic: boolean): string {
+  const now = (set: number) => (nonOhmic && r ? formatSigFigs(r.R, 3) : formatNumber(set, 3));
   switch (p.type) {
     case "lamp":
-      // A filament lamp's resistance is what it is at this current: R = V/I.
-      if (p.filament) return filamentNow(p, r);
-      return formatNumber(p.R, 3);
     case "resistor":
-      return formatNumber(p.R, 3);
+      return now(p.R);
     case "rheostat":
-      return `${formatNumber(Math.min(p.R, p.Rmax), 3)} of ${formatNumber(p.Rmax, 3)}`;
+      return `${now(Math.min(p.R, p.Rmax))} of ${formatNumber(p.Rmax, 3)}`;
+    case "led":
+      return p.blown || !r || !Number.isFinite(r.R) ? "∞" : formatSigFigs(Math.abs(r.R), 3);
     case "switch":
       return p.closed ? "0" : "∞";
     case "fuse":
@@ -1073,12 +1273,6 @@ function resistanceText(p: Part, r?: PartReading): string {
     default:
       return "—";
   }
-}
-
-/** A filament lamp's resistance at the current it carries now (V/I), or its cold resistance with none. */
-function filamentNow(p: Part, r?: PartReading): string {
-  if (r && Math.abs(r.I) > 1e-9) return formatNumber(Math.abs(r.V / r.I), 3);
-  return formatNumber(filamentResistance(p, 0), 3);
 }
 
 function stateText(p: Part, r: PartReading | undefined): string {
@@ -1093,6 +1287,14 @@ function stateText(p: Part, r: PartReading | undefined): string {
       return p.blown ? "blown" : `intact (rated ${formatNumber(p.rating, 3)} A)`;
     case "diode":
       return r?.on && Math.abs(r.I) > 1e-9 ? "conducting" : r?.on ? "forward, no current" : "blocking";
+    case "led":
+      if (p.blown) return "burnt out";
+      if ((r?.I ?? 0) > LED_MAX) return "overloaded: it will burn out";
+      if (r?.on) return `lit, ${Math.round(Math.min(r.glow, 9.99) * 100)} % of its 20 mA brightness`;
+      return (r?.V ?? 0) < 0 ? "dark: facing against the current" : "dark: its pd is below what it lights at";
+    case "resistor":
+    case "rheostat":
+      return r && Math.abs(r.P) > p.watts * (1 + 1e-9) ? `over its ${formatNumber(p.watts, 3)} W rating` : "";
     default:
       return "";
   }
@@ -1114,6 +1316,7 @@ function meterNote(c: Circuit, p: Part, r: PartReading | undefined): string {
 function PartPanel({
   part: p,
   circuit,
+  nonOhmic,
   reading,
   running,
   hidden,
@@ -1124,6 +1327,7 @@ function PartPanel({
 }: {
   part: Part;
   circuit: Circuit;
+  nonOhmic: boolean;
   reading: PartReading | undefined;
   running: boolean;
   hidden: boolean;
@@ -1133,15 +1337,27 @@ function PartPanel({
   onDelete: () => void;
 }) {
   const info = PART_INFO[p.type];
-  const valued = p.type === "cell" || p.type === "resistor" || p.type === "lamp" || p.type === "rheostat" || p.type === "fuse";
+  const valued = p.type === "cell" || p.type === "resistor" || p.type === "lamp" || p.type === "rheostat" || p.type === "fuse" || p.type === "led";
+  const rating = (
+    <>
+      <NumberField label="Power rating" unit="W" value={p.watts} min={0.001} max={1e6} onChange={(v) => onPatch({ watts: v }, "watts")} />
+      <p className="muted cb-note cb-field-note">Converting this much, it settles at {RATED_TEMP} °C (drawn red).</p>
+    </>
+  );
   return (
     <div className="panel cb-part">
       <h3>
-        {info.name}
-        {p.label && (
+        {p.label && saysWhatItIs(p) ? (
+          <Label text={p.label} />
+        ) : (
           <>
-            {" "}
-            <Label text={p.label} />
+            {info.name}
+            {p.label && (
+              <>
+                {" "}
+                <Label text={p.label} />
+              </>
+            )}
           </>
         )}
       </h3>
@@ -1166,24 +1382,36 @@ function PartPanel({
           </div>
         </>
       )}
-      {p.type === "resistor" && <NumberField label="Resistance" unit="Ω" value={p.R} min={0} max={1e7} onChange={(v) => onPatch({ R: v }, "R")} />}
-      {p.type === "lamp" && (
+      {p.type === "resistor" && (
         <>
-          <label className="cb-check">
-            <input type="checkbox" checked={p.filament} onChange={(e) => onPatch({ filament: e.target.checked })} />
-            Filament lamp: not ohmic (its resistance rises as it heats)
-          </label>
-          {p.filament ? (
-            <>
-              <NumberField label="Working resistance" unit="Ω" value={p.R} min={0} max={1e7} onChange={(v) => onPatch({ R: v }, "R")} />
-              <NumberField label="at its rated pd" unit="V" value={p.ratedV} min={0.01} max={10000} onChange={(v) => onPatch({ ratedV: v }, "ratedV")} />
-              <p className="muted cb-note">
-                Cold, it has about a fifth of its working resistance. Its V–I graph curves: plot V against I as the rheostat changes, and the gradient
-                (its resistance) grows.
-              </p>
-            </>
-          ) : (
-            <NumberField label="Resistance" unit="Ω" value={p.R} min={0} max={1e7} onChange={(v) => onPatch({ R: v }, "R")} />
+          <NumberField label={nonOhmic ? "Resistance at 20 °C" : "Resistance"} unit="Ω" value={p.R} min={0} max={1e7} onChange={(v) => onPatch({ R: v }, "R")} />
+          {rating}
+        </>
+      )}
+      {p.type === "lamp" &&
+        (nonOhmic ? (
+          <>
+            <NumberField label="Working resistance" unit="Ω" value={p.R} min={0} max={1e7} onChange={(v) => onPatch({ R: v }, "R")} />
+            <NumberField label="at its rated pd" unit="V" value={p.ratedV} min={0.01} max={10000} onChange={(v) => onPatch({ ratedV: v }, "ratedV")} />
+            <p className="muted cb-note">
+              A filament lamp (the circuit is non-ohmic). Cold, it has about a fifth of its working resistance. Its V–I graph curves: plot V against I as the
+              rheostat changes, and the gradient (its resistance) grows.
+            </p>
+          </>
+        ) : (
+          <NumberField label="Resistance" unit="Ω" value={p.R} min={0} max={1e7} onChange={(v) => onPatch({ R: v }, "R")} />
+        ))}
+      {p.type === "led" && (
+        <>
+          <div className="row cb-row">
+            <span className="cb-field-label">Colour</span>
+            <Segmented<LedColour> small label="LED colour" options={LED_COLOURS} value={p.colour} onChange={(v) => onPatch({ colour: v })} />
+          </div>
+          <p className="muted cb-note">Full brightness at 20 mA. A resistor in series keeps the current down.</p>
+          {p.blown && (
+            <button className="small" onClick={() => onPatch({ blown: false })}>
+              Replace the LED
+            </button>
           )}
         </>
       )}
@@ -1205,6 +1433,7 @@ function PartPanel({
             />
           </div>
           <NumberField label="Largest resistance" unit="Ω" value={p.Rmax} min={0.01} max={1e7} onChange={(v) => onPatch({ Rmax: v, R: Math.min(p.R, v) }, "Rmax")} />
+          {rating}
         </>
       )}
       {p.type === "switch" && (
@@ -1273,17 +1502,25 @@ function PartPanel({
               <dd>{fmt(Math.abs(reading.V))} V</dd>
             </>
           )}
-          {p.type === "lamp" && p.filament && (
+          {nonOhmic && (p.type === "lamp" || warms(p)) && (
             <>
               <dt>Resistance now</dt>
-              <dd>{filamentNow(p, reading)} Ω (R = V/I)</dd>
+              <dd>{formatSigFigs(reading.R, 3)} Ω (R = V/I)</dd>
             </>
           )}
           {hasPower(p) && (
             <>
               <dt>Power</dt>
               <dd>
-                {fmt(reading.P)} W{p.type === "lamp" ? ` — ${stateText(p, reading)}` : ""}
+                {fmt(reading.P)} W{p.type === "lamp" || p.type === "led" ? ` — ${stateText(p, reading)}` : ""}
+              </dd>
+            </>
+          )}
+          {warms(p) && (
+            <>
+              <dt>Temperature</dt>
+              <dd>
+                {formatFixed(reading.T, 1)} °C{stateText(p, reading) ? ` — ${stateText(p, reading)}` : ""}
               </dd>
             </>
           )}

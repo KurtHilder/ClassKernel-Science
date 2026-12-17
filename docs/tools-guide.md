@@ -452,16 +452,16 @@ uploaded.
 ## Circuit builder
 
 Draw a circuit the way the exam papers do — black and white, the IEC symbols, wires at right angles — then run it:
-the ammeters and voltmeters show their readings, each lamp glows with the power it uses, and the current moves round
-the wires.
+the ammeters and voltmeters show their readings, each lamp glows with the power it uses and each LED with its current,
+the resistors warm up from blue to red, and the current moves round the wires.
 
 ![The circuit builder running: the ammeter reads and each lamp glows with its power](images/circuit-builder.png)
 
 **Building** (the **Build** button)
 
 - **Parts**: cell or battery (emf and internal resistance; 1 to 4 cells drawn, the long plate is +), resistor, lamp,
-  rheostat, ammeter, voltmeter, switch, fuse and diode. Lamps are drawn as a circle with a cross, resistors as plain
-  rectangles.
+  rheostat, ammeter, voltmeter, switch, fuse, diode and LED (light-emitting diode). Lamps are drawn as a circle with a
+  cross, resistors as plain rectangles, an LED as a diode with two arrows pointing away from it.
 - Tap a part, then tap the grid to place it (**Across** or **Down**; drag before you let go to move it). Drop a part
   on a wire and it cuts itself in.
 - **Wires**: drag from a part's end or any point on a wire, round corners as you go. Where three wires meet there is
@@ -470,10 +470,9 @@ the wires.
   tap a wire to select it up to the next junction. **Erase** removes whatever you drag over. **Ctrl+Z** undoes,
   **Ctrl+Y** redoes; the arrows move the whole circuit.
 - The selected part's panel sets its label (digits after a letter print as a subscript: R1 → R₁), its value and
-  whether the value is printed beside it (12 Ω, emf = 12 V; r = 1 Ω, 2 A).
-- A lamp can be ticked as a **filament lamp**: not ohmic. Give its working resistance at its rated pd; cold, it has
-  about a fifth of that, and its resistance rises with the current, so its V–I graph curves. The panel shows its
-  **resistance now** (V/I).
+  whether the value is printed beside it (12 Ω, emf = 12 V; r = 1 Ω, 2 A). A resistor or a rheostat also has a
+  **power rating** (10 W, or 25 W for a rheostat, until you change it); an LED has a **colour**: red, yellow, green,
+  blue or white.
 
 **Running** (the **Run** button)
 
@@ -483,34 +482,67 @@ the wires.
   current, the brightness and the terminal voltage follow.
 - A lamp's glow follows its power, P = I²R, against **A lamp glows fully at … W**. That stays fixed while you open and
   close switches, so a lamp that dims really is using less power; **Set it to the brightest lamp now** rescales it.
+- An **LED** conducts only along its arrow, and lights only once the pd across it reaches about 2 V (red, yellow,
+  green) or 3 V (blue, white). Its brightness follows the current, full at 20 mA. More than 50 mA burns it out: it
+  turns grey with a cross and stays that way until you tap it to replace it. Give it a resistor in series.
 - A **fuse** blows when the current is over its rating and stays blown until you tap it to replace it.
 - **Show the current moving** animates conventional current (orange dots, + to −) or, ticked, electron flow (blue,
   − to +), faster where the current is bigger. It moves even when the device is set to show fewer animations.
-- **Question mode** turns every reading into “?” for the class to predict; **Show to class** fills the screen.
+- **Question mode** turns every reading into “?” for the class to predict; **Show to class** fills the screen, with
+  **Pause**, the clock and the speed in the bar along the bottom.
+
+**Time and heat** (the bar under the circuit while it runs, and the **Heat** panel)
+
+![The heating example, five minutes after switch-on at a hundred times the speed: R1 converts the most power and is the hottest](images/circuit-builder-heat.png)
+
+- **Time runs** from switch-on, with every part at room temperature (20 °C); the clock shows the seconds since.
+  **Pause** stops it and **Carry on** carries on. **Start again** goes back to switch-on, with everything cold; so
+  does going from Build to Run, loading an example or opening a circuit.
+- **Speed**: ×0,01, ×0,1, ×1, ×10 or ×100. A lamp's filament warms in about a tenth of a second (slow time right
+  down to watch it); a resistor takes a minute or two (speed it up).
+- **Heat colours** (on until you untick them) colour each resistor and rheostat by its temperature, like a thermal
+  camera: blue when cold, then green, yellow and orange, to red at 150 °C. The more power a resistor converts, the
+  hotter it settles: 150 °C at its power rating, 85 °C at half of it. The memo gives each one's temperature, and a
+  warning names any resistor converting more than its rating.
+- **Non-ohmic** (off until you tick it, as the exam assumes ohmic parts) is one switch for the whole circuit. On,
+  every lamp is a filament lamp: its panel takes the working resistance it reaches at its rated pd, and cold it has
+  about a fifth of that. A resistor's resistance rises about 5 % between 20 °C and 150 °C. So a lamp lets a surge of
+  current through at switch-on and then settles lower, the current through a warming resistor falls a little, and both
+  V–I graphs curve. A part's panel shows its **resistance now** (V ÷ I), its power and its temperature. Off, every
+  resistor and lamp keeps its resistance however hot it gets. LEDs and diodes are never ohmic.
 
 **The memo** under the circuit: every meter's reading; for each cell the current, the terminal voltage worked as
 V = ε − Ir with the lost volts, the external resistance V ÷ I and the power; and R, V, I and P for every other part,
-with each lamp's brightness, each switch, fuse and diode's state. Warnings name a short circuit, a blown fuse, loose
-ends or a missing cell.
+with each resistor's temperature, each lamp's and LED's brightness, and each switch, fuse and diode's state, all at
+the moment on the clock. Warnings name a short circuit, a blown fuse, a burnt-out or overloaded LED, a resistor over
+its power rating, loose ends or a missing cell.
 
 **Examples** — the shapes the papers keep using, with fresh values: series lamps with an ammeter and a voltmeter
 (G08–G09); lamps in series and parallel with a switch (G09); parallel resistors with an ammeter per branch (G09–G10);
 internal resistance — emf, terminal voltage and lost volts (G12); two switches (G11–G12); a rheostat and a lamp
 (G11); diodes (G12); a fuse in the main line (G08); Ohm's law with a filament lamp, a rheostat and the meters, to
-show it is not ohmic (G10); and meters connected the wrong way round (a voltmeter in
+show it is not ohmic (G10); which resistor gets hottest, P = I²R = V²/R, watched as they warm (G11); an LED and its
+series resistor, with a second LED turned round (G12); and meters connected the wrong way round (a voltmeter in
 series, an ammeter across a lamp). Loading one replaces the circuit; Undo brings yours back.
 
-**The physics** is the exam's: ideal meters (an ammeter has no resistance, a voltmeter infinite), ohmic lamps
-(unless ticked as a filament lamp),
-ideal diodes (they conduct only along the arrow, with no voltage drop) and plain wire with no resistance — so a wire
+**The physics** is the exam's: ideal meters (an ammeter has no resistance, a voltmeter infinite), ohmic resistors
+and lamps (unless **Non-ohmic** is on), ideal diodes (they conduct only along the arrow, with no voltage drop) and
+plain wire with no resistance — so a wire
 across a part shorts it out, and a voltmeter in series reads the emf while nothing flows. The circuit is solved by
 nodal analysis; a cell with no internal resistance and nothing but wire across it is reported as a short circuit
 (the current shows as ∞).
 
+LEDs are the exception: they behave like real ones, with a diode's steep V–I curve and a little resistance in series,
+so the pd across a lit LED hardly changes as its current rises. A resistor warms as Newton's law of cooling says: it
+heads for the temperature its power sets, 20 °C + 130 °C × P ÷ power rating, getting about two-thirds of the way
+there every 30 s; a lamp's filament does the same every 0,1 s. With **Non-ohmic** on, a resistor's resistance rises
+with nichrome's temperature coefficient, 0,0004 K⁻¹. A fuse still blows the moment the current passes its rating.
+
 **Saving**: **Save PNG…** saves the diagram cropped to the circuit at 300 dpi (a lamp comes out about 9 mm across, as
-on a printed paper), without the grid, the glow or the current — tick *Put the meter readings in the picture* for a
-memo version. **Save circuit…** writes the circuit to a small `.json` file and **Open circuit…** reads one back. This
-browser remembers the circuit you were working on; nothing is uploaded.
+on a printed paper), without the grid, the glow, the heat colours or the current — tick *Put the meter readings in
+the picture* for a memo version. **Save circuit…** writes the circuit, Non-ohmic on or off, to a small `.json` file
+and **Open circuit…** reads one back (one saved with a lamp ticked as a filament lamp opens with Non-ohmic on). This
+browser remembers the circuit you were working on, the speed and the heat colours; nothing is uploaded.
 
 ## Photoelectric effect and spectra
 
