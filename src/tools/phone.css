@@ -82,7 +82,7 @@
 /* Held sideways, the screen is short: a slimmer header leaves more of it to the tool. */
 @media (max-height: 500px) {
   .tools-site .site-bar { min-height: calc(48px + env(safe-area-inset-top)); padding-bottom: 4px; }
-  .tools-site .site-bar .top-bar-title { font-size: 18px; }
+  .tools-site .site-titles { --title-size: 16px; }
 }
 
 /* ---------- a phone held upright ---------- */

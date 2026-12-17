@@ -55,6 +55,24 @@ test.describe("on the narrowest phone (320 pixels)", () => {
   });
 });
 
+test.describe("the header on the narrowest phone (320 pixels)", () => {
+  test.use(phone("iPhone SE"));
+
+  test("its two lines fit, on the front page and in the tool with the longest name", async ({ page }) => {
+    for (const address of ["/", "/#/photoelectric"]) {
+      await page.goto(address);
+      for (const line of [page.locator(".site-overline"), page.locator(".top-bar-title")]) {
+        const box = (await line.boundingBox())!;
+        expect(box.x + box.width, address).toBeLessThanOrEqual(320);
+      }
+      const sizes = await page.evaluate(() =>
+        [".site-overline", ".top-bar-title"].map((sel) => getComputedStyle(document.querySelector(sel)!).fontSize),
+      );
+      expect(sizes[0], address).toBe(sizes[1]);
+    }
+  });
+});
+
 test.describe("on a phone", () => {
   test.use(phone("iPhone 13"));
 

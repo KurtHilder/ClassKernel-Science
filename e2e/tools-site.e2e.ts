@@ -2,7 +2,7 @@ import { Page, expect, test as base } from "@playwright/test";
 import { ALL_TOOLS } from "./fixtures";
 
 // The site: the tools grouped on the front page, each at an address of its
-// own, in St Benedict's navy and gold.
+// own, in navy and gold.
 
 const SITE = "/";
 const WEB_TOOLS = ALL_TOOLS;
@@ -21,6 +21,7 @@ const test = base.extend({
 });
 
 const title = (page: Page) => page.locator(".top-bar-title");
+const overline = (page: Page) => page.locator(".site-overline");
 const hash = (page: Page) => page.evaluate(() => location.hash);
 const tools = (page: Page) => page.locator(".site-tool");
 
@@ -30,7 +31,41 @@ test("lists every tool, under the site's name", async ({ page }) => {
   await expect(tools(page).filter({ hasText: "dashboards" })).toHaveCount(0);
   await expect(tools(page).filter({ hasText: "Parent reports" })).toHaveCount(0);
   await expect(page).toHaveTitle("ClassKernel Science");
-  await expect(title(page)).toHaveText("ClassKernel Science");
+  await expect(overline(page)).toHaveText("science tools");
+  await expect(title(page)).toHaveText("ClassKernel");
+});
+
+test("the header's two lines are in Roboto Mono, the same size, on the front page and in a tool", async ({ page }) => {
+  await page.goto(SITE);
+  const look = () =>
+    page.evaluate(() =>
+      [".site-overline", ".top-bar-title"].map((sel) => {
+        const css = getComputedStyle(document.querySelector(sel)!);
+        return { font: css.fontFamily.split(",")[0].replace(/"/g, ""), size: css.fontSize };
+      }),
+    );
+  for (const where of ["front page", "a tool"]) {
+    if (where === "a tool") await page.goto(`${SITE}#/clock`);
+    const [over, name] = await look();
+    expect(over.font, where).toBe("Roboto Mono");
+    expect(name.font, where).toBe("Roboto Mono");
+    expect(over.size, where).toBe(name.size);
+  }
+  // The font is the site's own copy, and has arrived.
+  expect(await page.evaluate(() => document.fonts.check('500 18px "Roboto Mono"'))).toBe(true);
+});
+
+test("the footer says the code is open source under the MIT licence, with links to it on GitHub", async ({ page }) => {
+  await page.goto(SITE);
+  const foot = page.locator(".site-foot");
+  await expect(foot.getByRole("link", { name: "MIT licence" })).toHaveAttribute(
+    "href",
+    "https://github.com/KurtHilder/ClassKernel-Science/blob/main/LICENSE",
+  );
+  await expect(foot.getByRole("link", { name: "Source code on GitHub" })).toHaveAttribute(
+    "href",
+    "https://github.com/KurtHilder/ClassKernel-Science",
+  );
 });
 
 test("the front page groups the tools: Classroom, Assessment tools, Physics, Chemistry", async ({ page }) => {
@@ -45,7 +80,7 @@ test("the front page groups the tools: Classroom, Assessment tools, Physics, Che
   for (const row of await tools(page).all()) await expect(row).toBeInViewport();
 });
 
-test("the site is in St Benedict's navy and gold", async ({ page }) => {
+test("the site is in navy and gold", async ({ page }) => {
   await page.goto(SITE);
   expect(await page.evaluate(() => document.documentElement.dataset.palette)).toBe("navy");
   await expect(page.locator(".site-bar")).toHaveCSS("background-color", "rgb(50, 50, 118)");
@@ -126,11 +161,11 @@ test("a tool's address opens it directly, and Back and Forward move between the 
   await expect(title(page)).toHaveText("Galvanic cell animator");
   await expect(page).toHaveTitle("Galvanic cell animator — ClassKernel Science");
   await page.getByRole("button", { name: "Back to all tools" }).click();
-  await expect(title(page)).toHaveText("ClassKernel Science");
+  await expect(title(page)).toHaveText("ClassKernel");
   await page.goBack();
   await expect(title(page)).toHaveText("Galvanic cell animator");
   await page.goForward();
-  await expect(title(page)).toHaveText("ClassKernel Science");
+  await expect(title(page)).toHaveText("ClassKernel");
 });
 
 test("arriving by a tool's address adds nothing to the history: Back leaves the site", async ({ page }) => {
