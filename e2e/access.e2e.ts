@@ -11,13 +11,13 @@ import { ACCESS_KEY, PASSWORD_HASH } from "../src/tools/access";
 test.use({ storageState: { cookies: [], origins: [] } });
 
 const LOCKED = [
-  "Class noise meter",
-  "Trampoline and teddy",
-  "Electromagnetic induction",
-  "Circuit builder",
-  "Photoelectric effect and spectra",
-  "Galvanic cell animator",
-  "Electrolytic cell",
+  "Noise Meter",
+  "Trampoline",
+  "Faraday's Law",
+  "Circuits",
+  "Photoelectric Effect",
+  "Galvanic Cells",
+  "Electrolytic Cells",
 ];
 
 const title = (page: Page) => page.locator(".top-bar-title");
@@ -34,19 +34,31 @@ async function rememberUnlock(page: Page, value = PASSWORD_HASH) {
 test("the free tools open; the full toolbox's are shown greyed out, each with a lock", async ({ page }) => {
   await expect(page.locator(".site-tool.is-locked .site-tool-name")).toHaveText(LOCKED);
   await expect(page.locator("a.site-tool")).toHaveCount(12);
-  await expect(row(page, "Circuit builder")).toContainText("locked");
-  await expect(row(page, "Circuit builder").locator(".site-tool-icon")).toHaveCSS("opacity", "0.5");
+  await expect(row(page, "Circuits")).toContainText("locked");
+  await expect(row(page, "Circuits").locator(".site-tool-icon")).toHaveCSS("opacity", "0.5");
   await expect(page.getByRole("button", { name: "Log in" })).toBeVisible();
 
-  await row(page, "Generator").click();
-  await expect(title(page)).toHaveText("Generator");
+  await row(page, "AC Generator").click();
+  await expect(title(page)).toHaveText("AC Generator");
+});
+
+test("each group lists its locked tools last, in search results too, until the browser is unlocked", async ({ page }) => {
+  const physics = () => page.getByRole("region", { name: "Physics" }).locator(".site-tool-name");
+  const freeFirst = ["Inclined Plane", "Collisions", "AC Generator", "Trampoline", "Faraday's Law", "Circuits", "Photoelectric Effect"];
+  await expect(physics()).toHaveText(freeFirst);
+  await expect(page.getByRole("region", { name: "Classroom" }).locator(".site-tool-name").last()).toHaveText("Noise Meter");
+  await page.getByRole("searchbox").fill("physics");
+  await expect(physics()).toHaveText(freeFirst);
+
+  await rememberUnlock(page);
+  await expect(physics()).toHaveText(["Inclined Plane", "Collisions", "Trampoline", "AC Generator", "Faraday's Law", "Circuits", "Photoelectric Effect"]);
 });
 
 test("a locked tool asks for the password; a wrong one is refused; Close goes back to the tool's row", async ({ page }) => {
-  await row(page, "Circuit builder").click();
+  await row(page, "Circuits").click();
   await expect(dialog(page)).toBeVisible();
   await expect(dialog(page).getByRole("heading")).toHaveText("Unlock the full toolbox");
-  await expect(dialog(page)).toContainText("Circuit builder is part of the full toolbox.");
+  await expect(dialog(page)).toContainText("Circuits is part of the full toolbox.");
   const field = dialog(page).getByLabel("Access password");
   await expect(field).toBeFocused();
   await expect(field).toHaveAttribute("type", "password");
@@ -65,7 +77,7 @@ test("a locked tool asks for the password; a wrong one is refused; Close goes ba
   await dialog(page).getByRole("button", { name: "Close" }).click();
   await expect(dialog(page)).toHaveCount(0);
   await expect(title(page)).toHaveText("ClassKernel");
-  await expect(row(page, "Circuit builder")).toBeFocused();
+  await expect(row(page, "Circuits")).toBeFocused();
   // Nothing was unlocked.
   expect(await page.evaluate((key) => localStorage.getItem(key), ACCESS_KEY)).toBeNull();
 });
@@ -74,7 +86,7 @@ test("where the browser can't check a password (not on https), the dialog says s
   // Browsers offer the hashing (WebCrypto) only on a secure address; here it is taken away.
   await page.addInitScript(() => Object.defineProperty(window.crypto, "subtle", { get: () => undefined }));
   await page.reload();
-  await row(page, "Circuit builder").click();
+  await row(page, "Circuits").click();
   const field = dialog(page).getByLabel("Access password");
   await field.fill("c = 3 x 10^8");
   await field.press("Enter");
@@ -86,8 +98,9 @@ test("where the browser can't check a password (not on https), the dialog says s
 });
 
 test("a link to a locked tool shows the front page asking for the password, not the tool", async ({ page }) => {
+  // Its address from before the tools were renamed: forwarded, and still locked.
   await page.goto("/#/circuit-builder");
-  await expect(dialog(page)).toContainText("Circuit builder is part of the full toolbox.");
+  await expect(dialog(page)).toContainText("Circuits is part of the full toolbox.");
   await expect(title(page)).toHaveText("ClassKernel");
   await expect(page.locator(".plugin-body")).toHaveCount(0);
   expect(await page.evaluate(() => location.hash)).toBe("");
@@ -97,8 +110,8 @@ test("a link to a locked tool shows the front page asking for the password, not 
   // An address typed while on another tool: that tool stays, at its own address.
   await row(page, "Clock").click();
   await expect(title(page)).toHaveText("Clock");
-  await page.evaluate(() => (location.hash = "#/galvanic-cell"));
-  await expect(dialog(page)).toContainText("Galvanic cell animator is part of the full toolbox.");
+  await page.evaluate(() => (location.hash = "#/galvanic-cells"));
+  await expect(dialog(page)).toContainText("Galvanic Cells is part of the full toolbox.");
   await expect(title(page)).toHaveText("Clock");
   expect(await page.evaluate(() => location.hash)).toBe("#/clock");
 });
@@ -109,7 +122,7 @@ test("search finds a locked tool too: Enter asks for the password", async ({ pag
   await expect(page.locator(".site-tool")).toHaveCount(1);
   await expect(page.locator(".site-tool.is-locked")).toHaveCount(1);
   await search.press("Enter");
-  await expect(dialog(page)).toContainText("Galvanic cell animator is part of the full toolbox.");
+  await expect(dialog(page)).toContainText("Galvanic Cells is part of the full toolbox.");
 });
 
 test("Log in, then Request access: the email, the address to copy, GitHub, the privacy notice, and back", async ({ page, context }) => {
@@ -159,10 +172,10 @@ test("Log in, then Request access: the email, the address to copy, GitHub, the p
 });
 
 test("the access email names the locked tool that was tapped", async ({ page }) => {
-  await row(page, "Photoelectric effect and spectra").click();
+  await row(page, "Photoelectric Effect").click();
   await dialog(page).getByRole("button", { name: "Request access" }).click();
   const href = (await dialog(page).getByRole("link", { name: "Email the creator" }).getAttribute("href"))!;
-  expect(new URL(href).searchParams.get("body")).toContain("Tools I'd like to use: Photoelectric effect and spectra");
+  expect(new URL(href).searchParams.get("body")).toContain("Tools I'd like to use: Photoelectric Effect");
 });
 
 test("a remembered unlock opens every tool; Log out locks them again; an old password's unlock counts for nothing", async ({ page }) => {
@@ -170,8 +183,8 @@ test("a remembered unlock opens every tool; Log out locks them again; an old pas
   await expect(page.locator(".site-tool.is-locked")).toHaveCount(0);
   await expect(page.locator("a.site-tool")).toHaveCount(19);
   await expect(page.locator(".site-access-mark")).toHaveText("Full access");
-  await row(page, "Circuit builder").click();
-  await expect(title(page)).toHaveText("Circuit builder");
+  await row(page, "Circuits").click();
+  await expect(title(page)).toHaveText("Circuits");
   await page.getByRole("button", { name: "Back to all tools" }).click();
 
   await page.getByRole("button", { name: "Log out" }).click();

@@ -10,19 +10,19 @@ describe("finding a tool on the front page", () => {
   });
 
   it("finds a tool by what it is about, not only by its name", () => {
-    expect(ids("pH")).toContain("titration");
-    expect(ids("Nernst")).toEqual(["galvanic-cell"]);
+    expect(ids("pH")).toContain("ph-curves");
+    expect(ids("Nernst")).toEqual(["galvanic-cells"]);
     expect(ids("momentum")).toContain("collisions");
     expect(ids("projectile")).toContain("trampoline");
     expect(ids("free fall")).toContain("trampoline");
-    expect(ids("periodic table")).toContain("chemistry-reference");
+    expect(ids("periodic table")).toContain("periodic-table");
     expect(ids("too loud")).toEqual(["noise-meter"]);
-    expect(ids("Lenz")).toContain("induction");
-    expect(ids("galvanometer")).toContain("induction");
+    expect(ids("Lenz")).toContain("faradays-law");
+    expect(ids("galvanometer")).toContain("faradays-law");
   });
 
   it("needs every word, in any order and any case", () => {
-    expect(ids("CELL galvanic")).toEqual(["galvanic-cell"]);
+    expect(ids("CELL galvanic")).toEqual(["galvanic-cells"]);
     expect(ids("galvanic noise")).toEqual([]);
   });
 
@@ -42,6 +42,6 @@ describe("finding a tool on the front page", () => {
     expect(fold("Eₖ(max)")).toBe("ek(max)");
     expect(fold("m·s⁻²")).toContain("2");
     expect(fold("E°cell")).toBe("e0cell");
-    expect(ids("Ek max")).toContain("photoelectric");
+    expect(ids("Ek max")).toContain("photoelectric-effect");
   });
 });

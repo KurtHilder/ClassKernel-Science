@@ -10,17 +10,17 @@ import "./explanations.css";
 
 /** The simulations with explanations under their settings: the switch is in the header while one is open. */
 export const EXPLAINED_TOOLS: ReadonlySet<string> = new Set([
-  "slope-simulator",
+  "inclined-plane",
   "collisions",
   "trampoline",
-  "generator",
-  "induction",
-  "circuit-builder",
-  "photoelectric",
-  "reaction-rates",
-  "titration",
-  "galvanic-cell",
-  "electrolytic-cell",
+  "ac-generator",
+  "faradays-law",
+  "circuits",
+  "photoelectric-effect",
+  "collision-theory",
+  "ph-curves",
+  "galvanic-cells",
+  "electrolytic-cells",
 ]);
 
 const KEY = "classkernel.site.explanations";

@@ -27,8 +27,8 @@ export async function home(page: Page) {
 }
 
 /**
- * Open a tool from the front page, by its exact name: "Generator" must not
- * also match "Graph paper generator".
+ * Open a tool from the front page, by its exact name, so a name that also
+ * appears in another tool's text never opens the wrong tool.
  */
 export async function openTool(page: Page, name: string) {
   const back = page.getByRole("button", { name: "Back to all tools" });
@@ -44,18 +44,18 @@ export const ALL_TOOLS = [
   "stopwatch",
   "noise-meter",
   "graph-paper",
-  "practical-graph",
-  "motion-graph",
-  "slope-simulator",
+  "plot-data",
+  "kinematic-graphs",
+  "inclined-plane",
   "collisions",
   "trampoline",
-  "generator",
-  "induction",
-  "circuit-builder",
-  "photoelectric",
-  "chemistry-reference",
-  "reaction-rates",
-  "titration",
-  "galvanic-cell",
-  "electrolytic-cell",
+  "ac-generator",
+  "faradays-law",
+  "circuits",
+  "photoelectric-effect",
+  "periodic-table",
+  "collision-theory",
+  "ph-curves",
+  "galvanic-cells",
+  "electrolytic-cells",
 ];

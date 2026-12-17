@@ -7,6 +7,7 @@ import {
   PASSWORD_HASH,
   PASSWORD_ROUNDS,
   PASSWORD_SALT,
+  freeFirst,
   isLocked,
   passwordHash,
   passwordMatches,
@@ -32,33 +33,41 @@ describe("free and full access", () => {
       "clock",
       "stopwatch",
       "graph-paper",
-      "practical-graph",
-      "motion-graph",
-      "slope-simulator",
+      "plot-data",
+      "kinematic-graphs",
+      "inclined-plane",
       "collisions",
-      "generator",
-      "chemistry-reference",
-      "reaction-rates",
-      "titration",
+      "ac-generator",
+      "periodic-table",
+      "collision-theory",
+      "ph-curves",
     ]);
     expect(ids.filter((id) => !FREE_TOOLS.has(id))).toEqual([
       "noise-meter",
       "trampoline",
-      "induction",
-      "circuit-builder",
-      "photoelectric",
-      "galvanic-cell",
-      "electrolytic-cell",
+      "faradays-law",
+      "circuits",
+      "photoelectric-effect",
+      "galvanic-cells",
+      "electrolytic-cells",
     ]);
     // Every free tool is a real one (a renamed tool would otherwise quietly become locked).
     for (const id of FREE_TOOLS) expect(ids, id).toContain(id);
   });
 
   it("locks a full-toolbox tool until the browser is unlocked; a free tool never", () => {
-    expect(isLocked("circuit-builder", false)).toBe(true);
-    expect(isLocked("circuit-builder", true)).toBe(false);
+    expect(isLocked("circuits", false)).toBe(true);
+    expect(isLocked("circuits", true)).toBe(false);
     expect(isLocked("clock", false)).toBe(false);
     expect(isLocked("clock", true)).toBe(false);
+  });
+
+  it("lists a group's locked tools after its free ones, each in the usual order, until unlocked", () => {
+    const physics = ["inclined-plane", "collisions", "trampoline", "ac-generator", "faradays-law", "circuits", "photoelectric-effect"].map((id) => ({ id }));
+    expect(freeFirst(physics, false).map((t) => t.id)).toEqual([
+      "inclined-plane", "collisions", "ac-generator", "trampoline", "faradays-law", "circuits", "photoelectric-effect",
+    ]);
+    expect(freeFirst(physics, true)).toEqual(physics);
   });
 
   it("accepts the password exactly: capitals and symbols count, spaces around it don't", async () => {

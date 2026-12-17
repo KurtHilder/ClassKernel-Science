@@ -67,7 +67,7 @@ Add an entry to `PLUGINS` in `registry.ts`:
 ```ts
 {
   id: "graph-paper",              // stable — it is the tool's address, …/#/graph-paper
-  name: "Graph paper generator",
+  name: "Graph Paper",
   tagline: "Build printable axes and grids at an exact mm size.",
   description: "…what it does, and what it saves.",
   icon: "grid_on",                // a Material Symbol from components/Icon.tsx

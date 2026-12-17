@@ -75,18 +75,18 @@ test.describe("visit counts", () => {
     // A view of the front page, then one for each tool opened, Back, and the browser's Back.
     const front = "/ClassKernel-Science/";
     await expect.poll(() => views(page)).toEqual([front]);
-    await openTool(page, "Collisions and impulse");
+    await openTool(page, "Collisions");
     await expect.poll(() => views(page)).toEqual([front, `${front}#/collisions`]);
     await home(page);
     await expect.poll(() => views(page)).toEqual([front, `${front}#/collisions`, front]);
     await page.goBack();
-    await expect(page.locator(".top-bar-title")).toHaveText("Collisions and impulse");
+    await expect(page.locator(".top-bar-title")).toHaveText("Collisions");
     await expect.poll(() => views(page)).toEqual([front, `${front}#/collisions`, front, `${front}#/collisions`]);
 
     // A link straight to a tool, from somewhere else: one view, of that tool.
     await page.goto("about:blank");
     await page.goto(`${LIVE}#/trampoline`);
-    await expect(page.locator(".top-bar-title")).toHaveText("Trampoline and teddy");
+    await expect(page.locator(".top-bar-title")).toHaveText("Trampoline");
     await expect.poll(() => views(page)).toEqual([`${front}#/trampoline`]);
     expect(beacons).toHaveLength(2);
     expect(goatScripts).toHaveLength(2);
@@ -120,27 +120,27 @@ test.describe("interest in the full toolbox", () => {
     await page.goto(LIVE);
     const front = "/ClassKernel-Science/";
     await expect.poll(() => views(page)).toEqual([front]);
-    await page.locator(".site-tool.is-locked", { hasText: "Circuit builder" }).click();
-    await expect.poll(() => views(page)).toEqual([front, "event:locked/circuit-builder"]);
+    await page.locator(".site-tool.is-locked", { hasText: "Circuits" }).click();
+    await expect.poll(() => views(page)).toEqual([front, "event:locked/circuits"]);
     // Neither a wrong password nor anything typed is sent.
     await page.getByLabel("Access password").fill("not it");
     await page.getByRole("button", { name: "Unlock" }).click();
     await page.getByRole("button", { name: "Request access" }).click();
-    await expect.poll(() => views(page)).toEqual([front, "event:locked/circuit-builder", "event:request-access"]);
+    await expect.poll(() => views(page)).toEqual([front, "event:locked/circuits", "event:request-access"]);
     // Followed, these would open an email app and GitHub: only the counting is under test.
     await page.locator(".access-links a").evaluateAll((links) => links.forEach((a) => a.addEventListener("click", (e) => e.preventDefault())));
     await page.getByRole("link", { name: "Email the creator" }).click();
     await page.getByRole("link", { name: "Request or report on GitHub" }).click();
     await expect
       .poll(() => views(page))
-      .toEqual([front, "event:locked/circuit-builder", "event:request-access", "event:email-creator", "event:github"]);
+      .toEqual([front, "event:locked/circuits", "event:request-access", "event:email-creator", "event:github"]);
     await page.unrouteAll({ behavior: "ignoreErrors" });
   });
 
   test("nothing is counted anywhere else", async ({ page }) => {
     await page.route("https://gc.zgo.at/**", (route: Route) => route.fulfill({ contentType: "text/javascript", body: GOATCOUNTER_STAND_IN }));
     await page.goto("/");
-    await page.locator(".site-tool.is-locked", { hasText: "Circuit builder" }).click();
+    await page.locator(".site-tool.is-locked", { hasText: "Circuits" }).click();
     await page.getByRole("button", { name: "Request access" }).click();
     await expect(page.getByRole("dialog", { name: "Request full access" })).toBeVisible();
     expect(await views(page)).toEqual([]);

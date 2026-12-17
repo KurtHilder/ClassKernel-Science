@@ -22,7 +22,7 @@ import "./simulations.css";
 // install and nothing uploaded (`npm run build`; see docs/development.md), in
 // navy and gold (store/theme.ts sets the colours).
 //
-// Each tool has an address of its own (…/#/galvanic-cell) to bookmark or share,
+// Each tool has an address of its own (…/#/galvanic-cells) to bookmark or share,
 // and the front page lists them as links to those addresses.
 
 /** The site's name, in the browser tab and when it is installed as an app. */
@@ -79,6 +79,8 @@ export default function ToolsApp() {
   // first screen, so the address is never rewritten on the way in.
   useEffect(() => {
     const linked = toolFromHash(location.hash, TOOLS);
+    // A renamed tool's old address (routing.ts): its new one, in place of the old.
+    if (linked && location.hash !== toolHash(linked)) history.replaceState(null, "", toolHash(linked));
     if (linked && isLocked(linked, useAccess.getState().unlocked)) {
       // A link to a locked tool: the front page, asking for the password, at the front page's address.
       history.replaceState(null, "", location.pathname + location.search);
@@ -115,8 +117,10 @@ export default function ToolsApp() {
         // Stay where you are, at its address, and ask for the password.
         history.replaceState(null, "", toolHash(tool?.id ?? null) || location.pathname + location.search);
         askFor(id);
-      } else if (id) openPlugin(id);
-      else goHome();
+      } else if (id) {
+        if (location.hash !== toolHash(id)) history.replaceState(null, "", toolHash(id));
+        openPlugin(id);
+      } else goHome();
     };
     window.addEventListener("hashchange", follow);
     return () => window.removeEventListener("hashchange", follow);
@@ -154,9 +158,8 @@ export default function ToolsApp() {
               <Icon name="arrow_back" />
             </button>
           ) : (
-            <span className="site-logo" aria-hidden>
-              <Icon name="science" size={24} />
-            </span>
+            // The app icon's prism without its navy square (scripts/icons/make-icons.mjs), so the bar's colour shows behind it.
+            <img className="site-logo" src="icons/prism.svg" alt="" width={40} height={40} />
           )}
           <div className="site-titles">
             <span className="site-overline">{tool ? toolGroup(tool.group).name : HEADER_OVERLINE}</span>

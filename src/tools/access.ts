@@ -19,14 +19,14 @@ export const FREE_TOOLS: ReadonlySet<string> = new Set([
   "clock",
   "stopwatch",
   "graph-paper",
-  "practical-graph",
-  "motion-graph",
-  "slope-simulator",
+  "plot-data",
+  "kinematic-graphs",
+  "inclined-plane",
   "collisions",
-  "generator",
-  "chemistry-reference",
-  "reaction-rates",
-  "titration",
+  "ac-generator",
+  "periodic-table",
+  "collision-theory",
+  "ph-curves",
 ]);
 
 /** Where this browser remembers that it was unlocked: the password's hash, until Log out. */
@@ -47,6 +47,15 @@ export const PASSWORD_HASH = "c5fcb75ee248900bed679ad401722f9e98774da4120821bc4e
 /** Whether a tool needs the password before it opens. */
 export function isLocked(id: string, unlocked: boolean): boolean {
   return !unlocked && !FREE_TOOLS.has(id);
+}
+
+/**
+ * A group's tools with the locked ones moved to the end, each part keeping its
+ * usual order, so the tools that open come first. Once unlocked, the usual order.
+ */
+export function freeFirst<T extends { id: string }>(tools: readonly T[], unlocked: boolean): T[] {
+  if (unlocked) return [...tools];
+  return [...tools.filter((t) => !isLocked(t.id, false)), ...tools.filter((t) => isLocked(t.id, false))];
 }
 
 /**

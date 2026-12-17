@@ -68,7 +68,7 @@ test.describe("the front page, as a visitor first sees it", () => {
     await prep(page);
     await page.setViewportSize({ width: 1400, height: 900 });
     await shot(page, "home");
-    await page.locator(".site-tool.is-locked", { hasText: "Circuit builder" }).click();
+    await page.locator(".site-tool.is-locked", { hasText: "Circuits" }).click();
     await shotOf(page, page.locator(".modal"), "access-login", 12);
   });
 });
@@ -76,7 +76,7 @@ test.describe("the front page, as a visitor first sees it", () => {
 test("the tools", async ({ page }) => {
   await prep(page);
 
-  await openTool(page, "Test timer");
+  await openTool(page, "Test Timer");
   await shot(page, "test-timer-setup");
   await page.locator("main button.primary", { hasText: "Start" }).click();
   await page.waitForTimeout(2500);
@@ -104,10 +104,10 @@ test("the tools", async ({ page }) => {
   await page.locator("main .sw-main").click();
   await shot(page, "stopwatch");
 
-  await openTool(page, "Graph paper generator");
+  await openTool(page, "Graph Paper");
   await shot(page, "graph-paper", 800);
 
-  await openTool(page, "Practical graph plotter");
+  await openTool(page, "Plot Data");
   await page.getByLabel("Title", { exact: true }).fill("Force vs extension of a spring");
   await page.getByLabel("x-axis", { exact: true }).fill("Extension");
   await page.getByLabel("x unit", { exact: true }).fill("m");
@@ -129,15 +129,15 @@ test("the tools", async ({ page }) => {
   await toTop(page, ".pg-controls");
   await shot(page, "practical-graph", 800);
 
-  await openTool(page, "Motion graph builder");
+  await openTool(page, "Kinematic Graphs");
   await shot(page, "motion-graph", 800);
 
-  await openTool(page, "Block on a slope");
+  await openTool(page, "Inclined Plane");
   await page.getByLabel("Example").selectOption("pulled-angle");
   await toTop(page, ".sl-controls");
   await shot(page, "slope-simulator", 800);
 
-  await openTool(page, "Collisions and impulse");
+  await openTool(page, "Collisions");
   await page.getByLabel("Example").selectOption("given-bounce");
   await page.getByRole("button", { name: "Run", exact: true }).click();
   await expect(page.getByRole("button", { name: "Run", exact: true })).toBeVisible({ timeout: 15_000 });
@@ -145,7 +145,7 @@ test("the tools", async ({ page }) => {
   await page.locator(".sim-main").evaluate((e) => (e.scrollTop = 40));
   await shot(page, "collisions", 400);
 
-  await openTool(page, "Trampoline and teddy");
+  await openTool(page, "Trampoline");
   await page.getByLabel("When the teddy is let go").selectOption("leave");
   await page.getByRole("button", { name: "Real time" }).click();
   await page.getByRole("button", { name: "Run", exact: true }).click();
@@ -153,7 +153,7 @@ test("the tools", async ({ page }) => {
   await toTop(page, ".sim-controls");
   await shot(page, "trampoline", 400);
 
-  await openTool(page, "Generator");
+  await openTool(page, "AC Generator");
   await page.getByRole("button", { name: "Turn it" }).click();
   await expect(page.getByRole("button", { name: "Turn it" })).toBeVisible({ timeout: 10_000 });
   await page.getByRole("button", { name: "Compare at half speed" }).click();
@@ -162,10 +162,10 @@ test("the tools", async ({ page }) => {
   await page.locator(".gen-main").evaluate((e) => (e.scrollTop = 330));
   await shot(page, "generator", 400);
 
-  await openTool(page, "Electromagnetic induction");
+  await openTool(page, "Faraday's Law");
   await shot(page, "induction", 800);
 
-  await openTool(page, "Circuit builder");
+  await openTool(page, "Circuits");
   await page.getByLabel("Example circuit").selectOption("series-parallel-lamps");
   await toTop(page, ".cb-controls");
   await shot(page, "circuit-builder", 1200);
@@ -177,7 +177,7 @@ test("the tools", async ({ page }) => {
   await page.locator(".cb-controls").evaluate((e) => (e.scrollTop = 266));
   await shot(page, "circuit-builder-heat", 300);
 
-  await openTool(page, "Photoelectric effect and spectra");
+  await openTool(page, "Photoelectric Effect");
   await page.getByLabel("Compare with").selectOption("zinc");
   await page.waitForTimeout(1500);
   await toTop(page, ".sim-controls");
@@ -194,7 +194,7 @@ test("the tools", async ({ page }) => {
   await toTop(page, ".sim-main");
   await shot(page, "emission-spectra", 300);
 
-  await openTool(page, "Reaction rates");
+  await openTool(page, "Collision Theory");
   await page.getByRole("button", { name: "×8" }).click();
   await page.getByRole("button", { name: "Run", exact: true }).click();
   await page.waitForTimeout(4000);
@@ -208,18 +208,18 @@ test("the tools", async ({ page }) => {
   await page.locator(".sim-main").evaluate((e) => (e.scrollTop = 250));
   await shot(page, "reaction-rates", 300);
 
-  await openTool(page, "Galvanic cell animator");
+  await openTool(page, "Galvanic Cells");
   await page.waitForTimeout(1500);
   await shot(page, "galvanic-cell", 800);
 
-  await openTool(page, "Electrolytic cell");
+  await openTool(page, "Electrolytic Cells");
   await page.getByLabel("Set-up").selectOption("brine");
   await page.getByRole("button", { name: "×600" }).click();
   await page.getByRole("button", { name: "Switch on" }).click();
   await shot(page, "electrolytic-cell", 1000);
   await page.getByRole("button", { name: "Switch off" }).click();
 
-  await openTool(page, "Chemistry reference");
+  await openTool(page, "Periodic Table");
   await shot(page, "periodic-table", 400);
   await page.locator(".pt-cell[data-z='26']").click();
   await shot(page, "periodic-table-element", 400);
@@ -236,14 +236,14 @@ test("the tools", async ({ page }) => {
   await page.locator("main .chip", { hasText: "Permanganate and iron(II)" }).click();
   await shot(page, "equations", 400);
 
-  await openTool(page, "Titration simulator");
+  await openTool(page, "pH Curves");
   await page.getByLabel("Solution in the flask").selectOption("ch3cooh");
   for (let i = 0; i < 5; i++) await page.locator(".ti-add button", { hasText: "+5,00" }).click();
   await page.locator(".ti-add button", { hasText: "+0,50" }).click();
   await page.waitForTimeout(600);
   await shot(page, "titration", 600);
 
-  await openTool(page, "Class noise meter");
+  await openTool(page, "Noise Meter");
   await page.locator("main button.primary", { hasText: "Start" }).click();
   await expect(page.locator(".nm-reading")).toContainText(/\d/, { timeout: 10_000 });
   await page.waitForTimeout(3000);
@@ -265,14 +265,14 @@ test.describe("on a phone", () => {
     await setUnlocked(page, false);
     await shot(page, "phone-home");
     await setUnlocked(page, true);
-    await openTool(page, "Chemistry reference");
+    await openTool(page, "Periodic Table");
     // The table's top just under the tabs held at the top of the page.
     await page.locator(".pt-grid.full").evaluate((grid) => {
       const pane = document.querySelector(".main-pane")!;
       pane.scrollTop += grid.getBoundingClientRect().top - pane.getBoundingClientRect().top - 60;
     });
     await shot(page, "phone-periodic-table", 400);
-    await openTool(page, "Photoelectric effect and spectra");
+    await openTool(page, "Photoelectric Effect");
     await page.locator(".photoelectric").evaluate((e) => (e.scrollTop = 200));
     await shot(page, "phone-photoelectric", 1200);
   });

@@ -5,9 +5,33 @@ import { TimerPreset } from "../lib/types";
 
 export const PRESETS_KEY = "classkernel.tools.timerPresets";
 
-/** "#/galvanic-cell" (or "#galvanic-cell") → the tool's id, or null for the list or an unknown tool. */
+/**
+ * Tools whose address changed when they were renamed (December 2026): the old
+ * address → the new one. Bookmarks, shared links and QR codes made before then
+ * still open the tool, and the address bar shows its new address.
+ */
+export const RENAMED_TOOLS: ReadonlyMap<string, string> = new Map([
+  ["practical-graph", "plot-data"],
+  ["motion-graph", "kinematic-graphs"],
+  ["slope-simulator", "inclined-plane"],
+  ["generator", "ac-generator"],
+  ["induction", "faradays-law"],
+  ["circuit-builder", "circuits"],
+  ["photoelectric", "photoelectric-effect"],
+  ["chemistry-reference", "periodic-table"],
+  ["reaction-rates", "collision-theory"],
+  ["titration", "ph-curves"],
+  ["galvanic-cell", "galvanic-cells"],
+  ["electrolytic-cell", "electrolytic-cells"],
+]);
+
+/**
+ * "#/galvanic-cells" (or "#galvanic-cells") → the tool's id, or null for the
+ * list or an unknown tool. A renamed tool's old address gives its new id.
+ */
 export function toolFromHash(hash: string, tools: Array<{ id: string }>): string | null {
-  const id = decodeURIComponent(hash.replace(/^#\/?/, "")).trim();
+  const named = decodeURIComponent(hash.replace(/^#\/?/, "")).trim();
+  const id = RENAMED_TOOLS.get(named) ?? named;
   return tools.some((t) => t.id === id) ? id : null;
 }
 
