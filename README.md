@@ -16,9 +16,10 @@ Every tool works on a phone. **Periodic Table** scrolls as one page, with its ta
 table's squares are big enough to read and tap (slide it sideways, or turn the phone). A simulation's settings sit
 just under its picture, with the memo after them.
 
-**Install it** from the front page: **Install** on Android (or in Chrome and Edge on a computer), or **Share → Add to
-Home Screen** on an iPhone or iPad. It then opens from the home screen, full-screen, and works with no signal. Even
-without installing, the site keeps working offline once it has been visited.
+**Install it** from the bar at the bottom of the front page: **Install** on Android (or in Chrome and Edge on a
+computer), or **Share → Add to Home Screen** on an iPhone or iPad. It then opens from the home screen, full-screen, and
+works with no signal. Even without installing, the site keeps working offline once it has been visited. Not wanted?
+The bar's **×** hides it for good on that device; **Install the app** in the footer brings it back.
 
 <p>
   <img src="docs/images/phone-home.png" alt="The front page on a phone, with the offer to install it" width="240">

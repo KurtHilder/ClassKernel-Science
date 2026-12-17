@@ -47,11 +47,12 @@ tap. **Show to class** on a phone puts the buttons under the pictures, and held 
 readings grow with the screen for the back of the room, and on a projector two wide pictures (induction's magnet and
 coil, for example) go one above the other where that makes them bigger.
 
-**Installing it.** On the front page, **Install** (Android, and Chrome or Edge on a computer) puts ClassKernel Science
-on the home screen as an app. On an iPhone or iPad, tap **Share** in Safari, then **Add to Home Screen**. It opens
-full-screen and works with no signal: everything it needs is kept on the device after the first visit (the site does
-this even when it isn't installed). When a new version is published, a message offers **Reload**; otherwise the
-new version starts the next time the app is opened afresh.
+**Installing it.** At the bottom of the front page, after the tools, **Install** (Android, and Chrome or Edge on a
+computer) puts ClassKernel Science on the home screen as an app. On an iPhone or iPad, tap **Share** in Safari, then
+**Add to Home Screen**. It opens full-screen and works with no signal: everything it needs is kept on the device after
+the first visit (the site does this even when it isn't installed). When a new version is published, a message offers
+**Reload**; otherwise the new version starts the next time the app is opened afresh. Not wanted? The bar's **×** hides
+it for good on that device, and **Install the app** in the footer brings it back.
 
 | Tool | In one line |
 | --- | --- |

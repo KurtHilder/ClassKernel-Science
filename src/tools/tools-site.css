@@ -155,11 +155,11 @@ button.site-tool::before { display: none; }
 }
 .site-foot-text { display: flex; flex-direction: column; gap: 4px; }
 .site-foot-link { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; min-height: 32px; color: var(--md-primary); font-weight: 500; }
-/* Privacy opens a dialog, so it is a button, made to look like the link above it. */
-.tools-site button.site-foot-privacy {
+/* Privacy and Install the app act on the page, so they are buttons, made to look like the link above them. */
+.tools-site button.site-foot-link {
   min-height: 32px; padding: 0; border: 0; border-radius: 0; background: none; font-size: 13px; text-decoration: underline;
 }
-.tools-site button.site-foot-privacy::before { display: none; }
+.tools-site button.site-foot-link::before { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .site-tool, .site-tool-go { transition: none; }
@@ -186,12 +186,15 @@ button.site-tool::before { display: none; }
 
 /* ---------- "Install ClassKernel Science" (src/tools/pwa.ts) ---------- */
 .site-install {
-  display: flex; align-items: center; gap: 12px; margin: 0 0 20px; padding: 12px 16px;
+  display: flex; align-items: center; gap: 12px; margin: 20px 0 0; padding: 12px 8px 12px 16px;
   border-radius: var(--md-shape-m); background: var(--g-classroom-soft); color: var(--g-classroom-ink);
 }
+.site-install:focus { outline: none; }
+.site-install:focus-visible { outline: 2px solid var(--md-primary); outline-offset: 2px; }
 .site-install p { margin: 0; flex: 1; font-size: 14px; line-height: 1.45; }
 .site-install-icon {
   width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 50%;
   background: var(--g-classroom); color: var(--g-classroom-on);
 }
 .site-install button { flex: none; }
+.tools-site .site-install-close { color: inherit; }

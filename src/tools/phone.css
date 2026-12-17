@@ -87,8 +87,10 @@
 
 /* ---------- a phone held upright ---------- */
 @media (max-width: 600px) {
-  .tools-site .site-install { align-items: flex-start; flex-wrap: wrap; }
-  .tools-site .site-install button { margin-left: 52px; }
+  .tools-site .site-install { position: relative; align-items: flex-start; flex-wrap: wrap; padding-right: 48px; }
+  .tools-site .site-install p { flex-basis: calc(100% - 52px); }
+  .tools-site .site-install-go { margin-left: 52px; }
+  .tools-site .site-install-close { position: absolute; top: 6px; right: 6px; }
 
   /* Two- and three-way toggles keep their words whole on a narrow phone (a long label
      wraps); a list is never wider than its space (the clock's time zones). */

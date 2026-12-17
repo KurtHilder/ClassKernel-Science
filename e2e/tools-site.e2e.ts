@@ -51,8 +51,9 @@ test("the header's two lines are in Roboto Mono, the same size, on the front pag
     expect(name.font, where).toBe("Roboto Mono");
     expect(over.size, where).toBe(name.size);
   }
-  // The font is the site's own copy, and has arrived.
-  expect(await page.evaluate(() => document.fonts.check('500 18px "Roboto Mono"'))).toBe(true);
+  // The font is the site's own copy, and arrives (once the page's fonts have loaded: on a busy
+  // machine the check can otherwise come before the download finishes).
+  expect(await page.evaluate(async () => (await document.fonts.ready).check('500 18px "Roboto Mono"'))).toBe(true);
 });
 
 test("the footer says the code is open source under the MIT licence, with links to it on GitHub", async ({ page }) => {

@@ -21,9 +21,42 @@ interface InstallState {
   canPrompt: boolean;
   /** Running as the installed app (or the browser says it's installed). */
   installed: boolean;
+  /** The front page's install bar was closed (its ×) on this browser: only the footer's link offers it now. */
+  hidden: boolean;
 }
 
-export const useInstall = create<InstallState>(() => ({ canPrompt: false, installed: isStandalone() }));
+/** Where this browser remembers that the install bar was closed. ClassKernel Science's own. */
+export const INSTALL_HIDDEN_KEY = "classkernel.site.installHidden";
+
+function readHidden(): boolean {
+  try {
+    return localStorage.getItem(INSTALL_HIDDEN_KEY) === "yes";
+  } catch {
+    return false;
+  }
+}
+
+export const useInstall = create<InstallState>(() => ({ canPrompt: false, installed: isStandalone(), hidden: readHidden() }));
+
+/** Close the front page's install bar, for good on this browser. */
+export function hideInstallOffer(): void {
+  try {
+    localStorage.setItem(INSTALL_HIDDEN_KEY, "yes");
+  } catch {
+    // Not remembered by this browser; hidden until the page closes.
+  }
+  useInstall.setState({ hidden: true });
+}
+
+/** Bring the install bar back (the footer's Install the app). */
+export function showInstallOffer(): void {
+  try {
+    localStorage.removeItem(INSTALL_HIDDEN_KEY);
+  } catch {
+    // Nothing was remembered.
+  }
+  useInstall.setState({ hidden: false });
+}
 
 let deferred: InstallPromptEvent | null = null;
 

@@ -154,9 +154,37 @@ test.describe("on a phone", () => {
     }
   });
 
-  test("the front page explains installing it on an iPhone", async ({ page }) => {
-    await expect(page.locator(".site-install")).toContainText("Add to Home Screen");
-    await expect(page.locator(".site-install button")).toHaveCount(0);
+  test("the front page explains installing it on an iPhone, after the tools", async ({ page }) => {
+    const bar = page.locator(".site-install");
+    await expect(bar).toContainText("Add to Home Screen");
+    await expect(bar.getByRole("button", { name: "Install", exact: true })).toHaveCount(0);
+    // At the bottom of the page: below the last group of tools, above the footer.
+    const groups = await page.locator(".site-groups").boundingBox();
+    const box = await bar.boundingBox();
+    const foot = await page.locator(".site-foot").boundingBox();
+    expect(box!.y).toBeGreaterThanOrEqual(groups!.y + groups!.height);
+    expect(foot!.y).toBeGreaterThanOrEqual(box!.y + box!.height);
+    await expect(page.locator(".site-foot-install")).toHaveCount(0);
+  });
+
+  test("the install bar's × hides it for good on this device; Install the app in the footer brings it back", async ({ page }) => {
+    const bar = page.locator(".site-install");
+    const link = page.getByRole("button", { name: "Install the app" });
+    await bar.getByRole("button", { name: "Close (don't show this again)" }).click();
+    await expect(bar).toHaveCount(0);
+    await expect(link).toBeFocused();
+
+    await page.reload();
+    await expect(page.locator(".site-tool").first()).toBeVisible();
+    await expect(bar).toHaveCount(0);
+    await expect(link).toBeVisible();
+
+    await link.click();
+    await expect(bar).toBeFocused();
+    await expect(bar).toContainText("Add to Home Screen");
+    await expect(link).toHaveCount(0);
+    await page.reload();
+    await expect(bar).toBeVisible();
   });
 });
 
@@ -175,7 +203,7 @@ test.describe("installed on Android", () => {
       });
       window.dispatchEvent(offer);
     });
-    await page.locator(".site-install").getByRole("button", { name: "Install" }).click();
+    await page.locator(".site-install").getByRole("button", { name: "Install", exact: true }).click();
     expect(await page.evaluate(() => (window as Window & { prompted?: number }).prompted)).toBe(1);
     await expect(page.locator(".site-install")).toHaveCount(0);
   });
