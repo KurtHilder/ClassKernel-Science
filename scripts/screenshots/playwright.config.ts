@@ -1,5 +1,6 @@
 import { defineConfig } from "@playwright/test";
 import { fileURLToPath } from "node:url";
+import { unlockedState } from "../../playwright.config";
 
 // Screenshots for the tools guide (docs/tools-guide.md), taken from the built
 // site, like the browser tests. Run with `npm run docs:screenshots`; the
@@ -20,6 +21,9 @@ export default defineConfig({
     locale: "en-ZA",
     timezoneId: "Africa/Johannesburg",
     actionTimeout: 8_000,
+    // The full toolbox unlocked, so every tool can be photographed; the front page's
+    // pictures are taken locked, as a visitor sees them (tools.shots.ts).
+    storageState: unlockedState(),
     // A fake microphone for the noise meter: a steady tone, no prompt.
     permissions: ["microphone"],
     // A South African browser locale also makes date fields read 2026/10/08.

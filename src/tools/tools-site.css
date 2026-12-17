@@ -66,7 +66,9 @@
 .site-intro { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 32px; margin-bottom: 20px; }
 .site-intro p { flex: 1 1 440px; margin: 0; max-width: 760px; font-size: 15px; line-height: 22px; color: var(--text-dim); }
 
-.site-search { position: relative; flex: 0 1 380px; min-width: 240px; margin-left: auto; }
+/* The search, with Log in (or Full access and Log out) beside it. */
+.site-find { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: 0 1 600px; min-width: 240px; margin-left: auto; }
+.site-search { position: relative; flex: 1 1 260px; min-width: 0; }
 .site-search input {
   width: 100%; min-height: 48px; padding: 0 44px; border-radius: 24px;
   background: var(--md-surface-container-high); border-color: transparent; font-size: 15px;
@@ -76,6 +78,18 @@
 .site-search input::-webkit-search-cancel-button { display: none; }
 .site-search-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-dim); pointer-events: none; }
 .site-search-clear { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); }
+
+.tools-site button.site-login {
+  flex: none; min-height: 48px; border-radius: 24px; padding: 0 20px 0 16px; gap: 6px;
+  background: var(--md-primary); border-color: transparent; color: var(--md-on-primary);
+}
+.tools-site button.site-login:hover { box-shadow: var(--md-elev-1); }
+.site-access { display: flex; align-items: center; gap: 8px; flex: none; }
+.tools-site .site-access button.site-login { padding: 0 18px; background: transparent; border-color: var(--md-outline); color: var(--md-primary); }
+.site-access-mark {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px 0 10px; border-radius: 16px;
+  background: var(--g-chemistry-soft); color: var(--g-chemistry-ink); font-size: 14px; font-weight: 500; white-space: nowrap;
+}
 
 /* The four groups side by side, so every tool is in view at once. */
 .site-groups { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: start; }
@@ -115,6 +129,19 @@
 .site-tool-go { color: var(--text-dim); opacity: 0; transition: opacity 0.15s, transform 0.15s; }
 .site-tool:hover .site-tool-go, .site-tool:focus-visible .site-tool-go { opacity: 1; transform: translateX(2px); }
 
+/* A locked tool (src/tools/access.ts): shown, but whitewashed, with a lock; a tap asks for the password.
+   It is a button, so the button's own look is undone to match the links around it. */
+button.site-tool {
+  width: 100%; min-height: 0; border: 0; background: transparent; justify-content: flex-start; text-align: left;
+  font-weight: 400; letter-spacing: normal; line-height: normal; color: var(--text);
+}
+button.site-tool::before { display: none; }
+.site-tool.is-locked :is(.site-tool-icon, .site-tool-text) { opacity: 0.5; filter: grayscale(1); }
+.site-tool-lock { flex: none; color: var(--text-dim); }
+.site-tool.is-locked:hover { background: color-mix(in srgb, var(--text) 6%, transparent); }
+.site-tool.is-locked:active { background: color-mix(in srgb, var(--text) 10%, transparent); }
+.site-tool.is-locked:hover .site-tool-lock { color: var(--g); }
+
 .site-empty {
   display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 48px 16px; text-align: center;
   color: var(--text-dim); background: var(--panel); border: 1px dashed var(--md-outline-variant); border-radius: var(--md-shape-l);
@@ -128,9 +155,19 @@
 }
 .site-foot-text { display: flex; flex-direction: column; gap: 4px; }
 .site-foot-link { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; min-height: 32px; color: var(--md-primary); font-weight: 500; }
+/* Privacy opens a dialog, so it is a button, made to look like the link above it. */
+.tools-site button.site-foot-privacy {
+  min-height: 32px; padding: 0; border: 0; border-radius: 0; background: none; font-size: 13px; text-decoration: underline;
+}
+.tools-site button.site-foot-privacy::before { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .site-tool, .site-tool-go { transition: none; }
+}
+
+/* On a phone the search has the whole row, and Log in goes under it. */
+@media (max-width: 600px) {
+  .site-search { flex-basis: 100%; }
 }
 
 /* Two columns on a tablet or a small laptop, one on a phone. */
@@ -143,7 +180,7 @@
   .tools-site .site-tool-pane { padding: 12px; }
   .tools-site .site-bar { padding: 6px 12px 6px 8px; }
   .tools-site .site-titles { --title-size: 16px; }
-  .site-search { flex-basis: 100%; margin-left: 0; }
+  .site-find { flex-basis: 100%; margin-left: 0; }
   .site-tool-go { display: none; }
 }
 

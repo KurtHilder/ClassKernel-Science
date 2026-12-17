@@ -26,6 +26,17 @@ without installing, the site keeps working offline once it has been visited.
   <img src="docs/images/phone-photoelectric.png" alt="The photoelectric effect on a phone" width="240">
 </p>
 
+## Free and full access
+
+Most of the tools are free to everyone. The rest, marked 🔒 below, are the full toolbox, shared by invitation while
+the project is in development: they show on the front page greyed out, and open with an access password, remembered
+by the browser until **Log out**. **Request access** on the site explains how to ask for one, by email
+(classkernel@protonmail.com) or on GitHub. Access is at the creator's discretion.
+
+The password only keeps a polite door shut: the code is [open source](#licence), so the site holds a hash of it, never
+the password itself (see [Development](docs/development.md#free-and-full-access)). What the site keeps, and what happens
+to an email you send, is in [PRIVACY.md](PRIVACY.md).
+
 ## The tools
 
 | Group | Tool | |
@@ -33,22 +44,22 @@ without installing, the site keeps working offline once it has been visited.
 | Classroom | **Test timer** | Full-screen countdown with reading and writing phases; keeps running as a pop-up while you use another tool. |
 | | **Clock** | Full-screen analog or flip clock, any time zone. |
 | | **Stopwatch** | LED-style lab stopwatch with laps. |
-| | **Class noise meter** | Shows the room's noise against a limit and warns the class when it's too loud. |
+| | 🔒 **Class noise meter** | Shows the room's noise against a limit and warns the class when it's too loud. |
 | Assessment tools | **Graph paper generator** | Grids and axes at an exact mm size, saved as a 300 dpi PNG. |
 | | **Practical graph plotter** | Readings in; graph, line of best fit, gradient and R² out. |
 | | **Motion graph builder** | x–t, v–t and a–t graphs from one journey, so they always agree. |
 | Physics | **Block on a slope** | An inclined-plane question run: the block stays put or slides as F<sub>net</sub> = ma says, with its free-body diagrams to scale, a v–t graph and the memo; a hanging mass over a pulley, tilt until it slips, cut the string. |
 | | **Collisions and impulse** | Two trolleys collide (stick, bounce, or a spring pushes them apart): momentum and Eₖ before and after, v–t, p–t and F–t graphs with the impulse shaded, and the memo; step it a millisecond at a time. |
-| | **Trampoline and teddy** | A child bouncing on a trampoline lets go of a teddy, above the head or at the chest: free fall, the teddy's bounce, x–t, v–t and a–t graphs of both, and the memo; step it a millisecond at a time. |
+| | 🔒 **Trampoline and teddy** | A child bouncing on a trampoline lets go of a teddy, above the head or at the chest: free fall, the teddy's bounce, x–t, v–t and a–t graphs of both, and the memo; step it a millisecond at a time. |
 | | **Generator** | An AC (slip rings) or DC (commutator) generator turned steadily or by hand, with Φ, ΔΦ/Δt and the emf drawn against time or the angle of rotation. |
-| | **Electromagnetic induction** | A magnet pushed into and pulled out of a coil with a centre-zero galvanometer and Lenz's induced poles; a magnet dropped through 200-, 400- and 800-turn coils, paused or stepped a millisecond at a time; two coils on an iron ring. |
-| | **Circuit builder** | Exam-style circuits (IEC symbols) built on a grid and run: the meters read, the lamps glow, the current moves, and with time slowed down or sped up the resistors warm from blue to red; ohmic or non-ohmic, with LEDs; saved as a 300 dpi PNG for a paper. |
-| | **Photoelectric effect and spectra** | Light on a metal in a photocell: photoelectrons out (or none below f₀), the Eₖ(max)–f graph and the memo; hydrogen's energy levels and line spectrum, and the discharge tubes' fingerprints. |
+| | 🔒 **Electromagnetic induction** | A magnet pushed into and pulled out of a coil with a centre-zero galvanometer and Lenz's induced poles; a magnet dropped through 200-, 400- and 800-turn coils, paused or stepped a millisecond at a time; two coils on an iron ring. |
+| | 🔒 **Circuit builder** | Exam-style circuits (IEC symbols) built on a grid and run: the meters read, the lamps glow, the current moves, and with time slowed down or sped up the resistors warm from blue to red; ohmic or non-ohmic, with LEDs; saved as a 300 dpi PNG for a paper. |
+| | 🔒 **Photoelectric effect and spectra** | Light on a metal in a photocell: photoelectrons out (or none below f₀), the Eₖ(max)–f graph and the memo; hydrogen's energy levels and line spectrum, and the discharge tubes' fingerprints. |
 | Chemistry | **Chemistry reference** | The periodic table, colour-coded and tap-for-details, common substances with their bonds and polarity, the polyatomic ions with Lewis diagrams, a quiz, the data sheet's tables and an equation balancer. |
 | | **Reaction rates** | Collision theory in a beaker: temperature, concentration, surface area and a catalyst, with the Maxwell–Boltzmann curve and the gas formed against time. |
 | | **Titration simulator** | A burette, a flask, the usual acids, bases and indicators, and the pH curve as the titrant runs in. |
-| | **Galvanic cell animator** | Electrons, ions, the salt bridge and a voltmeter that follows the Nernst equation, with the memo under it. |
-| | **Electrolytic cell** | What forms at each electrode and why, the ions, bubbles, plating and sludge, and Faraday's law for the current and time. |
+| | 🔒 **Galvanic cell animator** | Electrons, ions, the salt bridge and a voltmeter that follows the Nernst equation, with the memo under it. |
+| | 🔒 **Electrolytic cell** | What forms at each electrode and why, the ions, bubbles, plating and sludge, and Faraday's law for the current and time. |
 
 Every tool has its own address to bookmark or share (for example `…/#/galvanic-cell`). Pictures are downloaded to
 your device; set-ups are remembered by your browser. Light and dark themes; printing is always light.

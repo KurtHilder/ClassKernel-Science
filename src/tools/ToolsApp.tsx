@@ -7,7 +7,10 @@ import Overlays from "../components/Overlays";
 import Icon from "../components/Icon";
 import ToolsHome from "./ToolsHome";
 import { toolFromHash, toolHash } from "./routing";
-import { countView } from "./analytics";
+import { countEvent, countView } from "./analytics";
+import { isLocked } from "./access";
+import { useAccess } from "./accessStore";
+import AccessDialog, { AccessStep } from "./AccessDialog";
 import { EXPLAINED_TOOLS, ExplanationsSwitch, useExplanations } from "./explanations";
 import "./tools-site.css";
 // After the site's own styles: what changes on a phone and in the installed app,
@@ -45,6 +48,19 @@ function setBrowserColour(colour: string) {
 export default function ToolsApp() {
   const { view, activePlugin, openPlugin, setView, showToast } = useAppPick("view", "activePlugin", "openPlugin", "setView", "showToast");
   const theme = useTheme((t) => t.theme);
+  // The full toolbox (access.ts): whether this browser has it, and the Log in / Request access
+  // dialog, with the locked tool that was tapped, which opens once the password is in.
+  const unlocked = useAccess((a) => a.unlocked);
+  const [access, setAccess] = useState<{ step: AccessStep; tool?: string } | null>(null);
+  const askFor = useCallback((id?: string) => {
+    setAccess({ step: "login", tool: id });
+    if (id) countEvent(`locked/${id}`);
+  }, []);
+  /** Open a tool, or ask for the password first if it is locked. */
+  const openTool = useCallback(
+    (id: string) => (isLocked(id, useAccess.getState().unlocked) ? askFor(id) : openPlugin(id)),
+    [askFor, openPlugin],
+  );
   const [ready, setReady] = useState(false);
   // The tool last closed, so the front page can put you back beside it.
   const [returnTo, setReturnTo] = useState<string | null>(null);
@@ -63,18 +79,31 @@ export default function ToolsApp() {
   // first screen, so the address is never rewritten on the way in.
   useEffect(() => {
     const linked = toolFromHash(location.hash, TOOLS);
-    if (linked) openPlugin(linked);
+    if (linked && isLocked(linked, useAccess.getState().unlocked)) {
+      // A link to a locked tool: the front page, asking for the password, at the front page's address.
+      history.replaceState(null, "", location.pathname + location.search);
+      askFor(linked);
+    } else if (linked) openPlugin(linked);
     setReady(true);
-  }, [openPlugin]);
+  }, [openPlugin, askFor]);
 
   useEffect(() => setBrowserColour(theme === "dark" ? "#1b1b3f" : "#323276"), [theme]);
 
-  const tool = view === "plugin" ? TOOLS.find((t) => t.id === activePlugin) : undefined;
+  // A locked tool is never shown, however it was asked for (a corner pop-up opens its tool
+  // directly, and Log out can come while one is running): the effect below asks for the password.
+  const lockedOpen = view === "plugin" && activePlugin !== null && isLocked(activePlugin, unlocked);
+  const tool = view === "plugin" && !lockedOpen ? TOOLS.find((t) => t.id === activePlugin) : undefined;
 
   const goHome = useCallback(() => {
     if (tool) setReturnTo(tool.id);
     setView("home");
   }, [tool, setView]);
+
+  useEffect(() => {
+    if (!lockedOpen || !activePlugin) return;
+    setView("home");
+    askFor(activePlugin);
+  }, [lockedOpen, activePlugin, setView, askFor]);
 
   // The open tool follows the address (a link on the front page, the browser's
   // Back and Forward, an address typed by hand), and the address follows the open tool.
@@ -82,12 +111,28 @@ export default function ToolsApp() {
     if (!ready) return;
     const follow = () => {
       const id = toolFromHash(location.hash, TOOLS);
-      if (id) openPlugin(id);
+      if (id && isLocked(id, useAccess.getState().unlocked)) {
+        // Stay where you are, at its address, and ask for the password.
+        history.replaceState(null, "", toolHash(tool?.id ?? null) || location.pathname + location.search);
+        askFor(id);
+      } else if (id) openPlugin(id);
       else goHome();
     };
     window.addEventListener("hashchange", follow);
     return () => window.removeEventListener("hashchange", follow);
-  }, [ready, openPlugin, goHome]);
+  }, [ready, openPlugin, goHome, askFor, tool]);
+
+  const unlockedNow = useCallback(() => {
+    const id = access?.tool;
+    setAccess(null);
+    if (id) openPlugin(id);
+    else showToast("Every tool is unlocked on this device");
+  }, [access, openPlugin, showToast]);
+
+  const logOut = useCallback(() => {
+    useAccess.getState().lock();
+    showToast("Logged out: the full toolbox is locked on this device");
+  }, [showToast]);
 
   useEffect(() => {
     if (!ready) return;
@@ -120,10 +165,29 @@ export default function ToolsApp() {
           {tool && EXPLAINED_TOOLS.has(tool.id) && <ExplanationsSwitch shown={explain} onChange={switchExplanations} />}
         </header>
         <main className={`main-pane ${tool ? "site-tool-pane" : "site-home-pane"}`}>
-          {tool ? <PluginPane key={tool.id} plugin={tool} /> : <ToolsHome groups={GROUPS} returnTo={returnTo} onOpen={openPlugin} />}
+          {tool ? (
+            <PluginPane key={tool.id} plugin={tool} />
+          ) : (
+            <ToolsHome
+              groups={GROUPS}
+              returnTo={returnTo}
+              onOpen={openTool}
+              unlocked={unlocked}
+              onLogIn={() => askFor()}
+              onLogOut={logOut}
+            />
+          )}
         </main>
       </div>
       <Overlays />
+      {access && (
+        <AccessDialog
+          start={access.step}
+          toolName={TOOLS.find((t) => t.id === access.tool)?.name}
+          onUnlocked={unlockedNow}
+          onClose={() => setAccess(null)}
+        />
+      )}
     </div>
   );
 }

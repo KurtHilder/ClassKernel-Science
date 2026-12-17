@@ -4,15 +4,12 @@ import { ThemeChoice } from "../lib/theme";
 import { PluginManifest, ToolGroup } from "../plugins/registry";
 import Icon from "../components/Icon";
 import Segmented from "../components/Segmented";
+import { modalOpen } from "../components/Modal";
 import { findTools } from "./find";
 import { isAppleMobile, promptInstall, useInstall } from "./pwa";
-
-/** The source code, on GitHub. */
-export const REPO_URL = "https://github.com/KurtHilder/ClassKernel-Science";
-/** Where problems are reported and ideas suggested: the repository's issues, opening on its two templates. */
-export const ISSUES_URL = `${REPO_URL}/issues/new/choose`;
-/** The MIT licence the code is shared under. */
-export const LICENSE_URL = `${REPO_URL}/blob/main/LICENSE`;
+import { ISSUES_URL, LICENSE_URL, REPO_URL } from "./contact";
+import { isLocked } from "./access";
+import PrivacyNotice from "./PrivacyNotice";
 import { toolHash } from "./routing";
 
 // The front page: the tools under their four headings, side
@@ -31,11 +28,21 @@ export default function ToolsHome({
   groups,
   returnTo,
   onOpen,
+  unlocked,
+  onLogIn,
+  onLogOut,
 }: {
   groups: GroupWithTools[];
   /** The tool just closed: its row is brought into view and focused, so Back returns to where you were. */
   returnTo: string | null;
+  /** Open a tool (a locked one asks for the password first). */
   onOpen: (id: string) => void;
+  /** Whether this browser has the full toolbox (src/tools/access.ts). */
+  unlocked: boolean;
+  /** Log in: the password, with Request access a step away. */
+  onLogIn: () => void;
+  /** Log out: the full toolbox locked again on this browser. */
+  onLogOut: () => void;
 }) {
   const themeChoice = useTheme((t) => t.choice);
   const setThemeChoice = useTheme((t) => t.setChoice);
@@ -43,6 +50,7 @@ export default function ToolsHome({
   const shown = useMemo(() => findTools(groups, query), [groups, query]);
   const found = shown.flatMap((g) => g.tools);
   const searchRef = useRef<HTMLInputElement>(null);
+  const [privacy, setPrivacy] = useState(false);
 
   useEffect(() => {
     if (!returnTo) return;
@@ -58,6 +66,7 @@ export default function ToolsHome({
       if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      if (modalOpen()) return; // a dialog (Log in, Privacy) keeps its keys
       e.preventDefault();
       searchRef.current?.focus();
     };
@@ -80,28 +89,44 @@ export default function ToolsHome({
           Teaching tools to open in any browser, with nothing to install. Pick one below, or search by topic. Nothing
           you make is uploaded or saved online; pictures you save are downloaded to this device.
         </p>
-        <div className="site-search" role="search">
-          <Icon name="search" size={20} className="site-search-icon" />
-          <input
-            ref={searchRef}
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={onSearchKey}
-            placeholder="Find a tool: pH, momentum, Nernst…"
-            aria-label="Find a tool"
-            aria-describedby="site-search-count"
-            autoComplete="off"
-            spellCheck={false}
-          />
-          {query && (
-            <button className="icon-btn site-search-clear" onClick={() => setQuery("")} aria-label="Clear the search" title="Clear the search">
-              <Icon name="close" size={20} />
+        <div className="site-find">
+          <div className="site-search" role="search">
+            <Icon name="search" size={20} className="site-search-icon" />
+            <input
+              ref={searchRef}
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={onSearchKey}
+              placeholder="Find a tool: pH, momentum, Nernst…"
+              aria-label="Find a tool"
+              aria-describedby="site-search-count"
+              autoComplete="off"
+              spellCheck={false}
+            />
+            {query && (
+              <button className="icon-btn site-search-clear" onClick={() => setQuery("")} aria-label="Clear the search" title="Clear the search">
+                <Icon name="close" size={20} />
+              </button>
+            )}
+            <span id="site-search-count" className="sr-only" aria-live="polite">
+              {query ? `${found.length} ${found.length === 1 ? "tool" : "tools"} found` : ""}
+            </span>
+          </div>
+          {unlocked ? (
+            <div className="site-access">
+              <span className="site-access-mark" title="Every tool is unlocked on this device">
+                <Icon name="lock_open" size={18} /> Full access
+              </span>
+              <button type="button" className="site-login" onClick={onLogOut} title="Lock the full toolbox on this device again">
+                Log out
+              </button>
+            </div>
+          ) : (
+            <button type="button" className="site-login" onClick={onLogIn} title="Unlock the full toolbox with the access password">
+              <Icon name="lock" size={18} /> Log in
             </button>
           )}
-          <span id="site-search-count" className="sr-only" aria-live="polite">
-            {query ? `${found.length} ${found.length === 1 ? "tool" : "tools"} found` : ""}
-          </span>
         </div>
       </div>
 
@@ -128,9 +153,9 @@ export default function ToolsHome({
                 </div>
               </div>
               <ul className="site-tools">
-                {g.tools.map((t) => (
-                  <li key={t.id}>
-                    <a className="site-tool" href={toolHash(t.id)} data-tool={t.id}>
+                {g.tools.map((t) => {
+                  const inner = (
+                    <>
                       <span className="site-tool-icon" aria-hidden>
                         <Icon name={t.icon} size={22} />
                       </span>
@@ -138,10 +163,26 @@ export default function ToolsHome({
                         <span className="site-tool-name">{t.name}</span>
                         <span className="site-tool-tagline">{t.tagline}</span>
                       </span>
-                      <Icon name="chevron_right" size={20} className="site-tool-go" />
-                    </a>
-                  </li>
-                ))}
+                    </>
+                  );
+                  return (
+                    <li key={t.id}>
+                      {isLocked(t.id, unlocked) ? (
+                        // Shown, but whitewashed: a tap asks for the password.
+                        <button type="button" className="site-tool is-locked" data-tool={t.id} onClick={() => onOpen(t.id)}>
+                          {inner}
+                          <span className="sr-only"> (locked: part of the full toolbox)</span>
+                          <Icon name="lock" size={18} className="site-tool-lock" />
+                        </button>
+                      ) : (
+                        <a className="site-tool" href={toolHash(t.id)} data-tool={t.id}>
+                          {inner}
+                          <Icon name="chevron_right" size={20} className="site-tool-go" />
+                        </a>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             </section>
           ))}
@@ -165,9 +206,13 @@ export default function ToolsHome({
           <a className="site-foot-link" href={ISSUES_URL} target="_blank" rel="noopener noreferrer">
             <Icon name="chat_bubble" size={18} /> Report a problem or suggest an idea (on GitHub)
           </a>
+          <button type="button" className="site-foot-link site-foot-privacy" onClick={() => setPrivacy(true)}>
+            <Icon name="info" size={18} /> Privacy
+          </button>
         </div>
         <Segmented options={THEME_OPTIONS} value={themeChoice} onChange={setThemeChoice} label="Colours" small />
       </footer>
+      {privacy && <PrivacyNotice onClose={() => setPrivacy(false)} />}
     </div>
   );
 }

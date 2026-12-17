@@ -59,7 +59,7 @@ export function viewPath(pathname: string, toolId: string | null): string {
   return pathname + toolHash(toolId);
 }
 
-type View = { path: string; title: string };
+type View = { path: string; title: string; event?: boolean };
 type GoatCounter = { count?: (view: View) => void };
 
 /** Views from before GoatCounter's script arrived, counted once it has. */
@@ -91,5 +91,20 @@ export function startAnalytics(): void {
 export function countView(toolId: string | null): void {
   if (!countsVisits(location.hostname)) return;
   waiting.push({ path: viewPath(location.pathname, toolId), title: document.title });
+  sendWaiting();
+}
+
+/**
+ * The interest in the full toolbox, counted as GoatCounter events (on the live
+ * site only): `locked/<tool id>` (a locked tool tapped), `request-access`,
+ * `email-creator`, `github` and `unlocked`. They say which locked tools people
+ * want; nothing typed (no password, no email) is ever sent.
+ */
+export type AccessEvent = `locked/${string}` | "request-access" | "email-creator" | "github" | "unlocked";
+
+/** Count one of the access events (above) for GoatCounter, on the live site only. */
+export function countEvent(name: AccessEvent): void {
+  if (!countsVisits(location.hostname)) return;
+  waiting.push({ path: name, title: name, event: true });
   sendWaiting();
 }

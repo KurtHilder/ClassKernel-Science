@@ -1,0 +1,200 @@
+import { Page, devices } from "@playwright/test";
+import { expect, test } from "./fixtures";
+import { ACCESS_KEY, PASSWORD_HASH } from "../src/tools/access";
+
+// Free and full access (src/tools/access.ts, AccessDialog.tsx, PrivacyNotice.tsx):
+// the tools anyone can open, the greyed-out ones that ask for the password,
+// Request access, and the privacy notice. These tests start with nothing
+// remembered, as a first visit does. The real password is never typed here
+// (the repository is public): a remembered unlock stands in for it.
+
+test.use({ storageState: { cookies: [], origins: [] } });
+
+const LOCKED = [
+  "Class noise meter",
+  "Trampoline and teddy",
+  "Electromagnetic induction",
+  "Circuit builder",
+  "Photoelectric effect and spectra",
+  "Galvanic cell animator",
+  "Electrolytic cell",
+];
+
+const title = (page: Page) => page.locator(".top-bar-title");
+const dialog = (page: Page) => page.getByRole("dialog");
+const row = (page: Page, name: string) => page.locator(".site-tool").filter({ has: page.getByText(name, { exact: true }) });
+
+/** As if the password had been typed on this browser before. */
+async function rememberUnlock(page: Page, value = PASSWORD_HASH) {
+  await page.evaluate(([key, v]) => localStorage.setItem(key, v), [ACCESS_KEY, value]);
+  await page.reload();
+  await expect(page.locator(".site-tool").first()).toBeVisible();
+}
+
+test("the free tools open; the full toolbox's are shown greyed out, each with a lock", async ({ page }) => {
+  await expect(page.locator(".site-tool.is-locked .site-tool-name")).toHaveText(LOCKED);
+  await expect(page.locator("a.site-tool")).toHaveCount(12);
+  await expect(row(page, "Circuit builder")).toContainText("locked");
+  await expect(row(page, "Circuit builder").locator(".site-tool-icon")).toHaveCSS("opacity", "0.5");
+  await expect(page.getByRole("button", { name: "Log in" })).toBeVisible();
+
+  await row(page, "Generator").click();
+  await expect(title(page)).toHaveText("Generator");
+});
+
+test("a locked tool asks for the password; a wrong one is refused; Close goes back to the tool's row", async ({ page }) => {
+  await row(page, "Circuit builder").click();
+  await expect(dialog(page)).toBeVisible();
+  await expect(dialog(page).getByRole("heading")).toHaveText("Unlock the full toolbox");
+  await expect(dialog(page)).toContainText("Circuit builder is part of the full toolbox.");
+  const field = dialog(page).getByLabel("Access password");
+  await expect(field).toBeFocused();
+  await expect(field).toHaveAttribute("type", "password");
+  await expect(dialog(page).getByRole("button", { name: "Unlock" })).toBeDisabled();
+
+  await field.fill("c = 3 x 10^8");
+  await field.press("Enter");
+  await expect(dialog(page).getByRole("alert")).toHaveText("That password isn't right. Check the capitals and symbols.");
+  await expect(field).toHaveAttribute("aria-invalid", "true");
+  await dialog(page).getByRole("button", { name: "Show the password" }).click();
+  await expect(field).toHaveAttribute("type", "text");
+  // Typing again clears the message.
+  await field.fill("something else");
+  await expect(dialog(page).getByRole("alert")).toHaveCount(0);
+
+  await dialog(page).getByRole("button", { name: "Close" }).click();
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(title(page)).toHaveText("ClassKernel");
+  await expect(row(page, "Circuit builder")).toBeFocused();
+  // Nothing was unlocked.
+  expect(await page.evaluate((key) => localStorage.getItem(key), ACCESS_KEY)).toBeNull();
+});
+
+test("a link to a locked tool shows the front page asking for the password, not the tool", async ({ page }) => {
+  await page.goto("/#/circuit-builder");
+  await expect(dialog(page)).toContainText("Circuit builder is part of the full toolbox.");
+  await expect(title(page)).toHaveText("ClassKernel");
+  await expect(page.locator(".plugin-body")).toHaveCount(0);
+  expect(await page.evaluate(() => location.hash)).toBe("");
+  await page.keyboard.press("Escape");
+  await expect(dialog(page)).toHaveCount(0);
+
+  // An address typed while on another tool: that tool stays, at its own address.
+  await row(page, "Clock").click();
+  await expect(title(page)).toHaveText("Clock");
+  await page.evaluate(() => (location.hash = "#/galvanic-cell"));
+  await expect(dialog(page)).toContainText("Galvanic cell animator is part of the full toolbox.");
+  await expect(title(page)).toHaveText("Clock");
+  expect(await page.evaluate(() => location.hash)).toBe("#/clock");
+});
+
+test("search finds a locked tool too: Enter asks for the password", async ({ page }) => {
+  const search = page.getByRole("searchbox", { name: "Find a tool" });
+  await search.fill("Nernst");
+  await expect(page.locator(".site-tool")).toHaveCount(1);
+  await expect(page.locator(".site-tool.is-locked")).toHaveCount(1);
+  await search.press("Enter");
+  await expect(dialog(page)).toContainText("Galvanic cell animator is part of the full toolbox.");
+});
+
+test("Log in, then Request access: the email, the address to copy, GitHub, the privacy notice, and back", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(dialog(page)).toContainText("The greyed-out tools are part of the full toolbox.");
+  await dialog(page).getByRole("button", { name: "Request access" }).click();
+  await expect(dialog(page).getByRole("heading")).toHaveText("Request full access");
+  await expect(dialog(page)).toContainText("may not be granted while the project is in development");
+  await expect(dialog(page)).toContainText("MIT licence");
+  await expect(dialog(page)).toContainText("ask your teacher to request access");
+
+  const email = dialog(page).getByRole("link", { name: "Email the creator" });
+  await expect(email).toBeFocused();
+  const mail = new URL((await email.getAttribute("href"))!);
+  expect(mail.protocol).toBe("mailto:");
+  expect(mail.pathname).toBe("classkernel@protonmail.com");
+  expect(mail.searchParams.get("subject")).toBe("ClassKernel Science: request for full access");
+  expect(mail.searchParams.get("body")).toContain("School or organisation: ");
+
+  await dialog(page).getByRole("button", { name: "Copy address" }).click();
+  await expect(page.locator(".toast")).toHaveText("Copied: classkernel@protonmail.com");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("classkernel@protonmail.com");
+
+  const github = dialog(page).getByRole("link", { name: "Request or report on GitHub" });
+  await expect(github).toHaveAttribute("href", "https://github.com/KurtHilder/ClassKernel-Science/issues/new/choose");
+  await expect(github).toHaveAttribute("target", "_blank");
+  await expect(dialog(page).getByRole("link", { name: "View the source code" })).toHaveAttribute(
+    "href",
+    "https://github.com/KurtHilder/ClassKernel-Science",
+  );
+
+  // The privacy notice opens on top, and Escape closes only it.
+  await dialog(page).getByRole("button", { name: "How I handle your details" }).click();
+  const privacy = page.getByRole("dialog", { name: "Privacy" });
+  await expect(privacy).toContainText("Protection of Personal Information Act");
+  await page.keyboard.press("Escape");
+  await expect(privacy).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "Request full access" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Back to log in" }).click();
+  await expect(dialog(page).getByRole("heading")).toHaveText("Unlock the full toolbox");
+  await expect(dialog(page).getByLabel("Access password")).toBeFocused();
+  await dialog(page).getByRole("button", { name: "Close" }).click();
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Log in" })).toBeFocused();
+});
+
+test("the access email names the locked tool that was tapped", async ({ page }) => {
+  await row(page, "Photoelectric effect and spectra").click();
+  await dialog(page).getByRole("button", { name: "Request access" }).click();
+  const href = (await dialog(page).getByRole("link", { name: "Email the creator" }).getAttribute("href"))!;
+  expect(new URL(href).searchParams.get("body")).toContain("Tools I'd like to use: Photoelectric effect and spectra");
+});
+
+test("a remembered unlock opens every tool; Log out locks them again; an old password's unlock counts for nothing", async ({ page }) => {
+  await rememberUnlock(page);
+  await expect(page.locator(".site-tool.is-locked")).toHaveCount(0);
+  await expect(page.locator("a.site-tool")).toHaveCount(19);
+  await expect(page.locator(".site-access-mark")).toHaveText("Full access");
+  await row(page, "Circuit builder").click();
+  await expect(title(page)).toHaveText("Circuit builder");
+  await page.getByRole("button", { name: "Back to all tools" }).click();
+
+  await page.getByRole("button", { name: "Log out" }).click();
+  await expect(page.locator(".toast")).toContainText("Logged out");
+  await expect(page.locator(".site-tool.is-locked")).toHaveCount(7);
+  await page.reload();
+  await expect(page.locator(".site-tool.is-locked")).toHaveCount(7);
+
+  // What a browser remembers from before the password changed.
+  await rememberUnlock(page, "0".repeat(64));
+  await expect(page.locator(".site-tool.is-locked")).toHaveCount(7);
+});
+
+test("the footer's Privacy opens the privacy notice, dated as PRIVACY.md is", async ({ page }) => {
+  await page.locator(".site-foot").getByRole("button", { name: "Privacy" }).click();
+  const privacy = page.getByRole("dialog", { name: "Privacy" });
+  await expect(privacy).toContainText("Last updated 17 December 2026");
+  await expect(privacy).toContainText("classkernel@protonmail.com");
+  await expect(privacy.getByRole("link", { name: "Information Regulator" })).toHaveAttribute("href", "https://inforegulator.org.za/");
+  await privacy.getByRole("button", { name: "Close" }).click();
+  await expect(privacy).toHaveCount(0);
+});
+
+test.describe("on the narrowest phone (320 pixels)", () => {
+  // The phone's screen, touch and user agent, kept in Chromium (as e2e/phone.e2e.ts does).
+  const { defaultBrowserType: _browser, ...iPhoneSE } = devices["iPhone SE"];
+  test.use({ ...iPhoneSE, storageState: { cookies: [], origins: [] } });
+
+  test("Log in and Request access fit the screen", async ({ page }) => {
+    await page.getByRole("button", { name: "Log in" }).click();
+    await expect(dialog(page)).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    const box = (await dialog(page).boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(320);
+    await dialog(page).getByRole("button", { name: "Request access" }).click();
+    await expect(dialog(page).getByRole("link", { name: "Email the creator" })).toBeVisible();
+    const box2 = (await dialog(page).boundingBox())!;
+    expect(box2.x + box2.width).toBeLessThanOrEqual(320);
+  });
+});
