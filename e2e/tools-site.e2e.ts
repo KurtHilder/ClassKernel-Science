@@ -81,6 +81,18 @@ test("the front page groups the tools: Classroom, Assessment Tools, Physics, Che
   for (const row of await tools(page).all()) await expect(row).toBeInViewport();
 });
 
+test("on a 1366 px laptop, every tool's and group's line fits on one line", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto(SITE);
+  await page.evaluate(() => document.fonts.ready);
+  const wrapped = await page.evaluate(() =>
+    [...document.querySelectorAll(".site-tool-tagline, .site-group-head p")]
+      .filter((el) => el.getBoundingClientRect().height > parseFloat(getComputedStyle(el).lineHeight) * 1.5)
+      .map((el) => el.textContent),
+  );
+  expect(wrapped).toEqual([]);
+});
+
 test("the site is in navy and gold", async ({ page }) => {
   await page.goto(SITE);
   expect(await page.evaluate(() => document.documentElement.dataset.palette)).toBe("navy");

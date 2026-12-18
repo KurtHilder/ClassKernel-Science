@@ -127,10 +127,10 @@
 .site-tool-text { display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0; }
 .site-tool-name { font-size: 15px; font-weight: 500; line-height: 20px; }
 .site-tool-tagline { font-size: 13px; line-height: 18px; color: var(--text-dim); }
-.site-tool-go { color: var(--text-dim); opacity: 0; transition: opacity 0.15s, transform 0.15s; }
-.site-tool:hover .site-tool-go, .site-tool:focus-visible .site-tool-go { opacity: 1; transform: translateX(2px); }
 
 /* A locked tool (src/tools/access.ts): shown, but whitewashed, with a lock; a tap asks for the password.
+   The lock is a small badge on the icon's corner, not at the row's end, so the line under the name keeps
+   the row's whole width (the lines are kept to one line: see registry.ts).
    It is a button, so the button's own look is undone to match the links around it. */
 button.site-tool {
   width: 100%; min-height: 0; border: 0; background: transparent; justify-content: flex-start; text-align: left;
@@ -138,7 +138,11 @@ button.site-tool {
 }
 button.site-tool::before { display: none; }
 .site-tool.is-locked :is(.site-tool-icon, .site-tool-text) { opacity: 0.5; filter: grayscale(1); }
-.site-tool-lock { flex: none; color: var(--text-dim); }
+.site-tool.is-locked { position: relative; }
+.tools-site .site-tool-lock {
+  position: absolute; left: 36px; top: calc(50% + 6px); box-sizing: content-box; padding: 2px;
+  border-radius: 50%; background: var(--panel); color: var(--text-dim);
+}
 .site-tool.is-locked:hover { background: color-mix(in srgb, var(--text) 6%, transparent); }
 .site-tool.is-locked:active { background: color-mix(in srgb, var(--text) 10%, transparent); }
 .site-tool.is-locked:hover .site-tool-lock { color: var(--g); }
@@ -163,7 +167,7 @@ button.site-tool::before { display: none; }
 .tools-site button.site-foot-link::before { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .site-tool, .site-tool-go { transition: none; }
+  .site-tool { transition: none; }
 }
 
 /* On a phone the search has the whole row, and Log in goes under it. */
@@ -182,7 +186,6 @@ button.site-tool::before { display: none; }
   .tools-site .site-bar { padding: 6px 12px 6px 8px; }
   .tools-site .site-titles { --title-size: 16px; }
   .site-find { flex-basis: 100%; margin-left: 0; }
-  .site-tool-go { display: none; }
 }
 
 /* ---------- "Install ClassKernel Science" (src/tools/pwa.ts) ---------- */

@@ -18,6 +18,14 @@ describe("plugin catalogue", () => {
     }
   });
 
+  it("keeps the line under each tool's name and each group's heading to a short plain phrase, with no full stop", () => {
+    // Short enough for one line on a 1366 px laptop (e2e/tools-site.e2e.ts checks that on the page itself).
+    for (const line of [...PLUGINS.map((p) => p.tagline), ...TOOL_GROUPS.map((g) => g.blurb)]) {
+      expect(line.length, line).toBeLessThanOrEqual(36);
+      expect(line, line).not.toMatch(/[.;]$/);
+    }
+  });
+
   it("puts every tool on the site", () => {
     expect(webTools()).toEqual(PLUGINS);
     expect(PLUGINS.length).toBe(19);
