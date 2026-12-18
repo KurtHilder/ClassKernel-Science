@@ -64,7 +64,7 @@ test("a locked tool asks for the password; a wrong one is refused; Close goes ba
   await expect(field).toHaveAttribute("type", "password");
   await expect(dialog(page).getByRole("button", { name: "Unlock" })).toBeDisabled();
 
-  await field.fill("c = 3 x 10^8");
+  await field.fill("not the password");
   await field.press("Enter");
   await expect(dialog(page).getByRole("alert")).toHaveText("That password isn't right. Check the capitals and symbols.");
   await expect(field).toHaveAttribute("aria-invalid", "true");
@@ -88,7 +88,7 @@ test("where the browser can't check a password (not on https), the dialog says s
   await page.reload();
   await row(page, "Circuits").click();
   const field = dialog(page).getByLabel("Access password");
-  await field.fill("c = 3 x 10^8");
+  await field.fill("not the password");
   await field.press("Enter");
   await expect(dialog(page).getByRole("alert")).toHaveText(
     "This browser can't check a password on this connection. Open the site from its https:// address.",

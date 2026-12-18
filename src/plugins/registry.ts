@@ -15,17 +15,17 @@ export type ToolGroupId = "classroom" | "assessment" | "physics" | "chemistry";
 export interface ToolGroup {
   id: ToolGroupId;
   name: string;
-  /** One line under the heading: what the group is for. */
+  /** Under the heading: a short plain phrase, no full stop, that fits on one line. */
   blurb: string;
   icon: IconName;
 }
 
 /** The groups, in the order the front page shows them. The catalogue below keeps each group's tools together, in this order. */
 export const TOOL_GROUPS: ToolGroup[] = [
-  { id: "classroom", name: "Classroom", blurb: "Timers, a clock and a noise meter for the room.", icon: "school" },
-  { id: "assessment", name: "Assessment Tools", blurb: "Graph paper and graphs drawn to size, for tests, memos and practicals.", icon: "assignment" },
-  { id: "physics", name: "Physics", blurb: "Paper 1 simulations to run in class, each with its memo.", icon: "orbit" },
-  { id: "chemistry", name: "Chemistry", blurb: "The periodic table, and Paper 2 simulations to run in class.", icon: "labs" },
+  { id: "classroom", name: "Classroom", blurb: "Timers, clock and noise meter", icon: "school" },
+  { id: "assessment", name: "Assessment Tools", blurb: "Graphs for tests and practicals", icon: "assignment" },
+  { id: "physics", name: "Physics", blurb: "Simulations to run in class", icon: "orbit" },
+  { id: "chemistry", name: "Chemistry", blurb: "Periodic table and simulations", icon: "labs" },
 ];
 
 export interface PluginManifest {
@@ -36,7 +36,7 @@ export interface PluginManifest {
    */
   id: string;
   name: string;
-  /** One line, shown under the name on the front page. */
+  /** Under the name on the front page: a short plain phrase, no full stop, that fits on one line. */
   tagline: string;
   /** A paragraph on what it does and what it saves; the front page's search reads it too. */
   description: string;
@@ -69,7 +69,7 @@ export const PLUGINS: PluginManifest[] = [
   {
     id: TEST_TIMER_ID,
     name: "Test Timer",
-    tagline: "A big countdown for tests, with reading and writing time.",
+    tagline: "Countdown with reading time",
     description:
       "A full-screen countdown for exams and timed tasks, with optional reading and writing phases, a chime at each change, and three display styles: countdown circle, hourglass or flip clock. Save reusable presets. Leave the timer and it keeps running as a small pop-up in the corner, which turns red when time is up.",
     icon: "hourglass_top",
@@ -79,7 +79,7 @@ export const PLUGINS: PluginManifest[] = [
   {
     id: "clock",
     name: "Clock",
-    tagline: "A big classroom clock — a round face or flip digits, in any time zone.",
+    tagline: "Analogue or digital wall clock",
     description:
       "A full-screen clock for the classroom wall: a round analog face or the test timer's flip digits, 24- or 12-hour, with or without seconds and the date. Follows the app's time zone or any other you pick. Nothing is saved to your data; this computer just remembers the face and options you last chose.",
     icon: "schedule",
@@ -89,7 +89,7 @@ export const PLUGINS: PluginManifest[] = [
   {
     id: "stopwatch",
     name: "Stopwatch",
-    tagline: "A seven-segment lab stopwatch with laps.",
+    tagline: "Stopwatch with lap times",
     description:
       "A big LED-style stopwatch to hundredths of a second for practicals and races: start, pause, lap and restart, by button or with the Space, L and R keys. Laps are listed with their split and running total, the fastest and slowest marked. Keeps running if you leave the screen; nothing is saved.",
     icon: "timer",
@@ -99,7 +99,7 @@ export const PLUGINS: PluginManifest[] = [
   {
     id: NOISE_METER_ID,
     name: "Noise Meter",
-    tagline: "Set a limit; the screen warns the class when it's too loud.",
+    tagline: "Live noise level with a limit",
     description:
       "Listens through the computer's microphone and shows the room's noise as a percentage of a limit you set (100 % = at the limit), with the dB(A) reading under it, a green / amber / red bar on the same scale and a graph of the last 5 minutes. When the class stays over the limit the screen flashes red with a “TOO LOUD” banner until it settles. It keeps listening when you go to another screen, with a small pop-up in the corner, until you press Stop. Can be calibrated against a phone sound-meter app. Nothing is recorded or saved.",
     icon: "graphic_eq",
@@ -109,7 +109,7 @@ export const PLUGINS: PluginManifest[] = [
   {
     id: "graph-paper",
     name: "Graph Paper",
-    tagline: "Build printable axes and grids at an exact mm size.",
+    tagline: "Printable axes and grids",
     description:
       "Generates graph paper and axes to your own dimensions — block size in mm, minor squares, line weights, arrows, tick marks and colours — with a live preview. Saves a 300 dpi PNG that drops into Word or a worksheet at exactly the size shown.",
     icon: "grid_on",
@@ -119,7 +119,7 @@ export const PLUGINS: PluginManifest[] = [
   {
     id: "plot-data",
     name: "Plot Data",
-    tagline: "Plot readings, fit the line, read off the gradient.",
+    tagline: "Plot, fit and read the gradient",
     description:
       "Type or paste a table of readings and get the plotted graph: crosses for the points, a least-squares line of best fit, and its gradient, y-intercept and R² — with the option to force the line through the origin. Saves a 300 dpi PNG for a practical write-up or a memo.",
     icon: "show_chart",
@@ -129,7 +129,7 @@ export const PLUGINS: PluginManifest[] = [
   {
     id: "kinematic-graphs",
     name: "Kinematic Graphs",
-    tagline: "One journey, three graphs that always agree.",
+    tagline: "Position, velocity, acceleration",
     description:
       "Describe a journey a stage at a time — how long it lasts, how fast it ends — and get the position, velocity and acceleration graphs derived from it, so the three can never contradict each other. Leave any of them blank for the question version and draw them all for the memo. Saves a 300 dpi PNG.",
     icon: "speed",
@@ -139,7 +139,7 @@ export const PLUGINS: PluginManifest[] = [
   {
     id: "inclined-plane",
     name: "Inclined Plane",
-    tagline: "Will it slide? A block on a slope, with its free-body diagrams.",
+    tagline: "Forces on a block on a slope",
     description:
       "Set up an inclined-plane question — the block's mass, the angle, μₛ and μₖ (or frictionless), an applied force parallel to the slope or at an angle to it, a starting push, or a hanging mass over a pulley at the top — and run it: the block stays put while static friction can hold it, or slides, speeds up, slows down and stops, exactly as Fnet = ma says. Tilt the slope until it slips (tan θ = μₛ) or cut the string mid-run. Beside the picture, the free-body diagrams drawn the IEB way (a dot, arrows away from it, to scale, labelled Fg, FN, Ff or in words) with the weight resolved along the slope; under it a velocity–time graph and the memo: the components of the weight, the normal force, static or kinetic friction and why, Newton's second law for each body and where it stops. Examples follow the papers' slope questions. Question mode hides the numbers; Show to class fills the screen. Saves the sketch and the diagrams as 300 dpi PNGs; nothing is saved to your data.",
     icon: "signal_cellular_0_bar",
@@ -149,7 +149,7 @@ export const PLUGINS: PluginManifest[] = [
   {
     id: "collisions",
     name: "Collisions",
-    tagline: "Two trolleys collide: momentum, kinetic energy and the impulse, before and after.",
+    tagline: "Trolley collisions and momentum",
     description:
       "Two trolleys on a frictionless track, A on the left and B on the right. Choose what happens — they stick together, an elastic collision, A's velocity after is given (as the papers usually give it), a spring pushes them apart, or A bounces off a fixed end stop (the impulse on one trolley, Δp = FΔt) — with their masses, velocities and the contact time, or start from an example. Run it and watch them collide, slowed down through the contact, with their velocity arrows; the graphs draw velocity and momentum against time (the total momentum a flat line) and the force on each during the contact, equal and opposite, the area under it — the impulse — shaded, with the average force Δp/Δt. Compare at double the contact time keeps the first force graph dashed: the same area, half the height. The memo works it the IEB way: a sign convention (right or left positive), Σp before = Σp after solved for the unknown, the kinetic energy before and after to decide elastic or inelastic, Δp of each, and the impulse and average force with Newton's third law; it says when the numbers can't happen (A passing through B, or kinetic energy gained in a collision). Question mode hides what happens after; Show to class fills the screen. Saves the sketch and the graphs as 300 dpi PNGs; nothing is saved to your data.",
     icon: "compare_arrows",
@@ -159,7 +159,7 @@ export const PLUGINS: PluginManifest[] = [
   {
     id: "trampoline",
     name: "Trampoline",
-    tagline: "A child bouncing on a trampoline lets go of a teddy: vertical projectile motion, graphed.",
+    tagline: "Projectile motion, graphed",
     description:
       "A child bounces on a trampoline, holding a teddy above the head or at the chest, and lets go of it — when you press the button, or at a chosen moment: at the top of the bounce, halfway down or up, as the feet touch or leave the mat, or at the lowest point with the mat stretched. Once let go the teddy keeps the child's velocity and falls freely with g = 9,8 m·s⁻², whatever its mass: let go on the way up, it rises first. The mat is springy (the child sinks in and is pushed back up, with the time on the mat and the mat's force) or bounces instantly, as the papers draw a bounce; the soft teddy bounces on it too, lower each time, until it lies still. Beside the picture, the position–time, velocity–time and acceleration–time graphs for both, on one time axis: the two lines lie on top of each other while both are in the air, and part when the child lands. The memo works it the IEB way with a sign convention (upwards or downwards positive) and the equations of motion: the velocity at letting go, the time to the highest point and its height, and the speed and time at which the teddy reaches the mat. Slow the run down, or step it on or back a millisecond at a time to choose the exact moment; Question mode hides the answers; Show to class fills the screen. Saves the picture and the graphs as 300 dpi PNGs; nothing is saved to your data.",
     icon: "sports_gymnastics",
@@ -169,7 +169,7 @@ export const PLUGINS: PluginManifest[] = [
   {
     id: "ac-generator",
     name: "AC Generator",
-    tagline: "Turn the coil and watch Φ, ΔΦ/Δt and the emf drawn against time.",
+    tagline: "Φ, ΔΦ/Δt and emf against time",
     description:
       "An AC generator with slip rings, or a DC one with a split-ring commutator, drawn the way the papers draw it: a coil between N and S, brushes to the terminals X and Y and a centre-zero meter, with a view along the axis showing the coil, the normal, θ and the induced current (⊙ / ⊗). Turn it steadily at a chosen speed and direction, or drag the crank to turn it by hand — fast, slow, backwards or not at all — and the flux (Φ = BA cos θ), the rate of change of flux and the emf (emf = −N ΔΦ/Δt) are drawn as it turns — against time, or against the angle of rotation over one or two turns — with the moments the coil is perpendicular or parallel to the field marked. Keep a set of graphs dashed and compare — Compare at half speed does it in one go: half the peak, and twice the period against time but the same against the angle. Notes beside it give Faraday's and Lenz's laws in the SAG's words. Saves the generator and the graphs as 300 dpi PNGs; nothing is saved to your data.",
     icon: "wind_power",
@@ -179,7 +179,7 @@ export const PLUGINS: PluginManifest[] = [
   {
     id: "faradays-law",
     name: "Faraday's Law",
-    tagline: "Magnets and coils: when a current is induced, which way, and how big.",
+    tagline: "Magnets, coils and induced emf",
     description:
       "The G12 induction practicals on the board, in three tabs. Magnet and coil: drag a bar magnet in and out of a 150- or 300-turn coil joined to a centre-zero galvanometer, or let the buttons push it in, pull it out or hold it still, slowly or fast, with the N- or S-pole facing the coil and a stronger magnet to compare; every action is logged with the needle's deflection, the induced poles at the coil's ends show Lenz's law, and the emf is drawn against time. Drop through a coil: a magnet dropped N-pole down through coils of 200, 400 and 800 turns, the voltage sensor's trace with its two peaks of opposite sign (the second larger), three trials per coil into the results table with their average, and the average peak emf plotted against N — with Parts 2 and 3 (a stronger magnet, a higher drop) and a warning when the test stops being fair. Mutual induction: two coils on a soft-iron ring, the primary on DC with a switch or on (slowed) AC, the secondary on a galvanometer, with the primary current and the secondary emf drawn against time. The memo explains each observation with Faraday's and Lenz's laws. Question mode hides the numbers and explanations but leaves what the class can see; Show to class fills the screen. Saves the pictures and graphs as 300 dpi PNGs; nothing is saved to your data.",
     icon: "electric_meter",
@@ -189,7 +189,7 @@ export const PLUGINS: PluginManifest[] = [
   {
     id: "circuits",
     name: "Circuits",
-    tagline: "Build an exam-style circuit, switch it on and read the meters.",
+    tagline: "Build circuits, read the meters",
     description:
       "Draw a circuit the way the exam papers do — black-and-white IEC symbols on a grid: cells and batteries (with internal resistance), resistors, lamps, rheostats, ammeters, voltmeters, switches, fuses, diodes and LEDs — or start from an example (series and parallel lamps, internal resistance, two switches, a rheostat, diodes, a fuse, meters connected wrongly, a filament lamp whose resistance rises as it heats up — the non-ohmic one, which resistor gets hottest, an LED and its series resistor). Run it and every ammeter and voltmeter shows its reading, each lamp glows with the power it uses, and the current moves round the wires (conventional or electron flow). Time runs from switch-on, slowed down or sped up (×0,01 to ×100): the resistors warm from blue to red with the power they convert, a filament lamp's resistance rises as it heats (one switch makes the whole circuit ohmic or non-ohmic), and an LED lights once its pd reaches about 2 V and burns out without a resistor. Tap a switch to open or close it, slide the rheostat, change any value and watch the readings follow. Under the circuit, the memo: each meter, the cell's terminal voltage and lost volts, V, I and P for every part, and each resistor's temperature. Question mode hides the readings; Show to class fills the screen. Saves the diagram as a 300 dpi PNG for a paper, with or without the readings, and the circuit itself as a file to open again. Nothing is saved to your data; this computer remembers the circuit you were last working on.",
     icon: "electrical_services",
@@ -199,7 +199,7 @@ export const PLUGINS: PluginManifest[] = [
   {
     id: "photoelectric-effect",
     name: "Photoelectric Effect",
-    tagline: "Shine light on a metal: photons in, electrons out — and the lines atoms give out.",
+    tagline: "Photoelectric effect and spectra",
     description:
       "A vacuum photocell for the board: choose the metal (or type a paper's work function) and the light — its wavelength or frequency, and its intensity — and watch the photons arrive and the photoelectrons leave for the collector, or nothing happen below the threshold frequency however bright the light. A microammeter reads the photocurrent. Beside it, the graphs the papers ask about: Eₖ(max) against frequency (gradient h, f₀ on one axis and −W₀ on the other, with a second metal's parallel line to compare) and Eₖ(max) and the current against intensity. The memo works it all with the data sheet's constants — nm to m, f = c/λ, E = hf, eV to J, f₀ and λ₀, E = W₀ + Eₖ(max), v_max and the stopping voltage: make the battery negative until the current just drops to zero, and eV_s = Eₖ(max). A second tab, Emission spectra, has hydrogen's energy-level diagram: tap a level to excite the electron or make it fall, or run the discharge tube, and the photon given out and its line on the spectrum appear, with the working; and the line spectra of hydrogen, helium, neon, sodium and mercury tubes beside a filament lamp's continuous spectrum, with a mystery tube to identify. Question mode hides the answers; Show to class fills the screen. Saves the pictures and graphs as 300 dpi PNGs; nothing is saved to your data.",
     icon: "flare",
@@ -209,7 +209,7 @@ export const PLUGINS: PluginManifest[] = [
   {
     id: "periodic-table",
     name: "Periodic Table",
-    tagline: "The periodic table, colour-coded, with every element's details a tap away.",
+    tagline: "Tap an element for its details",
     description:
       "An interactive periodic table for the board: the data sheet's symbols, masses and electronegativities, coloured by group (alkali metals, halogens, noble gases…), by state at room temperature or by metal / non-metal, with highlights for the diatomic, ferromagnetic and radioactive elements. A simplified view shows the first 20 elements and the ones the course keeps meeting. Tap an element for its shell diagram, Aufbau diagram, electron configuration in spdf notation, electronegativity, ionisation energies, melting and boiling points, oxidation states and notes. A second tab, Substances & bonds, draws the common inorganic and organic substances with their bonds, average bond enthalpies and δ+ / δ− polarity; a third, Polyatomic ions, lists the syllabus table and the usual extras with Lewis diagrams, formal charges, the salts they form and their solubility. Then a Quiz on all of it, the data sheet's tables (tap two half-reactions to make a cell) and an equation balancer with reaction types and oxidation numbers. Show to class fills the screen. Nothing is saved to your data.",
     icon: "table_chart",
@@ -219,7 +219,7 @@ export const PLUGINS: PluginManifest[] = [
   {
     id: "collision-theory",
     name: "Collision Theory",
-    tagline: "Collision theory in a beaker: who collides, who reacts, and the Maxwell–Boltzmann curve.",
+    tagline: "Reaction rate and Maxwell–Boltzmann",
     description:
       "A metal reacting with an acid — or hydrogen peroxide decomposing, with MnO₂, CuSO₄, lead or copper added to find the catalyst — seen as particles: the acid's particles move through the solution, each with its reactive end, glowing when it has at least the activation energy, and hit the metal at the bottom of the beaker. A collision with enough energy and the right orientation is effective — the metal atom dissolves and a bubble of gas forms; the others bounce off, marked as not enough energy or the wrong way round. Change the temperature, the acid's concentration, the surface area of the metal (one lump, six pieces or a powder, the same mass each way) or add a catalyst, and watch the rate change. Beside it, the Maxwell–Boltzmann distribution drawn from the beaker's own particles, with Eₐ (and the catalyst's lower Eₐ) and the particles beyond it shaded, and the gas formed against time, levelling off when the limiting reagent runs out, with the initial rate as the gradient of the first few seconds. Keep one run dashed, change one condition and run again to compare the curves; the notes explain the difference by collision theory. Question mode hides the explanations; Show to class fills the screen. Saves the beaker and the graphs as 300 dpi PNGs; nothing is saved to your data.",
     icon: "bubble_chart",
@@ -229,7 +229,7 @@ export const PLUGINS: PluginManifest[] = [
   {
     id: "ph-curves",
     name: "pH Curves",
-    tagline: "A burette, a flask, an indicator, and the pH curve as you go.",
+    tagline: "Acid–base titration curves",
     description:
       "A titration on the board: choose what goes in the burette and the flask (HCl, HNO₃, H₂SO₄, HF, ethanoic, methanoic, oxalic, phosphoric and carbonic acids; NaOH, KOH, Ba(OH)₂, Ca(OH)₂, Mg(OH)₂, ammonia, sodium carbonate, sodium hydrogen carbonate; water), their concentrations and the flask's volume, and an indicator (methyl orange, bromothymol blue, phenolphthalein, litmus and others, or universal indicator). Run titrant in a drop at a time, by a measured volume or with the tap open, and watch the flask's colour and the pH graph against volume added. The memo gives the mole ratio, the equivalence volumes and pH, and which indicator suits; an Unknown mode hides the flask's concentration for the class to find. Record each titre as at the bench — a rough one, then accurate ones until two agree within 0,10 cm³ — and the average of the concordant titres gives the concentration. Keeps going if you leave the screen; nothing is saved.",
     icon: "colorize",
@@ -239,7 +239,7 @@ export const PLUGINS: PluginManifest[] = [
   {
     id: "galvanic-cells",
     name: "Galvanic Cells",
-    tagline: "Watch a galvanic cell work, with the reading following the Nernst equation.",
+    tagline: "A galvanic cell at work",
     description:
       "An animated galvanic cell for the board. Pick the two half-cells from the standard electrode potentials table and watch the electrons in the wire, the ions in the solutions and the salt bridge, and the voltmeter reading. Change a concentration, the temperature or the electrolyte, or take the salt bridge out, and the reading follows the Nernst equation. Connect a resistor and an ammeter across the cell and the voltmeter reads the terminal pd, less than the EMF by the lost volts; the electrodes' area (strip, foil or mesh) and a saturated or diluted salt bridge change the internal resistance, not the EMF; Run the cell and it discharges to equilibrium. Under the picture, the memo: half-reactions, net equation, E°cell, cell notation, the Nernst working, the internal resistance and the usual exam points. Question mode hides the answers; Show to class fills the screen. Saves a PNG of the picture; nothing is saved to your data.",
     icon: "battery_charging_full",
@@ -249,7 +249,7 @@ export const PLUGINS: PluginManifest[] = [
   {
     id: "electrolytic-cells",
     name: "Electrolytic Cells",
-    tagline: "Switch on the supply and see what forms at each electrode, and how much.",
+    tagline: "Electrolysis: products and amounts",
     description:
       "An electrolytic cell for the board: a DC supply and an ammeter, one beaker and two electrodes. Choose a set-up — CuCl₂ or CuSO₄ with carbon electrodes, copper electrodes, refining impure copper (with the anode sludge), copper-, silver- or nickel-plating a spoon, brine in the chlor-alkali membrane cell, dilute NaCl, acidified water with the gases collected (2 : 1), KI, brine with universal indicator, molten NaCl, molten PbBr₂ or molten ZnCl₂ — or pick your own electrolyte, concentration and electrodes, and the tool works out what is reduced and oxidised from the standard electrode potentials (concentrated chloride gives Cl₂, dilute gives O₂). Switch on and watch the electrons, the ions moving to the electrodes, the bubbles, the metal plating out, the anode dissolving and the colour fading; set the current — or the voltage, raising it until bubbles appear at the decomposition voltage — and switch off after a set time. Universal indicator shows the solution turning basic at the cathode and acidic (or bleached) at the anode. Under the picture, the memo: the competing species at each electrode and why one wins, the half-reactions and net equation, the least voltage needed and Faraday's law (Q = It, n(e⁻), the mass plated and the gas volume at STP), with the usual exam points. Question mode hides the answers but leaves what the class can see; Show to class fills the screen. Saves a PNG of the picture; nothing is saved to your data.",
     icon: "bolt",

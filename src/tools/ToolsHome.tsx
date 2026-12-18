@@ -187,7 +187,7 @@ export default function ToolsHome({
                   return (
                     <li key={t.id}>
                       {isLocked(t.id, unlocked) ? (
-                        // Shown, but whitewashed: a tap asks for the password.
+                        // Shown, but whitewashed, with a lock on its icon: a tap asks for the password.
                         <button type="button" className="site-tool is-locked" data-tool={t.id} onClick={() => onOpen(t.id)}>
                           {inner}
                           <span className="sr-only"> (locked: part of the full toolbox)</span>
@@ -196,7 +196,6 @@ export default function ToolsHome({
                       ) : (
                         <a className="site-tool" href={toolHash(t.id)} data-tool={t.id}>
                           {inner}
-                          <Icon name="chevron_right" size={20} className="site-tool-go" />
                         </a>
                       )}
                     </li>
