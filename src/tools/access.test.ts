@@ -18,7 +18,7 @@ import { PASSWORD_ROUNDS as SCRIPT_ROUNDS, PASSWORD_SALT as SCRIPT_SALT, accessH
 // The real password never appears here: the repository is public. These tests
 // use a made-up one, hashed by npm run access:hash's own code (Node's PBKDF2),
 // so the site's (the browser's WebCrypto) is checked against it.
-const TEST_PASSWORD = "[t]=Test*Password^1";
+const TEST_PASSWORD = "Purple-Giraffe-42";
 const TEST_HASH = accessHash(TEST_PASSWORD);
 
 afterEach(() => {
@@ -74,7 +74,7 @@ describe("free and full access", () => {
     expect(await passwordMatches(TEST_PASSWORD, TEST_HASH)).toBe(true);
     expect(await passwordMatches(`  ${TEST_PASSWORD}\n`, TEST_HASH)).toBe(true);
     expect(await passwordMatches(TEST_PASSWORD.toLowerCase(), TEST_HASH)).toBe(false);
-    expect(await passwordMatches(TEST_PASSWORD.replace(/[[\]]/g, ""), TEST_HASH)).toBe(false);
+    expect(await passwordMatches(TEST_PASSWORD.replaceAll("-", ""), TEST_HASH)).toBe(false);
     expect(await passwordMatches("", TEST_HASH)).toBe(false);
     expect(await passwordMatches("   ", TEST_HASH)).toBe(false);
   });
