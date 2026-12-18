@@ -1,6 +1,6 @@
 # Privacy
 
-Last updated 17 December 2026
+Last updated 18 December 2026
 
 The site shows the same notice under **Privacy** at the foot of the front page (`src/tools/PrivacyNotice.tsx`).
 
@@ -15,6 +15,16 @@ Everything you make in the tools stays on your device: nothing is uploaded. Your
 the test timer's presets, the circuit you were working on) and whether this browser has the full toolbox are kept in
 your browser's own storage. Pictures and files you save are downloaded to your device. Clearing this site's data in
 your browser removes all of it.
+
+## The microphone and the phone's sensors
+
+The Noise Meter and the Pitch Meter listen through the microphone. The Tilt Meter, the Motion Sensor and the Magnetic
+Compass read the phone's motion sensors and compass. Your browser asks your permission before any of them starts, and
+you can take it back at any time in the browser's settings. The sound and the readings are worked out on your device as
+they come in: nothing is recorded, kept or sent anywhere. A graph or table of readings is saved only when you choose
+Save, and then only to your device. While a phone-sensor tool is running, it keeps the screen awake.
+
+The QR code that opens a tool on a phone is drawn on your device. It holds only the tool's web address.
 
 ## Visit counts
 

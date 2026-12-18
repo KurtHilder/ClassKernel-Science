@@ -69,14 +69,15 @@ test("the footer says the code is open source under the MIT licence, with links 
   );
 });
 
-test("the front page groups the tools: Classroom, Assessment Tools, Physics, Chemistry", async ({ page }) => {
+test("the front page groups the tools: Classroom, Assessment Tools, Physics, Chemistry, Phone Sensors", async ({ page }) => {
   await page.goto(SITE);
-  await expect(page.getByRole("heading", { level: 2 })).toHaveText(["Classroom", "Assessment Tools", "Physics", "Chemistry"]);
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText(["Classroom", "Assessment Tools", "Physics", "Chemistry", "Phone Sensors"]);
   const group = (name: string) => page.getByRole("region", { name }).locator(".site-tool-name");
   await expect(group("Classroom")).toHaveText(["Test Timer", "Clock", "Stopwatch", "Noise Meter"]);
   await expect(group("Assessment Tools")).toHaveText(["Graph Paper", "Plot Data", "Kinematic Graphs", "Free-Body Diagrams", "Energy Profiles", "Question Variants"]);
   await expect(group("Physics")).toContainText(["Inclined Plane", "Collisions", "AC Generator", "Circuits"]);
   await expect(group("Chemistry")).toContainText(["Periodic Table", "Collision Theory", "pH Curves", "Galvanic Cells"]);
+  await expect(group("Phone Sensors")).toHaveText(["Tilt Meter", "Motion Sensor", "Magnetic Compass", "Pitch Meter"]);
   // Every tool is in view at once on a classroom screen.
   for (const row of await tools(page).all()) await expect(row).toBeInViewport();
 });

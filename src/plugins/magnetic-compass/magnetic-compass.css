@@ -1,0 +1,13 @@
+/* The compass. The page around it is ../shared/sensor-tool.css. */
+.mc-reading { font-size: clamp(44px, 14vw, 92px); }
+.mc-swing-reading { font-size: clamp(30px, 10vw, 64px); }
+.mc-dial { width: min(100%, 260px); height: auto; margin: 6px 0; }
+.mc-face { fill: var(--md-surface-container); stroke: var(--md-outline-variant); stroke-width: 2; }
+.mc-tick { stroke: var(--md-outline); stroke-width: 1.2; }
+.mc-tick-big { stroke: var(--text); stroke-width: 2.4; }
+.mc-north { fill: #c62828; }
+.mc-south { fill: var(--md-outline); }
+.mc-pin { fill: var(--text); }
+.mc-zero { stroke: var(--text); stroke-width: 2; stroke-dasharray: 5 4; }
+.mc-swing { fill: color-mix(in srgb, var(--md-primary) 22%, transparent); stroke: none; }
+.mc-swings { margin-top: 12px; }

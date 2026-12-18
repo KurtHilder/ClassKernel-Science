@@ -79,7 +79,9 @@ message or a pull request.
   addresses, Back and Forward, the theme and the pop-ups; `phone.e2e.ts` runs at a phone's size (every tool fits
   320 pixels, Periodic Table and the simulations as `phone.css` lays them out) and checks that the site is
   installable and works offline; `access.e2e.ts` the locked tools, **Log in**, **Request access** and the privacy notice; `screens.e2e.ts` checks the simulations on a big screen, a laptop, a projector, a
-  tablet and a phone either way up, as `simulations.css` lays them out. Every test fails if anything reaches the
+  tablet and a phone either way up, as `simulations.css` lays them out; `sensors.e2e.ts` feeds the phone-sensor tools
+  made-up motion and compass readings and a tone in place of the microphone (`sensorFeeds.ts`; the browser's
+  permission for the sensors is granted in `playwright.config.ts`). Every test fails if anything reaches the
   browser console as an error.
 
 Both run in CI on every push and pull request (`.github/workflows/test.yml`).

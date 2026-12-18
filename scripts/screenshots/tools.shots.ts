@@ -1,6 +1,7 @@
 import { Locator, Page, devices } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 import { expect, home, openTool, test } from "../../e2e/fixtures";
+import { fakeTone, feel, headTo, swingTone, tiltTo } from "../../e2e/sensorFeeds";
 import { ACCESS_KEY, PASSWORD_HASH } from "../../src/tools/access";
 
 // Every picture in the tools guide (docs/tools-guide.md) and the README. The
@@ -270,6 +271,64 @@ test("the tools", async ({ page }) => {
   await page.locator(".noise-mini").getByRole("button", { name: "Stop listening" }).click();
 });
 
+test("the phone-sensor tools", async ({ page }) => {
+  // Made-up readings stand in for a phone's sensors (e2e/sensorFeeds.ts), and a tone for the microphone.
+  await fakeTone(page);
+  await page.reload();
+  await prep(page);
+  const start = () => page.getByRole("button", { name: "Start", exact: true }).click();
+  const big = page.locator(".sensor-big");
+
+  // Three trials of the friction practical, the phone still on the ramp.
+  await openTool(page, "Tilt Meter");
+  await start();
+  for (const deg of [23.6, 24.8, 24.1]) {
+    await tiltTo(page, deg);
+    await expect(big).toHaveText(`${String(deg).replace(".", ",")}°`);
+    await page.getByRole("button", { name: "Keep this trial" }).click();
+  }
+  await tiltTo(page, 18.4);
+  await expect(big).toHaveText("18,4°");
+  await shot(page, "tilt-meter", 400);
+  await page.getByRole("button", { name: "Stop" }).click();
+
+  // A ride up in a lift: speeding up, steady, slowing down.
+  await openTool(page, "Motion Sensor");
+  await start();
+  for (const [g, ms] of [[9.8, 1500], [11.0, 2000], [9.8, 3000], [8.6, 2000], [9.8, 1500]]) {
+    await feel(page, g, 0.15);
+    await page.waitForTimeout(ms);
+  }
+  await page.getByRole("button", { name: "Stop" }).click();
+  await shot(page, "motion-sensor", 400);
+
+  // Oersted: zeroed under the wire, then the current switched on.
+  await openTool(page, "Magnetic Compass");
+  await start();
+  await headTo(page, 2);
+  await expect(page.locator(".mc-reading")).toHaveText("2°");
+  await page.getByRole("button", { name: "Set zero" }).click();
+  await headTo(page, 36);
+  await expect(page.locator(".mc-swing-reading")).toHaveText("34° anticlockwise");
+  await shot(page, "magnetic-compass", 400);
+  await page.getByRole("button", { name: "Stop" }).click();
+
+  // A buzzer at rest, then swung round at 10 m·s⁻¹.
+  await openTool(page, "Pitch Meter");
+  await start();
+  await expect(page.locator(".pm-reading")).toContainText("Hz");
+  await page.waitForTimeout(1500);
+  await page.getByRole("button", { name: "Measure the source at rest" }).click();
+  await expect(page.locator(".pm-line").first()).toContainText("At rest");
+  await page.getByRole("button", { name: "Reset the highest and lowest" }).click();
+  await swingTone(page, 10, 6);
+  await page.waitForTimeout(6300);
+  await page.getByRole("button", { name: "Stop" }).click();
+  await toTop(page, ".sensor-tool");
+  await shot(page, "pitch-meter", 400);
+  await shotOf(page, page.locator(".panel", { has: page.getByRole("heading", { name: "The Doppler sums" }) }), "pitch-meter-sums", 8, 300);
+});
+
 test.describe("on a phone", () => {
   // An iPhone 13's screen, at its own pixel density so the README's pictures are sharp.
   test.use({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: devices["iPhone 13"].userAgent });
@@ -289,5 +348,10 @@ test.describe("on a phone", () => {
     await openTool(page, "Photoelectric Effect");
     await page.locator(".photoelectric").evaluate((e) => (e.scrollTop = 200));
     await shot(page, "phone-photoelectric", 1200);
+    await openTool(page, "Tilt Meter");
+    await page.getByRole("button", { name: "Start", exact: true }).click();
+    await tiltTo(page, 24.3);
+    await expect(page.locator(".sensor-big")).toHaveText("24,3°");
+    await shot(page, "phone-tilt-meter", 400);
   });
 });

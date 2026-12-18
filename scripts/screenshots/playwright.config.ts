@@ -24,8 +24,9 @@ export default defineConfig({
     // The full toolbox unlocked, so every tool can be photographed; the front page's
     // pictures are taken locked, as a visitor sees them (tools.shots.ts).
     storageState: unlockedState(),
-    // A fake microphone for the noise meter: a steady tone, no prompt.
-    permissions: ["microphone"],
+    // A fake microphone for the noise and pitch meters (a steady tone, no prompt), and the
+    // motion sensors and compass, which this Chromium also asks permission for.
+    permissions: ["microphone", "accelerometer", "gyroscope", "magnetometer"],
     // A South African browser locale also makes date fields read 2026/10/08.
     launchOptions: {
       args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"],

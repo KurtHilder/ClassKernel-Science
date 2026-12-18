@@ -6,8 +6,8 @@ ClassKernel Science is a set of Physical Sciences teaching tools that open in an
 
 ![The front page](images/home.png)
 
-**The front page** lists the tools under four headings — **Classroom**, **Assessment Tools**, **Physics** and
-**Chemistry** — side by side, with a search that finds a tool by its topic (*pH*, *momentum*, *Nernst*; press **/** to
+**The front page** lists the tools under five headings — **Classroom**, **Assessment Tools**, **Physics**,
+**Chemistry** and **Phone Sensors** — side by side, with a search that finds a tool by its topic (*pH*, *momentum*, *Nernst*; press **/** to
 jump to it, **Enter** to open the only match). Each tool opens full-page with a **←** back to the front page, beside the
 tool you closed. Each tool also has its own address to bookmark or share (for example `…/#/galvanic-cells`). **Light**,
 **Dark** or **Match this device** at the bottom of the front page is remembered by this browser; printing is always in
@@ -42,6 +42,14 @@ the top; the full periodic table slides sideways (or turn the phone: all 18 grou
 fits the screen as it is. In a simulation, the settings come straight after the picture and the memo after them (on a
 tablet held upright too), each step of the memo above its working; every button, toggle and tick box is big enough to
 tap. **Show to class** on a phone puts the buttons under the pictures, and held upright, one picture above the other.
+
+**The phone-sensor tools** (Tilt Meter, Motion Sensor, Magnetic Compass and Pitch Meter) use a phone's own
+accelerometer, compass and microphone for practicals. The first time, the phone asks whether the page may use them: tap
+**Allow**. Nothing is recorded or sent anywhere, and the screen stays awake while a tool runs. On a laptop, which has no
+accelerometer or compass, each shows a **QR code** of its own address: point a phone's camera at it and tap the link.
+These are full-toolbox tools, so the phone asks for the access password the first time. The Pitch Meter also works with
+a laptop's microphone. (The pictures below were taken on a test copy of the site, so their QR codes read *localhost*; on
+the live site the code holds the site's own address.)
 
 **On a big screen.** Each simulation's picture fits in the window whole, on a laptop too. Shown to the class, the
 readings grow with the screen for the back of the room, and on a projector two wide pictures (induction's magnet and
@@ -78,6 +86,10 @@ it for good on that device, and **Install the app** in the footer brings it back
 | [Periodic Table](#periodic-table) | The periodic table, with every element's details a tap away. |
 | [pH Curves](#ph-curves) | A burette, a flask, an indicator and the pH curve. |
 | 🔒 [Noise Meter](#noise-meter) | Warns the class when it's too loud. |
+| 🔒 [Tilt Meter](#tilt-meter) | The phone on a ramp: the angle at which a block slips, and μ<sub>s</sub> = tan θ. |
+| 🔒 [Motion Sensor](#motion-sensor) | The phone's acceleration against time: lifts, free fall and trolleys. |
+| 🔒 [Magnetic Compass](#magnetic-compass) | The phone's compass under a wire: a current swings the needle. |
+| 🔒 [Pitch Meter](#pitch-meter) | Pitch in hertz; a swung buzzer's highest and lowest pitch give its speed. |
 
 ## Test Timer
 
@@ -1103,3 +1115,115 @@ showing the % and dB(A) in the same colours, with **Stop** and a button back to 
 timer's pop-up. Closing the page stops it.
 
 ![The noise meter's pop-up](images/noise-mini.png)
+
+## Tilt Meter
+
+The phone as a clinometer, for measuring the coefficient of static friction: raise a ramp until a block slips, and
+μ<sub>s</sub> = tan θ.
+
+![The tilt meter, with three trials kept](images/tilt-meter.png)
+
+**Reading it**
+
+- The big figure is the phone's angle to the horizontal, with **tan θ** under it, and a **spirit level** whose bubble
+  moves to the higher edge. Lay the phone flat, screen up (or screen down: it reads the same).
+- **Set zero on the bench** takes out the bench's own slope and the phone's camera bump: zero it lying on the bench,
+  then lay it on the ramp the same way round. **Clear zero** goes back to the phone's own flat.
+
+**The trials**
+
+- **Largest angle since the last trial** keeps the steepest the ramp reached, so the reading at the moment the block
+  slipped isn't lost when the ramp is lowered again.
+- **Keep this trial** adds it to the table, with μ<sub>s</sub> = tan θ, and starts the next trial. **Redo this trial**
+  clears it without keeping it. **✕** removes a kept trial.
+- With two or more trials, the **Average** row gives the mean angle and the mean of the trials' μ<sub>s</sub> (up to
+  10 trials).
+
+**Why tan θ.** Just before the block slips, static friction is at its maximum, μ<sub>s</sub>F<sub>N</sub>, and balances
+mg sin θ, while F<sub>N</sub> = mg cos θ. So μ<sub>s</sub> = sin θ / cos θ = tan θ, whatever the block's mass.
+
+<img src="images/phone-tilt-meter.png" alt="The tilt meter on a phone" width="300">
+
+## Motion Sensor
+
+The phone's accelerometer, graphed: a lift's acceleration and the apparent weight of a person in it, free fall, or a
+trolley.
+
+![A ride up in a lift: speeding up, steady, slowing down](images/motion-sensor.png)
+
+**What to measure**
+
+- **Up and down**: the acceleration up or down, whichever way the phone is held, and the **apparent weight** of a
+  person of the mass you type (60 kg to start with): N = m(g + a), with g = 9,8 m·s⁻², upwards positive. Lay the phone
+  flat on the lift's floor or hold it very still. While the phone is in **free fall** (tossed gently onto a bed or a
+  cushion), the display says so.
+- **Along the phone**: the acceleration along the phone's length, with its top as the positive direction, for a
+  trolley. **The phone faces backwards** turns the sign round when its top points the other way.
+
+**Running it**
+
+- **Start** zeroes the sensor over the first half-second: keep the phone still until *Zeroing* goes.
+- While it runs, the graph shows the last 10 seconds. **Stop** shows the whole run (up to the last minute), with the
+  largest and smallest acceleration, the run's length and how many readings a second the phone gave (about 60).
+- **Save PNG…** saves the graph as a 300 dpi picture. **Save CSV…** saves the readings (t, a, and in a lift the apparent
+  weight) with semicolons and decimal commas, ready for a South African spreadsheet or **Plot Data**.
+
+A collision lasts a few hundredths of a second, only a few readings: the graph shows its shape, not an exact peak.
+
+## Magnetic Compass
+
+The phone's compass for Oersted's experiment: a current in a wire above or below the phone swings its needle.
+
+![The needle swung 34° by the current](images/magnetic-compass.png)
+
+**The experiment**
+
+1. Keep steel, magnets and other phones away. Lay the phone flat and press **Start**: the dial shows magnetic north and
+   the phone's heading.
+2. Turn the phone until the needle points to its top, lay a straight wire north–south across it, and press **Set
+   zero**. The dashed line marks the zero.
+3. Switch on the current for a moment (a low-voltage supply, a few amperes, with a resistor or rheostat: the wire gets
+   warm). The big figure reads the swing, **clockwise** or **anticlockwise**, and the shaded arc shows it.
+4. Reverse the current, or move the wire from above the phone to below it, and it swings the other way.
+
+**Zero and swings** keeps the largest swing each way; **Reset the largest swings** clears them, and **Clear zero** goes
+back to the heading. The right-hand rule predicts the direction: with the current flowing north above the phone, the
+field under the wire points west, so the needle's north end swings west.
+
+The phone measures the field's direction, not its strength (a browser can't read the magnetometer's microtesla), and its
+compass settles over a moment or two, so hold the current on until the needle comes to rest. If the tool says the
+compass needs calibrating, move the phone slowly in a figure of eight a few times.
+
+## Pitch Meter
+
+The loudest steady pitch the microphone hears, in hertz, against time, for the Doppler effect. It works on a phone or
+with a laptop's microphone.
+
+![A buzzer at rest, then swung in a circle](images/pitch-meter.png)
+
+**Reading it**
+
+- The big figure is the pitch, to 0,1 Hz below 1 000 Hz and to the hertz above. It reads a steady note (a buzzer, a
+  tuning fork, a signal generator or a tone app), not speech.
+- The **graph** shows the last 10 seconds while it listens, and the whole run (up to the last minute) after **Stop**,
+  with dashed lines at the **highest** and **lowest** pitch, f<sub>max</sub> and f<sub>min</sub>. **Reset the highest
+  and lowest** starts them afresh. **Save PNG…** saves the graph as a 300 dpi picture.
+- **Listen between** sets the range it listens in (200 to 6 000 Hz to start with): raise the lowest pitch if voices or a
+  hum get in the way.
+
+**The Doppler effect**
+
+1. Hold the buzzer still near the phone for a few seconds and press **Measure the source at rest**: f<sub>s</sub>.
+2. Press **Reset the highest and lowest**, then swing the buzzer in a circle on a string, well clear of everyone (or walk
+   quickly past the phone with it).
+3. The phone is a listener standing still. The data sheet's equation gives f<sub>max</sub> = v·f<sub>s</sub> /
+   (v − v<sub>s</sub>) approaching and f<sub>min</sub> = v·f<sub>s</sub> / (v + v<sub>s</sub>) moving away, so the
+   **Doppler sums** work out the buzzer's speed, with the working:
+   - from the highest and lowest pitch alone: v<sub>s</sub> = v (f<sub>max</sub> − f<sub>min</sub>) / (f<sub>max</sub> +
+     f<sub>min</sub>), and f<sub>s</sub> = 2·f<sub>max</sub>·f<sub>min</sub> / (f<sub>max</sub> + f<sub>min</sub>);
+   - with f<sub>s</sub> measured at rest: v<sub>s</sub> = v (1 − f<sub>s</sub> / f<sub>max</sub>) approaching and
+     v (f<sub>s</sub> / f<sub>min</sub> − 1) moving away.
+4. Compare with the circle's circumference ÷ the time for one turn. The speed of sound, v, is 340 m·s⁻¹ to start with;
+   type another value for the day's temperature.
+
+![The Doppler sums](images/pitch-meter-sums.png)

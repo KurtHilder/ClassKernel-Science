@@ -12,22 +12,24 @@
 
   /* Each group's colours: a strong one (the panel's top edge, its icon), a
      soft tint (the panel's heading, the tools' icons) and ink to put on the tint.
-     In the dark the headings are plain grey (--site-group-head), so four tinted
+     In the dark the headings are plain grey (--site-group-head), so five tinted
      bands don't compete; the colour stays in the top edge and the icons. */
   --g-classroom: #d1ad53;      --g-classroom-on: #323276; --g-classroom-soft: #fbf1d6; --g-classroom-ink: #5c4a16;
   --g-assessment: #323276;     --g-assessment-on: #ffffff; --g-assessment-soft: #ebe9ff; --g-assessment-ink: #323276;
   --g-physics: #106681;        --g-physics-on: #ffffff;   --g-physics-soft: #dcf2fc;   --g-physics-ink: #004d63;
   --g-chemistry: #2e7d4f;      --g-chemistry-on: #ffffff; --g-chemistry-soft: #dff2e6; --g-chemistry-ink: #14532d;
+  --g-sensors: #9a4825;        --g-sensors-on: #ffffff;   --g-sensors-soft: #fee7df;   --g-sensors-ink: #6b3823;
 }
 @media screen {
   :root[data-theme="dark"] .tools-site {
     --site-bar: #1b1b3f;
     --on-site-bar: #e2e2e7;
-    /* The four groups at the same lightness and strength (OKLCH), only the hue differs. */
+    /* The five groups at the same lightness and strength (OKLCH), only the hue differs. */
     --g-classroom: #ddb96b;    --g-classroom-on: #322401; --g-classroom-soft: #2d2515; --g-classroom-ink: #f0dcb1;
     --g-assessment: #b6b7f3;   --g-assessment-on: #232242; --g-assessment-soft: #242535; --g-assessment-ink: #d9daff;
     --g-physics: #82c9ea;      --g-physics-on: #012b3b;   --g-physics-soft: #162932;   --g-physics-ink: #b5e6fe;
     --g-chemistry: #91cea6;    --g-chemistry-on: #062f19; --g-chemistry-soft: #1a2b20; --g-chemistry-ink: #c0eacd;
+    --g-sensors: #edac93;      --g-sensors-on: #3e1b0d;   --g-sensors-soft: #33221b;   --g-sensors-ink: #ffd2bf;
     --site-group-head: var(--md-surface-container);
   }
 }
@@ -103,6 +105,16 @@
 .site-group-assessment { --g: var(--g-assessment); --g-on: var(--g-assessment-on); --g-soft: var(--g-assessment-soft); --g-ink: var(--g-assessment-ink); }
 .site-group-physics { --g: var(--g-physics); --g-on: var(--g-physics-on); --g-soft: var(--g-physics-soft); --g-ink: var(--g-physics-ink); }
 .site-group-chemistry { --g: var(--g-chemistry); --g-on: var(--g-chemistry-on); --g-soft: var(--g-chemistry-soft); --g-ink: var(--g-chemistry-ink); }
+.site-group-sensors { --g: var(--g-sensors); --g-on: var(--g-sensors-on); --g-soft: var(--g-sensors-soft); --g-ink: var(--g-sensors-ink); }
+
+/* Four columns on a wide screen, and five groups: the phone sensors go under the
+   classroom tools, the shortest list, and the other three run the full height. */
+@media (min-width: 1241px) {
+  .site-groups { grid-template-rows: auto 1fr; }
+  .site-group-classroom { grid-column: 1; grid-row: 1; }
+  .site-group-sensors { grid-column: 1; grid-row: 2; }
+  .site-group-assessment, .site-group-physics, .site-group-chemistry { grid-row: 1 / span 2; }
+}
 
 .site-group-head { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; background: var(--site-group-head, var(--g-soft)); }
 .site-group-icon {

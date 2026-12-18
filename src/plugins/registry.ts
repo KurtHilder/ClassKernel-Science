@@ -10,7 +10,7 @@ import type { ComponentType } from "react";
 import type { IconName } from "../components/Icon";
 
 /** The headings the tools are grouped under on the front page. */
-export type ToolGroupId = "classroom" | "assessment" | "physics" | "chemistry";
+export type ToolGroupId = "classroom" | "assessment" | "physics" | "chemistry" | "sensors";
 
 export interface ToolGroup {
   id: ToolGroupId;
@@ -26,6 +26,7 @@ export const TOOL_GROUPS: ToolGroup[] = [
   { id: "assessment", name: "Assessment Tools", blurb: "For tests, memos and practicals", icon: "assignment" },
   { id: "physics", name: "Physics", blurb: "Simulations to run in class", icon: "orbit" },
   { id: "chemistry", name: "Chemistry", blurb: "Periodic table and simulations", icon: "labs" },
+  { id: "sensors", name: "Phone Sensors", blurb: "Practicals with a phone's sensors", icon: "phonelink_ring" },
 ];
 
 export interface PluginManifest {
@@ -285,6 +286,46 @@ export const PLUGINS: PluginManifest[] = [
     icon: "bolt",
     group: "chemistry",
     load: () => import("./electrolytic-cell/ElectrolyticCell").then((m) => m.default),
+  },
+  {
+    id: "tilt-meter",
+    name: "Tilt Meter",
+    tagline: "Ramp angle and μₛ",
+    description:
+      "Turns a phone into an angle meter for the friction practical. Zero it on the bench, lay it on the ramp and raise the ramp slowly until the block starts to slide: it reads the angle to the horizontal and tan θ, with a bubble level, and keeps the largest angle. Keep this trial records it with μₛ = tan θ; repeat for an average. Uses the phone's accelerometer; on a laptop it shows a QR code to open it on a phone. Nothing is recorded or saved.",
+    icon: "square_foot",
+    group: "sensors",
+    load: () => import("./tilt-meter/TiltMeter").then((m) => m.default),
+  },
+  {
+    id: "motion-sensor",
+    name: "Motion Sensor",
+    tagline: "Acceleration, lifts and free fall",
+    description:
+      "Reads a phone's accelerometer about 60 times a second and draws the acceleration–time graph as it happens. In a lift it shows the acceleration up or down and the apparent weight of a person of the mass you type in (m(g + a)), and says so in free fall; along the phone, it follows a trolley speeding up, slowing down or colliding. Record a run, then save the graph as a PNG or the readings as a CSV for a spreadsheet or Plot Data. On a laptop it shows a QR code to open it on a phone.",
+    icon: "vibration",
+    group: "sensors",
+    load: () => import("./motion-sensor/MotionSensor").then((m) => m.default),
+  },
+  {
+    id: "magnetic-compass",
+    name: "Magnetic Compass",
+    tagline: "A current deflects the needle",
+    description:
+      "A compass on a phone, for Oersted's experiment: lay the phone flat under a straight wire running north–south, set zero, and switch on the current. The needle swings, and the deflection is read in degrees, with the largest swing each way; reverse the current and it swings the other way. Uses the phone's compass, so it reads the direction of the field, not its strength. On a laptop it shows a QR code to open it on a phone. Nothing is recorded or saved.",
+    icon: "explore",
+    group: "sensors",
+    load: () => import("./magnetic-compass/MagneticCompass").then((m) => m.default),
+  },
+  {
+    id: "pitch-meter",
+    name: "Pitch Meter",
+    tagline: "Pitch in Hz and the Doppler effect",
+    description:
+      "Listens through a phone's (or a computer's) microphone and reads the pitch of a steady note in Hz — a tuning fork, a buzzer or a signal generator — with a graph of the frequency against time. For the Doppler effect, swing a buzzer on a string or carry it past: the highest and lowest pitch are kept, and the source's frequency and speed are worked out from them with the speed of sound you set (340 m·s⁻¹ to start with). Nothing is recorded or saved.",
+    icon: "music_note",
+    group: "sensors",
+    load: () => import("./pitch-meter/PitchMeter").then((m) => m.default),
   },
 ];
 

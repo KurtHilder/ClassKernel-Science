@@ -1,0 +1,11 @@
+/* The motion sensor. The page around it is ../shared/sensor-tool.css. */
+.ms-reading { font-size: clamp(44px, 14vw, 92px); }
+.ms-freefall {
+  font-size: clamp(36px, 11vw, 72px); font-weight: 700; line-height: 1.1; color: var(--on-fill, #fff);
+  background: var(--danger); padding: 8px 22px; border-radius: var(--md-shape-m);
+}
+.ms-weight { margin-top: 6px; }
+.ms-stats { margin-top: 12px; }
+.ms-save { margin-top: 12px; }
+.ms-notes-head { margin-top: 14px !important; }
+.ms-flip input { width: 22px; height: 22px; }
