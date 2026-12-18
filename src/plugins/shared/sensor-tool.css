@@ -1,0 +1,53 @@
+/* The phone-sensor tools (SensorKit.tsx): one column on a phone, big numbers
+   for reading at arm's length; on a laptop the QR code to scan beside the tool. */
+.sensor-tool { height: 100%; overflow-y: auto; display: grid; gap: 16px; align-content: start; padding-bottom: 24px; }
+.sensor-tool.is-phone { grid-template-columns: minmax(0, 1fr); max-width: 640px; margin: 0 auto; }
+.sensor-tool.is-desktop { grid-template-columns: minmax(260px, 330px) minmax(0, 1fr); align-items: start; }
+@media (max-width: 800px) {
+  .sensor-tool.is-desktop { grid-template-columns: minmax(0, 1fr); }
+}
+.sensor-side, .sensor-main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.sensor-tool .panel { margin: 0; min-width: 0; }
+.sensor-tool h3 { font-size: 14px; margin: 0 0 10px; }
+
+/* The reading: as big as the screen allows. */
+.sensor-readout { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.sensor-big { font-size: clamp(52px, 17vw, 110px); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; color: var(--ink-strong); }
+.sensor-big .sensor-unit { font-size: 0.4em; margin-left: 0.15em; }
+.sensor-mid { font-size: clamp(20px, 6vw, 30px); font-weight: 700; font-variant-numeric: tabular-nums; }
+.sensor-caption { font-size: 14px; color: var(--text-dim); }
+.sensor-start { width: 100%; min-height: 52px; font-size: 18px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.sensor-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.sensor-row > button { flex: 1 1 auto; min-height: 44px; }
+.sensor-problem { color: var(--danger); font-size: 14px; margin: 10px 0 0; text-align: left; }
+.sensor-note { font-size: 13px; margin: 8px 0 0; }
+.sensor-field { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; margin-top: 10px; }
+.sensor-field input { width: 110px; text-align: center; }
+.sensor-stats { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; font-size: 14px; }
+.sensor-stats b { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* A table of trials (the tilt meter's μs). */
+.sensor-trials { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.sensor-trials th, .sensor-trials td { padding: 5px 6px; border-bottom: 1px solid var(--md-outline-variant); text-align: right; }
+.sensor-trials th:first-child, .sensor-trials td:first-child { text-align: left; }
+.sensor-trials tfoot td { font-weight: 700; border-bottom: none; }
+
+/* The notes: how to do the practical. */
+.sensor-notes ol, .sensor-notes ul { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.45; }
+.sensor-notes li + li { margin-top: 4px; }
+.sensor-notes p { font-size: 14px; margin: 8px 0 0; }
+
+/* The QR code: always black on white, so it scans in the dark theme too. */
+.sensor-qr-head { display: flex; align-items: center; gap: 6px; }
+.sensor-qr { display: flex; flex-direction: column; align-items: center; }
+.sensor-qr-code { display: block; width: min(100%, 240px); height: auto; aspect-ratio: 1; border-radius: var(--md-shape-s); }
+.sensor-qr .sensor-note { align-self: stretch; }
+.sensor-address { align-self: stretch; display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 12px; }
+.sensor-address span { flex: 1; min-width: 0; overflow-wrap: anywhere; font-family: "Roboto Mono", ui-monospace, monospace; }
+.sensor-address button { flex: none; display: inline-flex; align-items: center; gap: 4px; }
+.sensor-share summary { cursor: pointer; display: flex; align-items: center; gap: 6px; font-weight: 500; font-size: 14px; }
+.sensor-share[open] summary { margin-bottom: 12px; }
+
+/* A live graph's box: the canvas takes the width, the height follows the scene. */
+.sensor-graph { position: relative; width: 100%; }
+.sensor-graph canvas { display: block; width: 100%; border: 1px solid var(--md-outline-variant); border-radius: var(--md-shape-s); }

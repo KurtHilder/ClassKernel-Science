@@ -29,6 +29,17 @@ export default function PrivacyNotice({ onClose }: { onClose: () => void }) {
           Clearing this site's data in your browser removes all of it.
         </p>
 
+        <h3>The microphone and the phone's sensors</h3>
+        <p>
+          The Noise Meter and the Pitch Meter listen through the microphone. The Tilt Meter, the Motion Sensor and the
+          Magnetic Compass read the phone's motion sensors and compass. Your browser asks your permission before any of
+          them starts, and you can take it back at any time in the browser's settings. The sound and the readings are
+          worked out on your device as they come in: nothing is recorded, kept or sent anywhere. A graph or table of
+          readings is saved only when you choose Save, and then only to your device. While a phone-sensor tool is
+          running, it keeps the screen awake.
+        </p>
+        <p>The QR code that opens a tool on a phone is drawn on your device. It holds only the tool's web address.</p>
+
         <h3>Visit counts</h3>
         <p>
           The site counts visits, which tools are opened, and taps on the locked tools and the Request access buttons,

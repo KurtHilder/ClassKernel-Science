@@ -2,11 +2,11 @@
 
 Physical Sciences teaching tools that open in any browser, with **nothing to install** and **nothing uploaded**:
 simulations to run on the board, each with its memo, graph makers for tests and practicals, an interactive periodic
-table, and classroom timers. Made by a Physical Sciences teacher, in navy and gold.
+table, classroom timers, and practicals with a phone's own sensors. Made by a Physical Sciences teacher, in navy and gold.
 
 **[Open ClassKernel Science →](https://kurthilder.github.io/ClassKernel-Science/)**
 
-![The front page: the tools under Classroom, Assessment Tools, Physics and Chemistry](docs/images/home.png)
+![The front page: the tools under Classroom, Assessment Tools, Physics, Chemistry and Phone Sensors](docs/images/home.png)
 
 **[Read the tools guide →](docs/tools-guide.md)**
 
@@ -15,6 +15,9 @@ table, and classroom timers. Made by a Physical Sciences teacher, in navy and go
 Every tool works on a phone. **Periodic Table** scrolls as one page, with its tabs held at the top. The periodic
 table's squares are big enough to read and tap (slide it sideways, or turn the phone). A simulation's settings sit
 just under its picture, with the memo after them.
+
+The **Phone Sensors** tools turn a phone into lab equipment: its accelerometer, compass and microphone. On a laptop they
+show a QR code instead, to open the same tool on a phone (the Pitch Meter also works with the laptop's microphone).
 
 **Install it** from the bar at the bottom of the front page: **Install** on Android (or in Chrome and Edge on a
 computer), or **Share → Add to Home Screen** on an iPhone or iPad. It then opens from the home screen, full-screen, and
@@ -64,6 +67,10 @@ to an email you send, is in [PRIVACY.md](PRIVACY.md).
 | | **pH Curves** | A burette, a flask, the usual acids, bases and indicators, and the pH curve as the titrant runs in. |
 | | 🔒 **Galvanic Cells** | Electrons, ions, the salt bridge and a voltmeter that follows the Nernst equation, with the memo under it. |
 | | 🔒 **Electrolytic Cells** | What forms at each electrode and why, the ions, bubbles, plating and sludge, and Faraday's law for the current and time. |
+| Phone Sensors | 🔒 **Tilt Meter** | The phone on a ramp as a clinometer: the angle and tan θ, a spirit level, the largest angle before the block slips kept as a trial, and the trials' average μ<sub>s</sub>. |
+| | 🔒 **Motion Sensor** | The accelerometer's a–t graph, live and for the whole run: a lift's acceleration with the apparent weight of a typed mass, free fall, or a trolley; saved as a PNG or a CSV. |
+| | 🔒 **Magnetic Compass** | The phone's compass for Oersted's experiment: zero it under the wire, switch on the current and read the needle's swing, clockwise or anticlockwise. |
+| | 🔒 **Pitch Meter** | The loudest steady pitch in Hz and its f–t graph; swing a buzzer for the Doppler effect, and the highest and lowest pitch give its speed. Works with a laptop's microphone too. |
 
 Every tool has its own address to bookmark or share (for example `…/#/galvanic-cells`). Pictures are downloaded to
 your device; set-ups are remembered by your browser. Light and dark themes; printing is always light.
@@ -97,4 +104,5 @@ keeping the copyright notice with it. Problems and ideas are best raised as
 [GitHub issues](https://github.com/KurtHilder/ClassKernel-Science/issues/new/choose).
 
 Parts made by others keep their own licences: the icons are Google's Material Symbols (Apache License 2.0), and the
-Roboto and Roboto Mono fonts are under the SIL Open Font License 1.1.
+Roboto and Roboto Mono fonts are under the SIL Open Font License 1.1, and the QR codes are drawn by
+[uqr](https://github.com/unjs/uqr) (MIT licence).

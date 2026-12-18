@@ -15,8 +15,9 @@ export default defineConfig({
     baseURL: "http://localhost:4173",
     viewport: { width: 1400, height: 900 },
     actionTimeout: 6_000,
-    // A fake microphone for the noise meter: a steady tone, no prompt.
-    permissions: ["microphone"],
+    // A fake microphone for the noise and pitch meters (a steady tone, no prompt), and the
+    // motion sensors and compass, which this Chromium also asks permission for.
+    permissions: ["microphone", "accelerometer", "gyroscope", "magnetometer"],
     launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] },
     trace: "retain-on-failure",
     screenshot: "only-on-failure",

@@ -53,6 +53,10 @@ describe("free and full access", () => {
       "photoelectric-effect",
       "galvanic-cells",
       "electrolytic-cells",
+      "tilt-meter",
+      "motion-sensor",
+      "magnetic-compass",
+      "pitch-meter",
     ]);
     // Every free tool is a real one (a renamed tool would otherwise quietly become locked).
     for (const id of FREE_TOOLS) expect(ids, id).toContain(id);

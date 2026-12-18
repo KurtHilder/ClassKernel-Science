@@ -1,0 +1,8 @@
+/* The tilt meter. The page around it is ../shared/sensor-tool.css. */
+.tm-level { width: min(100%, 220px); height: auto; margin: 6px 0; }
+.tm-level-face { fill: var(--md-surface-container); stroke: var(--md-outline-variant); stroke-width: 2; }
+.tm-level-ring { fill: none; stroke: var(--md-outline); stroke-width: 1.2; }
+.tm-level-bubble { fill: color-mix(in srgb, var(--md-primary) 75%, transparent); stroke: var(--md-primary); stroke-width: 2; }
+.tm-largest { white-space: nowrap; }
+.tm-trial-buttons { margin-top: 10px; }
+.tm-trials { margin-top: 12px; }

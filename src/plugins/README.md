@@ -37,6 +37,15 @@ Conventions worth keeping to:
   comma, significant figures, superscript exponents), and
   `shared/FlipDigits.tsx` is the split-flap display the timer and the clock
   share.
+- **A tool that reads a phone's sensors** builds on `shared/SensorKit.tsx`:
+  `useSensor` asks the browser's permission inside the tap (as an iPhone
+  insists), keeps the screen awake and says when no readings come;
+  `SensorLayout` puts a QR code of the tool's address beside it on a laptop
+  (`shared/qr.ts`, drawn by the uqr package) and folds it away on a phone; and
+  `StartStop` and `SensorMessage` are its button and its problems. The readings
+  themselves come from `shared/sensors.ts` (motion, compass heading, smoothing),
+  and `shared/timeGraph.ts` draws a quantity against time, live and for saving.
+  Its browser tests feed it made-up readings with `e2e/sensorFeeds.ts`.
 - **Check it on a phone.** Add its id to `ALL_TOOLS` in `e2e/fixtures.ts`, and the phone tests check that it fits
   a 320-pixel screen. Phone-only layout goes in `src/tools/phone.css` (by the tool's class names), not in the
   tool's own stylesheet, so the tool stays the same as in ClassKernel. A simulation is also laid out for every

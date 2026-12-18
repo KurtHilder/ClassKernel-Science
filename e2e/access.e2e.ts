@@ -1,6 +1,7 @@
 import { Page, devices } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { ACCESS_KEY, PASSWORD_HASH } from "../src/tools/access";
+import { PRIVACY_UPDATED } from "../src/tools/contact";
 
 // Free and full access (src/tools/access.ts, AccessDialog.tsx, PrivacyNotice.tsx):
 // the tools anyone can open, the greyed-out ones that ask for the password,
@@ -21,6 +22,10 @@ const LOCKED = [
   "Photoelectric Effect",
   "Galvanic Cells",
   "Electrolytic Cells",
+  "Tilt Meter",
+  "Motion Sensor",
+  "Magnetic Compass",
+  "Pitch Meter",
 ];
 
 const title = (page: Page) => page.locator(".top-bar-title");
@@ -184,7 +189,7 @@ test("the access email names the locked tool that was tapped", async ({ page }) 
 test("a remembered unlock opens every tool; Log out locks them again; an old password's unlock counts for nothing", async ({ page }) => {
   await rememberUnlock(page);
   await expect(page.locator(".site-tool.is-locked")).toHaveCount(0);
-  await expect(page.locator("a.site-tool")).toHaveCount(22);
+  await expect(page.locator("a.site-tool")).toHaveCount(26);
   await expect(page.locator(".site-access-mark")).toHaveText("Full access");
   await row(page, "Circuits").click();
   await expect(title(page)).toHaveText("Circuits");
@@ -192,19 +197,20 @@ test("a remembered unlock opens every tool; Log out locks them again; an old pas
 
   await page.getByRole("button", { name: "Log out" }).click();
   await expect(page.locator(".toast")).toContainText("Logged out");
-  await expect(page.locator(".site-tool.is-locked")).toHaveCount(10);
+  await expect(page.locator(".site-tool.is-locked")).toHaveCount(14);
   await page.reload();
-  await expect(page.locator(".site-tool.is-locked")).toHaveCount(10);
+  await expect(page.locator(".site-tool.is-locked")).toHaveCount(14);
 
   // What a browser remembers from before the password changed.
   await rememberUnlock(page, "0".repeat(64));
-  await expect(page.locator(".site-tool.is-locked")).toHaveCount(10);
+  await expect(page.locator(".site-tool.is-locked")).toHaveCount(14);
 });
 
 test("the footer's Privacy opens the privacy notice, dated as PRIVACY.md is", async ({ page }) => {
   await page.locator(".site-foot").getByRole("button", { name: "Privacy" }).click();
   const privacy = page.getByRole("dialog", { name: "Privacy" });
-  await expect(privacy).toContainText("Last updated 17 December 2026");
+  await expect(privacy).toContainText(`Last updated ${PRIVACY_UPDATED}`);
+  await expect(privacy.getByRole("heading", { name: "The microphone and the phone's sensors" })).toBeVisible();
   await expect(privacy).toContainText("classkernel@protonmail.com");
   await expect(privacy.getByRole("link", { name: "Information Regulator" })).toHaveAttribute("href", "https://inforegulator.org.za/");
   await privacy.getByRole("button", { name: "Close" }).click();

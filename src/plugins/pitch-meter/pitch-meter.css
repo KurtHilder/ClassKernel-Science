@@ -1,0 +1,6 @@
+/* The pitch meter. The page around it is ../shared/sensor-tool.css. */
+.pm-reading { font-size: clamp(44px, 14vw, 92px); }
+.pm-stats { margin-top: 12px; }
+.pm-buttons { margin-top: 12px; }
+.pm-line { font-size: 14px; line-height: 1.5; margin: 10px 0 0; overflow-wrap: anywhere; }
+.pm-working { margin-top: 4px; }
