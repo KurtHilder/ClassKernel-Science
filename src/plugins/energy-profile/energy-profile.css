@@ -1,0 +1,6 @@
+/* Energy profiles. The shared two-pane layout is in ../shared/tool-layout.css. */
+.energy-profile { --tool-controls: minmax(300px, 360px); }
+.ep-status { font-size: 13px; margin-top: 8px; word-break: break-all; }
+.ep-field > input:not([type="color"]) { width: 150px; }
+.ep-problems { margin: 10px 0 0; padding-left: 18px; font-size: 13px; color: var(--danger, #c62828); }
+.ep-problems li { margin-bottom: 3px; }

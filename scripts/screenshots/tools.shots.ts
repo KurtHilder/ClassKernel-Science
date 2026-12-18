@@ -132,6 +132,20 @@ test("the tools", async ({ page }) => {
   await openTool(page, "Kinematic Graphs");
   await shot(page, "motion-graph", 800);
 
+  await openTool(page, "Free-Body Diagrams");
+  await page.getByRole("button", { name: "Memo: with values" }).click();
+  await toTop(page, ".fb-controls");
+  await shot(page, "free-body", 800);
+
+  await openTool(page, "Energy Profiles");
+  await page.getByLabel("Catalysed path (dashed)").check();
+  await toTop(page, ".ep-controls");
+  await shot(page, "energy-profile", 800);
+
+  await openTool(page, "Question Variants");
+  await toTop(page, ".qv-controls");
+  await shot(page, "question-variants", 800);
+
   await openTool(page, "Inclined Plane");
   await page.getByLabel("Example").selectOption("pulled-angle");
   await toTop(page, ".sl-controls");

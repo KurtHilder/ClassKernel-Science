@@ -12,6 +12,9 @@ test.use({ storageState: { cookies: [], origins: [] } });
 
 const LOCKED = [
   "Noise Meter",
+  "Free-Body Diagrams",
+  "Energy Profiles",
+  "Question Variants",
   "Trampoline",
   "Faraday's Law",
   "Circuits",
@@ -181,7 +184,7 @@ test("the access email names the locked tool that was tapped", async ({ page }) 
 test("a remembered unlock opens every tool; Log out locks them again; an old password's unlock counts for nothing", async ({ page }) => {
   await rememberUnlock(page);
   await expect(page.locator(".site-tool.is-locked")).toHaveCount(0);
-  await expect(page.locator("a.site-tool")).toHaveCount(19);
+  await expect(page.locator("a.site-tool")).toHaveCount(22);
   await expect(page.locator(".site-access-mark")).toHaveText("Full access");
   await row(page, "Circuits").click();
   await expect(title(page)).toHaveText("Circuits");
@@ -189,13 +192,13 @@ test("a remembered unlock opens every tool; Log out locks them again; an old pas
 
   await page.getByRole("button", { name: "Log out" }).click();
   await expect(page.locator(".toast")).toContainText("Logged out");
-  await expect(page.locator(".site-tool.is-locked")).toHaveCount(7);
+  await expect(page.locator(".site-tool.is-locked")).toHaveCount(10);
   await page.reload();
-  await expect(page.locator(".site-tool.is-locked")).toHaveCount(7);
+  await expect(page.locator(".site-tool.is-locked")).toHaveCount(10);
 
   // What a browser remembers from before the password changed.
   await rememberUnlock(page, "0".repeat(64));
-  await expect(page.locator(".site-tool.is-locked")).toHaveCount(7);
+  await expect(page.locator(".site-tool.is-locked")).toHaveCount(10);
 });
 
 test("the footer's Privacy opens the privacy notice, dated as PRIVACY.md is", async ({ page }) => {

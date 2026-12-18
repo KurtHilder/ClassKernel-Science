@@ -1210,28 +1210,28 @@ button.icon-choice.on { background: var(--md-secondary-container); color: var(--
    nothing in them — a wide row of buttons, a table, a drawing — may push the
    column, and with it the page, wider than the screen. */
 @media (max-width: 900px) {
-  .plugin-body :is(.graph-paper, .practical-graph, .motion-graph, .noise-meter, .sim-tool, .titration, .galvanic-cell, .generator, .slope-sim, .circuit-builder) {
+  .plugin-body :is(.graph-paper, .practical-graph, .motion-graph, .free-body, .energy-profile, .question-variants, .noise-meter, .sim-tool, .titration, .galvanic-cell, .generator, .slope-sim, .circuit-builder) {
     grid-template-columns: minmax(0, 1fr);
     /* Each row as tall as what's in it: the picture's column may shrink to
        nothing in the two-column layout (min-height: 0), and stacked it would. */
     grid-auto-rows: max-content;
   }
-  .plugin-body :is(.graph-paper, .practical-graph, .motion-graph, .noise-meter, .sim-tool, .titration, .galvanic-cell, .generator, .slope-sim, .circuit-builder) > * {
+  .plugin-body :is(.graph-paper, .practical-graph, .motion-graph, .free-body, .energy-profile, .question-variants, .noise-meter, .sim-tool, .titration, .galvanic-cell, .generator, .slope-sim, .circuit-builder) > * {
     min-width: 0;
   }
   /* Stacked, the controls' first card (Run, Reset, Save…) comes first, then
      the picture, then the rest of the settings — rather than the picture
      waiting below every setting. */
-  .plugin-body :is(.gp-controls, .pg-controls, .mg-controls, .nm-controls, .sim-controls, .ti-controls, .gc-controls, .gen-controls, .sl-controls, .cb-controls) {
+  .plugin-body :is(.gp-controls, .pg-controls, .mg-controls, .fb-controls, .ep-controls, .qv-controls, .nm-controls, .sim-controls, .ti-controls, .gc-controls, .gen-controls, .sl-controls, .cb-controls) {
     display: contents;
   }
-  .plugin-body :is(.gp-controls, .pg-controls, .mg-controls, .nm-controls, .sim-controls, .ti-controls, .gc-controls, .gen-controls, .sl-controls, .cb-controls) > * {
+  .plugin-body :is(.gp-controls, .pg-controls, .mg-controls, .fb-controls, .ep-controls, .qv-controls, .nm-controls, .sim-controls, .ti-controls, .gc-controls, .gen-controls, .sl-controls, .cb-controls) > * {
     order: 2; min-width: 0; margin-bottom: 0;
   }
-  .plugin-body :is(.gp-controls, .pg-controls, .mg-controls, .nm-controls, .sim-controls, .ti-controls, .gc-controls, .gen-controls, .sl-controls, .cb-controls) > :first-child {
+  .plugin-body :is(.gp-controls, .pg-controls, .mg-controls, .fb-controls, .ep-controls, .qv-controls, .nm-controls, .sim-controls, .ti-controls, .gc-controls, .gen-controls, .sl-controls, .cb-controls) > :first-child {
     order: 0;
   }
-  .plugin-body :is(.graph-paper, .practical-graph, .motion-graph, .noise-meter, .sim-tool, .titration, .galvanic-cell, .generator, .slope-sim, .circuit-builder) > * {
+  .plugin-body :is(.graph-paper, .practical-graph, .motion-graph, .free-body, .energy-profile, .question-variants, .noise-meter, .sim-tool, .titration, .galvanic-cell, .generator, .slope-sim, .circuit-builder) > * {
     order: 1;
   }
 }

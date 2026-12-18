@@ -74,7 +74,7 @@ test("the front page groups the tools: Classroom, Assessment Tools, Physics, Che
   await expect(page.getByRole("heading", { level: 2 })).toHaveText(["Classroom", "Assessment Tools", "Physics", "Chemistry"]);
   const group = (name: string) => page.getByRole("region", { name }).locator(".site-tool-name");
   await expect(group("Classroom")).toHaveText(["Test Timer", "Clock", "Stopwatch", "Noise Meter"]);
-  await expect(group("Assessment Tools")).toHaveText(["Graph Paper", "Plot Data", "Kinematic Graphs"]);
+  await expect(group("Assessment Tools")).toHaveText(["Graph Paper", "Plot Data", "Kinematic Graphs", "Free-Body Diagrams", "Energy Profiles", "Question Variants"]);
   await expect(group("Physics")).toContainText(["Inclined Plane", "Collisions", "AC Generator", "Circuits"]);
   await expect(group("Chemistry")).toContainText(["Periodic Table", "Collision Theory", "pH Curves", "Galvanic Cells"]);
   // Every tool is in view at once on a classroom screen.

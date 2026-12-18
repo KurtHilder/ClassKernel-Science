@@ -28,7 +28,7 @@ describe("plugin catalogue", () => {
 
   it("puts every tool on the site", () => {
     expect(webTools()).toEqual(PLUGINS);
-    expect(PLUGINS.length).toBe(19);
+    expect(PLUGINS.length).toBe(22);
   });
 
   it("files every tool under a group, keeps each group's tools together, and leaves no group empty on the website", () => {
@@ -42,7 +42,7 @@ describe("plugin catalogue", () => {
     expect(web.map((g) => g.id)).toEqual(groups);
     expect(web.flatMap((g) => g.tools)).toEqual(webTools());
     expect(web.find((g) => g.id === "classroom")?.tools.map((t) => t.id)).toContain("noise-meter");
-    expect(web.find((g) => g.id === "assessment")?.tools.map((t) => t.id)).toEqual(["graph-paper", "plot-data", "kinematic-graphs"]);
+    expect(web.find((g) => g.id === "assessment")?.tools.map((t) => t.id)).toEqual(["graph-paper", "plot-data", "kinematic-graphs", "free-body-diagrams", "energy-profiles", "question-variants"]);
   });
 });
 

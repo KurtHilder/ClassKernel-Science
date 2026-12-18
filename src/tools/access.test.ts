@@ -44,6 +44,9 @@ describe("free and full access", () => {
     ]);
     expect(ids.filter((id) => !FREE_TOOLS.has(id))).toEqual([
       "noise-meter",
+      "free-body-diagrams",
+      "energy-profiles",
+      "question-variants",
       "trampoline",
       "faradays-law",
       "circuits",

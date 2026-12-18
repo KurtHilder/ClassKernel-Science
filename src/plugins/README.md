@@ -125,7 +125,9 @@ const outcome = await savePluginFile({
 | `shared/graph.ts` | Graph axes the way a paper draws them (arrows, the x-axis through zero, labels with units) and plotting on them. |
 | `shared/SimControls.tsx` | The simulations' number fields (decimal comma, optional slider) and memo layout; styles and the shared two-pane layout in `shared/sim-controls.css`. |
 | `shared/TimeControls.tsx`, `shared/timeSteps.ts` | This site's own: the time under a simulation's pictures, to choose a moment (a step back, a slider, a step on, the step size; the ← and → keys) and the step arithmetic — for the collisions, the magnet drop and the trampoline (styles in `shared/time-controls.css`). |
-| `shared/tool-layout.css` | The two-pane layout the graph tools and the noise meter share: controls left, sheet right. |
+| `shared/tool-layout.css` | The two-pane layout the assessment tools and the noise meter share: controls left, sheet right. A new tool that uses it adds its classes to each list there, and its root and controls classes to the phone lists in `src/styles.css` (search for `.graph-paper,`), or the two panes won't stack on a phone. |
+| `question-variants/docx.ts` | A small Word (.docx) writer: headings, numbered paragraphs with the marks on the right, tables and page breaks, zipped without compression (the zip's CRC comes from `png.ts`). No library, so it adds nothing to the other tools' download. |
+| `question-variants/expr.ts` | A safe formula reader for the question variants (decimal commas, ×, ÷, powers, trig in degrees, the data sheet's constants): it parses, never `eval`s. |
 | `src/components/TimerMini.tsx`, `NoiseMini.tsx` | The test timer's and noise meter's corner pop-ups, the pieces outside the plugin pane. |
 | `src/components/PluginView.tsx` | Lazy loading and the error boundary. |
 | `src/tools/ToolsHome.tsx` | The front page, listing the tools by group. |
