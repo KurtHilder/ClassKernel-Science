@@ -1,0 +1,27 @@
+/* Free-body diagrams. The shared two-pane layout is in ../shared/tool-layout.css. */
+.free-body { --tool-controls: minmax(320px, 380px); }
+.fb-status { font-size: 13px; margin-top: 8px; word-break: break-all; }
+.fb-field > input:not([type="color"]), .fb-field > select { width: 170px; }
+/* The set-up menu under its heading, full width, so its longer names fit. */
+.fb-preset { width: 100%; margin-bottom: 6px; }
+
+/* The net force on each object, read back as a check before printing. */
+.fb-net { margin: 10px 0 0; padding-left: 18px; font-size: 13px; color: var(--text-dim); }
+.fb-net li { margin-bottom: 3px; }
+
+.fb-body-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.fb-name { flex: 1; font-weight: 600; }
+
+/* One card per force. */
+.fb-force { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px; margin-bottom: 8px; }
+.fb-force-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.fb-force-row + .fb-force-row { margin-top: 6px; }
+.fb-force-row select { flex: 1; min-width: 0; }
+.fb-label { width: 72px; }
+.fb-size { width: 96px; text-align: right; font-variant-numeric: tabular-nums; }
+.fb-tilt { width: 60px; text-align: right; font-variant-numeric: tabular-nums; }
+.fb-force-row .muted { font-size: 13px; }
+.fb-parts { margin: 0 0 0 auto; }
+.fb-add { margin: 0 0 12px; }
+
+.fb-empty { max-width: 320px; text-align: center; }

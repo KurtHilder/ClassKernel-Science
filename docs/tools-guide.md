@@ -62,6 +62,9 @@ it for good on that device, and **Install the app** in the footer brings it back
 | [Graph Paper](#graph-paper) | Printable grids and axes at an exact size. |
 | [Plot Data](#plot-data) | Readings in, graph and gradient out. |
 | [Kinematic Graphs](#kinematic-graphs) | x–t, v–t and a–t graphs that always agree. |
+| 🔒 [Free-Body Diagrams](#free-body-diagrams) | Forces on up to three objects, for a question or its memo. |
+| 🔒 [Energy Profiles](#energy-profiles) | Exothermic or endothermic, with E<sub>a</sub>, ΔH and a catalysed path. |
+| 🔒 [Question Variants](#question-variants) | One question, several versions with new numbers, and the memo. |
 | [Inclined Plane](#inclined-plane) | Will it slide? A slope question run, with its free-body diagrams. |
 | [Collisions](#collisions) | Two trolleys collide: momentum, kinetic energy and the impulse. |
 | 🔒 [Trampoline](#trampoline) | A child lets go of a teddy mid-bounce: free fall, graphed. |
@@ -206,6 +209,119 @@ Describe a journey a stage at a time and get the **position–time**, **velocity
 the curve colour.
 
 **Save PNG…** saves a 300 dpi image; **Reset** goes back to the example journey.
+
+## Free-Body Diagrams
+
+Free-body diagrams for a test or its memo: each object is a dot, with its forces drawn as labelled arrows from it.
+Up to three objects sit side by side, so a question with two blocks joined by a string gets both diagrams on one
+sheet.
+
+![Free-Body Diagrams: the box pulled at 30°, with the applied force's components dashed](images/free-body.png)
+
+**Start from** a ready-made set-up, worked out with g = 9,8 m·s⁻²: *A lift*, *A box pulled at an angle*, *A hanging
+mass over a pulley* or *Two blocks joined by a string*. The note under the menu gives its numbers (for example
+F<sub>N</sub> = 73 N, F<sub>f</sub> = 14,6 N), and every set-up obeys F<sub>net</sub> = ma. **Reset** goes back to it.
+
+**The objects**
+
+- Each object has a **name** (it goes under its diagram) and up to eight forces. **+ Force** adds a force; **+ Object**
+  adds an object, up to three; **✕** removes either.
+- For each force, choose **which force** it is (weight, normal force, friction, tension, applied force or other),
+  its **size** in N and its **direction**: up, down, right, left, or slanted (up and right, and so on) at an angle
+  to the horizontal. The **label** is filled in from the kind of force (F<sub>g</sub>, F<sub>N</sub>,
+  F<sub>f</sub>, T, F); type your own to change it, with `F_g` for a subscript and `F_{net}` for a longer one.
+- A slanted force can show its **Components**, dashed, as the two shorter sides of a right-angled triangle
+  (*F cos 30°* and *F sin 30°*).
+- Forces that point the same way are drawn side by side, not on top of each other. The top panel lists each
+  object's net force, or says it is balanced.
+
+**The labels**
+
+- **Question: no values** labels the arrows only; **Memo: with values** adds each force's size (*F<sub>N</sub> =
+  73 N*).
+- **Symbols** or **Words** (*weight*, *normal force*). Words take more room, so with components a crowded diagram
+  is better in symbols.
+- **One scale for every object**: the longest force on the sheet sets every arrow's length, so the forces on
+  different objects can be compared. Off, each diagram fills its own box.
+
+**The sheet** — a title, the width of **each diagram** in mm (the line under it gives the whole sheet's width), and
+**A colour for each force** (black otherwise, as in a paper).
+
+**Save PNG…** saves a 300 dpi image at that width. The question version's file name ends in *-question*, so the two
+versions can be saved side by side.
+
+## Energy Profiles
+
+Potential energy against the course of reaction, drawn from three energies: the reactants, the activated complex
+and the products. The E<sub>a</sub> and ΔH arrows, and a catalysed path, follow from the same numbers.
+
+![Energy Profiles: an exothermic reaction with the catalysed path dashed](images/energy-profile.png)
+
+**The reaction**
+
+- **Exothermic** or **Endothermic**: swaps the reactants' and products' energies.
+- The **Reactants**, **Activated complex** and **Products** energies, in kJ. The top panel says what they give
+  (e.g. *Exothermic: energy is released, ΔH < 0. ΔH = −140 kJ; E<sub>a</sub> = 130 kJ.*).
+- **Catalysed path (dashed)** adds a lower hump with its own **Catalysed peak**.
+- If the numbers can't make a profile (a peak below the reactants or the products, or a catalysed peak that isn't
+  lower), the top panel says what to fix and **Save PNG…** waits until it is fixed.
+
+**The figure**
+
+- **Question: no arrows** keeps the energies on the axis and leaves the arrows for the class to draw. **Memo: all
+  marked** draws them, with their values.
+- Or choose each part: the **E<sub>a</sub> arrow** (one for each path when there is a catalyst), the **ΔH arrow**,
+  **Values on the arrows**, **Energies on the axis** (with dashed guide lines) and **Label the activated complex**.
+
+**The labels** — the reactants and products (e.g. `N_2 + 3H_2` for subscripts), the two axis labels (*Potential
+energy (kJ)* and *Course of reaction* to start with) and the unit on the arrows.
+
+**The sheet** — a title, the width in mm, and the curve's colour.
+
+**Save PNG…** saves a 300 dpi image; a figure without arrows saves as *…-question.png*. **Reset** goes back to the
+example.
+
+## Question Variants
+
+Write a calculation question once, with blanks where the numbers go, and get several versions of it with different
+numbers: one per row of desks, so neighbours can't copy. The memo after them works out each version's answers.
+Everything downloads as one Word document.
+
+![Question Variants: the question, its numbers and answers, and the versions as they will print](images/question-variants.png)
+
+**Start from** an example: *Newton's second law*, *Vertical projectile*, *Current and power*, *Moles and gas volume*
+or *Concentration of a solution*. Choosing one replaces the question.
+
+**The question**
+
+- A **title** (e.g. *Question 3*) and the question's text, one line per paragraph. Put `{m}` wherever a number goes.
+- A line starting `3.1` keeps its number at the margin, and `(3)` at the end of a line puts the marks on the right.
+  `CO_2` gives a subscript and `10^3` a power.
+
+**The numbers**
+
+- One row per blank: its **name** (as in the braces), the range it is drawn **from** and **to**, the **step**, and
+  its **unit**. A step of 0,5 gives values such as 4,0 and 4,5, shown with as many decimals as the step.
+- A blank in the question without a row gets a **+ {m}** button to add it. Until everything adds up, the list at
+  the top says what to fix (a missing number, a formula that doesn't work out) instead of showing the versions.
+- To keep a number the same in every version (a molar mass, say), make *from* and *to* the same.
+
+**The answers**
+
+- One card per answer: the **question number** (3.1), a **symbol** (a), the **formula**, the **unit** and how to
+  **round** it (decimals or significant figures).
+- Write formulas with the numbers' names: `F / m`, `0,5 m v^2`, `sqrt(2 g h)`. Decimal commas are fine; separate a
+  function's inputs with `;` (for example `max(a; b)`). Trigonometry works in degrees: `F cos(30)`.
+- A later answer can use an earlier one by its symbol (`a × t`). The data sheet's constants can be used by name:
+  `g`, `G`, `c`, `h`, `k`, `e`, `m_e`, `N_A`, `V_m` and `pi`.
+- Answers are worked out from the unrounded values and only rounded at the end.
+
+**The versions** — **How many** (2 to 10) and **Each version on its own page**. **New numbers** draws a fresh set
+for every version.
+
+The preview on the right is the document as it will print: each version, then *Memo* with a table of every
+version's numbers and answers, then each version's working (*a = F / m = 24 / 5 = 4,8 m·s⁻²*).
+**Download Word document…** saves it as a .docx (e.g. *question-3-4-versions.docx*) to edit further in Word.
 
 ## Inclined Plane
 

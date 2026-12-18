@@ -23,7 +23,7 @@ export interface ToolGroup {
 /** The groups, in the order the front page shows them. The catalogue below keeps each group's tools together, in this order. */
 export const TOOL_GROUPS: ToolGroup[] = [
   { id: "classroom", name: "Classroom", blurb: "Timers, clock and noise meter", icon: "school" },
-  { id: "assessment", name: "Assessment Tools", blurb: "Graphs for tests and practicals", icon: "assignment" },
+  { id: "assessment", name: "Assessment Tools", blurb: "For tests, memos and practicals", icon: "assignment" },
   { id: "physics", name: "Physics", blurb: "Simulations to run in class", icon: "orbit" },
   { id: "chemistry", name: "Chemistry", blurb: "Periodic table and simulations", icon: "labs" },
 ];
@@ -135,6 +135,36 @@ export const PLUGINS: PluginManifest[] = [
     icon: "speed",
     group: "assessment",
     load: () => import("./motion-graph/MotionGraph").then((m) => m.default),
+  },
+  {
+    id: "free-body-diagrams",
+    name: "Free-Body Diagrams",
+    tagline: "Forces on up to three objects",
+    description:
+      "Draws free-body diagrams the way the papers want them: each object a dot, every force an arrow pointing away from it, drawn to one scale and labelled Fg, FN, Ff, T or F (or in words). Up to three objects side by side, for connected bodies and pulleys, starting from a lift, a box pulled at an angle, a hanging mass or two blocks joined by a string. Set each force's size and direction; a force at an angle can show its components as dashed arrows. The question version leaves out the values; the memo writes them in. Saves a 300 dpi PNG.",
+    icon: "open_with",
+    group: "assessment",
+    load: () => import("./free-body/FreeBody").then((m) => m.default),
+  },
+  {
+    id: "energy-profiles",
+    name: "Energy Profiles",
+    tagline: "Ea, ΔH and catalysed paths",
+    description:
+      "Draws the potential energy diagram for a reaction: exothermic or endothermic, from the energies of the reactants, the activated complex and the products, with the activation energy and ΔH marked as arrows and, if you like, a lower catalysed path. Axis labels are yours to change. The question version leaves the arrows and values for the class to add; the memo shows them all. Saves a 300 dpi PNG.",
+    icon: "elevation",
+    group: "assessment",
+    load: () => import("./energy-profile/EnergyProfile").then((m) => m.default),
+  },
+  {
+    id: "question-variants",
+    name: "Question Variants",
+    tagline: "New numbers, with memo answers",
+    description:
+      "Write a calculation question once, with blanks such as {m} and {F} where the numbers go, give each blank a range, and write the formula for each answer (a = F / m). It makes as many versions as you need, each with its own numbers, and works out every answer, so different classes or rows can write different papers with one memo. Starts from ready-made examples in the papers' style. Downloads a Word document with the versions and the memo.",
+    icon: "shuffle",
+    group: "assessment",
+    load: () => import("./question-variants/QuestionVariants").then((m) => m.default),
   },
   {
     id: "inclined-plane",
