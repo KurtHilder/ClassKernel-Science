@@ -18,6 +18,7 @@ export const EXPLAINED_TOOLS: ReadonlySet<string> = new Set([
   "circuits",
   "photoelectric-effect",
   "collision-theory",
+  "chemical-equilibrium",
   "ph-curves",
   "galvanic-cells",
   "electrolytic-cells",

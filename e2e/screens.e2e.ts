@@ -16,6 +16,7 @@ const SIMULATIONS: [id: string, picture: string, settings: string, memo: string]
   ["circuits", ".cb-stage", ".cb-controls > .panel:nth-child(2)", ".cb-memo"],
   ["photoelectric-effect", ".sim-board", ".sim-controls > .panel:nth-child(2)", ".sim-notes"],
   ["collision-theory", ".sim-board", ".sim-controls > .panel:nth-child(2)", ".sim-notes"],
+  ["chemical-equilibrium", ".sim-board", ".sim-controls > .panel:nth-child(2)", ".sim-notes"],
   ["ph-curves", ".ti-bench", ".ti-controls > .panel:nth-child(2)", ".ti-memo"],
   ["galvanic-cells", ".gc-stage", ".gc-controls > .panel:nth-child(2)", ".gc-analysis"],
   ["electrolytic-cells", ".gc-stage", ".gc-controls > .panel:nth-child(2)", ".gc-analysis"],
@@ -180,7 +181,7 @@ test.describe("on a 4 : 3 projector", () => {
   test.use({ viewport: { width: 1024, height: 768 } });
 
   test("shown to the class, two wide pictures go one above the other where that makes them bigger", async ({ page }) => {
-    for (const [id, stacked] of [["faradays-law", true], ["collisions", true], ["collision-theory", true], ["ac-generator", false], ["photoelectric-effect", false]] as const) {
+    for (const [id, stacked] of [["faradays-law", true], ["collisions", true], ["collision-theory", true], ["chemical-equilibrium", true], ["ac-generator", false], ["photoelectric-effect", false]] as const) {
       await open(page, id);
       await page.getByRole("button", { name: "Show to class" }).first().click();
       await expect(page.locator(".class-view").first()).toBeVisible();

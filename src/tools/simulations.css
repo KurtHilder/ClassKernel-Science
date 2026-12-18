@@ -9,7 +9,7 @@
    (e2e/screens.e2e.ts, and the order of a phone's page in e2e/phone.e2e.ts).
 
    The simulations' outer boxes: .sim-tool (collisions, induction, the
-   photoelectric effect, reaction rates, the trampoline), .slope-sim,
+   photoelectric effect, reaction rates, chemical equilibrium, the trampoline), .slope-sim,
    .generator, .titration, .galvanic-cell (the electrolytic cell is one too)
    and .circuit-builder. Their pictures are canvases each tool sizes to its
    box's width (and, shown to the class, to its height too), so a picture is
@@ -29,7 +29,7 @@
 }
 .tools-site .plugin-body :is(
   .sl-board:not(.class-view) > :is(.sl-sketch-box, .sl-fbd-box),
-  :is(.collisions, .photoelectric, .reaction-rates, .induction) .sim-board:not(.class-view) > .sim-canvas-box,
+  :is(.collisions, .photoelectric, .reaction-rates, .chemical-equilibrium, .induction) .sim-board:not(.class-view) > .sim-canvas-box,
   .gen-board:not(.class-view) > :is(.gen-app-box, .gen-graph-box)
 ) {
   width: 100%; margin-inline: auto;
@@ -44,6 +44,9 @@
 /* The apparatus and its graph, or the energy levels and the spectrum: the taller shape for both. */
 .tools-site .plugin-body .photoelectric .sim-board:not(.class-view) > .sim-canvas-box { max-width: calc(var(--pic-room) / 0.56); }
 .tools-site .plugin-body .reaction-rates .sim-board:not(.class-view) > .sim-canvas-box { max-width: calc(var(--pic-room) / 0.48); }
+/* The syringe (or the beaker) above its two graphs. */
+.tools-site .plugin-body .chemical-equilibrium .sim-board:not(.class-view) > .sim-canvas-box:first-child { max-width: calc(var(--pic-room) / 0.4); }
+.tools-site .plugin-body .chemical-equilibrium .sim-board:not(.class-view) > .sim-canvas-box + .sim-canvas-box { max-width: calc(var(--pic-room) / 0.44); }
 .tools-site .plugin-body .induction .sim-board:not(.class-view, .em-board-drop) > .sim-canvas-box { max-width: calc(var(--pic-room) / 0.48); }
 /* The drop: the tall tube beside its graph. */
 .tools-site .plugin-body .induction .em-board-drop:not(.class-view) > .sim-canvas-box:first-child { max-width: calc(var(--pic-room) / 1.53); }
@@ -114,13 +117,14 @@
 
 /* Shown to the class, two wide pictures go one above the other, each the full width, rather than
    side by side at half of it, where that makes them bigger: always for induction's magnet and
-   coil; on a 4 : 3 screen (a projector) or one held upright, for collisions and reaction rates;
+   coil; on a 4 : 3 screen (a projector) or one held upright, for collisions, reaction rates and
+   chemical equilibrium;
    on a screen held upright, for the photoelectric effect and the generator. */
 .tools-site .plugin-body .induction .sim-board.class-view:not(.em-board-drop) {
   grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) auto;
 }
 @media (max-aspect-ratio: 4/3) {
-  .tools-site .plugin-body :is(.collisions, .reaction-rates) .sim-board.class-view {
+  .tools-site .plugin-body :is(.collisions, .reaction-rates, .chemical-equilibrium) .sim-board.class-view {
     grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) auto;
   }
 }

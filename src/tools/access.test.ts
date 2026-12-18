@@ -51,6 +51,7 @@ describe("free and full access", () => {
       "faradays-law",
       "circuits",
       "photoelectric-effect",
+      "chemical-equilibrium",
       "galvanic-cells",
       "electrolytic-cells",
       "tilt-meter",

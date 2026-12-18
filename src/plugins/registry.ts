@@ -258,6 +258,16 @@ export const PLUGINS: PluginManifest[] = [
     load: () => import("./reaction-rates/ReactionRates").then((m) => m.default),
   },
   {
+    id: "chemical-equilibrium",
+    name: "Chemical Equilibrium",
+    tagline: "Le Chatelier, Kc and the graphs",
+    description:
+      "A reversible reaction in a closed system, seen as particles and as the two graphs the papers ask about. Choose a reaction — N₂O₄ ⇌ 2NO₂ (colourless and brown), H₂ + I₂ ⇌ 2HI (purple iodine), the Haber process N₂ + 3H₂ ⇌ 2NH₃, or cobalt chloride in solution (pink and blue) — and its starting amounts, volume and temperature, and watch the forward and reverse rates become equal: a dynamic equilibrium, with the particles still reacting both ways. Then disturb it: add or remove a substance, heat or cool it, halve or double the volume of the syringe, add a catalyst, or add hydrochloric acid, water or silver nitrate to the cobalt solution. Each change is marked on the concentration–time and rate–time graphs, and the notes explain it by Le Chatelier's principle: which reaction is favoured and why, what happens to Kc, and what each graph shows. Readouts give the amounts and concentrations, Kc at this temperature and Qc now; once it settles, the memo sets out the Kc calculation as a table of initial, change and equilibrium amounts. Question mode hides the explanations and what each change was; Show to class fills the screen. Saves the picture and the graphs as 300 dpi PNGs; nothing is saved to your data.",
+    icon: "balance",
+    group: "chemistry",
+    load: () => import("./equilibrium/ChemicalEquilibrium").then((m) => m.default),
+  },
+  {
     id: "ph-curves",
     name: "pH Curves",
     tagline: "Acid–base titration curves",

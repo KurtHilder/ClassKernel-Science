@@ -64,6 +64,7 @@ to an email you send, is in [PRIVACY.md](PRIVACY.md).
 | | 🔒 **Photoelectric Effect** | Light on a metal in a photocell: photoelectrons out (or none below f₀), the Eₖ(max)–f graph and the memo; hydrogen's energy levels and line spectrum, and the discharge tubes' fingerprints. |
 | Chemistry | **Periodic Table** | The periodic table, colour-coded and tap-for-details, common substances with their bonds and polarity, the polyatomic ions with Lewis diagrams, a quiz, the data sheet's tables and an equation balancer. |
 | | **Collision Theory** | Collision theory in a beaker: temperature, concentration, surface area and a catalyst, with the Maxwell–Boltzmann curve and the gas formed against time. |
+| | 🔒 **Chemical Equilibrium** | Four equilibria (N₂O₄ ⇌ 2NO₂, H₂ + I₂ ⇌ 2HI, the Haber process and cobalt chloride) as particles reacting both ways, with the concentration–time and rate–time graphs; change a concentration, the pressure, the temperature or add a catalyst, and Le Chatelier's principle explains the graphs, with the K<sub>c</sub> memo. |
 | | **pH Curves** | A burette, a flask, the usual acids, bases and indicators, and the pH curve as the titrant runs in. |
 | | 🔒 **Galvanic Cells** | Electrons, ions, the salt bridge and a voltmeter that follows the Nernst equation, with the memo under it. |
 | | 🔒 **Electrolytic Cells** | What forms at each electrode and why, the ions, bubbles, plating and sludge, and Faraday's law for the current and time. |

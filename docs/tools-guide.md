@@ -81,6 +81,7 @@ it for good on that device, and **Install the app** in the footer brings it back
 | 🔒 [Circuits](#circuits) | Build an exam-style circuit, run it and read the meters. |
 | 🔒 [Photoelectric Effect](#photoelectric-effect) | Photons in, photoelectrons out; hydrogen's energy levels and line spectrum. |
 | [Collision Theory](#collision-theory) | Collision theory in a beaker, with the Maxwell–Boltzmann curve. |
+| 🔒 [Chemical Equilibrium](#chemical-equilibrium) | Le Chatelier's principle, K<sub>c</sub>, and the concentration–time and rate–time graphs. |
 | 🔒 [Galvanic Cells](#galvanic-cells) | An animated cell whose reading follows the Nernst equation. |
 | 🔒 [Electrolytic Cells](#electrolytic-cells) | Switch on the supply: what forms at each electrode, and how much. |
 | [Periodic Table](#periodic-table) | The periodic table, with every element's details a tap away. |
@@ -796,6 +797,78 @@ temperature than this beaker. The notes say so too.
 **Question mode** hides the explanations and where the gas graph will level off; **Show to class** puts the beaker and
 the graphs side by side. **Save the particles…** and **Save the graphs…** save black-and-white 300 dpi PNGs. The
 conditions are remembered by this browser; nothing is uploaded.
+
+## Chemical Equilibrium
+
+Chemical equilibrium for Grade 12 Paper 2: a reversible reaction in a closed system, seen as particles reacting both
+ways, with the concentration–time and rate–time graphs the papers ask learners to draw and read. Change one thing at a
+time and the notes explain what happens by Le Chatelier's principle.
+
+![N₂O₄ ⇌ 2NO₂ in a closed syringe: NO₂ added at 20 s, then the volume halved at 34 s, with both graphs](images/chemical-equilibrium.png)
+
+**The reactions**
+
+- **N₂O₄(g) ⇌ 2NO₂(g)**, ΔH = +57,2 kJ·mol⁻¹: the gas turns browner as NO₂ forms.
+- **H₂(g) + I₂(g) ⇌ 2HI(g)**, ΔH = −9,5 kJ·mol⁻¹: purple iodine vapour, and 2 mol of gas on each side, so a change in
+  pressure shifts nothing.
+- **N₂(g) + 3H₂(g) ⇌ 2NH₃(g)**, ΔH = −92 kJ·mol⁻¹: the Haber process, with the compromise of temperature, pressure and
+  a catalyst in the exam points.
+- **Cobalt chloride**, [Co(H₂O)₆]²⁺ + 4Cl⁻ ⇌ [CoCl₄]²⁻ + 6H₂O, endothermic: pink ⇌ blue in a beaker in a water bath.
+  Water is the solvent, so it is left out of K<sub>c</sub>.
+
+The gases are in a **closed syringe** whose plunger moves when the volume changes, beside a thermometer. Each particle
+stands for a fixed amount (the key says how much); a green ring marks a forward reaction and an orange dashed ring a
+reverse one, so at equilibrium both keep happening.
+
+**Change it**, while it runs or paused:
+
+- **Add** or **remove** a reactant or product;
+- **Heat** or **cool** it;
+- **Halve** or **double the volume** (the pressure);
+- **Add a catalyst** (or remove it);
+- for cobalt chloride, **add concentrated HCl** (more Cl⁻), **add water** (dilution) or **add silver nitrate** (AgCl
+  precipitates, taking Cl⁻ out).
+
+Each change is marked on both graphs with a numbered dashed line, and the key under the graphs says what each was.
+**Skip to equilibrium** runs on at once; let it settle before the next change, as the exam questions do.
+
+**The graphs**
+
+- **Concentration against time**: one line per substance, labelled at its end. Adding a substance makes its line jump;
+  a change of volume makes every line jump at once; a change of temperature bends the lines without a jump.
+- **Reaction rate against time**: the forward rate (solid) and the reverse rate (dashed) meet when it reaches
+  equilibrium. The rate axis has no numbers, as in the textbooks, because the time scale is the model's.
+
+**The notes** for each change say, in exam terms:
+
+- **Le Chatelier**: which reaction is favoured, and why;
+- **K<sub>c</sub>**: that it changes only with temperature, or how Q<sub>c</sub> compares with K<sub>c</sub> straight
+  after the change;
+- **Concentration–time** and **rate–time**: what each graph does, worked out from the run's own numbers;
+- **What you see**: the colour change, where there is one.
+
+![The notes after the volume was halved](images/chemical-equilibrium-notes.png)
+
+**The K<sub>c</sub> memo.** Once it is at equilibrium, the memo works K<sub>c</sub> out as a learner would: a table of
+the mole ratio, initial amounts, change, equilibrium amounts and concentrations (c = n/V), from the amounts straight
+after the latest change and one equilibrium concentration read from the graph, then the K<sub>c</sub> expression with
+the values substituted. The memo's answer is the one its own three-figure numbers give, so it can differ from
+K<sub>c</sub> in the readings in the last figure. K<sub>c</sub> is given without units.
+
+![The K<sub>c</sub> memo: the table and the substitution](images/chemical-equilibrium-memo.png)
+
+**Readings** under the pictures: each substance's concentration and amount, K<sub>c</sub> at this temperature,
+Q<sub>c</sub> now, the pressure (for the gases) and when it reached equilibrium.
+
+**It is a model.** The K<sub>c</sub> and ΔH values for the three gas reactions are textbook values; the cobalt
+chloride ones are illustrative. The activation energies are smaller than the real ones, so each run settles in seconds
+on screen. The shapes of the graphs are right; the times are not. The notes say so too.
+
+**Question mode** hides the explanations, K<sub>c</sub>, Q<sub>c</sub>, the memo and what each numbered change was:
+the graphs are the question. **Show to class** puts the syringe and the graphs side by side, with a menu of changes on
+the bar. **Save the picture…** and **Save the graphs…** save black-and-white 300 dpi PNGs. On a phone the two graphs go
+one above the other. The starting amounts, volume and temperature are remembered by this browser; nothing is
+uploaded.
 
 ## Galvanic Cells
 
