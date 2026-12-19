@@ -7,7 +7,7 @@ import { Box, createBox } from "./particles";
 import { HEAT_BOX } from "./drawing";
 import { HeatRun, Heater, SUBSTANCES, SUBSTANCE_IDS, SubstanceId, boils, createRun, setHeater, stateAt } from "./matter";
 import { States, createStates, setSquash } from "./states";
-import { DIFFUSION_SETUPS, DiffusionSetup, DiffusionSim, createDiffusion, lift, setTemperature } from "./diffusion";
+import { DIFFUSION_SETUPS, DiffusionSetup, DiffusionSim, createDiffusion, lift, rerun, setTemperature } from "./diffusion";
 import { N_MAX, N_MIN, N_START, PressureSim, T_MAX, T_MIN, T_START, V_FULL, V_MIN, createPressure, setCount, setGasTemperature, setVolume } from "./pressure";
 
 export type Tab = "states" | "heating" | "diffusion" | "pressure";
@@ -191,6 +191,8 @@ export const useParticles = create<ParticleState>((set, get) => {
     },
     liftPartition: () => {
       lift(get().diffusion);
+      // Lifting starts it, also after Keep to compare, which waits for it.
+      set({ running: true });
       get().bump();
     },
     restartDiffusion: () => {
@@ -201,7 +203,8 @@ export const useParticles = create<ParticleState>((set, get) => {
       const s = get();
       if (s.diffusion.setup === "tube" || !s.diffusion.open) return;
       const held = { history: [...s.diffusion.history], label: `kept run (${s.diffusion.temperature} °C)` };
-      set({ held, diffusion: createDiffusion(s.settings.diffusionSetup, s.settings.diffusionTemperature, s.seed + 1), seed: s.seed + 1, version: s.version + 1 });
+      // The next run starts from the same place (a fair test), and waits while the temperature is changed.
+      set({ held, diffusion: rerun(s.diffusion, s.settings.diffusionTemperature), running: false, version: s.version + 1 });
     },
 
     setGas: (patch) => {

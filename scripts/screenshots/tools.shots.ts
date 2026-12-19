@@ -283,13 +283,12 @@ test("the tools", async ({ page }) => {
   await page.getByRole("button", { name: "Run", exact: true }).click();
   await page.getByRole("button", { name: "Diffusion" }).click();
   await page.getByRole("button", { name: "×4", exact: true }).click();
-  // Ink, not the gases: in a gas the temperature changes the speed too little to show reliably in one pair of runs.
-  await page.getByLabel("The set-up").selectOption("ink");
-  await page.getByLabel("Temperature in °C").fill("20");
-  await page.getByRole("button", { name: "Start again" }).click();
+  await page.getByRole("button", { name: "Lift the partition" }).click();
   await page.waitForTimeout(7000);
+  // The next run starts from the same place and waits: set the temperature, then lift the partition.
   await page.getByRole("button", { name: "Keep to compare" }).click();
   await page.getByLabel("Temperature in °C").fill("80");
+  await page.getByRole("button", { name: "Lift the partition" }).click();
   await page.waitForTimeout(7000);
   await page.getByRole("button", { name: "Pause" }).click();
   await shot(page, "particle-model-diffusion", 300);

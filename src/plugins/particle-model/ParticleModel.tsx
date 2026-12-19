@@ -556,9 +556,12 @@ export default function ParticleModel() {
       const right = sim.movers.filter((p) => p.kind === 0 && p.x > sim.w / 2).length;
       now = sim.open
         ? `The partition is up. The particles move at random and collide with each other, so the bromine spreads into the air and the air into the bromine. ${right} of the 45 bromine particles are now on the right${mixedText(sim) === "evenly mixed" ? ": about half, so they are evenly mixed. They keep moving, but the numbers on each side stay about the same." : "."}`
-        : "Brown bromine on the left, air on the right, with a partition between them. Lift the partition and watch.";
+        : s.held
+          ? "Ready for the next run, from the same start as the kept run: brown bromine on the left, air on the right, with a partition between them. Set the temperature, then lift the partition."
+          : "Brown bromine on the left, air on the right, with a partition between them. Lift the partition and watch.";
     } else if (setup === "ink") {
       now =
+        (s.held && sim.t === 0 ? "Ready for the next run, with the same drop as the kept run: set the temperature, then press Run. " : "") +
         "The ink particles are knocked about at random by the water particles around them, so the ink slowly spreads down through the water, even without stirring. In a liquid the particles are close together, so it is much slower than in a gas.";
     } else {
       const ring = ringAt(sim);
@@ -572,6 +575,7 @@ export default function ParticleModel() {
     ask = DIFFUSION_ASK;
     model =
       "The particles are drawn far bigger than real ones, and far fewer, and each set-up is sped up: bromine takes minutes to fill a real gas jar, and ink can take hours to spread through still water. " +
+      "The temperature's effect on the gases is exaggerated, so that one pair of runs shows it: here the gas particles move over six times as fast at 100 °C as at 0 °C, while real ones move only about 17 % faster. Warm water really does make ink spread several times faster. " +
       "In the tube, the place of the ring comes from the model (each particle is knocked about by the air, and the lighter ones move faster); in a real tube it depends on the tube and the solutions, but it is always nearer the HCl end.";
   } else {
     now = pressureText(gas);
@@ -676,11 +680,10 @@ export default function ParticleModel() {
             onChange={(v) => s.setOptions({ diffusionSpeed: v })}
           />
         </div>
-        {setup === "ink" && <p className="muted sim-note">Keep a run, then change the temperature and run it again: the two graphs show which spread faster.</p>}
-        {setup === "gases" && (
+        {setup !== "tube" && (
           <p className="muted sim-note">
-            Keep a run, then change the temperature and run it again. In a gas the difference is small (from 0 °C to 100 °C the particles move only
-            about 17 % faster), so with so few particles one pair of runs may not show it. Ink in water shows it clearly.
+            Keep a run, then change the temperature and {setup === "gases" ? "lift the partition" : "press Run"}. The new run starts from the same
+            places as the kept one, so only the temperature is different: a fair test.
           </p>
         )}
       </div>
