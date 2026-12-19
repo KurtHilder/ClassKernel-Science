@@ -308,6 +308,16 @@ export const PLUGINS: PluginManifest[] = [
     load: () => import("./electrolytic-cell/ElectrolyticCell").then((m) => m.default),
   },
   {
+    id: "particle-model",
+    name: "Particle Model",
+    tagline: "States, heating curves and diffusion",
+    description:
+      "The particle model of matter for G08–G09, as moving particles. States: a solid, a liquid and a gas side by side — a regular pattern vibrating in place, jumbled particles sliding past each other, fast ones far apart — with one particle's path traced, the forces between neighbours drawn, and lids that squash the gas but not the solid or the liquid, beside a table that compares the three. Heating and cooling: 100 g of water, ethanol or stearic acid in a sealed box on a heater, the particles leaving the pattern as it melts and escaping as it boils, with a thermometer and the temperature–time graph: the flat parts labelled, their lengths from the specific heat capacities and latent heats; turn it to Cool for the cooling curve. Diffusion: two gases mixing when the partition is lifted, ink spreading through water, and NH₃ and HCl meeting in a tube to form the white ring nearer the HCl end, each faster when hotter, with a graph to compare two runs. Gas pressure: a syringe and a gauge in kPa, the pressure from the particles' own hits on the walls; heat it, push the plunger in or add gas. Key points in plain words and questions for the class with their answers; Question mode hides the names, the readings and the answers; Show to class fills the screen. Saves each picture and graph as a 300 dpi PNG; nothing is saved to your data.",
+    icon: "grain",
+    group: "chemistry",
+    load: () => import("./particle-model/ParticleModel").then((m) => m.default),
+  },
+  {
     id: "tilt-meter",
     name: "Tilt Meter",
     tagline: "Ramp angle and μₛ",

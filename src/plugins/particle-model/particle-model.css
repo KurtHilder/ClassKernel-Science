@@ -1,0 +1,43 @@
+/* The Particle Model's own pieces; the layout is the simulations' shared one (shared/sim-controls.css). */
+
+/* The four tabs: two rows of two, so their names fit the panel. */
+.particle-model .pm-tabs .seg { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+.particle-model .pm-tabs .seg button { margin: 0 0 -1px -1px; border-radius: 0; justify-content: center; white-space: normal; line-height: 1.15; }
+.particle-model .pm-tabs .seg button:nth-child(odd) { margin-left: 0; }
+.particle-model .pm-tabs .seg button:nth-child(1) { border-radius: 16px 0 0 0; }
+.particle-model .pm-tabs .seg button:nth-child(2) { border-radius: 0 16px 0 0; }
+.particle-model .pm-tabs .seg button:nth-child(3) { border-radius: 0 0 0 16px; }
+.particle-model .pm-tabs .seg button:nth-child(4) { border-radius: 0 0 16px 0; }
+
+/* The syringe's plunger can be dragged. */
+.particle-model .pm-grab { cursor: grab; }
+.particle-model .pm-grabbing { cursor: grabbing; }
+
+/* The table of the three states. */
+.particle-model .pm-table-box { margin: 0 0 14px; }
+.particle-model .pm-table { border-collapse: collapse; font-size: 13px; width: 100%; }
+.particle-model .pm-table th, .particle-model .pm-table td { border: 1px solid var(--border); padding: 6px 10px; text-align: left; vertical-align: top; line-height: 1.4; }
+.particle-model .pm-table thead th { background: var(--md-surface-container, var(--bg)); }
+.particle-model .pm-table tbody th { font-weight: 600; color: var(--text-dim); }
+/* On a phone the table fits the width: smaller writing, tighter cells, the words wrapping. */
+@media (max-width: 520px) {
+  .particle-model .pm-table { font-size: 12px; }
+  .particle-model .pm-table th, .particle-model .pm-table td { padding: 4px 5px; hyphens: auto; -webkit-hyphens: auto; }
+}
+
+/* Ask the class: each question, with its answer folded away. */
+.particle-model .pm-ask { margin: 0 0 10px; padding-left: 22px; font-size: 13px; line-height: 1.55; }
+.particle-model .pm-ask li { margin-bottom: 8px; }
+.particle-model .pm-ask details { margin-top: 2px; }
+.particle-model .pm-ask summary { cursor: pointer; color: var(--text-dim); font-size: 12px; }
+.particle-model .pm-ask details p { margin: 4px 0 0; }
+.particle-model .sim-notes .sim-steps { margin-bottom: 14px; }
+
+/* Shown to the class: the gas's changes in one menu on the bar. */
+.particle-model .pm-class-menu { min-height: 40px; max-width: 40vw; }
+
+/* A tab with one picture and no graph (States, the tube): the picture across the screen. */
+.particle-model .sim-board.class-view.pm-one { grid-template-columns: minmax(0, 1fr); }
+
+/* The substance's melting and boiling points: data, so it stays when the explanations are hidden. */
+.particle-model .pm-data { color: var(--text-dim); }

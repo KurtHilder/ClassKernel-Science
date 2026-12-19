@@ -69,6 +69,7 @@ to an email you send, is in [PRIVACY.md](PRIVACY.md).
 | | **pH Curves** | A burette, a flask, the usual acids, bases and indicators, and the pH curve as the titrant runs in. |
 | | 🔒 **Galvanic Cells** | Electrons, ions, the salt bridge and a voltmeter that follows the Nernst equation, with the memo under it. |
 | | 🔒 **Electrolytic Cells** | What forms at each electrode and why, the ions, bubbles, plating and sludge, and Faraday's law for the current and time. |
+| | 🔒 **Particle Model** | The particle model for G08–G09: a solid, a liquid and a gas as moving particles; heating and cooling curves for water, ethanol and stearic acid, the particles melting and boiling as the graph is drawn; two gases, ink in water, and NH₃ and HCl in a tube diffusing; and the pressure of a gas in a syringe, on a gauge in kPa. |
 | Phone Sensors | 🔒 **Tilt Meter** | The phone on a ramp as a clinometer: the angle and tan θ, a spirit level, the largest angle before the block slips kept as a trial, and the trials' average μ<sub>s</sub>. |
 | | 🔒 **Motion Sensor** | The accelerometer's a–t graph, live and for the whole run: a lift's acceleration with the apparent weight of a typed mass, free fall, or a trolley; saved as a PNG or a CSV. |
 | | 🔒 **Magnetic Compass** | The phone's compass for Oersted's experiment: zero it under the wire, switch on the current and read the needle's swing, clockwise or anticlockwise. |

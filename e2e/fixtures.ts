@@ -63,6 +63,7 @@ export const ALL_TOOLS = [
   "ph-curves",
   "galvanic-cells",
   "electrolytic-cells",
+  "particle-model",
   "tilt-meter",
   "motion-sensor",
   "magnetic-compass",

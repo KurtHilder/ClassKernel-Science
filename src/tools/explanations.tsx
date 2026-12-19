@@ -23,6 +23,7 @@ export const EXPLAINED_TOOLS: ReadonlySet<string> = new Set([
   "ph-curves",
   "galvanic-cells",
   "electrolytic-cells",
+  "particle-model",
 ]);
 
 const KEY = "classkernel.site.explanations";

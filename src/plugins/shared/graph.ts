@@ -38,13 +38,15 @@ export interface AxesLook {
   /** How a tick's number is written; the scale's own decimals by default. */
   xTick?: (v: number) => string;
   yTick?: (v: number) => string;
+  /** The x-axis along the bottom, even when the y range crosses zero (a temperature in °C, where 0 is nothing special). */
+  xAxisAtBottom?: boolean;
 }
 
 const minus = (s: string) => s.replace(/^-/, "−");
 
 /** The grid, numbers and the two axes, with the x-axis along y = 0 when zero is on the scale. */
 export function drawAxes(ctx: CanvasRenderingContext2D, f: Frame, look: AxesLook) {
-  const zeroY = f.y.min <= 0 && f.y.max >= 0 ? f.Y(0) : f.bottom;
+  const zeroY = !look.xAxisAtBottom && f.y.min <= 0 && f.y.max >= 0 ? f.Y(0) : f.bottom;
   const zeroX = f.x.min <= 0 && f.x.max >= 0 ? f.X(0) : f.left;
   ctx.lineWidth = 1;
   if (look.values) {

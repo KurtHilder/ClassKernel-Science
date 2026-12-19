@@ -21,6 +21,7 @@ const SIMULATIONS: [id: string, picture: string, settings: string, memo: string]
   ["ph-curves", ".ti-bench", ".ti-controls > .panel:nth-child(2)", ".ti-memo"],
   ["galvanic-cells", ".gc-stage", ".gc-controls > .panel:nth-child(2)", ".gc-analysis"],
   ["electrolytic-cells", ".gc-stage", ".gc-controls > .panel:nth-child(2)", ".gc-analysis"],
+  ["particle-model:Heating and cooling", ".sim-board", ".sim-controls > .panel:nth-child(2)", ".sim-notes"],
 ];
 
 /** A phone's screen, touch and user agent, kept in Chromium (the descriptors would pick each phone's own browser). */
@@ -182,7 +183,7 @@ test.describe("on a 4 : 3 projector", () => {
   test.use({ viewport: { width: 1024, height: 768 } });
 
   test("shown to the class, two wide pictures go one above the other where that makes them bigger", async ({ page }) => {
-    for (const [id, stacked] of [["faradays-law", true], ["collisions", true], ["collision-theory", true], ["chemical-equilibrium", true], ["ac-generator", false], ["photoelectric-effect", false], ["fields", false]] as const) {
+    for (const [id, stacked] of [["faradays-law", true], ["collisions", true], ["collision-theory", true], ["chemical-equilibrium", true], ["particle-model:Heating and cooling", true], ["ac-generator", false], ["photoelectric-effect", false], ["fields", false]] as const) {
       await open(page, id);
       await page.getByRole("button", { name: "Show to class" }).first().click();
       await expect(page.locator(".class-view").first()).toBeVisible();

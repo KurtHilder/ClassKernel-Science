@@ -85,6 +85,7 @@ it for good on that device, and **Install the app** in the footer brings it back
 | 🔒 [Chemical Equilibrium](#chemical-equilibrium) | Le Chatelier's principle, K<sub>c</sub>, and the concentration–time and rate–time graphs. |
 | 🔒 [Galvanic Cells](#galvanic-cells) | An animated cell whose reading follows the Nernst equation. |
 | 🔒 [Electrolytic Cells](#electrolytic-cells) | Switch on the supply: what forms at each electrode, and how much. |
+| 🔒 [Particle Model](#particle-model) | G08–G09: the three states, heating and cooling curves, diffusion and gas pressure, as particles. |
 | [Periodic Table](#periodic-table) | The periodic table, with every element's details a tap away. |
 | [pH Curves](#ph-curves) | A burette, a flask, an indicator and the pH curve. |
 | 🔒 [Noise Meter](#noise-meter) | Warns the class when it's too loud. |
@@ -1068,6 +1069,100 @@ changes, the sludge in refining, and why an object to be plated must be the cath
 
 **Save PNG…** saves the picture as it is — answers shown or hidden, with the ammeter showing the current — for a
 worksheet or a memo. Nothing is uploaded.
+
+## Particle Model
+
+The particle model of matter for G08–G09, as moving particles: the three states, heating and cooling curves,
+diffusion and gas pressure, in four tabs. The words are plain, for learners meeting the model for the first time.
+Each tab has **What is happening** (one live sentence), **Key points** (definitions in plain words) and **Ask the
+class**: two to four questions, each with its answer folded away.
+
+![The three states, with the forces between the particles and one particle's path](images/particle-model.png)
+
+**States.** The same water particles as a solid (ice), a liquid (water) and a gas (steam), side by side:
+
+- **Solid**: a regular pattern, the particles vibrating about fixed places;
+- **Liquid**: close together but jumbled, sliding past each other at the bottom of the box;
+- **Gas**: far apart, moving fast in straight lines until they hit something.
+
+The options:
+
+- **Trace one particle** draws one particle's path in red: a wobble, a wander, long straight lines.
+- **Show the forces between the particles** joins neighbours with lines. They are thick and steady in the solid (strong
+  forces). In the liquid they are thin, and fewer, and keep breaking and re-forming as the particles slide past each
+  other. There are none in the gas.
+- **Try to squash them** presses a lid down on each box: the gas squashes to half its volume, and the solid and the
+  liquid don't.
+
+A table in the notes compares the three: arrangement, spacing, movement, forces, shape, volume, whether it flows and
+whether it can be squashed.
+
+**Heating and cooling.** 100 g of **water**, **ethanol** or **stearic acid** in a sealed box on a heater, with a
+thermometer beside it.
+
+![Water heated from −20 °C: melting at 0 °C, then boiling at 100 °C](images/particle-model-heating.png)
+
+- **What sets the curve.** The specific heat capacities and the latent heats, so each slope and each flat part has the
+  right length: water's boiling plateau is about seven times its melting one.
+- **What you see.** The particles leave the pattern from its edges as it melts. When it boils, bubbles form in the
+  liquid and particles escape from its surface. The particles move faster as it warms.
+- **The graph.** Temperature against time (in minutes of model time), with each stretch named ("liquid",
+  "melting at 0 °C", …) and the melting and boiling points dashed.
+- **The heater.** **Heat**, **Off** or **Cool**, at ×10, ×30 or ×60. Cool takes energy out at the same steady rate,
+  so a cooling curve has its condensing and freezing plateaus at the same temperatures.
+- **Starting again.** **Start as a solid** begins at the bottom of the range, ready to heat. **Start as a gas** (as a
+  liquid, for stearic acid) begins at the top, ready to draw a cooling curve.
+
+The readings: the temperature, what it is doing (melting, boiling, freezing…), how much is solid, liquid and gas, and
+the time.
+
+**Diffusion.** Three set-ups, each at a temperature from 0 °C to 100 °C (hotter mixes faster), at ×1, ×2 or ×4:
+
+- **Two gases and a partition**: brown bromine on the left, air on the right. **Lift the partition** and they mix. The
+  graph shows the share of the bromine particles on the right against time, rising to half.
+- **Ink in water**: a drop of ink spreads slowly down through closely packed water particles, much more slowly than a
+  gas.
+- **NH₃ and HCl in a tube**: cotton wool at each end, and the particles knocked along the tube by the air. Where they
+  meet, a white ring of NH₄Cl forms, nearer the HCl end, because the lighter NH₃ particles move faster. A ruler gives
+  the ring's distance from the NH₃ end.
+
+**Keep to compare** keeps a run's graph, dashed, for the next run at another temperature. Use the ink for this: warm
+water makes the ink spread several times faster. In a gas the difference is small (from 0 °C to 100 °C the particles
+move only about 17 % faster), so with so few particles one pair of runs may not show it.
+
+![Ink spreading through water at 20 °C (dashed) and at 80 °C](images/particle-model-diffusion.png)
+
+![The white ring of NH₄Cl, nearer the HCl end](images/particle-model-tube.png)
+
+**Gas pressure.** A syringe joined to a gauge in kPa. The pressure comes from the particles' own hits on the walls,
+averaged over about two seconds, and reads about 100 kPa at the start. You can:
+
+- change the **temperature** (0 °C to 100 °C);
+- change the **volume**, from 40 cm³ to 100 cm³, with the slider or by dragging the plunger;
+- **Add some gas** or **Let some out**.
+
+The graph shows the pressure against time, so each change is a step. The notes say why: faster particles hit the walls
+more often and harder; in a smaller volume they hit them more often; more particles make more hits.
+
+![The syringe pushed in to half its volume: about twice the pressure](images/particle-model-pressure.png)
+
+**It is a model.** Its limits are in the notes:
+
+- **Size and number.** The particles are drawn far bigger than real ones, and far fewer.
+- **Data.** The values for ethanol and stearic acid are approximate.
+- **The heater.** Each substance's power is chosen so a run takes about ten minutes of model time.
+- **Cooling.** It cools at a steady rate, the textbook shape. A real test tube cools more slowly as it nears room
+  temperature.
+- **Speed.** The diffusion set-ups are sped up: real ink takes minutes to hours.
+- **The ring.** Its place in the tube comes from the model. In a real tube it depends on the tube and the solutions,
+  but it is always nearer the HCl end.
+- **Pressure.** The model is flat (two-dimensional), with its scale set so the gas starts at about 100 kPa. Its
+  particles hit only the walls, not each other: an ideal gas.
+
+**Question mode** hides the names (the three boxes become A, B and C), what it is doing, the gauge's needle, the
+pressure and the ring's distance, the explanations and the answers; the questions stay. **Show to class** fills the
+screen, with the tab's main buttons on the bar. **Save the picture…** and **Save the graph…** save black-and-white
+300 dpi PNGs. The tab, the substance, the set-up and the options are remembered by this browser; nothing is uploaded.
 
 ## Periodic Table
 
