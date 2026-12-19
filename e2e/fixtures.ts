@@ -58,6 +58,7 @@ export const ALL_TOOLS = [
   "photoelectric-effect",
   "periodic-table",
   "collision-theory",
+  "chemical-equilibrium",
   "ph-curves",
   "galvanic-cells",
   "electrolytic-cells",

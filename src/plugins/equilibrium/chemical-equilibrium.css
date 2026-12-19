@@ -1,0 +1,35 @@
+/* Chemical Equilibrium's own pieces; the layout is the simulations' shared one (shared/sim-controls.css). */
+
+/* The change buttons: a substance's name, then Add and Remove. */
+.chemical-equilibrium .ce-change-row { gap: 8px; }
+.chemical-equilibrium .ce-species { min-width: 54px; font-size: 13px; font-weight: 600; }
+.chemical-equilibrium .ce-cobalt-changes { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 10px; }
+
+.chemical-equilibrium .ce-equation { font-size: 14px; margin: 2px 0 10px; line-height: 1.5; }
+.chemical-equilibrium .ce-dh { white-space: nowrap; color: var(--text-dim); }
+.chemical-equilibrium .ce-start { display: block; margin: 4px 0 8px; font-weight: 600; }
+
+/* The memo. */
+.chemical-equilibrium .ce-memo { margin: 4px 0 18px; }
+.chemical-equilibrium .ce-memo-text { font-size: 13px; line-height: 1.55; margin: 0 0 10px; }
+.chemical-equilibrium .ce-memo-wait { font-size: 13px; margin: 4px 0 16px; }
+.chemical-equilibrium .ce-table-box { overflow-x: auto; margin-bottom: 10px; }
+.chemical-equilibrium .ce-rice { border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.chemical-equilibrium .ce-rice :is(th, td) { border: 1px solid var(--border); padding: 5px 10px; }
+.chemical-equilibrium .ce-rice td { text-align: right; }
+.chemical-equilibrium .ce-rice tbody th { text-align: left; font-weight: 600; color: var(--text-dim); }
+.chemical-equilibrium .ce-row-note { display: block; font-weight: 400; font-size: 12px; }
+.chemical-equilibrium .ce-kc { font-size: 15px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 10px; }
+.chemical-equilibrium .ce-frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; }
+.chemical-equilibrium .ce-frac > span { padding: 0 4px; white-space: nowrap; }
+.chemical-equilibrium .ce-frac > span:first-child { border-bottom: 1.5px solid currentColor; }
+
+.chemical-equilibrium .ce-change { margin-bottom: 14px; }
+.chemical-equilibrium .ce-earlier { margin: 0 0 16px; font-size: 13px; }
+.chemical-equilibrium .ce-earlier summary { cursor: pointer; font-weight: 600; margin-bottom: 8px; }
+
+/* Shown to the class: the changes in one menu on the bar. */
+.chemical-equilibrium .ce-class-menu { min-height: 40px; max-width: 46vw; }
+
+/* Shown to the class on a wide screen: the graphs, where the lesson is, get more of the width than the syringe. */
+.chemical-equilibrium .sim-board.class-view { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); }

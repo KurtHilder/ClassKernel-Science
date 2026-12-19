@@ -669,6 +669,73 @@ test.describe("reaction rates", () => {
   });
 });
 
+test.describe("chemical equilibrium", () => {
+  test.beforeEach(async ({ page }) => {
+    await openTool(page, "Chemical Equilibrium");
+  });
+  const readout = (page: Page, label: string) => page.locator(".sim-readout", { hasText: label }).locator(".sim-readout-value");
+  const kPa = async (page: Page) => Number((await readout(page, "Pressure").innerText()).replace(/\D/g, ""));
+
+  test("reaches equilibrium; halving the volume favours fewer moles of gas, and the memo works out Kc", async ({ page }) => {
+    await expect(readout(page, "Equilibrium")).toHaveText("not yet");
+    await page.getByRole("button", { name: "Skip to equilibrium" }).click();
+    await expect(readout(page, "Equilibrium")).toHaveText(/^at \d+,\d s$/);
+    await expect(readout(page, "Qc now")).toHaveText(await readout(page, "Kc at 25 °C").innerText());
+    const before = await kPa(page);
+
+    await page.getByRole("button", { name: "Halve the volume" }).click();
+    await expect(readout(page, "Equilibrium")).toHaveText("not yet");
+    expect(await kPa(page)).toBeGreaterThan(1.9 * before);
+    const notes = page.locator(".sim-notes");
+    await expect(notes).toContainText("Change 1: Volume halved");
+    await expect(notes).toContainText("the reverse reaction is favoured (2 mol of gas → 1 mol)");
+    await expect(notes).toContainText("Every concentration doubles at once");
+
+    await page.getByRole("button", { name: "Skip to equilibrium" }).click();
+    await expect(notes.locator(".ce-rice")).toBeVisible();
+    // Worked from its own three-figure concentrations: K_c = 4,63 × 10⁻³ to within rounding.
+    await expect(notes.locator(".ce-kc")).toContainText(/= 4,6\d × 10⁻³$/);
+    await expect(page.getByRole("button", { name: "Halve the volume" })).toBeDisabled();
+  });
+
+  test("heating changes Kc; Question mode hides Kc, Qc and the notes; the graphs save", async ({ page }) => {
+    await page.getByRole("button", { name: "Skip to equilibrium" }).click();
+    await page.getByRole("button", { name: "Heat by 25 °C" }).click();
+    await expect(readout(page, "Kc at 50 °C")).toHaveText("0,0276");
+    await expect(page.locator(".sim-notes")).toContainText("changes with temperature: it increases");
+    await page.getByRole("button", { name: "Question mode" }).click();
+    await expect(readout(page, "Kc at 50 °C")).toHaveText("?");
+    await expect(readout(page, "Qc now")).toHaveText("?");
+    await expect(page.locator(".sim-notes")).toContainText("Question mode: the explanations, Kc and Qc");
+    await expect(page.locator(".sim-notes")).not.toContainText("Change 1:");
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save the graphs…" }).click();
+    expect((await download).suggestedFilename()).toBe("chemical_equilibrium_graphs.png");
+  });
+
+  test("cobalt chloride: no syringe; HCl turns it blue, water turns it pink", async ({ page }) => {
+    await page.getByLabel("The reaction").selectOption("cobalt");
+    await expect(page.getByRole("button", { name: "Halve the volume" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Skip to equilibrium" }).click();
+    await page.getByRole("button", { name: "Add 20 cm³ concentrated HCl" }).click();
+    const notes = page.locator(".sim-notes");
+    await expect(notes).toContainText("the forward reaction is favoured, making more blue CoCl₄²⁻");
+    await expect(notes).toContainText("the solution turns bluer");
+    await page.getByRole("button", { name: "Skip to equilibrium" }).click();
+    await page.getByRole("button", { name: "Add 50 cm³ water" }).click();
+    await expect(notes).toContainText("the reverse reaction is favoured, making more pink Co(H₂O)₆²⁺");
+  });
+
+  test("Run reaches equilibrium by itself, and both reactions carry on", async ({ page }) => {
+    await page.getByRole("button", { name: "×8" }).click();
+    await page.getByRole("button", { name: "Run", exact: true }).click();
+    await expect(readout(page, "Equilibrium")).toHaveText(/^at \d+,\d s$/, { timeout: 15_000 });
+    await expect(page.locator(".sim-notes")).toContainText("at equilibrium. The forward and reverse rates are equal");
+    await page.getByRole("button", { name: "Pause" }).click();
+    await expect(page.getByRole("button", { name: "Carry on" })).toBeVisible();
+  });
+});
+
 test.describe("circuit builder", () => {
   // While building, the canvas shows the whole grid: 24 × 16 steps across its width and height.
   const at = async (page: Page, gx: number, gy: number) => {

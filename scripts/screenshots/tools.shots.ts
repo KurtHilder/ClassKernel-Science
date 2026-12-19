@@ -223,6 +223,19 @@ test("the tools", async ({ page }) => {
   await page.locator(".sim-main").evaluate((e) => (e.scrollTop = 250));
   await shot(page, "reaction-rates", 300);
 
+  await openTool(page, "Chemical Equilibrium");
+  await page.getByRole("button", { name: "Skip to equilibrium" }).click();
+  await page.getByRole("button", { name: "Add 0,02 mol" }).click();
+  await page.getByRole("button", { name: "Skip to equilibrium" }).click();
+  await page.getByRole("button", { name: "Halve the volume" }).click();
+  await page.getByRole("button", { name: "Skip to equilibrium" }).click();
+  await toTop(page, ".sim-controls");
+  await toTop(page, ".sim-main");
+  await shot(page, "chemical-equilibrium", 300);
+  const notes = page.locator(".sim-notes");
+  await shotOf(page, [notes.locator("h3", { hasText: "Change 2" }), notes.locator(".ce-change").first()], "chemical-equilibrium-notes", 8, 300);
+  await shotOf(page, notes.locator(".ce-memo"), "chemical-equilibrium-memo", 8, 300);
+
   await openTool(page, "Galvanic Cells");
   await page.waitForTimeout(1500);
   await shot(page, "galvanic-cell", 800);
