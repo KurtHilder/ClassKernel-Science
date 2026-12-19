@@ -77,6 +77,7 @@ it for good on that device, and **Install the app** in the footer brings it back
 | [Collisions](#collisions) | Two trolleys collide: momentum, kinetic energy and the impulse. |
 | 🔒 [Trampoline](#trampoline) | A child lets go of a teddy mid-bounce: free fall, graphed. |
 | [AC Generator](#ac-generator) | Turn the coil; Φ, ΔΦ/Δt and the emf are drawn against time. |
+| 🔒 [DC Motor](#dc-motor) | Forces on a coil, and the split ring that keeps it turning. |
 | 🔒 [Faraday's Law](#faradays-law) | A magnet in a coil, dropped through coils, and two coils on an iron ring. |
 | 🔒 [Circuits](#circuits) | Build an exam-style circuit, run it and read the meters. |
 | 🔒 [Photoelectric Effect](#photoelectric-effect) | Photons in, photoelectrons out; hydrogen's energy levels and line spectrum. |
@@ -86,6 +87,7 @@ it for good on that device, and **Install the app** in the footer brings it back
 | 🔒 [Galvanic Cells](#galvanic-cells) | An animated cell whose reading follows the Nernst equation. |
 | 🔒 [Electrolytic Cells](#electrolytic-cells) | Switch on the supply: what forms at each electrode, and how much. |
 | 🔒 [Particle Model](#particle-model) | G08–G09: the three states, heating and cooling curves, diffusion and gas pressure, as particles. |
+| 🔒 [Limiting Reactants](#limiting-reactants) | G11: which reactant runs out first, as particles, moles or grams. |
 | [Periodic Table](#periodic-table) | The periodic table, with every element's details a tap away. |
 | [pH Curves](#ph-curves) | A burette, a flask, an indicator and the pH curve. |
 | 🔒 [Noise Meter](#noise-meter) | Warns the class when it's too loud. |
@@ -535,6 +537,51 @@ the commutator do.
 The SAG examines these relationships **qualitatively**; the numbers are there to compare runs. **Save the
 generator…** and **Save the graphs…** save black-and-white 300 dpi PNGs; **Show to class** puts the generator and the
 graphs side by side across the screen. The set-up is remembered by this browser; nothing is uploaded.
+
+## DC Motor
+
+A DC motor for G12, drawn the way the papers draw it: a coil between N and S on a dashed axis, a split-ring
+commutator with two brushes, and the brushes wired through a switch to a battery. Beside it, the coil seen along its
+axis from the commutator end: its sides P and Q marked ⊙ or ⊗ with the current, the force on each side, and which way
+the coil turns.
+
+![The DC motor running, with the right-hand rule for side P](images/dc-motor.png)
+
+**Close the switch** and the current in the coil's sides feels a force, **F = NBIL** on each side (BIL on each wire, N
+wires along a side). The two forces are equal and opposite, so they turn the coil. Every half turn, just as the coil's
+plane passes perpendicular to the field, the **split ring** reverses the current, so the forces swap and the coil
+keeps turning the same way.
+
+The settings:
+
+- **The battery**: the voltage (0 V to 12 V), the coil's resistance, and **Battery reversed**.
+- **The magnet**: the field B (0 T to 0,5 T) and **Swap the poles**.
+- **The coil**: the turns N (1 to 100) and the side length L (2 cm to 10 cm; the coil is square).
+- **Load and friction**: a load on the shaft and the friction, both against the turning. Too big a load and the
+  motor stalls.
+- **Back emf** (off at first): the turning coil is also a generator, and its emf opposes the battery, so the current
+  falls as the motor speeds up. This goes beyond the SAG.
+- **Show**: the current, the forces, and a **hand rule** for side P, either the **right-hand rule** (fingers along the
+  field, thumb along the current, the palm pushes with the force) or **Fleming's left-hand rule** (first finger:
+  field; second finger: current; thumb: force).
+
+**Reverse the battery** or **Swap the poles** and it turns the other way; do both and it doesn't. With the coil's
+plane perpendicular to the field the forces line up through the axis: started there, it won't turn (the dead spot).
+
+**The graphs**, chosen above the graph:
+
+- **Torque–angle**: the turning effect against the angle turned from the start (with the plane along the field). It
+  never changes sign: largest with the plane along the field, zero with it perpendicular. The torque with slip rings
+  is dashed beside it, reversing every half turn. A gold dot shows where the coil is now.
+- **Speed–time** and **Current–time**: the motor speeding up to a steady speed, with a ripple every half turn. With
+  back emf on, the current falls as it speeds up.
+
+The readings: the current, the force on one side, the torque, the speed in rpm and the angle turned. **The working**
+sets out I = V / R (or (V − ε) / R), F = NBIL with the numbers, the direction, the turning effect at this angle and what
+the split ring does.
+
+**It is a model of a real small motor.** It turns a few thousand times a minute, so the picture is slowed down 50
+times; the speeds, the times and the graphs are the real ones.
 
 ## Faraday's Law
 
@@ -1165,6 +1212,58 @@ more often and harder; in a smaller volume they hit them more often; more partic
 pressure and the ring's distance, the explanations and the answers; the questions stay. **Show to class** fills the
 screen, with the tab's main buttons on the bar. **Save the picture…** and **Save the graph…** save black-and-white
 300 dpi PNGs. The tab, the substance, the set-up and the options are remembered by this browser; nothing is uploaded.
+
+## Limiting Reactants
+
+Limiting and excess reactants for G11, as particles that meet and react. Two tabs, **Rowing crews** and **Reactions**.
+Each has a **Predict** step: say which reactant (or part) runs out first, then press **React** and see.
+
+**Rowing crews** is a warm-up with no chemistry in it. A crewed double scull needs **1 boat, 2 rowers and 4 oars**.
+Set how many of each you have (up to 12), predict which runs out first, and **Build the crews**: one crew at a time,
+the parts move to the middle and become a crewed boat on the right. What is left over stays, outlined in gold. The
+recipe is like a balanced equation, and the part you have fewest of isn't always the one that runs out.
+
+![The rowing warm-up: 4 boats, 7 rowers and 12 oars make 3 crews; the oars run out first](images/limiting-reactants-rowing.png)
+
+**Reactions**, in three groups:
+
+- **Simple gases**: 2H₂ + O₂ → 2H₂O, N₂ + 3H₂ → 2NH₃ and CH₄ + 2O₂ → CO₂ + 2H₂O;
+- **Metals and acids**: Mg + 2HCl → MgCl₂ + H₂ and Zn + 2HCl → ZnCl₂ + H₂;
+- **Precipitation and salts**: AgNO₃ + NaCl → AgCl + NaNO₃ and 2Na + Cl₂ → 2NaCl.
+
+Give the amounts as **particles** (exact molecules, up to 12 of each), **moles** or **grams**. With moles or grams the
+picture is scaled, and says so ("each drawn particle stands for 0,1 mol"). Press **React** and the particles meet in
+the equation's ratio, one set at a time, and become the products; the excess is left over, outlined.
+
+![Mg with HCl in grams: HCl runs out first, and 2,4 g of Mg is left over](images/limiting-reactants.png)
+
+- **The bar chart**: the amount of each substance before (open bars) and after (filled bars), with the excess hatched.
+- **The readings**: the amounts, the limiting reactant, the product formed (in mol and g), what is left over and, if
+  you give the actual yield, the **percentage yield**.
+- **The working**, step by step as in a memo: n = m/M for each reactant, the mole ratio, which is limiting, the moles
+  and mass of product, the excess left and the % yield.
+
+The molar masses use the relative atomic masses on the IEB data sheet. Hydrochloric acid is drawn as HCl units, and
+ionic compounds as formula units, to keep the counting simple; the notes say so.
+
+## Teacher mode
+
+**Show to class** in Limiting Reactants and DC Motor opens **teacher mode**: the animation as big as the screen allows,
+beside one live graph, big readings, big sliders and one line on what is happening (hidden in Question mode). Two
+layouts, with a switch in the bar at the bottom:
+
+- **Side panel** (the first time): the graph, the readings and the controls in one panel on the left.
+- **Floating**: the animation fills the screen, with two panels over it, **Graph and readouts** and **Controls**. Drag a
+  panel by its title (or focus the title and use the arrow keys), or fold it away to its title. Each tool remembers
+  where its panels were.
+
+![Teacher mode's side panel in Limiting Reactants](images/teacher-mode-side.png)
+
+![Teacher mode's floating panels in DC Motor, on the speed–time graph](images/teacher-mode-floating.png)
+
+Move a slider and its track turns gold, and the readings it changes flash a gold underline, so the class sees what the
+change did. **Esc** or **Close** goes back to the controls. On a narrow screen the panel goes under the animation, and
+floating panels aren't offered.
 
 ## Periodic Table
 

@@ -22,7 +22,19 @@ const SIMULATIONS: [id: string, picture: string, settings: string, memo: string]
   ["galvanic-cells", ".gc-stage", ".gc-controls > .panel:nth-child(2)", ".gc-analysis"],
   ["electrolytic-cells", ".gc-stage", ".gc-controls > .panel:nth-child(2)", ".gc-analysis"],
   ["particle-model:Heating and cooling", ".sim-board", ".sim-controls > .panel:nth-child(2)", ".sim-notes"],
+  ["limiting-reactants", ".sim-board", ".sim-controls > .panel:nth-child(2)", ".sim-notes"],
+  ["dc-motor", ".sim-board", ".sim-controls > .panel:nth-child(2)", ".sim-notes"],
 ];
+
+/** The simulations whose Show to class opens teacher mode (src/plugins/shared/TeacherMode.tsx) in place of the class view. */
+const TEACHER_MODE = new Set(["limiting-reactants", "dc-motor"]);
+
+/** What Show to class opens for a simulation, and the button that closes it again. */
+function shownView(id: string) {
+  return TEACHER_MODE.has(id)
+    ? { view: ".teacher-mode", close: "Close teacher mode" }
+    : { view: ".class-view", close: "Back to the controls" };
+}
 
 /** A phone's screen, touch and user agent, kept in Chromium (the descriptors would pick each phone's own browser). */
 function phone(name: string) {
@@ -130,25 +142,28 @@ test.describe("on a phone", () => {
   test("shown to the class, the pictures go one above the other, and every button is on the screen, clear of them", async ({ page }) => {
     for (const [id] of SIMULATIONS) {
       await open(page, id);
+      const { view: within, close } = shownView(id);
       await page.getByRole("button", { name: "Show to class" }).first().click();
-      const view = page.locator(".class-view").first();
+      const view = page.locator(within).first();
       await expect(view).toBeVisible();
-      const shown = await pictures(page, ".class-view");
+      const shown = (await pictures(page, within)).sort((a, b) => a.y - b.y);
       for (let i = 1; i < shown.length; i++) expect(shown[i].y, id).toBeGreaterThanOrEqual(shown[i - 1].y + shown[i - 1].h - 1);
       for (const button of await view.getByRole("button").all()) {
         if (!(await button.isVisible())) continue;
-        await button.scrollIntoViewIfNeeded();
+        // Wholly on the screen: teacher mode scrolls on a phone, and a half-shown button counts as shown to Playwright.
+        await button.evaluate((e) => e.scrollIntoView({ block: "nearest" }));
         const b = (await button.boundingBox())!;
         const name = `${id}: ${(await button.textContent())?.trim() || (await button.getAttribute("aria-label"))}`;
         expect(b.x, name).toBeGreaterThanOrEqual(0);
         expect(b.x + b.width, name).toBeLessThanOrEqual(390);
-        expect(b.y, name).toBeGreaterThanOrEqual(0);
-        expect(b.y + b.height, name).toBeLessThanOrEqual(page.viewportSize()!.height);
-        for (const p of await pictures(page, ".class-view")) expect(overlap({ x: b.x, y: b.y, w: b.width, h: b.height }, p), name).toBe(false);
+        // Within a pixel: a scrolled view stops on a whole pixel, the button may not.
+        expect(b.y, name).toBeGreaterThanOrEqual(-1);
+        expect(b.y + b.height, name).toBeLessThanOrEqual(page.viewportSize()!.height + 1);
+        for (const p of await pictures(page, within)) expect(overlap({ x: b.x, y: b.y, w: b.width, h: b.height }, p), name).toBe(false);
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth), id).toBeLessThanOrEqual(390);
-      await page.getByRole("button", { name: "Back to the controls" }).click();
-      await expect(page.locator(".class-view")).toHaveCount(0);
+      await page.getByRole("button", { name: close }).click();
+      await expect(page.locator(within)).toHaveCount(0);
     }
   });
 });
@@ -160,21 +175,23 @@ test.describe("on a phone held sideways", () => {
     const { width, height } = page.viewportSize()!;
     for (const [id] of SIMULATIONS) {
       await open(page, id);
+      const { view: within, close } = shownView(id);
       await page.getByRole("button", { name: "Show to class" }).first().click();
-      const view = page.locator(".class-view").first();
+      const view = page.locator(within).first();
       await expect(view).toBeVisible();
-      const shown = await pictures(page, ".class-view");
+      const shown = await pictures(page, within);
       for (const button of await view.getByRole("button").all()) {
         if (!(await button.isVisible())) continue;
-        await button.scrollIntoViewIfNeeded();
+        // Wholly on the screen: teacher mode scrolls on a phone, and a half-shown button counts as shown to Playwright.
+        await button.evaluate((e) => e.scrollIntoView({ block: "nearest" }));
         const b = (await button.boundingBox())!;
         const name = `${id}: ${(await button.textContent())?.trim() || (await button.getAttribute("aria-label"))}`;
-        expect(b.x >= 0 && b.x + b.width <= width && b.y >= 0 && b.y + b.height <= height, name).toBe(true);
-        for (const p of shown) expect(overlap({ x: b.x, y: b.y, w: b.width, h: b.height }, p), name).toBe(false);
+        expect(b.x >= 0 && b.x + b.width <= width && b.y >= -1 && b.y + b.height <= height + 1, name).toBe(true);
+        for (const p of await pictures(page, within)) expect(overlap({ x: b.x, y: b.y, w: b.width, h: b.height }, p), name).toBe(false);
       }
       if (id === "trampoline") expect(shown[0].w).toBeGreaterThanOrEqual(110);
-      await page.getByRole("button", { name: "Back to the controls" }).click();
-      await expect(page.locator(".class-view")).toHaveCount(0);
+      await page.getByRole("button", { name: close }).click();
+      await expect(page.locator(within)).toHaveCount(0);
     }
   });
 });

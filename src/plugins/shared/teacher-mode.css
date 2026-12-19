@@ -78,7 +78,7 @@
 .tm-floating .tm-stage { grid-row: 1; grid-column: 1; padding: 12px; }
 .tm-float {
   position: absolute; z-index: 2; width: min(360px, calc(100vw - 32px)); max-height: calc(100vh - 104px);
-  display: flex; flex-direction: column;
+  display: flex; flex-direction: column; overflow: hidden; /* a long body scrolls inside the rounded border */
   background: var(--tm-sheet); border: 1px solid var(--md-outline-variant); border-radius: var(--md-shape-l); box-shadow: var(--md-elev-2);
 }
 .tm-float-head {
@@ -109,11 +109,13 @@
   }
 }
 
-/* Narrow screens: the animation on top, the sheet under it, and no floating panels. */
+/* Narrow screens: the animation on top, its buttons, then the sheet, and no floating panels. */
 @media (max-width: 899px) {
   .teacher-mode.tm-side { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto; overflow-y: auto; }
   /* About the height of a landscape picture across the screen, and never most of it. */
   .tm-side .tm-stage { grid-row: 1; height: min(56vh, calc(62vw + 14px)); padding: 10px 10px 4px; }
-  .tm-side .tm-sheet { grid-row: 2; margin: 6px 10px; overflow: visible; }
-  .tm-side .tm-bar { grid-row: 3; position: sticky; bottom: 0; background: var(--md-surface-container-low); }
+  /* Its natural height (the base min-height: 0 would let the row squeeze it), with the whole view scrolling. */
+  .tm-side .tm-sheet { grid-row: 3; margin: 6px 10px; overflow: visible; min-height: auto; }
+  /* The buttons straight under the animation they run, where nothing scrolls under them. */
+  .tm-side .tm-bar { grid-row: 2; }
 }

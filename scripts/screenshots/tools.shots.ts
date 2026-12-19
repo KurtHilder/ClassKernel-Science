@@ -344,6 +344,53 @@ test("the tools", async ({ page }) => {
   await page.locator(".noise-mini").getByRole("button", { name: "Stop listening" }).click();
 });
 
+test("the new simulations, and teacher mode", async ({ page }) => {
+  await prep(page);
+
+  // Limiting reactants: Mg with HCl in grams, reacted; the rowing crews built; and teacher mode's side panel.
+  await openTool(page, "Limiting Reactants");
+  await page.getByRole("button", { name: "Rowing crews" }).click();
+  await page.getByRole("group", { name: "Which runs out first?" }).getByRole("button", { name: "Oars" }).click();
+  await page.getByRole("button", { name: "Build the crews" }).click();
+  await expect(page.locator(".sim-readout", { hasText: "Crews made" })).toContainText("3", { timeout: 10_000 });
+  await shotOf(page, page.locator(".sim-board"), "limiting-reactants-rowing", 8, 400);
+  await page.getByRole("button", { name: "Reactions" }).click();
+  await page.getByLabel("The reaction").selectOption("magnesium");
+  await page.getByRole("button", { name: "Grams", exact: true }).click();
+  await page.getByLabel("Mg in g", { exact: true }).fill("12");
+  await page.getByLabel("HCl in g", { exact: true }).fill("29,2");
+  await page.getByRole("group", { name: "Which runs out first?" }).getByRole("button", { name: "HCl" }).click();
+  await page.getByRole("button", { name: "React", exact: true }).click();
+  await expect(page.locator(".sim-readout", { hasText: "Limiting reactant" })).toContainText("HCl", { timeout: 10_000 });
+  await toTop(page, ".sim-controls");
+  await toTop(page, ".sim-main");
+  await shot(page, "limiting-reactants", 400);
+  await page.getByRole("button", { name: "Show to class" }).click();
+  await page.getByRole("button", { name: "Side panel" }).click();
+  await shot(page, "teacher-mode-side", 600);
+  await page.getByRole("button", { name: "Close teacher mode" }).click();
+
+  // The DC motor running, with the right-hand rule; then teacher mode's floating panels on the speed graph.
+  await openTool(page, "DC Motor");
+  await page.getByText("Show a hand rule").click();
+  await page.getByRole("button", { name: "Close the switch" }).click();
+  await page.waitForTimeout(4000);
+  await toTop(page, ".sim-controls");
+  await toTop(page, ".sim-main");
+  await shot(page, "dc-motor", 300);
+  await page.getByText("Back emf", { exact: true }).click();
+  await page.getByRole("button", { name: "Start again" }).click();
+  await page.getByRole("group", { name: "The graph" }).getByRole("button", { name: "Speed–time" }).click();
+  await page.getByRole("button", { name: "Show to class" }).click();
+  await page.getByRole("button", { name: "Floating" }).click();
+  await page.getByRole("button", { name: "Close the switch" }).click();
+  await page.waitForTimeout(7000);
+  await shot(page, "teacher-mode-floating", 300);
+  await page.getByRole("button", { name: "Side panel" }).click();
+  await page.getByRole("button", { name: "Close teacher mode" }).click();
+  await page.getByRole("button", { name: "Open the switch" }).click();
+});
+
 test("the phone-sensor tools", async ({ page }) => {
   // Made-up readings stand in for a phone's sensors (e2e/sensorFeeds.ts), and a tone for the microphone.
   await fakeTone(page);

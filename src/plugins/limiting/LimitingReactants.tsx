@@ -26,6 +26,8 @@ const PRINT_MM_PER_UNIT = 0.15;
 /** A part's name, plural or not: "boat", "oars". */
 const partName = (id: string, n = 2) => `${SPECIES[id].name}${n === 1 ? "" : "s"}`;
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+/** "H_2" as "H₂", for a select's options and the fields' names (which can't hold markup). */
+const subs = (s: string) => s.replace(/_(\d)/g, (_, d: string) => "₀₁₂₃₄₅₆₇₈₉"[Number(d)]);
 
 /** A reactant's name: its formula, or the rowing part. */
 function nameOf(r: Reaction, id: string): string {
@@ -240,7 +242,7 @@ export default function LimitingReactants() {
         <optgroup key={g} label={g}>
           {REACTIONS.filter((x) => x.group === g).map((x) => (
             <option key={x.id} value={x.id}>
-              {equationText(x, false).replace(/_(\d)/g, (_, d: string) => "₀₁₂₃₄₅₆₇₈₉"[Number(d)])}
+              {subs(equationText(x, false))}
             </option>
           ))}
         </optgroup>
@@ -276,7 +278,7 @@ export default function LimitingReactants() {
     return (
       <NumberField
         key={`${r.id}-${mode}-${i}`}
-        label={rowing ? cap(partName(t.species)) : <Sub text={SPECIES[t.species].formula} />}
+        label={subs(nameOf(r, t.species))}
         unit={fd.unit}
         value={fd.value}
         min={fd.min}
@@ -394,7 +396,7 @@ export default function LimitingReactants() {
               return (
                 <TeacherSlider
                   key={`${r.id}-${mode}-${i}`}
-                  label={nameOf(r, t.species).replace(/_(\d)/g, (_, d: string) => "₀₁₂₃₄₅₆₇₈₉"[Number(d)])}
+                  label={subs(nameOf(r, t.species))}
                   unit={fd.unit}
                   value={fd.value}
                   min={fd.min}
@@ -463,11 +465,7 @@ export default function LimitingReactants() {
             </label>
             {actual !== null && (
               <NumberField
-                label={
-                  <>
-                    Actual mass of <Sub text={SPECIES[r.yieldOf].formula} />
-                  </>
-                }
+                label={`Actual mass of ${subs(SPECIES[r.yieldOf].formula)}`}
                 unit="g"
                 value={actual}
                 min={0}
