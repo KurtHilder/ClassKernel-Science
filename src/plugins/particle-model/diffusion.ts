@@ -13,7 +13,16 @@
 //   particles move faster, so they get further in the same time, and the white
 //   ring of NH₄Cl forms nearer the HCl end.
 //
-// All of it is seeded, so a run repeats exactly.
+// All of it is seeded and runs in fixed steps, so a run repeats exactly.
+//
+// The temperature's effect on the gases is exaggerated on purpose. Real gas
+// particles move as √T (in kelvin): only about 17 % faster at 100 °C than at
+// 0 °C, and with so few particles, chance hides that in a single run. Here the
+// gas particles move as T⁶, over six times as fast at 100 °C as at 0 °C. The
+// gases run at room speed, and the temperature sets how fast their clock runs:
+// the same thing as every particle moving that many times faster, since the
+// collisions are elastic. So a rerun from the same start (a fair test) plays out
+// exactly the same way, only faster or slower.
 
 import { seededRandom } from "../shared/canvas";
 
@@ -59,6 +68,12 @@ export interface DiffusionSim {
   t: number;
   /** The gases: the partition is up (lifted) or still in place. */
   open: boolean;
+  /** Its seed, for a rerun from the same start. */
+  seed: number;
+  /** The gases: the particles as they were when the partition was lifted. */
+  start: Mover[] | null;
+  /** Model time owed to the fixed steps, s. */
+  owed: number;
   /** [t, the share on the far side (0–1)], every quarter second. */
   history: Array<[number, number]>;
   /** The tube: where NH₄Cl has formed, and how many particles each end has let out. */
@@ -82,9 +97,22 @@ export function inkSpread(celsius: number): number {
   return 900 * (k / ROOM) * (waterViscosity(25) / waterViscosity(celsius));
 }
 
-/** A gas particle's typical speed (units·s⁻¹): faster when hotter, slower when heavier. */
-export function gasSpeed(celsius: number, m: number, at = 150): number {
-  return at * Math.sqrt(((celsius + 273.15) / ROOM) * (29 / m));
+/** How the gas particles' speed grows with the temperature: as T to this power (exaggerated: really ½). */
+export const WARMTH_POWER = 6;
+
+/** How many times as fast as at room temperature the gas particles move (exaggerated: see the top). */
+export function gasRate(celsius: number): number {
+  return ((celsius + 273.15) / ROOM) ** WARMTH_POWER;
+}
+
+/** A gas particle's typical speed at room temperature (units·s⁻¹): slower when heavier. */
+function roomSpeed(m: number, at = 150): number {
+  return at * Math.sqrt(29 / m);
+}
+
+/** A gas particle's typical speed (units·s⁻¹): faster when hotter (exaggerated), slower when heavier. */
+export function gasSpeed(celsius: number, m: number): number {
+  return roomSpeed(m) * gasRate(celsius);
 }
 
 export const MASSES = { bromine: 160, air: 29, nh3: 17, hcl: 36.5 };
@@ -109,7 +137,7 @@ function normal(rand: () => number): number {
 
 export function createDiffusion(setup: DiffusionSetup, temperature: number, seed: number): DiffusionSim {
   const rand = seededRandom(seed);
-  const base = { setup, temperature, t: 0, history: [], deposits: [], released: [0, 0] as [number, number], rand, sampleIn: 0, movers: [] as Mover[] };
+  const base = { setup, temperature, seed, start: null, owed: 0, t: 0, history: [], deposits: [], released: [0, 0] as [number, number], rand, sampleIn: 0, movers: [] as Mover[] };
   if (setup === "gases") {
     const sim: DiffusionSim = { ...base, w: 760, h: 300, r: 7, open: false };
     const place = (kind: number, m: number, x0: number, x1: number) => {
@@ -118,7 +146,7 @@ export function createDiffusion(setup: DiffusionSetup, temperature: number, seed
         const y = sim.r + rand() * (sim.h - 2 * sim.r);
         if (sim.movers.every((o) => Math.hypot(o.x - x, o.y - y) > 2.2 * sim.r)) {
           const a = rand() * Math.PI * 2;
-          const v = maxwell(rand, gasSpeed(temperature, m));
+          const v = maxwell(rand, roomSpeed(m));
           sim.movers.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, kind, m });
           return;
         }
@@ -144,7 +172,7 @@ export function createDiffusion(setup: DiffusionSetup, temperature: number, seed
   // The air in the tube: there to see, knocked about like the rest.
   for (let i = 0; i < 46; i++) {
     const a = rand() * Math.PI * 2;
-    const v = gasSpeed(temperature, MASSES.air);
+    const v = roomSpeed(MASSES.air);
     sim.movers.push({ x: 30 + rand() * (sim.w - 60), y: sim.r + rand() * (sim.h - 2 * sim.r), vx: Math.cos(a) * v, vy: Math.sin(a) * v, kind: 2, m: MASSES.air });
   }
   return sim;
@@ -160,15 +188,22 @@ export function lift(sim: DiffusionSim): void {
   sim.open = true;
   sim.t = 0;
   sim.history = [[0, farShare(sim)]];
+  sim.start = sim.movers.map((p) => ({ ...p }));
 }
 
-/** A new temperature: the particles speed up or slow down at once. */
+/**
+ * A new run from the same start as this one, at this temperature: a fair test. The gases begin
+ * as they were when the partition was lifted, with the partition back in place; the ink, as the
+ * same drop. Each then plays out exactly as before, only faster or slower.
+ */
+export function rerun(sim: DiffusionSim, temperature: number): DiffusionSim {
+  const next = createDiffusion(sim.setup, temperature, sim.seed);
+  if (sim.setup === "gases" && sim.start) next.movers = sim.start.map((p) => ({ ...p }));
+  return next;
+}
+
+/** A new temperature: the particles speed up or slow down at once (the gases' clock, the ink's jostling). */
 export function setTemperature(sim: DiffusionSim, celsius: number): void {
-  const k = Math.sqrt((celsius + 273.15) / (sim.temperature + 273.15));
-  for (const p of sim.movers) {
-    p.vx *= k;
-    p.vy *= k;
-  }
   sim.temperature = celsius;
 }
 
@@ -195,15 +230,18 @@ export function ringSince(sim: DiffusionSim): number | null {
 
 const SUB = 1 / 120;
 
+/** Runs it on by dt seconds, in whole fixed steps of model time, so a rerun repeats exactly. */
 export function stepDiffusion(sim: DiffusionSim, dt: number): void {
-  let left = Math.min(dt, 0.5);
-  while (left > 1e-9) {
-    const h = Math.min(SUB, left);
-    left -= h;
-    if (sim.setup === "gases") stepGases(sim, h);
-    else if (sim.setup === "ink") stepInk(sim, h);
-    else stepTube(sim, h);
+  // The gases run at room speed, with their clock sped up or slowed down by the temperature.
+  const rate = sim.setup === "ink" ? 1 : gasRate(sim.temperature);
+  sim.owed += Math.min(dt, 0.5) * rate;
+  while (sim.owed >= SUB) {
+    sim.owed -= SUB;
+    if (sim.setup === "gases") stepGases(sim, SUB);
+    else if (sim.setup === "ink") stepInk(sim, SUB);
+    else stepTube(sim, SUB);
     if (sim.open) {
+      const h = SUB / rate;
       sim.t += h;
       sim.sampleIn -= h;
       if (sim.sampleIn <= 0 && sim.setup !== "tube") {
@@ -303,7 +341,7 @@ function stepTube(sim: DiffusionSim, h: number) {
       sim.released[end]++;
       const m = end === 0 ? MASSES.nh3 : MASSES.hcl;
       const a = rand() * Math.PI * 2;
-      const v = gasSpeed(sim.temperature, m);
+      const v = roomSpeed(m);
       sim.movers.push({ x: end === 0 ? WOOL : sim.w - WOOL, y: r + rand() * (sim.h - 2 * r), vx: Math.cos(a) * v, vy: Math.sin(a) * v, kind: end, m });
     }
   }
@@ -311,7 +349,7 @@ function stepTube(sim: DiffusionSim, h: number) {
     // Knocked in a new direction by the air, now and then.
     if (rand() < KNOCKS * h) {
       const a = rand() * Math.PI * 2;
-      const v = gasSpeed(sim.temperature, p.m);
+      const v = roomSpeed(p.m);
       p.vx = Math.cos(a) * v;
       p.vy = Math.sin(a) * v;
     }

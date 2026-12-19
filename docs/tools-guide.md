@@ -1126,11 +1126,13 @@ the time.
   meet, a white ring of NH₄Cl forms, nearer the HCl end, because the lighter NH₃ particles move faster. A ruler gives
   the ring's distance from the NH₃ end.
 
-**Keep to compare** keeps a run's graph, dashed, for the next run at another temperature. Use the ink for this: warm
-water makes the ink spread several times faster. In a gas the difference is small (from 0 °C to 100 °C the particles
-move only about 17 % faster), so with so few particles one pair of runs may not show it.
+**Keep to compare** keeps a run's graph, dashed, and sets up the next run from the same start: the gases as they were
+when the partition was lifted, or the same drop of ink. Change the temperature, then lift the partition (or press
+**Run**, for the ink): only the temperature is different, so it is a fair test. The temperature's effect on the gases
+is exaggerated so that one pair of runs shows it: the gas particles move over six times as fast at 100 °C as at 0 °C,
+while real ones move only about 17 % faster. Warm water really does make ink spread several times faster.
 
-![Ink spreading through water at 20 °C (dashed) and at 80 °C](images/particle-model-diffusion.png)
+![Bromine mixing with air from the same start at 25 °C (dashed) and at 80 °C](images/particle-model-diffusion.png)
 
 ![The white ring of NH₄Cl, nearer the HCl end](images/particle-model-tube.png)
 

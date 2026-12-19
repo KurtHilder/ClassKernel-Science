@@ -865,6 +865,16 @@ test.describe("particle model", () => {
     await expect(async () => expect(Number(await readout(page, "Bromine on the right").innerText())).toBeGreaterThan(10)).toPass({ timeout: 20_000 });
     await expect(notes(page)).toContainText("The partition is up.");
 
+    // Keep to compare: the next run starts from the same place, and waits for the partition to be lifted.
+    await page.getByRole("button", { name: "Keep to compare" }).click();
+    await expect(readout(page, "Bromine on the right")).toHaveText("0");
+    await expect(page.getByRole("button", { name: "Run", exact: true })).toBeVisible();
+    await expect(notes(page)).toContainText("Ready for the next run, from the same start as the kept run");
+    await page.getByLabel("Temperature in °C").fill("80");
+    await page.getByRole("button", { name: "Lift the partition" }).click();
+    await expect(page.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
+    await expect(async () => expect(Number(await readout(page, "Bromine on the right").innerText())).toBeGreaterThan(10)).toPass({ timeout: 10_000 });
+
     await page.getByLabel("The set-up").selectOption("tube");
     await expect(readout(page, "The white ring")).toHaveText(/cm from the NH₃ end$/, { timeout: 40_000 });
     const cm = Number((await readout(page, "The white ring").innerText()).match(/^\d+/)![0]);
