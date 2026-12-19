@@ -208,6 +208,16 @@ export const PLUGINS: PluginManifest[] = [
     load: () => import("./generator/GeneratorView").then((m) => m.default),
   },
   {
+    id: "dc-motor",
+    name: "DC Motor",
+    tagline: "Forces on a coil, and the split ring",
+    description:
+      "A DC motor for G12, drawn the way the papers draw it: a coil between N and S, a split-ring commutator with its brushes, a switch and a battery, and beside it the coil seen along its axis, its sides marked ⊙ or ⊗ with the current and the force on each side drawn. Close the switch and the forces (F = NBIL on each side) turn the coil; the split ring reverses the current every half turn, so it keeps turning the same way. Change the voltage, the coil's resistance, the field, the turns and the coil's size, add a load or friction, reverse the battery or swap the poles, and watch the force, the turning effect and the speed change; switch on back emf to see why a real motor's current falls as it speeds up. Graphs of the torque against the angle turned (with the slip-ring torque dashed beside it), and of the speed and the current against time. Show the right-hand rule or Fleming's left-hand rule for one side. The working step by step, key points and questions for the class; Question mode hides the forces, the readings and the answers; Show to class opens teacher mode, with the motor as big as it fits beside the graph, big readouts and sliders. Saves the motor and the graph as 300 dpi PNGs; nothing is saved to your data.",
+    icon: "rotate_right",
+    group: "physics",
+    load: () => import("./motor/MotorView").then((m) => m.default),
+  },
+  {
     id: "faradays-law",
     name: "Faraday's Law",
     tagline: "Magnets, coils and induced emf",
