@@ -318,6 +318,16 @@ export const PLUGINS: PluginManifest[] = [
     load: () => import("./particle-model/ParticleModel").then((m) => m.default),
   },
   {
+    id: "limiting-reactants",
+    name: "Limiting Reactants",
+    tagline: "Limiting and excess reactants",
+    description:
+      "Limiting and excess reactants for G11, as particles that meet and react. Start with a warm-up: a double scull needs 1 boat, 2 rowers and 4 oars, so set how many of each you have, predict which part runs out first, and watch the crews build, with the leftovers set aside. Then the reactions — H₂ and O₂, N₂ and H₂, CH₄ burning, Mg and Zn with HCl, AgNO₃ with NaCl and Na with Cl₂ — with the amounts as particles, moles or grams: predict the limiting reactant, press React, and the molecules meet in the ratio of the equation while the excess is left over, outlined. A bar chart shows each substance before and after, and the working is set out step by step as a memo — n = m/M, the mole ratio, the limiting reactant, the product, the excess and the percentage yield — using the molar masses on the data sheet. Question mode hides the answers; Show to class opens teacher mode, with the picture as big as it fits beside the graph, big readouts and sliders. Saves the picture and the graph as 300 dpi PNGs; nothing is saved to your data.",
+    icon: "experiment",
+    group: "chemistry",
+    load: () => import("./limiting/LimitingReactants").then((m) => m.default),
+  },
+  {
     id: "tilt-meter",
     name: "Tilt Meter",
     tagline: "Ramp angle and μₛ",
