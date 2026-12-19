@@ -338,6 +338,16 @@ export const PLUGINS: PluginManifest[] = [
     load: () => import("./limiting/LimitingReactants").then((m) => m.default),
   },
   {
+    id: "gas-laws",
+    name: "Gas Laws",
+    tagline: "Boyle, Charles and the pressure law",
+    description:
+      "A virtual practical for the gas laws, G11. A syringe of gas stands in a water bath, sealed to a pressure sensor, with its particles moving inside. For Boyle's law the bath keeps the temperature while you push or pull the plunger; for Charles' law the plunger slides freely, so the pressure stays at atmospheric, while you heat the bath; for the pressure law the plunger is clamped. Record readings into a table, with the independent, dependent and controlled variables named, and plot them — p against V and against 1/V, V and p against θ and against T — with a line of best fit extended back to about −273 °C, absolute zero. It warns when a test isn't fair, can add small errors as a real practical has, and the working applies the law from the first reading to now and finds the amount of gas from pV = nRT, with R = 8,31 J·K⁻¹·mol⁻¹. Question mode hides the answers; Show to class opens teacher mode. Saves the picture and the graph as 300 dpi PNGs; nothing is saved to your data.",
+    icon: "compress",
+    group: "chemistry",
+    load: () => import("./gas-laws/GasLaws").then((m) => m.default),
+  },
+  {
     id: "tilt-meter",
     name: "Tilt Meter",
     tagline: "Ramp angle and μₛ",

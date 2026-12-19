@@ -58,6 +58,7 @@ describe("free and full access", () => {
       "electrolytic-cells",
       "particle-model",
       "limiting-reactants",
+      "gas-laws",
       "tilt-meter",
       "motion-sensor",
       "magnetic-compass",

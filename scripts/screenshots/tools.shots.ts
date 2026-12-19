@@ -389,6 +389,22 @@ test("the new simulations, and teacher mode", async ({ page }) => {
   await page.getByRole("button", { name: "Side panel" }).click();
   await page.getByRole("button", { name: "Close teacher mode" }).click();
   await page.getByRole("button", { name: "Open the switch" }).click();
+
+  // Gas Laws: Charles' law, six readings with small errors, and the V–θ line back to absolute zero.
+  await openTool(page, "Gas Laws");
+  await page.getByRole("button", { name: "Charles' law" }).click();
+  await page.getByText("Small errors in the readings", { exact: false }).click();
+  for (const t of ["0", "20", "40", "60", "80", "100"]) {
+    await page.getByLabel("Water bath, θ in °C").fill(t);
+    await page.getByRole("button", { name: "Record a reading" }).click();
+  }
+  await page.getByLabel("Water bath, θ in °C").fill("50");
+  // Tall enough for the apparatus and the whole graph.
+  await page.setViewportSize({ width: VIEW.width, height: 1250 });
+  await shotOf(page, page.locator(".sim-board"), "gas-laws", 8, 400);
+  await page.setViewportSize(VIEW);
+  await page.getByText("Small errors in the readings", { exact: false }).click();
+  await page.getByRole("button", { name: "Boyle's law" }).click();
 });
 
 test("the phone-sensor tools", async ({ page }) => {

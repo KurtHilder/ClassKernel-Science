@@ -26,6 +26,7 @@ export const EXPLAINED_TOOLS: ReadonlySet<string> = new Set([
   "electrolytic-cells",
   "particle-model",
   "limiting-reactants",
+  "gas-laws",
 ]);
 
 const KEY = "classkernel.site.explanations";

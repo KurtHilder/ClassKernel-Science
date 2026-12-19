@@ -88,6 +88,7 @@ it for good on that device, and **Install the app** in the footer brings it back
 | 🔒 [Electrolytic Cells](#electrolytic-cells) | Switch on the supply: what forms at each electrode, and how much. |
 | 🔒 [Particle Model](#particle-model) | G08–G09: the three states, heating and cooling curves, diffusion and gas pressure, as particles. |
 | 🔒 [Limiting Reactants](#limiting-reactants) | G11: which reactant runs out first, as particles, moles or grams. |
+| 🔒 [Gas Laws](#gas-laws) | G11: Boyle's law, Charles' law and the pressure law, as a virtual practical. |
 | [Periodic Table](#periodic-table) | The periodic table, with every element's details a tap away. |
 | [pH Curves](#ph-curves) | A burette, a flask, an indicator and the pH curve. |
 | 🔒 [Noise Meter](#noise-meter) | Warns the class when it's too loud. |
@@ -1246,9 +1247,39 @@ the equation's ratio, one set at a time, and become the products; the excess is 
 The molar masses use the relative atomic masses on the IEB data sheet. Hydrochloric acid is drawn as HCl units, and
 ionic compounds as formula units, to keep the counting simple; the notes say so.
 
+## Gas Laws
+
+A virtual practical for the gas laws, G11. A syringe of gas stands in a water bath on a hot plate, its nozzle sealed to
+a **pressure sensor**, with the gas's particles moving inside (faster when it is warmer). Pick the law, and the
+apparatus holds the right thing the same:
+
+- **Boyle's law**: the bath keeps the temperature; **push or pull the plunger** (the volume) and read the pressure.
+- **Charles' law**: the plunger **slides freely**, so the pressure stays at 101,3 kPa; **heat the bath** and read the
+  volume.
+- **Pressure law**: the plunger is **clamped**, so the volume can't change; heat the bath and read the pressure.
+
+The picture names the **independent**, **dependent** and **controlled variables**, as a practical write-up does.
+Press **Record a reading** to add the gas now to the table (up to 12 readings); **Take back the last** and **Clear the
+readings** tidy it. Change a controlled variable between readings and it warns: *not a fair test*. Tick **Small errors
+in the readings** for readings that are a little off, as a real practical's are (the same way each time, so a lesson
+can be repeated).
+
+![Charles' law: six readings from 0 °C to 100 °C, and the V–θ line extended back to −273 °C](images/gas-laws.png)
+
+- **The graphs**: for Boyle's law p against V (a curve) and p against 1/V (a straight line through the origin); for
+  the others V or p against θ in °C, whose line extended meets the axis at about **−273 °C**, and against T in kelvin,
+  through the origin. Each has a line of best fit through the readings and a gold dot for the gas now; tick **The ideal
+  gas's line** for the law's own line, faintly.
+- **The readings**: p, V, the temperature in K, and the quantity the law keeps the same (pV, V/T or p/T), which stays
+  put as you change things.
+- **The working**: T = θ + 273, the law from the first reading to now (a prediction to check against the apparatus),
+  and the amount of gas from **pV = nRT**, with R = 8,31 J·K⁻¹·mol⁻¹ as on the data sheet.
+
+The Particle Model's **Gas pressure** tab shows the same ideas as particles, for G08–G09.
+
 ## Teacher mode
 
-**Show to class** in Limiting Reactants and DC Motor opens **teacher mode**: the animation as big as the screen allows,
+**Show to class** in Limiting Reactants, DC Motor and Gas Laws opens **teacher mode**: the animation as big as the screen allows,
 beside one live graph, big readings, big sliders and one line on what is happening (hidden in Question mode). Two
 layouts, with a switch in the bar at the bottom:
 

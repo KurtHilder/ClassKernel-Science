@@ -1589,3 +1589,81 @@ test.describe("dc motor", () => {
     await expect(tm).toHaveCount(0);
   });
 });
+
+test.describe("gas laws", () => {
+  test.beforeEach(async ({ page }) => {
+    await openTool(page, "Gas Laws");
+  });
+  const readout = (page: Page, label: string) => page.locator(".sim-readout", { hasText: label }).locator(".sim-readout-value");
+  const notes = (page: Page) => page.locator(".sim-notes");
+  const rows = (page: Page) => page.locator(".gl-table tbody tr");
+
+  test("Boyle's law: halving the volume doubles the pressure, pV stays the same, and the working predicts it", async ({ page }) => {
+    await expect(readout(page, "Pressure, p")).toHaveText("99,1 kPa");
+    await expect(readout(page, "pV (kPa·cm³)")).toHaveText("3 962");
+    await page.getByRole("button", { name: "Record a reading" }).click();
+    await page.getByLabel("Volume, V in cm³").fill("20");
+    await expect(readout(page, "Pressure, p")).toHaveText("198,1 kPa");
+    await expect(readout(page, "pV (kPa·cm³)")).toHaveText("3 962");
+    await page.getByRole("button", { name: "Record a reading" }).click();
+    await expect(rows(page)).toHaveCount(2);
+    await expect(rows(page).nth(1)).toContainText("20,0");
+    await expect(rows(page).nth(1)).toContainText("198,1");
+    await page.locator(".gl-working summary").click();
+    await expect(notes(page)).toContainText("p2 = 198,2 kPa (the sensor reads 198,1 kPa)");
+    await expect(notes(page)).toContainText("n = 1,60 × 10⁻³ mol");
+
+    // Warming the bath between readings is not a fair test.
+    await page.getByLabel("Water bath, θ in °C").fill("50");
+    await page.getByRole("button", { name: "Record a reading" }).click();
+    await expect(page.locator(".gl-readings")).toContainText("Not a fair test: the temperature changed between readings.");
+    await page.getByRole("button", { name: "Take back the last" }).click();
+    await expect(page.locator(".gl-unfair")).toHaveCount(0);
+  });
+
+  test("Charles' law and the pressure law; the graphs, Question mode and the saves", async ({ page }) => {
+    await page.getByRole("button", { name: "Charles' law" }).click();
+    await expect(page.getByLabel("Volume, V in cm³")).toHaveCount(0);
+    await page.getByLabel("Water bath, θ in °C").fill("0");
+    await page.getByRole("button", { name: "Record a reading" }).click();
+    await page.getByLabel("Water bath, θ in °C").fill("100");
+    await page.getByRole("button", { name: "Record a reading" }).click();
+    await expect(rows(page)).toHaveCount(2);
+    await expect(readout(page, "Pressure, p")).toHaveText("101,3 kPa");
+    await expect(readout(page, "Temperature")).toHaveText("373 K");
+    await expect(page.getByRole("img", { name: "V–θ graph of the readings" })).toBeVisible();
+    await page.getByRole("group", { name: "The graph" }).getByRole("button", { name: "V–T" }).click();
+    await expect(page.getByRole("img", { name: "V–T graph of the readings" })).toBeVisible();
+
+    await page.getByRole("button", { name: "Pressure law" }).click();
+    await expect(page.getByLabel("Volume, clamped at in cm³")).toBeVisible();
+    await expect(page.locator(".gl-readings")).toContainText("No readings yet.");
+
+    await page.getByRole("button", { name: "Question mode" }).click();
+    await expect(readout(page, "p/T (kPa·K⁻¹)")).toHaveText("?");
+    await expect(notes(page)).toContainText("Question mode: the law, the constant, the line of best fit and the working are hidden.");
+    let download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save the graph…" }).click();
+    expect((await download).suggestedFilename()).toBe("gas_laws_p_theta_graph.png");
+    download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save the picture…" }).click();
+    expect((await download).suggestedFilename()).toBe("gas_laws_pressure.png");
+  });
+
+  test("teacher mode: the volume slider flashes the pressure, but pV doesn't change", async ({ page }) => {
+    await page.getByRole("button", { name: "Show to class" }).click();
+    const tm = page.getByRole("dialog", { name: "Gas Laws: teacher mode" });
+    await expect(tm).toBeVisible();
+    await tm.locator(".tm-slider", { hasText: "Volume" }).locator("input").fill("20");
+    await expect(tm.locator('[data-readout="pressure"].tm-flash')).toHaveCount(1);
+    await expect(tm.locator('[data-readout="pressure"] .tm-readout-value')).toHaveText("198,1 kPa");
+    await expect(tm.locator('[data-readout="constant"] .tm-readout-value')).toHaveText("3 962");
+    await expect(tm.locator('[data-readout="constant"].tm-flash')).toHaveCount(0);
+    await tm.getByRole("button", { name: "Record a reading" }).click();
+    await expect(tm.getByRole("button", { name: "Clear the readings" })).toBeEnabled();
+    await expect(tm.locator(".tm-now")).toContainText("halve the volume and the pressure doubles");
+    await page.keyboard.press("Escape");
+    await expect(tm).toHaveCount(0);
+    await expect(rows(page)).toHaveCount(1);
+  });
+});

@@ -66,6 +66,7 @@ export const ALL_TOOLS = [
   "electrolytic-cells",
   "particle-model",
   "limiting-reactants",
+  "gas-laws",
   "tilt-meter",
   "motion-sensor",
   "magnetic-compass",
