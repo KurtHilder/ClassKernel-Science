@@ -814,6 +814,94 @@ test.describe("fields", () => {
   });
 });
 
+test.describe("particle model", () => {
+  test.beforeEach(async ({ page }) => {
+    await openTool(page, "Particle Model");
+  });
+  const readout = (page: Page, label: string) => page.locator(".sim-readout", { hasText: label }).locator(".sim-readout-value");
+  const notes = (page: Page) => page.locator(".sim-notes");
+
+  test("States: the lids squash the gas but not the solid or the liquid; Question mode hides the names and the answers", async ({ page }) => {
+    await expect(notes(page).locator(".pm-table")).toContainText("Can be squashed?");
+    await page.getByRole("button", { name: "Try to squash them" }).click();
+    await expect(notes(page)).toContainText("The gas squashes to about half its volume");
+    await expect(page.getByRole("button", { name: "Let the lids up" })).toBeVisible();
+    await expect(notes(page).locator(".pm-ask summary").first()).toHaveText("Answer");
+    await page.getByRole("button", { name: "Question mode" }).click();
+    await expect(notes(page)).toContainText("Question mode: the names, the readings and the explanations are hidden.");
+    await expect(notes(page).locator(".pm-table")).toHaveCount(0);
+    await expect(notes(page).locator(".pm-ask summary")).toHaveCount(0);
+    await expect(notes(page)).toContainText("Which box (A, B or C) is the solid, the liquid and the gas?");
+  });
+
+  test("heating water: it stays at 0 °C while it melts and at 100 °C while it boils; cooling condenses it at 100 °C", async ({ page }) => {
+    await page.getByRole("button", { name: "Heating and cooling" }).click();
+    await page.getByRole("button", { name: "×10", exact: true }).click();
+    await page.getByRole("button", { name: "Start as a solid" }).click();
+    await expect(readout(page, "It is")).toHaveText("melting", { timeout: 10_000 });
+    await expect(readout(page, "Temperature")).toHaveText("0 °C");
+    await expect(notes(page)).toContainText("It is melting at 0 °C. The energy goes into overcoming the forces");
+    await page.getByRole("button", { name: "×60", exact: true }).click();
+    await expect(readout(page, "It is")).toHaveText("boiling", { timeout: 15_000 });
+    await expect(readout(page, "Temperature")).toHaveText("100 °C");
+    await page.getByRole("button", { name: "Cool", exact: true }).click();
+    await expect(readout(page, "It is")).toHaveText("condensing");
+    await expect(readout(page, "Temperature")).toHaveText("100 °C");
+    await page.getByRole("button", { name: "Question mode" }).click();
+    await expect(readout(page, "It is")).toHaveText("?");
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save the graph…" }).click();
+    expect((await download).suggestedFilename()).toBe("particle_model_cooling_graph.png");
+  });
+
+  test("diffusion: lifting the partition mixes the gases; the white ring forms nearer the HCl end", async ({ page }) => {
+    await page.getByRole("button", { name: "Diffusion" }).click();
+    await page.getByLabel("The set-up").selectOption("gases");
+    await page.getByRole("button", { name: "×4", exact: true }).click();
+    await expect(readout(page, "Bromine on the right")).toHaveText("0");
+    await expect(readout(page, "Mixed?")).toHaveText("not yet");
+    await page.getByRole("button", { name: "Lift the partition" }).click();
+    await expect(page.getByRole("button", { name: "Lift the partition" })).toBeDisabled();
+    await expect(async () => expect(Number(await readout(page, "Bromine on the right").innerText())).toBeGreaterThan(10)).toPass({ timeout: 20_000 });
+    await expect(notes(page)).toContainText("The partition is up.");
+
+    await page.getByLabel("The set-up").selectOption("tube");
+    await expect(readout(page, "The white ring")).toHaveText(/cm from the NH₃ end$/, { timeout: 40_000 });
+    const cm = Number((await readout(page, "The white ring").innerText()).match(/^\d+/)![0]);
+    expect(cm).toBeGreaterThan(50);
+    await expect(notes(page)).toContainText("That is nearer the HCl end: NH₃ particles are lighter");
+  });
+
+  test("gas pressure: half the volume gives about twice the pressure; Question mode hides the reading; the picture saves", async ({ page }) => {
+    await page.getByRole("button", { name: "Gas pressure" }).click();
+    /** The gauge, averaged over two seconds: it wobbles a little, as the hits come at random. */
+    const kPa = async () => {
+      let sum = 0;
+      for (let i = 0; i < 8; i++) {
+        sum += Number((await readout(page, "Pressure").innerText()).replace(/\D/g, ""));
+        await page.waitForTimeout(250);
+      }
+      return sum / 8;
+    };
+    await page.waitForTimeout(3000);
+    const before = await kPa();
+    expect(before).toBeGreaterThan(80);
+    expect(before).toBeLessThan(125);
+    await page.getByLabel("Volume in cm³").fill("50");
+    await expect(readout(page, "Volume")).toHaveText("50 cm³");
+    await expect(notes(page)).toContainText("A smaller volume: the particles have less far to go");
+    await page.waitForTimeout(6000);
+    const after = await kPa();
+    expect(after / before).toBeGreaterThan(1.6);
+    expect(after / before).toBeLessThan(2.5);
+    await page.getByRole("button", { name: "Question mode" }).click();
+    await expect(readout(page, "Pressure")).toHaveText("?");
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save the picture…" }).click();
+    expect((await download).suggestedFilename()).toBe("particle_model_pressure.png");
+  });
+});
+
 test.describe("circuit builder", () => {
   // While building, the canvas shows the whole grid: 24 × 16 steps across its width and height.
   const at = async (page: Page, gx: number, gy: number) => {

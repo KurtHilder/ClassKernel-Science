@@ -236,7 +236,7 @@ test("a running timer follows to the list as a pop-up that opens the timer again
 });
 
 test("Explanations: a switch in each simulation's header hides the notes under its settings, and the browser remembers it", async ({ page }) => {
-  const SIMULATIONS = ["inclined-plane", "collisions", "trampoline", "ac-generator", "faradays-law", "circuits", "photoelectric-effect", "fields", "collision-theory", "chemical-equilibrium", "ph-curves", "galvanic-cells", "electrolytic-cells"];
+  const SIMULATIONS = ["inclined-plane", "collisions", "trampoline", "ac-generator", "faradays-law", "circuits", "photoelectric-effect", "fields", "collision-theory", "chemical-equilibrium", "ph-curves", "galvanic-cells", "electrolytic-cells", "particle-model"];
   const explanations = page.getByRole("switch", { name: "Explanations" });
   // The grey notes in the settings column, as they are seen.
   const shownNotes = page

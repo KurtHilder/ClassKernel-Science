@@ -55,6 +55,7 @@ describe("free and full access", () => {
       "chemical-equilibrium",
       "galvanic-cells",
       "electrolytic-cells",
+      "particle-model",
       "tilt-meter",
       "motion-sensor",
       "magnetic-compass",

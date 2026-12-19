@@ -263,6 +263,51 @@ test("the tools", async ({ page }) => {
   await shot(page, "electrolytic-cell", 1000);
   await page.getByRole("button", { name: "Switch off" }).click();
 
+  // The particle model: the three states with the forces and one particle's path; water heated until it boils;
+  // two gases mixing at 25 °C and 80 °C; the NH₃ and HCl tube; the syringe pushed in to half.
+  await openTool(page, "Particle Model");
+  await page.getByLabel("Trace one particle").check();
+  await page.getByLabel("Show the forces between the particles").check();
+  await page.waitForTimeout(3000);
+  await page.getByRole("button", { name: "Pause" }).click();
+  await toTop(page, ".sim-controls");
+  await toTop(page, ".sim-main");
+  await shot(page, "particle-model", 300);
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await page.getByRole("button", { name: "Heating and cooling" }).click();
+  await page.getByRole("button", { name: "×60", exact: true }).click();
+  await page.getByRole("button", { name: "Start as a solid" }).click();
+  await page.waitForTimeout(5500);
+  await page.getByRole("button", { name: "Pause" }).click();
+  await shot(page, "particle-model-heating", 300);
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await page.getByRole("button", { name: "Diffusion" }).click();
+  await page.getByRole("button", { name: "×4", exact: true }).click();
+  // Ink, not the gases: in a gas the temperature changes the speed too little to show reliably in one pair of runs.
+  await page.getByLabel("The set-up").selectOption("ink");
+  await page.getByLabel("Temperature in °C").fill("20");
+  await page.getByRole("button", { name: "Start again" }).click();
+  await page.waitForTimeout(7000);
+  await page.getByRole("button", { name: "Keep to compare" }).click();
+  await page.getByLabel("Temperature in °C").fill("80");
+  await page.waitForTimeout(7000);
+  await page.getByRole("button", { name: "Pause" }).click();
+  await shot(page, "particle-model-diffusion", 300);
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await page.getByLabel("The set-up").selectOption("tube");
+  await page.getByLabel("Temperature in °C").fill("25");
+  await expect(page.locator(".sim-readout", { hasText: "The white ring" })).toContainText("cm from the NH₃ end", { timeout: 40_000 });
+  await page.waitForTimeout(3000);
+  await page.getByRole("button", { name: "Pause" }).click();
+  await shotOf(page, page.locator(".sim-board"), "particle-model-tube", 8, 300);
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await page.getByRole("button", { name: "Gas pressure" }).click();
+  await page.waitForTimeout(4000);
+  await page.getByLabel("Volume in cm³").fill("50");
+  await page.waitForTimeout(6000);
+  await page.getByRole("button", { name: "Pause" }).click();
+  await shot(page, "particle-model-pressure", 300);
+
   await openTool(page, "Periodic Table");
   await shot(page, "periodic-table", 400);
   await page.locator(".pt-cell[data-z='26']").click();
