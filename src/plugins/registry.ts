@@ -238,6 +238,16 @@ export const PLUGINS: PluginManifest[] = [
     load: () => import("./photoelectric/PhotoelectricView").then((m) => m.default),
   },
   {
+    id: "fields",
+    name: "Fields",
+    tagline: "Electric and gravitational fields",
+    description:
+      "Point charges or masses on a grid for the board, with their field lines traced live: from + to − for charges, inwards for masses, with the neutral point between like charges. Drag them about, or start from the papers' classics — one charge, like and unlike pairs, three charges in a line or at right angles, two or three masses, the Earth and the Moon. Choose what to work out: the field at a point P, or the net force on one of them. Each contribution is drawn from the point it acts on, added tail to head, with the net in black; the distances are dimensioned. The memo works it with the data sheet's constants — Coulomb's law or Newton's law of universal gravitation for each, then the net on a line with a positive direction, or at right angles with Pythagoras and tan θ, or by components. Beside it, F against r and F against 1/r² for one pair: twice as far, a quarter. A planet tab puts an object on the Earth, the Moon or any planet, or up to 3R above it: g = GM/r², its weight, its unchanging mass, and g on every planet compared. Question mode hides the answers; Show to class fills the screen. Saves the board and the graphs as 300 dpi PNGs; nothing is saved to your data.",
+    icon: "blur_circular",
+    group: "physics",
+    load: () => import("./fields/FieldsView").then((m) => m.default),
+  },
+  {
     id: "periodic-table",
     name: "Periodic Table",
     tagline: "Tap an element for its details",

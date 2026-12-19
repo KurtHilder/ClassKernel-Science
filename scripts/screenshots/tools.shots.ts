@@ -209,6 +209,22 @@ test("the tools", async ({ page }) => {
   await toTop(page, ".sim-main");
   await shot(page, "emission-spectra", 300);
 
+  // Three charges at right angles (the tool's first set-up): the vectors added tail to head, and the memo.
+  await openTool(page, "Fields");
+  await toTop(page, ".sim-controls");
+  await toTop(page, ".sim-main");
+  await shot(page, "fields", 300);
+  const fieldNotes = page.locator(".sim-notes");
+  await shotOf(page, [fieldNotes.locator("h3", { hasText: "The memo" }), fieldNotes.locator(".sim-steps").first()], "fields-memo", 8, 300);
+  // Mars, with the object one radius up: twice as far from the centre, a quarter of g.
+  await page.getByRole("button", { name: "Gravitational", exact: true }).click();
+  await page.getByLabel("The set-up").first().selectOption("planet");
+  await page.getByLabel("The planet").selectOption("mars");
+  await page.getByLabel("Height above the surface in km", { exact: true }).fill("3400");
+  await toTop(page, ".sim-controls");
+  await toTop(page, ".sim-main");
+  await shot(page, "fields-planet", 300);
+
   await openTool(page, "Collision Theory");
   await page.getByRole("button", { name: "×8" }).click();
   await page.getByRole("button", { name: "Run", exact: true }).click();

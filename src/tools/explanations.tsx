@@ -17,6 +17,7 @@ export const EXPLAINED_TOOLS: ReadonlySet<string> = new Set([
   "faradays-law",
   "circuits",
   "photoelectric-effect",
+  "fields",
   "collision-theory",
   "chemical-equilibrium",
   "ph-curves",

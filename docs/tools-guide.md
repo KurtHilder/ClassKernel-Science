@@ -80,6 +80,7 @@ it for good on that device, and **Install the app** in the footer brings it back
 | 🔒 [Faraday's Law](#faradays-law) | A magnet in a coil, dropped through coils, and two coils on an iron ring. |
 | 🔒 [Circuits](#circuits) | Build an exam-style circuit, run it and read the meters. |
 | 🔒 [Photoelectric Effect](#photoelectric-effect) | Photons in, photoelectrons out; hydrogen's energy levels and line spectrum. |
+| 🔒 [Fields](#fields) | Coulomb's law and Newton's law of gravitation: forces and fields added as vectors, and g on the planets. |
 | [Collision Theory](#collision-theory) | Collision theory in a beaker, with the Maxwell–Boltzmann curve. |
 | 🔒 [Chemical Equilibrium](#chemical-equilibrium) | Le Chatelier's principle, K<sub>c</sub>, and the concentration–time and rate–time graphs. |
 | 🔒 [Galvanic Cells](#galvanic-cells) | An animated cell whose reading follows the Nernst equation. |
@@ -742,6 +743,83 @@ and the memos; **Show to class** fills the screen
 with the pictures and a small bar of buttons. **Save the photocell…**, **Save the graph…**, **Save the levels…** and
 **Save the spectrum…** save black-and-white 300 dpi PNGs. Photons and electrons keep moving even when the device is set to
 show fewer animations. The set-up is remembered by this browser; nothing is uploaded.
+
+## Fields
+
+Electric and gravitational fields for Paper 1, in two tabs, **Electric** and **Gravitational**, for the questions
+that add forces and fields as vectors. Every number is worked with the data sheet's constants,
+k = 9,0 × 10⁹ N·m²·C⁻² and G = 6,67 × 10⁻¹¹ N·m²·kg⁻², and given to three significant figures, so it matches what a
+candidate gets.
+
+![Three charges at right angles: the forces on Q₂, added tail to head, with the field lines](images/fields.png)
+
+**The board.**
+
+- **The grid**: 1 square = 5 cm unless you change it.
+- **The charges or masses**: up to four. Positive charges are red and negative ones blue; masses are grey (the Earth
+  blue).
+- **Moving them**: drag a charge or mass, or P, and it snaps to half squares. You can also type the positions under
+  *Positions*. **Add a charge** (or **Add a mass**) puts another on the board; its bin takes it off.
+- **Field lines**: traced from the field itself, so they bend as things move. They run from + to − for charges, and
+  inwards for masses. Each charge or mass sends out lines in proportion to its size, at least two.
+- **Distances**: dimensioned as on a paper's diagram, with a slanted one dashed.
+
+**The set-ups**
+
+- **Electric**: *One charge*, *Two unlike charges*, *Two like charges*, *Three charges in a line* and *Three charges
+  at right angles*.
+- **Gravitational**: *Two masses*, *Three masses in a line*, *Three masses at right angles*, *The Earth and the Moon*
+  (1 square = 5 × 10⁷ m) and *On a planet*.
+- **Start again** puts the set-up back as it started.
+
+**Work out** the field at P, or the force on any one charge or mass. Each contribution is drawn from the point it
+acts on, in its own colour and to one scale. They are added tail to head (dashed), and the net is in black. Charges
+are in μC or nC; masses in kg.
+
+**The readings**: the net force or field, its direction in words ("at 71,6° above the horizontal, to the right") and
+its x and y components.
+
+**The memo** works it as a learner would:
+
+- **For each contribution**: r (by Pythagoras when it is on a slant), the law with the values substituted (the
+  charges without their signs) and the answer, with attraction or repulsion and its direction.
+- **The net**: along a line, with signs ("Take right as positive"). Otherwise by components, Pythagoras and tan θ,
+  with the direction in words. Where the fields cancel, it names the neutral point.
+
+![The memo for three charges at right angles](images/fields-memo.png)
+
+**The graphs**: the first contribution against r and against 1/r², with the distance now marked (r), and ½r and 2r
+where they fit. Half as far, four times as strong; twice as far, a quarter. Against 1/r² it is a straight line through
+the origin. *The graphs are for* picks another contribution.
+
+**On a planet**
+
+- **The set-up**: choose Mercury to Neptune or the Moon, the object's mass, and its height above the surface. Type
+  the height, or drag the block in steps of R/2, up to 3R above the surface.
+- **The board** is to scale, with dashed circles 2R, 3R and 4R from the centre. The weight arrow is to scale too.
+- **The readings**: g where the object is, its weight, its mass (which doesn't change), and r = R + h as a multiple
+  of R.
+- **The memo**: g = GM/r², w = mg, how much smaller g is further out, the planet compared with the Earth, and why
+  the mass stays the same.
+- **The graphs**: g against r from R to 4R, and g on the surface of each planet.
+
+![Mars, with the object one radius above the surface: twice as far from the centre, so a quarter of g](images/fields-planet.png)
+
+**Display**: the field lines, the vectors (or the weight), the distances (or the height) and the numbers on the
+graphs' axes can each be switched off.
+
+**Exam points** give the definitions for each tab: an electric field, electric field strength and Coulomb's law; or
+Newton's law of universal gravitation, a gravitational field, and weight and mass. Three points are on both tabs:
+adding vectors, the inverse-square law and Newton's third law.
+
+**It is a model.** The Earth's mass and radius are the data sheet's; the other planets' come from NASA's planetary
+fact sheet. For the giant planets, R is to the cloud tops, and each planet's spin is ignored.
+
+**Question mode** hides the vectors, the field lines, the answers, the memo and the marks on the graphs. The charges,
+masses and distances stay, so the board is the question. **Show to class** puts the board and the graphs side by side,
+with the set-ups on the bar. **Save the picture…** and **Save the graphs…** save black-and-white 300 dpi PNGs of what
+is shown, so with Question mode on they save a question's diagram. The set-ups are remembered by this browser; nothing
+is uploaded.
 
 ## Collision Theory
 

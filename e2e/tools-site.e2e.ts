@@ -75,7 +75,7 @@ test("the front page groups the tools: Classroom, Assessment Tools, Physics, Che
   const group = (name: string) => page.getByRole("region", { name }).locator(".site-tool-name");
   await expect(group("Classroom")).toHaveText(["Test Timer", "Clock", "Stopwatch", "Noise Meter"]);
   await expect(group("Assessment Tools")).toHaveText(["Graph Paper", "Plot Data", "Kinematic Graphs", "Free-Body Diagrams", "Energy Profiles", "Question Variants"]);
-  await expect(group("Physics")).toContainText(["Inclined Plane", "Collisions", "AC Generator", "Circuits"]);
+  await expect(group("Physics")).toContainText(["Inclined Plane", "Collisions", "AC Generator", "Circuits", "Fields"]);
   await expect(group("Chemistry")).toContainText(["Periodic Table", "Collision Theory", "Chemical Equilibrium", "pH Curves", "Galvanic Cells"]);
   await expect(group("Phone Sensors")).toHaveText(["Tilt Meter", "Motion Sensor", "Magnetic Compass", "Pitch Meter"]);
   // Every tool is in view at once on a classroom screen.
@@ -236,7 +236,7 @@ test("a running timer follows to the list as a pop-up that opens the timer again
 });
 
 test("Explanations: a switch in each simulation's header hides the notes under its settings, and the browser remembers it", async ({ page }) => {
-  const SIMULATIONS = ["inclined-plane", "collisions", "trampoline", "ac-generator", "faradays-law", "circuits", "photoelectric-effect", "collision-theory", "chemical-equilibrium", "ph-curves", "galvanic-cells", "electrolytic-cells"];
+  const SIMULATIONS = ["inclined-plane", "collisions", "trampoline", "ac-generator", "faradays-law", "circuits", "photoelectric-effect", "fields", "collision-theory", "chemical-equilibrium", "ph-curves", "galvanic-cells", "electrolytic-cells"];
   const explanations = page.getByRole("switch", { name: "Explanations" });
   // The grey notes in the settings column, as they are seen.
   const shownNotes = page

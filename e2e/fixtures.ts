@@ -56,6 +56,7 @@ export const ALL_TOOLS = [
   "faradays-law",
   "circuits",
   "photoelectric-effect",
+  "fields",
   "periodic-table",
   "collision-theory",
   "chemical-equilibrium",

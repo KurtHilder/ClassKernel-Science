@@ -736,6 +736,84 @@ test.describe("chemical equilibrium", () => {
   });
 });
 
+test.describe("fields", () => {
+  test.beforeEach(async ({ page }) => {
+    await openTool(page, "Fields");
+  });
+  const readout = (page: Page, label: string) => page.locator(".sim-readout", { hasText: label }).locator(".sim-readout-value");
+  /** A board point (in squares) on the screen: the board is 16 × 10 squares of 50 scene units, 20 in from the corner of an 840 × 564 picture. */
+  const at = async (page: Page, x: number, y: number) => {
+    const b = (await page.locator(".fields canvas").first().boundingBox())!;
+    return { x: b.x + ((20 + 50 * x) / 840) * b.width, y: b.y + ((20 + 50 * y) / 564) * b.height };
+  };
+
+  test("three charges at right angles: the net force by Pythagoras and tan θ, in the readouts and the memo", async ({ page }) => {
+    await expect(page.getByLabel("The set-up").first()).toHaveValue("right");
+    await expect(readout(page, "on Q")).toHaveText("1,90 N");
+    await expect(readout(page, "Direction")).toHaveText("at 71,6° above the horizontal, to the right");
+    const notes = page.locator(".sim-notes");
+    await expect(notes).toContainText("= 0,600 N, repulsion: away from Q1 (to the right)");
+    await expect(notes).toContainText("= 1,80 N, attraction: towards Q3 (upwards)");
+    await expect(notes).toContainText("√((0,600)² + (1,80)²) = 1,90 N");
+    await expect(notes).toContainText("tan θ = Fy/Fx = 1,80/0,600, so θ = 71,6°");
+  });
+
+  test("one charge: drag it to half the distance and the field is four times as strong; Question mode hides it; the board saves", async ({ page }) => {
+    await page.getByLabel("The set-up").first().selectOption("one");
+    await expect(readout(page, "at P")).toHaveText("4,50 × 10⁵ N·C⁻¹");
+    // From 4 squares (0,2 m) from P to 2 squares (0,1 m).
+    const from = await at(page, 6, 5);
+    const to = await at(page, 8, 5);
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 8 });
+    await page.mouse.up();
+    await expect(readout(page, "at P")).toHaveText("1,80 × 10⁶ N·C⁻¹");
+    await expect(page.locator(".sim-notes")).toContainText("E = kQ1/r² = (9,0 × 10⁹)(2 × 10⁻⁶)/(0,1)²");
+
+    await page.getByRole("button", { name: "Question mode" }).click();
+    await expect(readout(page, "at P")).toHaveText("?");
+    await expect(page.locator(".sim-notes")).toContainText("Question mode: the vectors, field lines, answers and memo are hidden");
+    await expect(page.locator(".sim-notes")).not.toContainText("E = kQ1/r²");
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save the picture…" }).click();
+    expect((await download).suggestedFilename()).toBe("fields_electric.png");
+  });
+
+  test("add a charge and work out the force on it; take it off again", async ({ page }) => {
+    await page.getByLabel("The set-up").first().selectOption("unlike");
+    await page.getByRole("button", { name: "Add a charge" }).click();
+    await expect(page.getByLabel("Q₃ in μC", { exact: true })).toHaveValue("1");
+    await page.getByLabel("Work out").selectOption("2");
+    await expect(readout(page, "on Q")).not.toHaveText("—");
+    await expect(page.locator(".sim-notes")).toContainText("F1: Q1 on Q3");
+    await page.getByRole("button", { name: "Remove Q₃" }).click();
+    await expect(page.getByLabel("Q₃ in μC", { exact: true })).toHaveCount(0);
+    // The force was on the charge that went: back to the field at P.
+    await expect(page.getByLabel("Work out")).toHaveValue("P");
+  });
+
+  test("gravitational: the Earth and the Moon; then g, weight and mass on a planet", async ({ page }) => {
+    await page.getByRole("button", { name: "Gravitational", exact: true }).click();
+    await page.getByLabel("The set-up").first().selectOption("earth-moon");
+    await expect(readout(page, "on the Moon")).toHaveText("1,99 × 10²⁰ N");
+    await expect(page.locator(".sim-notes")).toContainText("Newton's law of universal gravitation");
+
+    await page.getByLabel("The set-up").first().selectOption("planet");
+    await expect(readout(page, "g where the object is")).toHaveText("9,80 m·s⁻²");
+    await expect(readout(page, "Its weight")).toHaveText("588 N");
+    await page.getByLabel("The planet").selectOption("moon");
+    await expect(readout(page, "g where the object is")).toHaveText("1,62 m·s⁻²");
+    await expect(readout(page, "Its mass")).toHaveText("60 kg");
+    await page.getByLabel("The planet").selectOption("earth");
+    // One radius up: twice as far from the centre, a quarter of g.
+    await page.getByLabel("Height above the surface in km", { exact: true }).fill("6380");
+    await expect(readout(page, "g where the object is")).toHaveText("2,45 m·s⁻²");
+    await expect(readout(page, "r = R + h")).toHaveText("2,00R");
+    await expect(page.locator(".sim-notes")).toContainText("r = 2,00R: g is 1/4,00 of g at the surface");
+  });
+});
+
 test.describe("circuit builder", () => {
   // While building, the canvas shows the whole grid: 24 × 16 steps across its width and height.
   const at = async (page: Page, gx: number, gy: number) => {
