@@ -92,7 +92,9 @@ export function Memo({ steps }: { steps: MemoStep[] }) {
     <dl className="sim-steps">
       {steps.map((st, k) => (
         <Fragment key={`${k}-${st.head}`}>
-          <dt>{st.head}</dt>
+          <dt>
+            <Sub text={st.head} />
+          </dt>
           <dd>
             {st.lines.map((l, i) => (
               <div key={i}>

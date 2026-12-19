@@ -1,0 +1,27 @@
+/* Fields' own pieces; the layout is the simulations' shared one (shared/sim-controls.css). */
+
+.fields .fi-heading { display: block; margin: 10px 0 6px; font-weight: 600; }
+
+/* A charge or mass: its value, and a button to take it off the board. */
+.fields .fi-body { display: flex; align-items: flex-start; gap: 8px; }
+.fields .fi-body > .sim-field { flex: 1; min-width: 0; }
+.fields .fi-remove { flex: none; min-width: 40px; min-height: 40px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+
+.fields .fi-positions { margin: 6px 0 2px; font-size: 13px; }
+.fields .fi-positions summary { cursor: pointer; font-weight: 600; margin-bottom: 6px; }
+.fields .fi-xy { border-top: 1px solid var(--border); padding-top: 6px; margin-top: 6px; }
+.fields .fi-xy > .sim-field-label { display: block; font-weight: 600; margin-bottom: 4px; }
+
+/* The board: a hand over what can be dragged. */
+.fields .fi-grab { cursor: grab; }
+.fields .fi-grabbing { cursor: grabbing; }
+
+/* The direction is words, not a number: smaller, so it fits beside the rest. */
+.fields .fi-direction .sim-readout-value { font-size: 15px; max-width: 260px; }
+.fields .sim-board.class-view .fi-direction .sim-readout-value { font-size: 22px; max-width: none; }
+
+/* Shown to the class: the set-up in one menu on the bar. */
+.fields .fi-class-menu { min-height: 40px; max-width: 40vw; }
+
+/* Shown to the class on a wide screen: the board, where the lesson is, gets more of the width than the graphs. */
+.fields .sim-board.class-view { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); }
