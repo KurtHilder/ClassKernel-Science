@@ -198,6 +198,16 @@ export const PLUGINS: PluginManifest[] = [
     load: () => import("./trampoline/TrampolineView").then((m) => m.default),
   },
   {
+    id: "energy-track",
+    name: "Energy on a Track",
+    tagline: "Mechanical energy and friction",
+    description:
+      "A cart let go on a track you shape, for G10 and G12. Pick a track — a valley, two valleys, a ramp and a flat, or a hill that may be too high — or drag its points up and down into your own, and drag the cart to where it's let go. G10: with no friction, Ep = mgh turns into Ek = ½mv² and back, and the mechanical energy Em = Ep + Ek stays the same, so the cart rises back to its starting height and no higher. G12: add friction and it does negative work, so each swing ends lower until the cart comes to rest in a dip, and W_nc = ΔEk + ΔEp. Watch the energy as bars, against position (the track's shape as Ep, with Ek the gap up to Em) or against time; the cart shows its height and velocity, and the working goes from the release to now with g = 9,8 m·s⁻². Change the mass, the friction and where it's let go; slow motion for the class. Question mode hides the answers; Show to class opens teacher mode. Saves the picture and the graph as 300 dpi PNGs; nothing is saved to your data.",
+    icon: "landscape",
+    group: "physics",
+    load: () => import("./energy-track/EnergyTrack").then((m) => m.default),
+  },
+  {
     id: "ac-generator",
     name: "AC Generator",
     tagline: "Φ, ΔΦ/Δt and emf against time",

@@ -1738,3 +1738,81 @@ test.describe("molecular shape", () => {
     await expect(readout(page, "Shape")).toHaveText("angular (bent)");
   });
 });
+
+test.describe("energy on a track", () => {
+  test.beforeEach(async ({ page }) => {
+    await openTool(page, "Energy on a Track");
+  });
+  const readout = (page: Page, label: string) => page.locator(".sim-readout", { hasText: label }).locator(".sim-readout-value");
+  const notes = (page: Page) => page.locator(".sim-notes");
+
+  test("G10: with no friction the mechanical energy stays the same; the working; a heavier cart", async ({ page }) => {
+    await expect(readout(page, "Potential energy")).toHaveText("91,3 J");
+    await expect(readout(page, "Kinetic energy")).toHaveText("0,0 J");
+    await expect(readout(page, "Mechanical energy")).toHaveText("91,3 J");
+    await page.getByRole("button", { name: "Let go" }).click();
+    await page.waitForTimeout(700);
+    await page.getByRole("button", { name: "Pause" }).click();
+    await expect(readout(page, "Mechanical energy")).toHaveText("91,3 J");
+    await expect(readout(page, "Kinetic energy")).not.toHaveText("0,0 J");
+    await page.locator(".et-working summary").click();
+    await expect(notes(page)).toContainText("Ep = mgh = (2)(9,8)(4,66) = 91,3 J");
+    await expect(notes(page)).toContainText("No friction, so Em stays 91,3 J");
+    await page.getByRole("button", { name: "Back to the start" }).click();
+    await page.getByLabel("Mass of the cart in kg").fill("4");
+    await page.getByLabel("Mass of the cart in kg").blur();
+    await expect(readout(page, "Potential energy")).toHaveText(/^18[23],\d J$/);
+  });
+
+  test("dragging a point makes a track of your own", async ({ page }) => {
+    const canvas = page.locator(".et-scene");
+    await canvas.scrollIntoViewIfNeeded();
+    const box = (await canvas.boundingBox())!;
+    const k = box.width / 1000;
+    // The middle point, 5 m along and 0,3 m up, dragged up to 2 m.
+    await page.mouse.move(box.x + 500 * k, box.y + (540 - 0.3 * 82) * k);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 500 * k, box.y + (540 - 2 * 82) * k, { steps: 6 });
+    await page.mouse.up();
+    await expect(page.getByLabel("The track", { exact: true })).toHaveValue("custom");
+    await page.getByLabel("The track", { exact: true }).selectOption("hill");
+    await expect(page.getByLabel("The track", { exact: true })).toHaveValue("hill");
+  });
+
+  test("G12: friction's work brings the cart to rest, W_nc = ΔEk + ΔEp; Question mode and the saves", async ({ page }) => {
+    await page.getByRole("button", { name: "G12: with friction" }).click();
+    await page.getByLabel("Friction, μ in").fill("0,25");
+    await page.getByLabel("Friction, μ in").blur();
+    await page.getByRole("button", { name: "Let go" }).click();
+    await expect(page.getByRole("button", { name: "Let go" })).toBeVisible({ timeout: 20000 });
+    await expect(readout(page, "Speed, v")).toHaveText("0 m·s⁻¹");
+    await expect(readout(page, "Friction's work")).toHaveText(/^−\d+,\d J$/);
+    await page.locator(".et-working summary").click();
+    await expect(notes(page)).toContainText("Wnc = ΔEk + ΔEp");
+
+    await page.getByRole("button", { name: "Question mode" }).click();
+    await expect(readout(page, "Speed, v")).toHaveText("?");
+    await expect(notes(page)).toContainText("Question mode: the speed, the kinetic and mechanical energy, friction's work and the working are hidden.");
+    await page.getByRole("group", { name: "The graph" }).getByRole("button", { name: "Energy–time" }).click();
+    let download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save the graph…" }).click();
+    expect((await download).suggestedFilename()).toBe("energy_track_energy_time.png");
+    download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save the picture…" }).click();
+    expect((await download).suggestedFilename()).toBe("energy_track.png");
+  });
+
+  test("teacher mode: the mass slider flashes the energies", async ({ page }) => {
+    await page.getByRole("button", { name: "Show to class" }).click();
+    const tm = page.getByRole("dialog", { name: "Energy on a Track: teacher mode" });
+    await expect(tm).toBeVisible();
+    await tm.locator(".tm-slider", { hasText: "Mass of the cart" }).locator("input").fill("4");
+    await expect(tm.locator('[data-readout="ep"].tm-flash')).toHaveCount(1);
+    await expect(tm.locator('[data-readout="height"].tm-flash')).toHaveCount(0);
+    await tm.getByRole("button", { name: "Let go" }).click();
+    await expect(tm.getByRole("button", { name: "Pause" })).toBeVisible();
+    await expect(tm.locator(".tm-now")).toContainText("stays");
+    await page.keyboard.press("Escape");
+    await expect(tm).toHaveCount(0);
+  });
+});

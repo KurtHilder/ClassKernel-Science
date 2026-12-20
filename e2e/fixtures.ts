@@ -52,6 +52,7 @@ export const ALL_TOOLS = [
   "inclined-plane",
   "collisions",
   "trampoline",
+  "energy-track",
   "ac-generator",
   "dc-motor",
   "faradays-law",

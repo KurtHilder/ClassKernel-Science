@@ -48,6 +48,7 @@ describe("free and full access", () => {
       "energy-profiles",
       "question-variants",
       "trampoline",
+      "energy-track",
       "dc-motor",
       "faradays-law",
       "circuits",

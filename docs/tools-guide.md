@@ -76,6 +76,7 @@ it for good on that device, and **Install the app** in the footer brings it back
 | [Inclined Plane](#inclined-plane) | Will it slide? A slope question run, with its free-body diagrams. |
 | [Collisions](#collisions) | Two trolleys collide: momentum, kinetic energy and the impulse. |
 | 🔒 [Trampoline](#trampoline) | A child lets go of a teddy mid-bounce: free fall, graphed. |
+| 🔒 [Energy on a Track](#energy-on-a-track) | A cart on a track you shape: conserved energy, and friction's work. |
 | [AC Generator](#ac-generator) | Turn the coil; Φ, ΔΦ/Δt and the emf are drawn against time. |
 | 🔒 [DC Motor](#dc-motor) | Forces on a coil, and the split ring that keeps it turning. |
 | 🔒 [Faraday's Law](#faradays-law) | A magnet in a coil, dropped through coils, and two coils on an iron ring. |
@@ -496,6 +497,31 @@ the velocity on letting go, the acceleration at the top, the shapes of the graph
 height and the highest point it reaches; **Show to class** puts the picture and the graphs side by side across the
 screen, with the time controls under them. **Save the picture…** and **Save the graphs…** save black-and-white 300 dpi
 PNGs. g = 9,8 m·s⁻², air resistance ignored. The set-up is remembered by this browser; nothing is uploaded.
+
+## Energy on a Track
+
+A cart let go from rest on a track, for G10 and G12. Pick a track (**A valley**, **Two valleys**, **A ramp and a flat**
+or **A hill too high?**), or drag any of its seven points up or down to make your own, and drag the cart to where it's
+let go (the gold marker). **Let go**, **Pause** and **Back to the start** run it; **Slow motion** plays it at a quarter
+of real speed.
+
+- **G10: no friction.** Eₚ = mgh turns into Eₖ = ½mv² and back, and the mechanical energy Eₘ = Eₚ + Eₖ stays the
+  same, so the cart rises back to the height it was let go from, and no higher: it can't get over a hill higher than
+  that. A heavier cart has more of both energies but moves just the same.
+- **G12: with friction.** Set μ, and friction does negative work: each swing ends lower until friction holds the cart
+  still in a dip. The working applies **W_nc = ΔEₖ + ΔEₚ** from the release to now.
+
+![G12: friction's work, falling energies and the cart at rest](images/energy-track.png)
+
+- **The picture**: the cart's height above the ground (h = 0, Eₚ = 0) and its velocity along the track.
+- **The graphs**: **energy bars** (Eₚ, Eₖ, Eₘ and in G12 |W_nc|, with a dashed line at the Eₘ it started with);
+  **energy–position** (the track's shape as Eₚ = mgh, a level Eₘ with no friction or a falling one with it, and Eₖ
+  the gap between them at the cart); and **energy–time**.
+- **The readings**: h, v, Eₚ, Eₖ, and Eₘ (G10) or friction's work W_nc (G12).
+
+g = 9,8 m·s⁻². Friction is μmg·cos θ along the track, so it takes μmg for every metre the cart moves sideways (the part
+of the normal force that curves the cart's path is left out), and the cart bounces off the buffers at the ends without
+losing energy.
 
 ## AC Generator
 
@@ -1308,7 +1334,7 @@ estimates. The Chemistry tool judges its bonds by the same electronegativity rul
 
 ## Teacher mode
 
-**Show to class** in Limiting Reactants, DC Motor, Gas Laws and Molecular Shape opens **teacher mode**: the animation as big as the screen allows,
+**Show to class** in Limiting Reactants, DC Motor, Gas Laws, Molecular Shape and Energy on a Track opens **teacher mode**: the animation as big as the screen allows,
 beside one live graph, big readings, big sliders and one line on what is happening (hidden in Question mode). Two
 layouts, with a switch in the bar at the bottom:
 

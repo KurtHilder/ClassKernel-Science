@@ -415,6 +415,20 @@ test("the new simulations, and teacher mode", async ({ page }) => {
   await shotOf(page, page.locator(".sim-board"), "molecular-shape", 8, 400);
   await page.setViewportSize(VIEW);
   await page.getByLabel("Spin the model").check();
+
+  // Energy on a Track: G12 with friction, run until the cart comes to rest, on the energy–time graph.
+  await openTool(page, "Energy on a Track");
+  await page.getByRole("button", { name: "G12: with friction" }).click();
+  await page.getByLabel("Friction, μ in").fill("0,2");
+  await page.getByLabel("Friction, μ in").blur();
+  await page.getByRole("group", { name: "The graph" }).getByRole("button", { name: "Energy–time" }).click();
+  await page.getByRole("button", { name: "Let go" }).click();
+  await expect(page.getByRole("button", { name: "Let go" })).toBeVisible({ timeout: 20000 });
+  await page.setViewportSize({ width: VIEW.width, height: 1250 });
+  await shotOf(page, page.locator(".sim-board"), "energy-track", 8, 400);
+  await page.setViewportSize(VIEW);
+  await page.getByRole("group", { name: "The graph" }).getByRole("button", { name: "Energy bars" }).click();
+  await page.getByRole("button", { name: "G10: no friction" }).click();
 });
 
 test("the phone-sensor tools", async ({ page }) => {
