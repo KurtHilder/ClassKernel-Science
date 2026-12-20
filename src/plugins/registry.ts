@@ -198,6 +198,16 @@ export const PLUGINS: PluginManifest[] = [
     load: () => import("./trampoline/TrampolineView").then((m) => m.default),
   },
   {
+    id: "energy-track",
+    name: "Energy on a Track",
+    tagline: "Mechanical energy and friction",
+    description:
+      "A cart let go on a track you shape, for G10 and G12. Pick a track — a valley, two valleys, a ramp and a flat, or a hill that may be too high — or drag its points up and down into your own, and drag the cart to where it's let go. G10: with no friction, Ep = mgh turns into Ek = ½mv² and back, and the mechanical energy Em = Ep + Ek stays the same, so the cart rises back to its starting height and no higher. G12: add friction and it does negative work, so each swing ends lower until the cart comes to rest in a dip, and W_nc = ΔEk + ΔEp. Watch the energy as bars, against position (the track's shape as Ep, with Ek the gap up to Em) or against time; the cart shows its height and velocity, and the working goes from the release to now with g = 9,8 m·s⁻². Change the mass, the friction and where it's let go; slow motion for the class. Question mode hides the answers; Show to class opens teacher mode. Saves the picture and the graph as 300 dpi PNGs; nothing is saved to your data.",
+    icon: "landscape",
+    group: "physics",
+    load: () => import("./energy-track/EnergyTrack").then((m) => m.default),
+  },
+  {
     id: "ac-generator",
     name: "AC Generator",
     tagline: "Φ, ΔΦ/Δt and emf against time",
@@ -206,6 +216,16 @@ export const PLUGINS: PluginManifest[] = [
     icon: "wind_power",
     group: "physics",
     load: () => import("./generator/GeneratorView").then((m) => m.default),
+  },
+  {
+    id: "dc-motor",
+    name: "DC Motor",
+    tagline: "Forces on a coil, and the split ring",
+    description:
+      "A DC motor for G12, drawn the way the papers draw it: a coil between N and S, a split-ring commutator with its brushes, a switch and a battery, and beside it the coil seen along its axis, its sides marked ⊙ or ⊗ with the current and the force on each side drawn. Close the switch and the forces (F = NBIL on each side) turn the coil; the split ring reverses the current every half turn, so it keeps turning the same way. Change the voltage, the coil's resistance, the field, the turns and the coil's size, add a load or friction, reverse the battery or swap the poles, and watch the force, the turning effect and the speed change; switch on back emf to see why a real motor's current falls as it speeds up. Graphs of the torque against the angle turned (with the slip-ring torque dashed beside it), and of the speed and the current against time. Show the right-hand rule or Fleming's left-hand rule for one side. The working step by step, key points and questions for the class; Question mode hides the forces, the readings and the answers; Show to class opens teacher mode, with the motor as big as it fits beside the graph, big readouts and sliders. Saves the motor and the graph as 300 dpi PNGs; nothing is saved to your data.",
+    icon: "rotate_right",
+    group: "physics",
+    load: () => import("./motor/MotorView").then((m) => m.default),
   },
   {
     id: "faradays-law",
@@ -246,6 +266,26 @@ export const PLUGINS: PluginManifest[] = [
     icon: "blur_circular",
     group: "physics",
     load: () => import("./fields/FieldsView").then((m) => m.default),
+  },
+  {
+    id: "refraction",
+    name: "Refraction and TIR",
+    tagline: "Snell's law, θc and fibres",
+    description:
+      "Light crossing a boundary, for G11 optics, in four set-ups. A flat boundary: choose the two media (air, water, Perspex, glass or diamond) and drag the ray to any angle of incidence; it refracts by Snell's law, n₁ sin θ₁ = n₂ sin θ₂, towards the normal or away from it, with a fainter reflected ray (as bright as Fresnel's equations make it), and past the critical angle all of it reflects: total internal reflection. The semicircular block practical: aim a ray at the centre of the block through its flat face or its curved side, read both angles off the protractor, record five or six readings and plot sin θ(air) against sin θ(glass), whose gradient is the refractive index; through the curved side, find the critical angle. An optical fibre: light zigzags along the core by TIR, or leaks out into the cladding when it enters too steeply, with the acceptance angle. A prism: white light splits into a spectrum, violet bent most, or light of one colour isn't split. The graph beside it changes with the set-up, and the working uses n = c/v, Snell's law and sin θc = n₂/n₁. Question mode hides the answers; Show to class opens teacher mode. Saves the picture and the graph as 300 dpi PNGs; nothing is saved to your data.",
+    icon: "details",
+    group: "physics",
+    load: () => import("./refraction/Refraction").then((m) => m.default),
+  },
+  {
+    id: "wave-machine",
+    name: "Wave Machine",
+    tagline: "Waves, pulses and superposition",
+    description:
+      "A rope 10 m long for G10 waves, in four modes. Waves: a continuous transverse wave with its crests and troughs, or a longitudinal one along a spring with its compressions and rarefactions; change the frequency, the speed and the amplitude and watch v = fλ, with λ and the amplitude marked. Pulses: send a pulse from each end — up or down, big or small — and watch them meet: where they overlap the displacement is the sum of theirs, constructive or destructive, and afterwards each carries on unchanged. Reflection: a pulse comes back inverted from a fixed end, and the same way up from a free one. Standing waves, as an extension: nodes and antinodes, and the two travelling waves that make them, for the first six harmonics. A red particle shows that the rope only moves up and down (or back and forth) while the energy travels; the graph is displacement against position, or the red particle's displacement against time with its period. Slow motion for the class. Question mode hides the answers; Show to class opens teacher mode. Saves the picture and the graph as 300 dpi PNGs; nothing is saved to your data.",
+    icon: "waves",
+    group: "physics",
+    load: () => import("./wave-machine/WaveMachine").then((m) => m.default),
   },
   {
     id: "periodic-table",
@@ -316,6 +356,36 @@ export const PLUGINS: PluginManifest[] = [
     icon: "grain",
     group: "chemistry",
     load: () => import("./particle-model/ParticleModel").then((m) => m.default),
+  },
+  {
+    id: "limiting-reactants",
+    name: "Limiting Reactants",
+    tagline: "Limiting and excess reactants",
+    description:
+      "Limiting and excess reactants for G11, as particles that meet and react. Start with a warm-up: a double scull needs 1 boat, 2 rowers and 4 oars, so set how many of each you have, predict which part runs out first, and watch the crews build, with the leftovers set aside. Then the reactions — H₂ and O₂, N₂ and H₂, CH₄ burning, Mg and Zn with HCl, AgNO₃ with NaCl and Na with Cl₂ — with the amounts as particles, moles or grams: predict the limiting reactant, press React, and the molecules meet in the ratio of the equation while the excess is left over, outlined. A bar chart shows each substance before and after, and the working is set out step by step as a memo — n = m/M, the mole ratio, the limiting reactant, the product, the excess and the percentage yield — using the molar masses on the data sheet. Question mode hides the answers; Show to class opens teacher mode, with the picture as big as it fits beside the graph, big readouts and sliders. Saves the picture and the graph as 300 dpi PNGs; nothing is saved to your data.",
+    icon: "experiment",
+    group: "chemistry",
+    load: () => import("./limiting/LimitingReactants").then((m) => m.default),
+  },
+  {
+    id: "gas-laws",
+    name: "Gas Laws",
+    tagline: "Boyle, Charles and the pressure law",
+    description:
+      "A virtual practical for the gas laws, G11. A syringe of gas stands in a water bath, sealed to a pressure sensor, with its particles moving inside. For Boyle's law the bath keeps the temperature while you push or pull the plunger; for Charles' law the plunger slides freely, so the pressure stays at atmospheric, while you heat the bath; for the pressure law the plunger is clamped. Record readings into a table, with the independent, dependent and controlled variables named, and plot them — p against V and against 1/V, V and p against θ and against T — with a line of best fit extended back to about −273 °C, absolute zero. It warns when a test isn't fair, can add small errors as a real practical has, and the working applies the law from the first reading to now and finds the amount of gas from pV = nRT, with R = 8,31 J·K⁻¹·mol⁻¹. Question mode hides the answers; Show to class opens teacher mode. Saves the picture and the graph as 300 dpi PNGs; nothing is saved to your data.",
+    icon: "compress",
+    group: "chemistry",
+    load: () => import("./gas-laws/GasLaws").then((m) => m.default),
+  },
+  {
+    id: "molecular-shape",
+    name: "Molecular Shape",
+    tagline: "VSEPR shapes and polar molecules",
+    description:
+      "The shapes of molecules and their polarity for G11, as a ball-and-stick model you can turn. Pick a molecule — CO₂, BeCl₂ and HCN, BF₃ and CH₂O, CH₄, CCl₄, CH₃Cl and CHCl₃, NH₃ and PCl₃, H₂O and OF₂, PCl₅ and SF₆ — or build one from its bonding pairs and lone pairs (AX₂E₂ and the rest). The model shows the lone pairs as lobes on the central atom, the bond angle, δ+ and δ− on each atom, each polar bond's dipole as a crossed arrow and the net dipole, or that the dipoles cancel, beside the name of the shape: linear, trigonal planar, tetrahedral, trigonal pyramidal, angular, trigonal bipyramidal or octahedral. A chart shows the atoms' electronegativities from the data sheet and each bond's difference on the polarity scale, and the working goes from the valence electrons to the lone pairs, the shape and the verdict. Question mode hides the answers; Show to class opens teacher mode. Saves the model and the chart as 300 dpi PNGs; nothing is saved to your data.",
+    icon: "hub",
+    group: "chemistry",
+    load: () => import("./molecular-shape/MolecularShape").then((m) => m.default),
   },
   {
     id: "tilt-meter",

@@ -1,0 +1,15 @@
+/* Gas Laws (GasLaws.tsx). */
+.gl-graph-picker { margin: 2px 0 -4px; }
+.gas-laws .seg { flex-wrap: wrap; }
+/* The table scrolls sideways on its own: an overflow on the panel would let the column squeeze it away. */
+.gl-table-box { overflow-x: auto; }
+.gl-table { font-variant-numeric: tabular-nums; }
+.gl-table td, .gl-table th { text-align: right; }
+.gl-table td:first-child, .gl-table th:first-child { text-align: left; }
+.gl-unfair { display: flex; gap: 6px; align-items: flex-start; margin: 0 0 10px; padding: 8px 10px; border-radius: var(--md-shape-s); background: var(--md-error-container, #fdecea); color: var(--md-on-error-container, #5f2120); font-size: 14px; line-height: 1.4; }
+.gl-working { margin: 12px 0; }
+.gl-working summary { cursor: pointer; font-weight: 600; font-size: 14px; margin-bottom: 8px; }
+.gl-ask { margin: 0 0 10px; padding-left: 18px; font-size: 13px; line-height: 1.5; }
+.gl-ask li { margin-bottom: 8px; }
+.gl-ask details { margin-top: 2px; color: var(--text-dim); }
+.gl-ask summary { cursor: pointer; font-size: 12px; }

@@ -14,6 +14,7 @@ export const EXPLAINED_TOOLS: ReadonlySet<string> = new Set([
   "collisions",
   "trampoline",
   "ac-generator",
+  "dc-motor",
   "faradays-law",
   "circuits",
   "photoelectric-effect",
@@ -24,6 +25,12 @@ export const EXPLAINED_TOOLS: ReadonlySet<string> = new Set([
   "galvanic-cells",
   "electrolytic-cells",
   "particle-model",
+  "limiting-reactants",
+  "gas-laws",
+  "molecular-shape",
+  "energy-track",
+  "refraction",
+  "wave-machine",
 ]);
 
 const KEY = "classkernel.site.explanations";

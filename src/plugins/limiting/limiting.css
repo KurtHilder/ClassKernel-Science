@@ -1,0 +1,13 @@
+/* Limiting Reactants (LimitingReactants.tsx). */
+.lr-equation { font-size: 16px; font-weight: 600; margin: 4px 0 10px; }
+.teacher-mode .lr-equation { font-size: 19px; margin: 0; }
+.lr-predict { display: flex; flex-direction: column; gap: 6px; }
+.lr-predict-q { font-size: 14px; margin: 0 0 6px; }
+.teacher-mode .lr-predict-q { font-size: 15px; margin: 0; }
+.lr-predict .seg, .limiting-reactants .seg { flex-wrap: wrap; }
+.lr-working { margin: 12px 0; }
+.lr-working summary { cursor: pointer; font-weight: 600; font-size: 14px; margin-bottom: 8px; }
+.lr-ask { margin: 0 0 10px; padding-left: 18px; font-size: 13px; line-height: 1.5; }
+.lr-ask li { margin-bottom: 8px; }
+.lr-ask details { margin-top: 2px; color: var(--text-dim); }
+.lr-ask summary { cursor: pointer; font-size: 12px; }

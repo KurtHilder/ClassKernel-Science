@@ -344,6 +344,117 @@ test("the tools", async ({ page }) => {
   await page.locator(".noise-mini").getByRole("button", { name: "Stop listening" }).click();
 });
 
+test("the new simulations, and teacher mode", async ({ page }) => {
+  await prep(page);
+
+  // Limiting reactants: Mg with HCl in grams, reacted; the rowing crews built; and teacher mode's side panel.
+  await openTool(page, "Limiting Reactants");
+  await page.getByRole("button", { name: "Rowing crews" }).click();
+  await page.getByRole("group", { name: "Which runs out first?" }).getByRole("button", { name: "Oars" }).click();
+  await page.getByRole("button", { name: "Build the crews" }).click();
+  await expect(page.locator(".sim-readout", { hasText: "Crews made" })).toContainText("3", { timeout: 10_000 });
+  await shotOf(page, page.locator(".sim-board"), "limiting-reactants-rowing", 8, 400);
+  await page.getByRole("button", { name: "Reactions" }).click();
+  await page.getByLabel("The reaction").selectOption("magnesium");
+  await page.getByRole("button", { name: "Grams", exact: true }).click();
+  await page.getByLabel("Mg in g", { exact: true }).fill("12");
+  await page.getByLabel("HCl in g", { exact: true }).fill("29,2");
+  await page.getByRole("group", { name: "Which runs out first?" }).getByRole("button", { name: "HCl" }).click();
+  await page.getByRole("button", { name: "React", exact: true }).click();
+  await expect(page.locator(".sim-readout", { hasText: "Limiting reactant" })).toContainText("HCl", { timeout: 10_000 });
+  await toTop(page, ".sim-controls");
+  await toTop(page, ".sim-main");
+  await shot(page, "limiting-reactants", 400);
+  await page.getByRole("button", { name: "Show to class" }).click();
+  await page.getByRole("button", { name: "Side panel" }).click();
+  await shot(page, "teacher-mode-side", 600);
+  await page.getByRole("button", { name: "Close teacher mode" }).click();
+
+  // The DC motor running, with the right-hand rule; then teacher mode's floating panels on the speed graph.
+  await openTool(page, "DC Motor");
+  await page.getByText("Show a hand rule").click();
+  await page.getByRole("button", { name: "Close the switch" }).click();
+  await page.waitForTimeout(4000);
+  await toTop(page, ".sim-controls");
+  await toTop(page, ".sim-main");
+  await shot(page, "dc-motor", 300);
+  await page.getByText("Back emf", { exact: true }).click();
+  await page.getByRole("button", { name: "Start again" }).click();
+  await page.getByRole("group", { name: "The graph" }).getByRole("button", { name: "Speed–time" }).click();
+  await page.getByRole("button", { name: "Show to class" }).click();
+  await page.getByRole("button", { name: "Floating" }).click();
+  await page.getByRole("button", { name: "Close the switch" }).click();
+  await page.waitForTimeout(7000);
+  await shot(page, "teacher-mode-floating", 300);
+  await page.getByRole("button", { name: "Side panel" }).click();
+  await page.getByRole("button", { name: "Close teacher mode" }).click();
+  await page.getByRole("button", { name: "Open the switch" }).click();
+
+  // Gas Laws: Charles' law, six readings with small errors, and the V–θ line back to absolute zero.
+  await openTool(page, "Gas Laws");
+  await page.getByRole("button", { name: "Charles' law" }).click();
+  await page.getByText("Small errors in the readings", { exact: false }).click();
+  for (const t of ["0", "20", "40", "60", "80", "100"]) {
+    await page.getByLabel("Water bath, θ in °C").fill(t);
+    await page.getByRole("button", { name: "Record a reading" }).click();
+  }
+  await page.getByLabel("Water bath, θ in °C").fill("50");
+  // Tall enough for the apparatus and the whole graph.
+  await page.setViewportSize({ width: VIEW.width, height: 1250 });
+  await shotOf(page, page.locator(".sim-board"), "gas-laws", 8, 400);
+  await page.setViewportSize(VIEW);
+  await page.getByText("Small errors in the readings", { exact: false }).click();
+  await page.getByRole("button", { name: "Boyle's law" }).click();
+
+  // Molecular Shape: water, held still, with its lone pairs, bond dipoles and net dipole.
+  await openTool(page, "Molecular Shape");
+  await page.getByLabel("Spin the model").uncheck();
+  await page.getByRole("button", { name: "Reset the view" }).click();
+  await page.getByLabel("The molecule").selectOption("h2o");
+  await page.setViewportSize({ width: VIEW.width, height: 1150 });
+  await shotOf(page, page.locator(".sim-board"), "molecular-shape", 8, 400);
+  await page.setViewportSize(VIEW);
+  await page.getByLabel("Spin the model").check();
+
+  // Energy on a Track: G12 with friction, run until the cart comes to rest, on the energy–time graph.
+  await openTool(page, "Energy on a Track");
+  await page.getByRole("button", { name: "G12: with friction" }).click();
+  await page.getByLabel("Friction, μ in").fill("0,2");
+  await page.getByLabel("Friction, μ in").blur();
+  await page.getByRole("group", { name: "The graph" }).getByRole("button", { name: "Energy–time" }).click();
+  await page.getByRole("button", { name: "Let go" }).click();
+  await expect(page.getByRole("button", { name: "Let go" })).toBeVisible({ timeout: 20000 });
+  await page.setViewportSize({ width: VIEW.width, height: 1250 });
+  await shotOf(page, page.locator(".sim-board"), "energy-track", 8, 400);
+  await page.setViewportSize(VIEW);
+  await page.getByRole("group", { name: "The graph" }).getByRole("button", { name: "Energy bars" }).click();
+  await page.getByRole("button", { name: "G10: no friction" }).click();
+
+  await openTool(page, "Refraction and TIR");
+  await page.getByLabel("Angle of incidence in °").fill("50");
+  await page.getByLabel("Angle of incidence in °").blur();
+  await page.setViewportSize({ width: VIEW.width, height: 1250 });
+  await shotOf(page, page.locator(".sim-board"), "refraction", 8, 400);
+  await page.setViewportSize(VIEW);
+  await page.getByLabel("Angle of incidence in °").fill("40");
+  await page.getByLabel("Angle of incidence in °").blur();
+
+  await openTool(page, "Wave Machine");
+  await page.getByRole("group", { name: "The wave machine" }).getByRole("button", { name: "Pulses" }).click();
+  await page.getByLabel("The right pulse's amplitude in").fill("-0,3");
+  await page.getByLabel("The right pulse's amplitude in").blur();
+  await page.getByRole("button", { name: "Send both" }).click();
+  // Halfway through overlapping: the pulses meet in the middle 3 s after they're sent.
+  await page.waitForTimeout(2800);
+  await page.getByRole("button", { name: "Pause" }).click();
+  await page.setViewportSize({ width: VIEW.width, height: 1250 });
+  await shotOf(page, page.locator(".sim-board"), "wave-machine", 8, 400);
+  await page.setViewportSize(VIEW);
+  await page.getByLabel("The right pulse's amplitude in").fill("0,3");
+  await page.getByLabel("The right pulse's amplitude in").blur();
+  await page.getByRole("group", { name: "The wave machine" }).getByRole("button", { name: "Waves", exact: true }).click();
+});
+
 test("the phone-sensor tools", async ({ page }) => {
   // Made-up readings stand in for a phone's sensors (e2e/sensorFeeds.ts), and a tone for the microphone.
   await fakeTone(page);

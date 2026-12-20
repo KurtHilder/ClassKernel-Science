@@ -1,0 +1,293 @@
+// A DC motor: a coil in a magnetic field, fed from a battery through a
+// split-ring commutator. The current in the coil's sides feels a force
+// (F = BIL on each wire, N wires to a side); the two forces turn the coil; the
+// commutator reverses the current every half turn, so the coil keeps turning
+// the same way.
+//
+// Coordinates, as for the AC Generator: B points from the left pole to the
+// right one, along +x when N is on the left; the axis is along z, towards the
+// viewer at the commutator end; θ is the angle between B and the normal to the
+// coil, measured anticlockwise as seen from that end. Side P sits at R·d from
+// the axis, with d = (−sin θ, cos θ), and side Q opposite it.
+//
+// The motor is a real small one (a few thousand rpm), so back emf behaves as it
+// does in a real motor; the picture is slowed down SLOW times so the coil can
+// be seen turning. Times and speeds in the readouts and graphs are the real ones.
+
+export interface MotorParams {
+  /** The battery's emf, V. */
+  voltage: number;
+  /** The coil's resistance, Ω. */
+  resistance: number;
+  /** The battery turned round. */
+  reversed: boolean;
+  /** Magnetic flux density, T. */
+  field: number;
+  /** The poles swapped: S on the left, N on the right. */
+  swapped: boolean;
+  turns: number;
+  /** The square coil's side, m: each side in the field is this long, and this far from the other. */
+  side: number;
+  /** A load on the shaft, N·m, always against the turning. */
+  load: number;
+  /** Friction in the bearings and brushes, N·m. */
+  friction: number;
+  /** The coil's own emf (back emf) opposes the battery as it turns. */
+  backEmf: boolean;
+}
+
+export const DEFAULT_PARAMS: MotorParams = {
+  voltage: 6,
+  resistance: 2,
+  reversed: false,
+  field: 0.2,
+  swapped: false,
+  turns: 50,
+  side: 0.05,
+  load: 0,
+  friction: 0.002,
+  backEmf: false,
+};
+
+export const LIMITS = {
+  voltage: [0, 12],
+  resistance: [0.5, 10],
+  field: [0, 0.5],
+  turns: [1, 100],
+  side: [0.02, 0.1],
+  load: [0, 0.05],
+  friction: [0, 0.01],
+} as const;
+
+/** The picture runs this many times slower than the motor. */
+export const SLOW = 50;
+/** The rotor's moment of inertia, kg·m², and the drag that grows with speed, N·m per rad·s⁻¹. */
+export const INERTIA = 4e-6;
+export const DRAG = 1.1e-4;
+/** The time step of the model, s (real time). */
+export const STEP = 2e-5;
+
+const TAU = 2 * Math.PI;
+
+export function area(p: MotorParams): number {
+  return p.side * p.side;
+}
+
+/** +1 when B points left to right (N on the left). */
+export function fieldSign(p: MotorParams): number {
+  return p.swapped ? -1 : 1;
+}
+
+/**
+ * Which way the motor turns: −1 clockwise (θ decreasing) as seen from the
+ * commutator end, +1 anticlockwise. Clockwise as first set up; reversing the
+ * battery or swapping the poles turns it round, doing both doesn't.
+ */
+export function direction(p: MotorParams): number {
+  return -(p.reversed ? -1 : 1) * fieldSign(p);
+}
+
+/**
+ * The turning effect per ampere at this angle, N·m·A⁻¹, signed (anticlockwise
+ * positive): torque = k·I. It is NBA|sin θ|: the commutator keeps its sign the
+ * same, and it is zero when the coil's plane is perpendicular to the field.
+ * The same k gives the back emf, k·ω.
+ */
+export function torquePerAmp(p: MotorParams, theta: number): number {
+  return direction(p) * p.turns * p.field * area(p) * Math.abs(Math.sin(theta));
+}
+
+/** The back emf, V: k·ω, positive when it opposes the battery. Zero when switched off. */
+export function backEmf(p: MotorParams, theta: number, omega: number): number {
+  return p.backEmf ? torquePerAmp(p, theta) * omega : 0;
+}
+
+/** The current the battery drives, A (positive: the way the battery pushes it). */
+export function current(p: MotorParams, theta: number, omega: number, on: boolean): number {
+  if (!on || p.resistance <= 0) return 0;
+  return (p.voltage - backEmf(p, theta, omega)) / p.resistance;
+}
+
+/** The force on one side of the coil, N: F = NBIL (its size). */
+export function sideForce(p: MotorParams, i: number): number {
+  return p.turns * p.field * Math.abs(i) * p.side;
+}
+
+/** The torque from the forces on the coil, N·m (anticlockwise positive). */
+export function motorTorque(p: MotorParams, theta: number, i: number): number {
+  return torquePerAmp(p, theta) * i;
+}
+
+/**
+ * The current along side P, +1 towards the viewer (⊙) or −1 away (⊗), or 0.
+ * It is set by the battery and the commutator, not by the field: the
+ * commutator swaps the connection each time sin θ changes sign.
+ */
+export function sideCurrent(p: MotorParams, theta: number, i: number): number {
+  if (i === 0) return 0;
+  const s = Math.sin(theta);
+  if (s === 0) return 0;
+  return Math.sign(i) * (p.reversed ? -1 : 1) * Math.sign(s);
+}
+
+/** The force on side P, along +y (up) or −y: current along z × B along x. Side Q's is the opposite. */
+export function forceOnP(p: MotorParams, theta: number, i: number): number {
+  return sideCurrent(p, theta, i) * fieldSign(p) * sideForce(p, i);
+}
+
+export interface MotorState {
+  /** Real time, s. */
+  t: number;
+  theta: number;
+  /** rad·s⁻¹, anticlockwise positive. */
+  omega: number;
+}
+
+/** The coil starts with its plane along the field (θ = 90°), where the torque is largest. */
+export function startState(): MotorState {
+  return { t: 0, theta: Math.PI / 2, omega: 0 };
+}
+
+/** One step of dt (real) seconds: J dω/dt = torque − load − friction − drag·ω, the load and friction holding it still if they can. */
+export function step(p: MotorParams, s: MotorState, on: boolean, dt = STEP): MotorState {
+  const i = current(p, s.theta, s.omega, on);
+  const tm = motorTorque(p, s.theta, i);
+  const hold = p.load + p.friction;
+  let omega: number;
+  if (s.omega === 0 && Math.abs(tm) <= hold) {
+    omega = 0;
+  } else {
+    const dir = s.omega !== 0 ? Math.sign(s.omega) : Math.sign(tm);
+    const net = tm - dir * hold - DRAG * s.omega;
+    omega = s.omega + (net / INERTIA) * dt;
+    // Load and friction can stop it, but not turn it back.
+    if (Math.sign(omega) !== dir && Math.abs(tm) <= hold) omega = 0;
+  }
+  return { t: s.t + dt, theta: s.theta + omega * dt, omega };
+}
+
+export interface Sample {
+  t: number;
+  rpm: number;
+  current: number;
+  torque: number;
+}
+
+/** Run the motor on for dt (real) seconds, returning a sample about every `every` seconds for the graphs. */
+export function run(p: MotorParams, s: MotorState, on: boolean, dt: number, every = 5e-4): { state: MotorState; samples: Sample[] } {
+  const n = Math.max(1, Math.round(dt / STEP));
+  const samples: Sample[] = [];
+  let st = s;
+  let next = Math.floor(s.t / every) * every + every;
+  for (let k = 0; k < n; k++) {
+    st = step(p, st, on, dt / n);
+    if (st.t >= next) {
+      next += every;
+      const i = current(p, st.theta, st.omega, on);
+      samples.push({ t: st.t, rpm: rpm(st.omega), current: i, torque: clockwise(motorTorque(p, st.theta, i)) });
+    }
+  }
+  return { state: st, samples };
+}
+
+/** rad·s⁻¹ to revolutions a minute, clockwise positive as the papers turn it. */
+export function rpm(omega: number): number {
+  return (-omega * 60) / TAU;
+}
+
+/** A torque or turning sense counted clockwise positive (as seen from the commutator end). */
+export function clockwise(v: number): number {
+  return -v;
+}
+
+export function wrap(a: number): number {
+  return ((a % TAU) + TAU) % TAU;
+}
+
+/**
+ * The angle turned from the start, where the coil's plane lies along the field,
+ * clockwise, 0–360°: 0° and 180° with the plane along the field (largest
+ * torque), 90° and 270° with it perpendicular (no torque: the commutator swaps
+ * over there).
+ */
+export function turnedDeg(theta: number): number {
+  return (wrap(Math.PI / 2 - theta) * 180) / Math.PI;
+}
+
+/** θ for an angle turned, the other way round. */
+export function thetaAt(turned: number): number {
+  return Math.PI / 2 - (turned * Math.PI) / 180;
+}
+
+/** The torque (clockwise positive) at an angle turned, for the current I: with the split ring, and as it would be with slip rings. */
+export function torqueCurve(p: MotorParams, turned: number, i: number): { split: number; slip: number } {
+  const theta = thetaAt(turned);
+  const split = clockwise(motorTorque(p, theta, i));
+  // With slip rings the current in each side never swaps, so the torque follows sin θ and reverses each half turn.
+  const slip = clockwise(direction(p) * p.turns * p.field * area(p) * Math.sin(theta) * i);
+  return { split, slip };
+}
+
+export type Position = "parallel" | "perpendicular" | "between";
+
+/** Where the coil's plane is relative to the field (within 4°). */
+export function position(theta: number): Position {
+  const d = turnedDeg(theta) % 180;
+  if (d < 4 || d > 176) return "parallel";
+  if (Math.abs(d - 90) < 4) return "perpendicular";
+  return "between";
+}
+
+/** A number for the working, with a decimal comma: at most `dp` decimals, trailing zeros trimmed. */
+export function fmt(n: number, dp = 3): string {
+  if (!Number.isFinite(n)) return "—";
+  const r = Number(n.toFixed(dp));
+  return String(Object.is(r, -0) ? 0 : r).replace(".", ",");
+}
+
+export interface MemoStep {
+  head: string;
+  lines: string[];
+}
+
+/** The working, memo style, for the motor as it is at θ, ω. */
+export function memo(p: MotorParams, theta: number, omega: number, on: boolean): MemoStep[] {
+  const i = current(p, theta, omega, on);
+  const eb = backEmf(p, theta, omega);
+  const f = sideForce(p, i);
+  const turned = turnedDeg(theta);
+  const lever = p.side * Math.abs(Math.cos((turned * Math.PI) / 180));
+  const tq = Math.abs(motorTorque(p, theta, i));
+  const steps: MemoStep[] = [];
+  if (!on) return [{ head: "Switch off", lines: ["No current flows, so there is no force on the coil."] }];
+  steps.push({
+    head: "Current",
+    lines: p.backEmf
+      ? [`I = (V − ε) / R`, `= (${fmt(p.voltage)} − ${fmt(eb, 2)}) / ${fmt(p.resistance)}`, `= ${fmt(i, 2)} A`, `ε is the back emf the turning coil induces; it opposes the battery.`]
+      : [`I = V / R`, `= ${fmt(p.voltage)} / ${fmt(p.resistance)}`, `= ${fmt(i, 2)} A`],
+  });
+  steps.push({
+    head: "Force on each side",
+    lines: [`F = NBIL`, `= ${fmt(p.turns)} × ${fmt(p.field)} × ${fmt(Math.abs(i), 2)} × ${fmt(p.side)}`, `= ${fmt(f, 3)} N`, `(BIL on each wire; N wires along each side)`],
+  });
+  steps.push({
+    head: "Direction",
+    lines: [
+      "The forces on the two sides are equal and opposite (the currents in them are opposite), so they turn the coil.",
+      `It turns ${direction(p) < 0 ? "clockwise" : "anticlockwise"}, seen from the commutator end.`,
+    ],
+  });
+  steps.push({
+    head: "Turning effect",
+    lines: [
+      `The forces' lines are ${fmt(lever * 100, 2)} cm apart at ${fmt(turned, 0)}° (the side × cos of the angle turned).`,
+      `torque = F × ${fmt(lever, 4)} = ${fmt(tq, 4)} N·m`,
+      position(theta) === "perpendicular" ? "The plane is perpendicular to the field: the forces line up and there is no turning effect." : "Largest when the plane lies along the field; zero when it is perpendicular.",
+    ],
+  });
+  steps.push({
+    head: "Split ring",
+    lines: ["Each time the plane passes perpendicular to the field, the split ring reverses the current in the coil, so the forces swap and keep turning it the same way."],
+  });
+  return steps;
+}

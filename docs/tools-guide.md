@@ -76,16 +76,23 @@ it for good on that device, and **Install the app** in the footer brings it back
 | [Inclined Plane](#inclined-plane) | Will it slide? A slope question run, with its free-body diagrams. |
 | [Collisions](#collisions) | Two trolleys collide: momentum, kinetic energy and the impulse. |
 | 🔒 [Trampoline](#trampoline) | A child lets go of a teddy mid-bounce: free fall, graphed. |
+| 🔒 [Energy on a Track](#energy-on-a-track) | A cart on a track you shape: conserved energy, and friction's work. |
 | [AC Generator](#ac-generator) | Turn the coil; Φ, ΔΦ/Δt and the emf are drawn against time. |
+| 🔒 [DC Motor](#dc-motor) | Forces on a coil, and the split ring that keeps it turning. |
 | 🔒 [Faraday's Law](#faradays-law) | A magnet in a coil, dropped through coils, and two coils on an iron ring. |
 | 🔒 [Circuits](#circuits) | Build an exam-style circuit, run it and read the meters. |
 | 🔒 [Photoelectric Effect](#photoelectric-effect) | Photons in, photoelectrons out; hydrogen's energy levels and line spectrum. |
 | 🔒 [Fields](#fields) | Coulomb's law and Newton's law of gravitation: forces and fields added as vectors, and g on the planets. |
+| 🔒 [Refraction and TIR](#refraction-and-tir) | Snell's law, the critical angle and TIR; the semicircular block practical; a fibre and a prism. |
+| 🔒 [Wave Machine](#wave-machine) | Waves on a rope: v = fλ, superposition of pulses, reflection, and standing waves. |
 | [Collision Theory](#collision-theory) | Collision theory in a beaker, with the Maxwell–Boltzmann curve. |
 | 🔒 [Chemical Equilibrium](#chemical-equilibrium) | Le Chatelier's principle, K<sub>c</sub>, and the concentration–time and rate–time graphs. |
 | 🔒 [Galvanic Cells](#galvanic-cells) | An animated cell whose reading follows the Nernst equation. |
 | 🔒 [Electrolytic Cells](#electrolytic-cells) | Switch on the supply: what forms at each electrode, and how much. |
 | 🔒 [Particle Model](#particle-model) | G08–G09: the three states, heating and cooling curves, diffusion and gas pressure, as particles. |
+| 🔒 [Limiting Reactants](#limiting-reactants) | G11: which reactant runs out first, as particles, moles or grams. |
+| 🔒 [Gas Laws](#gas-laws) | G11: Boyle's law, Charles' law and the pressure law, as a virtual practical. |
+| 🔒 [Molecular Shape](#molecular-shape) | G11: VSEPR shapes, bond angles and polar molecules, as a model you can turn. |
 | [Periodic Table](#periodic-table) | The periodic table, with every element's details a tap away. |
 | [pH Curves](#ph-curves) | A burette, a flask, an indicator and the pH curve. |
 | 🔒 [Noise Meter](#noise-meter) | Warns the class when it's too loud. |
@@ -493,6 +500,31 @@ height and the highest point it reaches; **Show to class** puts the picture and 
 screen, with the time controls under them. **Save the picture…** and **Save the graphs…** save black-and-white 300 dpi
 PNGs. g = 9,8 m·s⁻², air resistance ignored. The set-up is remembered by this browser; nothing is uploaded.
 
+## Energy on a Track
+
+A cart let go from rest on a track, for G10 and G12. Pick a track (**A valley**, **Two valleys**, **A ramp and a flat**
+or **A hill too high?**), or drag any of its seven points up or down to make your own, and drag the cart to where it's
+let go (the gold marker). **Let go**, **Pause** and **Back to the start** run it; **Slow motion** plays it at a quarter
+of real speed.
+
+- **G10: no friction.** Eₚ = mgh turns into Eₖ = ½mv² and back, and the mechanical energy Eₘ = Eₚ + Eₖ stays the
+  same, so the cart rises back to the height it was let go from, and no higher: it can't get over a hill higher than
+  that. A heavier cart has more of both energies but moves just the same.
+- **G12: with friction.** Set μ, and friction does negative work: each swing ends lower until friction holds the cart
+  still in a dip. The working applies **W_nc = ΔEₖ + ΔEₚ** from the release to now.
+
+![G12: friction's work, falling energies and the cart at rest](images/energy-track.png)
+
+- **The picture**: the cart's height above the ground (h = 0, Eₚ = 0) and its velocity along the track.
+- **The graphs**: **energy bars** (Eₚ, Eₖ, Eₘ and in G12 |W_nc|, with a dashed line at the Eₘ it started with);
+  **energy–position** (the track's shape as Eₚ = mgh, a level Eₘ with no friction or a falling one with it, and Eₖ
+  the gap between them at the cart); and **energy–time**.
+- **The readings**: h, v, Eₚ, Eₖ, and Eₘ (G10) or friction's work W_nc (G12).
+
+g = 9,8 m·s⁻². Friction is μmg·cos θ along the track, so it takes μmg for every metre the cart moves sideways (the part
+of the normal force that curves the cart's path is left out), and the cart bounces off the buffers at the ends without
+losing energy.
+
 ## AC Generator
 
 An AC or DC generator drawn the way the papers draw it, and the three graphs they ask about — the flux, its rate
@@ -535,6 +567,51 @@ the commutator do.
 The SAG examines these relationships **qualitatively**; the numbers are there to compare runs. **Save the
 generator…** and **Save the graphs…** save black-and-white 300 dpi PNGs; **Show to class** puts the generator and the
 graphs side by side across the screen. The set-up is remembered by this browser; nothing is uploaded.
+
+## DC Motor
+
+A DC motor for G12, drawn the way the papers draw it: a coil between N and S on a dashed axis, a split-ring
+commutator with two brushes, and the brushes wired through a switch to a battery. Beside it, the coil seen along its
+axis from the commutator end: its sides P and Q marked ⊙ or ⊗ with the current, the force on each side, and which way
+the coil turns.
+
+![The DC motor running, with the right-hand rule for side P](images/dc-motor.png)
+
+**Close the switch** and the current in the coil's sides feels a force, **F = NBIL** on each side (BIL on each wire, N
+wires along a side). The two forces are equal and opposite, so they turn the coil. Every half turn, just as the coil's
+plane passes perpendicular to the field, the **split ring** reverses the current, so the forces swap and the coil
+keeps turning the same way.
+
+The settings:
+
+- **The battery**: the voltage (0 V to 12 V), the coil's resistance, and **Battery reversed**.
+- **The magnet**: the field B (0 T to 0,5 T) and **Swap the poles**.
+- **The coil**: the turns N (1 to 100) and the side length L (2 cm to 10 cm; the coil is square).
+- **Load and friction**: a load on the shaft and the friction, both against the turning. Too big a load and the
+  motor stalls.
+- **Back emf** (off at first): the turning coil is also a generator, and its emf opposes the battery, so the current
+  falls as the motor speeds up. This goes beyond the SAG.
+- **Show**: the current, the forces, and a **hand rule** for side P, either the **right-hand rule** (fingers along the
+  field, thumb along the current, the palm pushes with the force) or **Fleming's left-hand rule** (first finger:
+  field; second finger: current; thumb: force).
+
+**Reverse the battery** or **Swap the poles** and it turns the other way; do both and it doesn't. With the coil's
+plane perpendicular to the field the forces line up through the axis: started there, it won't turn (the dead spot).
+
+**The graphs**, chosen above the graph:
+
+- **Torque–angle**: the turning effect against the angle turned from the start (with the plane along the field). It
+  never changes sign: largest with the plane along the field, zero with it perpendicular. The torque with slip rings
+  is dashed beside it, reversing every half turn. A gold dot shows where the coil is now.
+- **Speed–time** and **Current–time**: the motor speeding up to a steady speed, with a ripple every half turn. With
+  back emf on, the current falls as it speeds up.
+
+The readings: the current, the force on one side, the torque, the speed in rpm and the angle turned. **The working**
+sets out I = V / R (or (V − ε) / R), F = NBIL with the numbers, the direction, the turning effect at this angle and what
+the split ring does.
+
+**It is a model of a real small motor.** It turns a few thousand times a minute, so the picture is slowed down 50
+times; the speeds, the times and the graphs are the real ones.
 
 ## Faraday's Law
 
@@ -821,6 +898,58 @@ masses and distances stay, so the board is the question. **Show to class** puts 
 with the set-ups on the bar. **Save the picture…** and **Save the graphs…** save black-and-white 300 dpi PNGs of what
 is shown, so with Question mode on they save a question's diagram. The set-ups are remembered by this browser; nothing
 is uploaded.
+
+## Refraction and TIR
+
+Light crossing from one medium into another, for G11 optics, in four set-ups chosen at the top of the settings.
+
+- **A boundary.** Choose the medium the light starts in and the one it goes into (air 1,00, water 1,33, Perspex 1,49,
+  glass 1,50 or diamond 2,42), and set the angle of incidence, or drag on the picture to aim the ray. It refracts by
+  Snell's law, n₁ sin θ₁ = n₂ sin θ₂, towards the normal or away from it; a fainter ray shows the light that reflects,
+  as bright as Fresnel's equations make it. Going into a less dense medium, the critical angle is drawn dashed, and
+  past it all the light reflects: total internal reflection. The graph is θ₂ against θ₁, or sin θ₂ against sin θ₁ (a
+  straight line), with the TIR region shaded.
+- **Semicircular block.** The practical: a ray aimed at the centre of the block, on a protractor. Send the light in
+  through **the flat face**, set an angle, press **Record a reading**, and repeat: the readings table gives both angles
+  (to the nearest degree, as off a protractor), their sines and n, and the graph plots sin θ(air) against
+  sin θ(glass) with a line through the origin whose gradient is n. Send it in through **the curved side** to find the
+  critical angle. Changing the block's refractive index clears the readings.
+- **Optical fibre.** Light enters the end of a fibre at the entry angle and zigzags along the core by TIR, or meets the
+  wall at less than the critical angle and leaks out into the cladding. Change the core's and the cladding's n; the
+  graph shows the angle at the wall against the entry angle, with the acceptance angle marked.
+- **Prism.** White light enters a 60° glass prism and leaves as a spectrum on a card, violet deviated most and red
+  least; choose one colour instead and it isn't split. The graph is the refractive index against wavelength. The
+  spread is drawn 4 times bigger than it really is (a check box turns that off), as it's hard to see otherwise.
+
+![Snell's law at a boundary between air and glass](images/refraction.png)
+
+The readings change with the set-up (the angles, the critical angle, how much light reflects, the gradient, whether
+the fibre keeps the light in, the deviations), and the working is under **The working**. The prism is crown glass,
+its refractive index from Cauchy's formula.
+
+## Wave Machine
+
+A rope 10 m long, for G10 waves, in four modes. **Pause**, **Carry on** and **Back to the start** run it, and
+**Slow motion** plays it at a quarter of real speed. A red particle, which you can move along the rope, shows that the
+rope only moves up and down (or back and forth) while the wave travels on.
+
+- **Waves.** A continuous wave sent from the left end: **transverse**, with its crests and troughs, or
+  **longitudinal**, along a spring, with its compressions (C) and rarefactions (R). Change the frequency, the wave
+  speed and the amplitude, and λ = v/f and the amplitude are marked on the rope. The rope carries on past the right
+  end, so nothing reflects.
+- **Pulses.** **Send from the left**, **Send from the right** or **Send both**, each with its own amplitude (negative
+  sends a pulse below the rope). Where they overlap, the displacement is the sum of theirs, drawn with each pulse
+  dashed: constructive or destructive interference. Afterwards each carries on unchanged.
+- **Reflection.** **Send a pulse** towards **a fixed end** (tied to a wall: it comes back inverted, a phase change of
+  180°) or **a free end** (a ring that slides on a pole: it comes back the same way up).
+- **Standing waves**, an extension beyond the G10 work: a rope fixed at both ends, for the first six harmonics, with
+  its nodes (N) and antinodes (A), λ = 2L/n and f = nv/2L, and the two travelling waves that add up to it, dashed.
+
+![Two pulses meeting on the rope: their displacements add](images/wave-machine.png)
+
+The graph is **displacement–position** (a snapshot of the rope) or **displacement–time** for the red particle over
+the last ten seconds, with its period marked. A longitudinal wave's coils are drawn moving less than the amplitude
+when they would otherwise cross.
 
 ## Collision Theory
 
@@ -1165,6 +1294,116 @@ more often and harder; in a smaller volume they hit them more often; more partic
 pressure and the ring's distance, the explanations and the answers; the questions stay. **Show to class** fills the
 screen, with the tab's main buttons on the bar. **Save the picture…** and **Save the graph…** save black-and-white
 300 dpi PNGs. The tab, the substance, the set-up and the options are remembered by this browser; nothing is uploaded.
+
+## Limiting Reactants
+
+Limiting and excess reactants for G11, as particles that meet and react. Two tabs, **Rowing crews** and **Reactions**.
+Each has a **Predict** step: say which reactant (or part) runs out first, then press **React** and see.
+
+**Rowing crews** is a warm-up with no chemistry in it. A crewed double scull needs **1 boat, 2 rowers and 4 oars**.
+Set how many of each you have (up to 12), predict which runs out first, and **Build the crews**: one crew at a time,
+the parts move to the middle and become a crewed boat on the right. What is left over stays, outlined in gold. The
+recipe is like a balanced equation, and the part you have fewest of isn't always the one that runs out.
+
+![The rowing warm-up: 4 boats, 7 rowers and 12 oars make 3 crews; the oars run out first](images/limiting-reactants-rowing.png)
+
+**Reactions**, in three groups:
+
+- **Simple gases**: 2H₂ + O₂ → 2H₂O, N₂ + 3H₂ → 2NH₃ and CH₄ + 2O₂ → CO₂ + 2H₂O;
+- **Metals and acids**: Mg + 2HCl → MgCl₂ + H₂ and Zn + 2HCl → ZnCl₂ + H₂;
+- **Precipitation and salts**: AgNO₃ + NaCl → AgCl + NaNO₃ and 2Na + Cl₂ → 2NaCl.
+
+Give the amounts as **particles** (exact molecules, up to 12 of each), **moles** or **grams**. With moles or grams the
+picture is scaled, and says so ("each drawn particle stands for 0,1 mol"). Press **React** and the particles meet in
+the equation's ratio, one set at a time, and become the products; the excess is left over, outlined.
+
+![Mg with HCl in grams: HCl runs out first, and 2,4 g of Mg is left over](images/limiting-reactants.png)
+
+- **The bar chart**: the amount of each substance before (open bars) and after (filled bars), with the excess hatched.
+- **The readings**: the amounts, the limiting reactant, the product formed (in mol and g), what is left over and, if
+  you give the actual yield, the **percentage yield**.
+- **The working**, step by step as in a memo: n = m/M for each reactant, the mole ratio, which is limiting, the moles
+  and mass of product, the excess left and the % yield.
+
+The molar masses use the relative atomic masses on the IEB data sheet. Hydrochloric acid is drawn as HCl units, and
+ionic compounds as formula units, to keep the counting simple; the notes say so.
+
+## Gas Laws
+
+A virtual practical for the gas laws, G11. A syringe of gas stands in a water bath on a hot plate, its nozzle sealed to
+a **pressure sensor**, with the gas's particles moving inside (faster when it is warmer). Pick the law, and the
+apparatus holds the right thing the same:
+
+- **Boyle's law**: the bath keeps the temperature; **push or pull the plunger** (the volume) and read the pressure.
+- **Charles' law**: the plunger **slides freely**, so the pressure stays at 101,3 kPa; **heat the bath** and read the
+  volume.
+- **Pressure law**: the plunger is **clamped**, so the volume can't change; heat the bath and read the pressure.
+
+The picture names the **independent**, **dependent** and **controlled variables**, as a practical write-up does.
+Press **Record a reading** to add the gas now to the table (up to 12 readings); **Take back the last** and **Clear the
+readings** tidy it. Change a controlled variable between readings and it warns: *not a fair test*. Tick **Small errors
+in the readings** for readings that are a little off, as a real practical's are (the same way each time, so a lesson
+can be repeated).
+
+![Charles' law: six readings from 0 °C to 100 °C, and the V–θ line extended back to −273 °C](images/gas-laws.png)
+
+- **The graphs**: for Boyle's law p against V (a curve) and p against 1/V (a straight line through the origin); for
+  the others V or p against θ in °C, whose line extended meets the axis at about **−273 °C**, and against T in kelvin,
+  through the origin. Each has a line of best fit through the readings and a gold dot for the gas now; tick **The ideal
+  gas's line** for the law's own line, faintly.
+- **The readings**: p, V, the temperature in K, and the quantity the law keeps the same (pV, V/T or p/T), which stays
+  put as you change things.
+- **The working**: T = θ + 273, the law from the first reading to now (a prediction to check against the apparatus),
+  and the amount of gas from **pV = nRT**, with R = 8,31 J·K⁻¹·mol⁻¹ as on the data sheet.
+
+The Particle Model's **Gas pressure** tab shows the same ideas as particles, for G08–G09.
+
+## Molecular Shape
+
+The shapes of molecules and their polarity, G11, from VSEPR. The molecule is a **ball-and-stick model**: drag it to
+turn it, or let it **Spin**; **Reset the view** puts it back.
+
+- **Molecules**: pick from the list, grouped by shape: CO₂, BeCl₂ and HCN (linear); BF₃ and CH₂O (trigonal planar);
+  CH₄, CCl₄, CH₃Cl and CHCl₃ (tetrahedral); NH₃ and PCl₃ (trigonal pyramidal); H₂O and OF₂ (angular, or bent); PCl₅
+  (trigonal bipyramidal) and SF₆ (octahedral).
+- **Build one**: set the **bonding pairs** (1 to 6) and **lone pairs** on a made-up central atom A, with X for each
+  bonded atom and E for a lone pair, so water is AX₂E₂. Lone pairs go up to four electron pairs in all. Untick **Polar
+  bonds** to make X as electronegative as A.
+
+![Water: two bonding pairs and two lone pairs make it angular, and its bond dipoles add to a net dipole](images/molecular-shape.png)
+
+- **The model**: the lone pairs as lobes on the central atom, with their two electrons; the bond angle; **δ+** and
+  **δ−** on each atom; a crossed arrow beside each polar bond, from δ+ to δ−; and, in the corner, the **net dipole**
+  turning with the model, or *the dipoles cancel*. Double and triple bonds are drawn as two and three sticks.
+- **The panel beside it**: the electron pairs on the central atom, how they're arranged, the shape, the bond angle,
+  whether the bonds are polar and whether the molecule is.
+- **The chart**: the atoms' electronegativities from the data sheet, and each kind of bond's ΔEN on the polarity scale:
+  up to 0,4 non-polar (C–H's 0,4 included), then polar covalent, and above 2,1 ionic.
+- **The working**: the central atom's valence electrons, the bonding pairs (a double or triple bond counts once), the
+  lone pairs as (valence − electrons in bonds) ÷ 2, the shape, each bond's polarity, and why the molecule is or isn't
+  polar.
+
+The bond angles are the measured ones (NH₃ 107°, H₂O 104,5°, PCl₃ 100°, OF₂ 103°); a made-up molecule's are VSEPR's
+estimates. The Chemistry tool judges its bonds by the same electronegativity rule.
+
+## Teacher mode
+
+**Show to class** in Limiting Reactants, DC Motor, Gas Laws, Molecular Shape, Energy on a Track, Refraction and TIR, and Wave Machine opens **teacher mode**: the animation as big as the screen allows,
+beside one live graph, big readings, big sliders and one line on what is happening (hidden in Question mode). Two
+layouts, with a switch in the bar at the bottom:
+
+- **Side panel** (the first time): the graph, the readings and the controls in one panel on the left.
+- **Floating**: the animation fills the screen, with two panels over it, **Graph and readouts** and **Controls**. Drag a
+  panel by its title (or focus the title and use the arrow keys), or fold it away to its title. Each tool remembers
+  where its panels were.
+
+![Teacher mode's side panel in Limiting Reactants](images/teacher-mode-side.png)
+
+![Teacher mode's floating panels in DC Motor, on the speed–time graph](images/teacher-mode-floating.png)
+
+Move a slider and its track turns gold, and the readings it changes flash a gold underline, so the class sees what the
+change did. **Esc** or **Close** goes back to the controls. On a narrow screen the panel goes under the animation, and
+floating panels aren't offered.
 
 ## Periodic Table
 

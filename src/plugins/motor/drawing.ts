@@ -1,0 +1,631 @@
+// Drawing the DC motor and its graphs.
+//
+// The motor is drawn the way the AC Generator draws its coil, and the way the
+// papers draw a motor: N and S poles, a rectangular coil between them on a
+// dashed axis, a split-ring commutator with its two brushes, and the brushes
+// wired through a switch to a battery. Beside it, the view along the axis: the
+// coil as a line between the poles, its sides marked ⊙ or ⊗ with the current,
+// the force on each side, and which way the coil turns; below that, if asked
+// for, a hand rule for side P.
+
+import { arrow, arrowHead, line, text } from "../shared/canvas";
+import { formatTick, niceScale, tickValues } from "../scale";
+import {
+  MotorParams,
+  SLOW,
+  Sample,
+  current,
+  direction,
+  fieldSign,
+  forceOnP,
+  sideCurrent,
+  sideForce,
+  thetaAt,
+  torqueCurve,
+  turnedDeg,
+} from "./motor";
+import { HandRule } from "./motorStore";
+
+export const APP_W = 1000;
+export const APP_H = 600;
+export const GRAPH_W = 1000;
+export const GRAPH_H = 460;
+/** The graph in teacher mode's narrow panel. */
+export const SMALL_W = 420;
+export const SMALL_H = 330;
+
+const INK = "#000";
+const COLOURS = { current: "#d84315", force: "#1565c0", torque: "#323276", slip: "#90a4ae", now: "#d1ad53", speed: "#2e7d32", amps: "#d84315" };
+
+export interface Look {
+  screen: boolean;
+  current: boolean;
+  forces: boolean;
+  hand: boolean;
+  rule: HandRule;
+  question: boolean;
+}
+
+// ---------- the 3D view ----------
+
+const R = 1.15;
+const HALF_L = 1.45;
+const S3 = 60;
+const O3 = { x: 335, y: 196 };
+const RING_Z = 2.35;
+const RING_LEN = 0.5;
+const RING_R = 0.42;
+
+/** Oblique projection: z (towards the viewer, along the axis) runs down and to the left. */
+function P3(x: number, y: number, z: number) {
+  return { x: O3.x + S3 * (x - 0.55 * z), y: O3.y - S3 * (y - 0.3 * z) };
+}
+
+function poly(ctx: CanvasRenderingContext2D, pts: Array<{ x: number; y: number }>, fill: string | null, stroke = true) {
+  ctx.beginPath();
+  pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+  ctx.closePath();
+  if (fill) {
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+  if (stroke) ctx.stroke();
+}
+
+/** A magnet pole: a box seen from the front, the top and the right. */
+function block(ctx: CanvasRenderingContext2D, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, look: Look, tint: string) {
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2;
+  const shade = (k: number) => (look.screen ? shadeOf(tint, k) : "#fff");
+  poly(ctx, [P3(x1, y0, z1), P3(x1, y0, z0), P3(x1, y1, z0), P3(x1, y1, z1)], shade(0.78));
+  poly(ctx, [P3(x0, y1, z1), P3(x1, y1, z1), P3(x1, y1, z0), P3(x0, y1, z0)], shade(1.08));
+  poly(ctx, [P3(x0, y0, z1), P3(x1, y0, z1), P3(x1, y1, z1), P3(x0, y1, z1)], shade(0.92));
+}
+
+/** A colour lightened (k > 1) or darkened (k < 1). */
+function shadeOf(hex: string, k: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.max(0, Math.min(255, Math.round(k > 1 ? v + (255 - v) * (k - 1) * 2 : v * k))));
+  return `rgb(${c.join(",")})`;
+}
+
+/** The commutator's two halves round the axis, each beside its own coil side, with gaps between. */
+function commutator(ctx: CanvasRenderingContext2D, theta: number, look: Look) {
+  const pt = (phi: number, z: number) => P3(RING_R * Math.cos(phi), RING_R * Math.sin(phi), z);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.6;
+  const gap = 0.24;
+  const centre = theta + Math.PI / 2; // the direction of side P from the axis
+  const tints = ["#c9a26b", "#e3cfa8"];
+  for (const [k, c] of [
+    [0, centre],
+    [1, centre + Math.PI],
+  ] as const) {
+    const from = c - Math.PI / 2 + gap / 2;
+    const to = c + Math.PI / 2 - gap / 2;
+    const arc = (z: number) => Array.from({ length: 25 }, (_, i) => pt(from + ((to - from) * i) / 24, z));
+    const front = arc(RING_Z + RING_LEN);
+    const back = arc(RING_Z);
+    poly(ctx, [...back, ...[...front].reverse()], look.screen ? tints[k] : "#fff");
+    ctx.beginPath();
+    front.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+    ctx.stroke();
+  }
+}
+
+/** A cell: the long line is the positive terminal. */
+function cell(ctx: CanvasRenderingContext2D, x: number, y: number, positiveRight: boolean) {
+  const long = positiveRight ? x + 7 : x - 7;
+  const short = positiveRight ? x - 7 : x + 7;
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(x - 12, y - 24, 24, 48);
+  ctx.lineWidth = 3;
+  line(ctx, long, y - 22, long, y + 22);
+  ctx.lineWidth = 6;
+  line(ctx, short, y - 11, short, y + 11);
+  ctx.lineWidth = 2;
+  text(ctx, "+", long + (positiveRight ? 12 : -12), y - 20, "center", 16, INK, "700");
+  text(ctx, "−", short + (positiveRight ? -12 : 12), y - 20, "center", 16, INK, "700");
+}
+
+/** The motor, its circuit and the view along the axis. */
+export function drawMotor(ctx: CanvasRenderingContext2D, p: MotorParams, theta: number, omega: number, on: boolean, look: Look) {
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  const i = current(p, theta, omega, on);
+  const d = { x: -Math.sin(theta), y: Math.cos(theta) };
+  const fs = fieldSign(p);
+  const left = fs > 0 ? "N" : "S";
+  const right = fs > 0 ? "S" : "N";
+
+  // The poles, then the axis.
+  block(ctx, -2.85, -1.6, -1.3, 1.3, -1.8, 1.8, look, left === "N" ? "#c96a6a" : "#7f9cc9");
+  block(ctx, 1.6, 2.85, -1.3, 1.3, -1.8, 1.8, look, right === "N" ? "#c96a6a" : "#7f9cc9");
+  const nFace = P3(-2.22, 0, 1.8);
+  const sFace = P3(2.22, 0, 1.8);
+  text(ctx, left, nFace.x, nFace.y, "center", 30, INK, "700");
+  text(ctx, right, sFace.x, sFace.y, "center", 30, INK, "700");
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.2;
+  ctx.setLineDash([7, 6]);
+  const a0 = P3(0, 0, -2.8);
+  const a1 = P3(0, 0, 3.6);
+  line(ctx, a0.x, a0.y, a1.x, a1.y);
+  ctx.setLineDash([]);
+
+  // The coil: two sides along the axis, the far end, and the near ends led to the commutator.
+  const A = (z: number) => P3(R * d.x, R * d.y, z);
+  const B = (z: number) => P3(-R * d.x, -R * d.y, z);
+  ctx.strokeStyle = look.screen ? "#3e2723" : INK;
+  ctx.lineWidth = 5;
+  const lead = 0.16;
+  const aLead = P3(lead * d.x, lead * d.y, HALF_L);
+  const bLead = P3(-lead * d.x, -lead * d.y, HALF_L);
+  ctx.beginPath();
+  ctx.moveTo(aLead.x, aLead.y);
+  [A(HALF_L), A(-HALF_L), B(-HALF_L), B(HALF_L), bLead].forEach((q) => ctx.lineTo(q.x, q.y));
+  ctx.stroke();
+  ctx.lineWidth = 2.5;
+  const aRing = P3(lead * d.x, lead * d.y, RING_Z + 0.1);
+  const bRing = P3(-lead * d.x, -lead * d.y, RING_Z + 0.1);
+  line(ctx, aLead.x, aLead.y, aRing.x, aRing.y);
+  line(ctx, bLead.x, bLead.y, bRing.x, bRing.y);
+  // Side names, beside the far end of each side.
+  const pName = P3(R * d.x * 1.25, R * d.y * 1.25, -HALF_L - 0.25);
+  const qName = P3(-R * d.x * 1.25, -R * d.y * 1.25, -HALF_L - 0.25);
+  text(ctx, "P", pName.x, pName.y, "center", 17, look.screen ? "#3e2723" : INK, "700");
+  text(ctx, "Q", qName.x, qName.y, "center", 17, look.screen ? "#3e2723" : INK, "700");
+
+  // The current along the sides: towards the commutator (+z) on P when sideCurrent is +1.
+  const sc = sideCurrent(p, theta, i);
+  if (look.current && sc !== 0) {
+    ctx.fillStyle = look.screen ? COLOURS.current : INK;
+    for (const [side, forward] of [
+      [A, sc > 0],
+      [B, sc < 0],
+    ] as const) {
+      const from = side(forward ? -0.2 : 0.2);
+      const to = side(forward ? 0.2 : -0.2);
+      arrowHead(ctx, to.x, to.y, Math.atan2(to.y - from.y, to.x - from.x), 16);
+    }
+  }
+  // The forces: straight up or down from the middle of each side.
+  const fP = forceOnP(p, theta, i);
+  if (look.forces && fP !== 0) {
+    const len = forceLength(sideForce(p, i));
+    ctx.strokeStyle = look.screen ? COLOURS.force : INK;
+    ctx.fillStyle = ctx.strokeStyle;
+    ctx.lineWidth = 3;
+    for (const [side, up] of [
+      [A, fP > 0],
+      [B, fP < 0],
+    ] as const) {
+      const m = side(0);
+      arrow(ctx, m.x, m.y, m.x, m.y + (up ? -len : len), 13);
+      text(ctx, "F", m.x + 14, m.y + (up ? -len : len) * 0.75, "left", 17, ctx.fillStyle as string, "700");
+    }
+  }
+
+  commutator(ctx, theta, look);
+
+  // The brushes either side of the commutator, wired through the switch to the battery.
+  const zc = RING_Z + 0.25;
+  const bx = P3(RING_R + 0.12, 0, zc);
+  const by = P3(-RING_R - 0.12, 0, zc);
+  const wireY = 520;
+  // The switch and the battery along the bottom wire, between the two brushes' leads.
+  const rightX = bx.x + 100;
+  const leftX = by.x - 70;
+  const switchX = leftX + 62;
+  const batteryX = rightX - 52;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(bx.x, bx.y);
+  ctx.lineTo(rightX, bx.y);
+  ctx.lineTo(rightX, wireY);
+  ctx.lineTo(batteryX + 12, wireY);
+  ctx.moveTo(batteryX - 12, wireY);
+  ctx.lineTo(switchX + 26, wireY);
+  ctx.moveTo(switchX - 26, wireY);
+  ctx.lineTo(leftX, wireY);
+  ctx.lineTo(leftX, by.y);
+  ctx.lineTo(by.x, by.y);
+  ctx.stroke();
+  for (const c of [bx, by]) {
+    ctx.fillStyle = look.screen ? "#455a64" : "#fff";
+    ctx.fillRect(c.x - 9, c.y - 9, 18, 18);
+    ctx.strokeRect(c.x - 9, c.y - 9, 18, 18);
+  }
+  cell(ctx, batteryX, wireY, !p.reversed);
+  // The switch: a blade from one contact to the other, open or closed.
+  for (const x of [switchX - 26, switchX + 26]) {
+    ctx.beginPath();
+    ctx.arc(x, wireY, 4, 0, Math.PI * 2);
+    ctx.fillStyle = "#fff";
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.lineWidth = 3;
+  if (on) line(ctx, switchX - 22, wireY, switchX + 22, wireY);
+  else line(ctx, switchX - 22, wireY, switchX + 18, wireY - 26);
+  ctx.lineWidth = 2;
+  // Conventional current round the circuit, out of the battery's positive terminal.
+  if (look.current && i !== 0) {
+    const flow = Math.sign(i) * (p.reversed ? -1 : 1); // +1: out of the right-hand terminal, up to brush X's side
+    ctx.fillStyle = look.screen ? COLOURS.current : INK;
+    arrowHead(ctx, rightX, (bx.y + wireY) / 2 + (flow > 0 ? -10 : 10), flow > 0 ? -Math.PI / 2 : Math.PI / 2, 13);
+    arrowHead(ctx, leftX, (by.y + wireY) / 2 + (flow > 0 ? 10 : -10), flow > 0 ? Math.PI / 2 : -Math.PI / 2, 13);
+    text(ctx, "I", rightX + 14, (bx.y + wireY) / 2, "left", 18, look.screen ? COLOURS.current : INK, "700");
+  }
+
+  // Labels, each with a thin leader to its part.
+  const grey = look.screen ? "#455a64" : INK;
+  const leader = (label: string[], from: { x: number; y: number }, at: { x: number; y: number }, align: CanvasTextAlign = "right") => {
+    ctx.strokeStyle = grey;
+    ctx.lineWidth = 1;
+    line(ctx, at.x + (align === "right" ? 4 : -4), at.y, from.x, from.y);
+    label.forEach((l, k) => text(ctx, l, at.x, at.y + (k - (label.length - 1) / 2) * 17, align, 15, grey));
+  };
+  const ringFront = P3(-RING_R * 0.7, RING_R * 0.7, RING_Z + RING_LEN);
+  leader(["split-ring", "commutator"], ringFront, { x: 104, y: ringFront.y + 70 });
+  leader(["brush"], { x: by.x - 9, y: by.y + 6 }, { x: 104, y: by.y + 128 });
+  leader(["brush"], { x: bx.x + 9, y: bx.y + 8 }, { x: rightX + 40, y: bx.y + 100 }, "left");
+  text(ctx, "battery", batteryX, wireY + 40, "center", 15, grey);
+  text(ctx, on ? "switch closed" : "switch open", switchX, wireY + 40, "center", 15, grey);
+  const coilAt = P3(2.85, 1.3, -1.8);
+  text(ctx, "coil", coilAt.x + 6, coilAt.y + 4, "left", 15, grey);
+  ctx.strokeStyle = grey;
+  ctx.lineWidth = 1;
+  const coilCorner = P3(R * d.x, R * d.y, -HALF_L);
+  line(ctx, coilAt.x + 2, coilAt.y + 6, coilCorner.x, coilCorner.y);
+  if (look.screen) text(ctx, `Slowed down ${SLOW} times`, 16, APP_H - 14, "left", 14, grey);
+
+  drawEndView(ctx, p, theta, i, on, look);
+}
+
+/** A force arrow's length in the picture, growing with the force but kept within reason. */
+function forceLength(f: number): number {
+  return Math.max(24, Math.min(80, 24 + 36 * Math.sqrt(f / 1.5)));
+}
+
+const END = { cx: 812, cy: 205, r: 66 };
+
+/** The coil seen along its axis from the commutator end, with the forces and which way it turns. */
+function drawEndView(ctx: CanvasRenderingContext2D, p: MotorParams, theta: number, i: number, on: boolean, look: Look) {
+  const { cx, cy, r } = END;
+  const grey = look.screen ? "#455a64" : INK;
+  ctx.lineCap = "round";
+  ctx.strokeStyle = "#cfd6dd";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(cx - 178, 30, 356, 548);
+  text(ctx, "Seen along the axis,", cx, 50, "center", 15, grey);
+  text(ctx, "from the commutator", cx, 69, "center", 15, grey);
+  const fs = fieldSign(p);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2;
+  const pole = (side: -1 | 1) => {
+    const inner = cx + side * 118;
+    const outer = cx + side * 170;
+    ctx.beginPath();
+    ctx.moveTo(outer, cy - 92);
+    ctx.lineTo(inner + side * 22, cy - 92);
+    ctx.quadraticCurveTo(inner - side * 8, cy, inner + side * 22, cy + 92);
+    ctx.lineTo(outer, cy + 92);
+    ctx.closePath();
+    const isN = (side < 0) === fs > 0;
+    ctx.fillStyle = look.screen ? (isN ? "#d9a0a0" : "#a9bedd") : "#fff";
+    ctx.fill();
+    ctx.stroke();
+    text(ctx, isN ? "N" : "S", (inner + outer) / 2 + side * 6, cy, "center", 28, INK, "700");
+  };
+  pole(-1);
+  pole(1);
+  // The field, from N to S.
+  ctx.strokeStyle = look.screen ? "#90a4ae" : "#666";
+  ctx.fillStyle = ctx.strokeStyle;
+  ctx.lineWidth = 1.2;
+  for (const dy of [-80, -40, 40, 80]) {
+    ctx.setLineDash([6, 6]);
+    line(ctx, cx - 104, cy + dy, cx + 104, cy + dy);
+    ctx.setLineDash([]);
+    arrowHead(ctx, cx + fs * 108, cy + dy, fs > 0 ? 0 : Math.PI, 9);
+  }
+  text(ctx, "magnetic field", cx, cy - 104, "center", 14, look.screen ? "#607d8b" : INK);
+
+  // The coil: a line through the axis; side P at d, side Q opposite.
+  const d = { x: -Math.sin(theta), y: Math.cos(theta) };
+  const a = { x: cx + d.x * r, y: cy - d.y * r };
+  const b = { x: cx - d.x * r, y: cy + d.y * r };
+  ctx.strokeStyle = look.screen ? "#3e2723" : INK;
+  ctx.lineWidth = 5;
+  line(ctx, a.x, a.y, b.x, b.y);
+
+  // Which way it turns: a curved arrow round the axis, while it is driven.
+  if (on && i !== 0 && Math.abs(Math.sin(theta)) > 1e-6) {
+    const cw = direction(p) * Math.sign(i) < 0;
+    ctx.strokeStyle = look.screen ? "#6d4c41" : INK;
+    ctx.fillStyle = ctx.strokeStyle;
+    ctx.lineWidth = 2;
+    const rr = 26;
+    const a0 = -Math.PI * 0.85;
+    const a1 = -Math.PI * 0.15;
+    ctx.beginPath();
+    ctx.arc(cx, cy, rr, a0, a1);
+    ctx.stroke();
+    const end = cw ? a1 : a0;
+    const tip = { x: cx + Math.cos(end) * rr, y: cy + Math.sin(end) * rr };
+    arrowHead(ctx, tip.x, tip.y, end + (cw ? Math.PI / 2 : -Math.PI / 2), 10);
+  }
+
+  const sc = sideCurrent(p, theta, i);
+  const fP = forceOnP(p, theta, i);
+  const mark = (c: { x: number; y: number }, out: number, name: string, up: number) => {
+    if (look.forces && up !== 0) {
+      const len = forceLength(sideForce(p, i)) * 0.9;
+      ctx.strokeStyle = look.screen ? COLOURS.force : INK;
+      ctx.fillStyle = ctx.strokeStyle;
+      ctx.lineWidth = 3;
+      const y2 = c.y + (up > 0 ? -len - 14 : len + 14);
+      arrow(ctx, c.x, c.y + (up > 0 ? -14 : 14), c.x, y2, 12);
+      text(ctx, "F", c.x + 12, (c.y + y2) / 2, "left", 16, ctx.fillStyle as string, "700");
+    }
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, 13, 0, Math.PI * 2);
+    ctx.fillStyle = "#fff";
+    ctx.fill();
+    ctx.stroke();
+    if (look.current && out > 0) {
+      ctx.fillStyle = look.screen ? COLOURS.current : INK;
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, 4, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (look.current && out < 0) {
+      ctx.strokeStyle = look.screen ? COLOURS.current : INK;
+      line(ctx, c.x - 7, c.y - 7, c.x + 7, c.y + 7);
+      line(ctx, c.x - 7, c.y + 7, c.x + 7, c.y - 7);
+    }
+    const off = c.x < cx ? -24 : 24;
+    text(ctx, name, c.x + off, c.y + 2, "center", 16, look.screen ? "#3e2723" : INK, "700");
+  };
+  mark(a, sc, "P", fP);
+  mark(b, -sc, "Q", -fP);
+
+  // The key, under the view.
+  const ky = cy + 128;
+  if (look.current || look.forces) {
+    const parts: string[] = [];
+    if (look.current) parts.push("⊙ current out of the page   ⊗ into it");
+    if (look.forces) parts.push("F: force on the side");
+    parts.forEach((s, k) => text(ctx, s, cx, ky + k * 19, "center", 13, grey));
+  }
+  if (look.hand && !look.question) drawHand(ctx, p, sc, fP, look, { x: cx, y: 470 });
+}
+
+/**
+ * A hand rule for side P, drawn as three labelled arrows from one point: the
+ * field along x, the current out of or into the page (drawn sloping, as the
+ * 3D view draws the axis), and the force up or down. Fleming's left-hand rule
+ * names the fingers; the right-hand (flat hand) rule has the fingers along the
+ * field, the thumb along the current and the palm pushing with the force.
+ */
+function drawHand(ctx: CanvasRenderingContext2D, p: MotorParams, sc: number, fP: number, look: Look, o: { x: number; y: number }) {
+  const grey = look.screen ? "#455a64" : INK;
+  const fs = fieldSign(p);
+  const title = look.rule === "fleming" ? "Fleming's left-hand rule (side P)" : "Right-hand rule (side P)";
+  text(ctx, title, o.x, o.y - 96, "center", 15, look.screen ? "#263238" : INK, "700");
+  if (sc === 0) {
+    text(ctx, "Switch on: no current, no force.", o.x, o.y, "center", 14, grey);
+    return;
+  }
+  const ox = o.x - 20;
+  const oy = o.y + 10;
+  const field = { x: fs * 78, y: 0 };
+  const cur = sc > 0 ? { x: -44, y: 36 } : { x: 44, y: -36 };
+  // The hand, behind the arrows: a flat hand (fingers along the field, thumb
+  // along the current) for the right-hand rule; a fist for Fleming's.
+  ctx.save();
+  ctx.fillStyle = look.screen ? "#ffe0b2" : "#fff";
+  ctx.strokeStyle = look.screen ? "#bf8f5f" : INK;
+  ctx.lineWidth = 1.5;
+  const blob = (draw: () => void) => {
+    ctx.beginPath();
+    draw();
+    ctx.fill();
+    ctx.stroke();
+  };
+  if (look.rule === "right") {
+    const thumbA = Math.atan2(cur.y, cur.x);
+    ctx.save();
+    ctx.translate(ox, oy);
+    ctx.rotate(thumbA);
+    blob(() => ctx.roundRect(8, -6, 38, 12, 6));
+    ctx.restore();
+    [36, 42, 40, 32].forEach((len, k) => {
+      const y = oy - 17 + k * 11.3;
+      const x0 = ox + fs * 16;
+      blob(() => ctx.roundRect(Math.min(x0, x0 + fs * len), y - 4.5, len, 9, 4.5));
+    });
+    blob(() => ctx.roundRect(ox - 22, oy - 22, 44, 44, 12));
+  } else {
+    blob(() => ctx.ellipse(ox, oy, 24, 21, 0, 0, Math.PI * 2));
+  }
+  ctx.restore();
+  const force = { x: 0, y: fP > 0 ? -70 : 70 };
+  const draw = (v: { x: number; y: number }, colour: string, label: string[], lx: number, ly: number, align: CanvasTextAlign) => {
+    ctx.strokeStyle = look.screen ? colour : INK;
+    ctx.fillStyle = ctx.strokeStyle;
+    ctx.lineWidth = 4;
+    arrow(ctx, ox, oy, ox + v.x, oy + v.y, 13);
+    label.forEach((l, k) => text(ctx, l, ox + v.x + lx, oy + v.y + ly + k * 16, align, 13, look.screen ? colour : INK, k === 0 ? "700" : "400"));
+  };
+  const fieldAlign: CanvasTextAlign = fs > 0 ? "left" : "right";
+  const fdx = fs > 0 ? 8 : -8;
+  if (look.rule === "fleming") {
+    draw(field, "#607d8b", ["First finger:", "field"], fdx, -4, fieldAlign);
+    draw(cur, COLOURS.current, ["Second finger:", sc > 0 ? "current (out)" : "current (in)"], cur.x < 0 ? -6 : 6, cur.y < 0 ? -16 : 8, cur.x < 0 ? "right" : "left");
+    draw(force, COLOURS.force, ["Thumb: force", "(motion)"], 8, fP > 0 ? -4 : 0, "left");
+  } else {
+    draw(field, "#607d8b", ["Fingers:", "field"], fdx, -4, fieldAlign);
+    draw(cur, COLOURS.current, ["Thumb:", sc > 0 ? "current (out)" : "current (in)"], cur.x < 0 ? -6 : 6, cur.y < 0 ? -16 : 8, cur.x < 0 ? "right" : "left");
+    draw(force, COLOURS.force, ["Palm pushes:", "force"], 8, fP > 0 ? -4 : 0, "left");
+  }
+}
+
+// ---------- the graphs ----------
+
+export interface GraphData {
+  kind: "torque" | "speed" | "current";
+  params: MotorParams;
+  theta: number;
+  omega: number;
+  on: boolean;
+  samples: Sample[];
+  /** Real time now, s. */
+  t: number;
+}
+
+/** How much real time the time graphs show, s. */
+export const WINDOW = 0.2;
+
+export function drawGraph(ctx: CanvasRenderingContext2D, g: GraphData, look: Look & { values: boolean }, small = false) {
+  const [W, H] = small ? [SMALL_W, SMALL_H] : [GRAPH_W, GRAPH_H];
+  const left = small ? 64 : 96;
+  const right = W - (small ? 16 : 30);
+  const top = small ? 26 : 40;
+  // The torque graph has a key under its axis label.
+  const bottom = H - (g.kind === "torque" ? (small ? 74 : 84) : small ? 56 : 64);
+  const ink = look.screen ? "#263238" : INK;
+  const fsz = small ? 15 : 15;
+
+  let xs: { min: number; max: number; step: number };
+  let ys: { min: number; max: number; step: number };
+  let xLabel: string;
+  let yLabel: string;
+  const series: Array<{ pts: Array<[number, number]>; colour: string; dash: boolean; label: string }> = [];
+  let dot: [number, number] | null = null;
+  let note = "";
+
+  if (g.kind === "torque") {
+    xs = { min: 0, max: 360, step: small ? 90 : 45 };
+    xLabel = "angle turned (°)";
+    yLabel = "torque (N·m)";
+    const split: Array<[number, number]> = [];
+    const slip: Array<[number, number]> = [];
+    for (let a = 0; a <= 360; a += 2) {
+      const i = current(g.params, thetaAt(a), g.omega, g.on);
+      const c = torqueCurve(g.params, a, i);
+      split.push([a, c.split]);
+      slip.push([a, c.slip]);
+    }
+    // At least ±0,01 N·m, so a motor switched off (no torque) still has a sensible axis.
+    const most = Math.max(0.01, ...split.map((p) => Math.abs(p[1])), ...slip.map((p) => Math.abs(p[1])));
+    ys = niceScale(-most, most, true, small ? 4 : 6);
+    series.push({ pts: slip, colour: COLOURS.slip, dash: true, label: "with slip rings" });
+    series.push({ pts: split, colour: COLOURS.torque, dash: false, label: "with the split ring" });
+    const a = turnedDeg(g.theta);
+    const i = current(g.params, g.theta, g.omega, g.on);
+    dot = [a, torqueCurve(g.params, a, i).split];
+    if (!g.on) note = "Close the switch: no current, no torque.";
+  } else {
+    const t0 = Math.max(0, g.t - WINDOW);
+    xs = niceScale(t0, t0 + WINDOW, false, small ? 4 : 8);
+    xs = { ...xs, min: t0, max: t0 + WINDOW };
+    xLabel = "time (s)";
+    const pts: Array<[number, number]> = g.samples.filter((s) => s.t >= t0).map((s) => [s.t, g.kind === "speed" ? s.rpm : s.current]);
+    yLabel = g.kind === "speed" ? "speed (rpm)" : "current (A)";
+    const vals = pts.map((p) => p[1]);
+    const lo = Math.min(0, ...vals);
+    const hi = Math.max(g.kind === "speed" ? 100 : 0.5, ...vals);
+    ys = niceScale(lo, hi, true, small ? 4 : 6);
+    series.push({ pts, colour: g.kind === "speed" ? COLOURS.speed : COLOURS.amps, dash: false, label: "" });
+    if (pts.length) dot = pts[pts.length - 1];
+    if (!pts.length) note = "Close the switch to start the motor.";
+  }
+
+  const X = (v: number) => left + ((v - xs.min) / (xs.max - xs.min)) * (right - left);
+  const Y = (v: number) => bottom - ((v - ys.min) / (ys.max - ys.min)) * (bottom - top);
+
+  // Grid, axes and numbers.
+  ctx.lineWidth = 1;
+  for (const v of tickValues(ys)) {
+    ctx.strokeStyle = look.screen ? "#e7e8ed" : "#ccc";
+    line(ctx, left, Y(v), right, Y(v));
+    if (look.values) text(ctx, formatTick(v, ys.step), left - 8, Y(v), "right", small ? 13 : 14, ink);
+  }
+  const xTicks = g.kind === "torque" ? [0, 90, 180, 270, 360].concat(small ? [] : [45, 135, 225, 315]) : tickValues(niceScale(xs.min, xs.max, false, small ? 4 : 8)).filter((v) => v >= xs.min - 1e-9 && v <= xs.max + 1e-9);
+  for (const v of xTicks) {
+    ctx.strokeStyle = look.screen ? "#eef0f3" : "#ddd";
+    line(ctx, X(v), top, X(v), bottom);
+    if (look.values) text(ctx, g.kind === "torque" ? `${v}` : formatTick(v, niceScale(xs.min, xs.max, false, small ? 4 : 8).step), X(v), bottom + 16, "center", small ? 13 : 14, ink);
+  }
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 1.6;
+  line(ctx, left, top - 6, left, bottom);
+  line(ctx, left, Y(Math.max(ys.min, Math.min(ys.max, 0))), right, Y(Math.max(ys.min, Math.min(ys.max, 0))));
+  text(ctx, xLabel, (left + right) / 2, bottom + (small ? 36 : 40), "center", fsz, ink);
+  ctx.save();
+  ctx.translate(small ? 16 : 26, (top + bottom) / 2);
+  ctx.rotate(-Math.PI / 2);
+  text(ctx, yLabel, 0, 0, "center", fsz, ink);
+  ctx.restore();
+
+  // Where the coil's plane is perpendicular to the field: no torque there, and the split ring swaps over.
+  if (g.kind === "torque" && !look.question) {
+    ctx.save();
+    ctx.setLineDash([3, 5]);
+    ctx.strokeStyle = look.screen ? "#b0bec5" : "#888";
+    ctx.lineWidth = 1.4;
+    for (const v of [90, 270]) line(ctx, X(v), top, X(v), bottom);
+    ctx.restore();
+    if (!small) {
+      text(ctx, "plane ⊥ field", X(90), top - 12, "center", 13, look.screen ? "#607d8b" : INK);
+      text(ctx, "plane ⊥ field", X(270), top - 12, "center", 13, look.screen ? "#607d8b" : INK);
+    }
+  }
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(left, top - 2, right - left, bottom - top + 4);
+  ctx.clip();
+  for (const s of series) {
+    if (s.pts.length < 2) continue;
+    ctx.strokeStyle = look.screen ? s.colour : s.dash ? "#777" : INK;
+    ctx.lineWidth = s.dash ? 2 : 3;
+    ctx.setLineDash(s.dash ? [8, 6] : []);
+    ctx.beginPath();
+    s.pts.forEach(([x, y], k) => (k ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y))));
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  if (dot && look.screen) {
+    ctx.fillStyle = COLOURS.now;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(X(dot[0]), Y(dot[1]), small ? 7 : 8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // A key for the torque graph's two lines.
+  if (g.kind === "torque") {
+    const ky = H - (small ? 10 : 14);
+    const kx = small ? left : (left + right) / 2 - 190;
+    const items = series.map((s) => s).reverse();
+    let x = kx;
+    for (const s of items) {
+      ctx.strokeStyle = look.screen ? s.colour : s.dash ? "#777" : INK;
+      ctx.lineWidth = s.dash ? 2 : 3;
+      ctx.setLineDash(s.dash ? [8, 6] : []);
+      line(ctx, x, ky, x + 26, ky);
+      ctx.setLineDash([]);
+      text(ctx, s.label, x + 32, ky, "left", small ? 13 : 14, ink);
+      x += small ? 170 : 210;
+    }
+  }
+  if (note) text(ctx, note, (left + right) / 2, (top + bottom) / 2 - 20, "center", small ? 14 : 16, look.screen ? "#607d8b" : INK);
+}

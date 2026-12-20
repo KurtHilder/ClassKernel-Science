@@ -1436,3 +1436,569 @@ test.describe("noise meter", () => {
     await expect(page.locator(".nm-controls button", { hasText: "Start" })).toBeVisible();
   });
 });
+
+test.describe("limiting reactants", () => {
+  test.beforeEach(async ({ page }) => {
+    await openTool(page, "Limiting Reactants");
+  });
+  const readout = (page: Page, label: string) => page.locator(".sim-readout", { hasText: label }).locator(".sim-readout-value");
+  const notes = (page: Page) => page.locator(".sim-notes");
+
+  test("rowing crews: 4 boats, 7 rowers and 12 oars make 3 crews; the oars run out first", async ({ page }) => {
+    await page.getByRole("button", { name: "Rowing crews" }).click();
+    await page.getByRole("group", { name: "Which runs out first?" }).getByRole("button", { name: "Rowers" }).click();
+    await page.getByRole("button", { name: "Build the crews" }).click();
+    await expect(readout(page, "Crews made")).toHaveText("3", { timeout: 10_000 });
+    await expect(readout(page, "Runs out first")).toHaveText("The oars");
+    await expect(readout(page, "Left over")).toHaveText("1 boat, 1 rower");
+    await expect(page.locator(".sim-warn")).toContainText("Not quite: the oars ran out first.");
+    await expect(page.getByRole("button", { name: "Build the crews" })).toBeDisabled();
+    await page.getByRole("button", { name: "Start again" }).click();
+    await expect(readout(page, "Crews made")).toHaveText("—");
+  });
+
+  test("Mg with HCl in grams: HCl is limiting, 0,4 mol of H₂ and a 75 % yield; Question mode hides the answers", async ({ page }) => {
+    await page.getByRole("button", { name: "Reactions" }).click();
+    await page.getByLabel("The reaction").selectOption("magnesium");
+    await page.getByRole("button", { name: "Grams", exact: true }).click();
+    await page.getByLabel("Mg in g", { exact: true }).fill("12");
+    await page.getByLabel("HCl in g", { exact: true }).fill("29,2");
+    await page.getByRole("group", { name: "Which runs out first?" }).getByRole("button", { name: "HCl" }).click();
+    await page.getByRole("button", { name: "React", exact: true }).click();
+    await expect(readout(page, "Limiting reactant")).toHaveText("HCl", { timeout: 10_000 });
+    await expect(readout(page, "Product")).toHaveText("0,4 mol (0,8 g)");
+    await expect(readout(page, "Left over")).toHaveText("2,4 g Mg");
+    await expect(page.locator(".sim-banner")).toContainText("Right: HCl ran out first.");
+    await page.getByText("Give the actual yield").click();
+    await page.getByLabel("Actual mass of H₂ in g", { exact: true }).fill("0,6");
+    await expect(readout(page, "% yield")).toHaveText("75 %");
+    await page.locator(".lr-working summary").click();
+    await expect(notes(page)).toContainText("n = m/M");
+    await expect(notes(page)).toContainText("× 100");
+
+    await page.getByRole("button", { name: "Question mode" }).click();
+    await expect(readout(page, "Limiting reactant")).toHaveText("?");
+    await expect(notes(page)).toContainText("Question mode: the results, the working and the explanations are hidden.");
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save the graph…" }).click();
+    expect((await download).suggestedFilename()).toBe("limiting_reactants_magnesium_graph.png");
+  });
+
+  test("teacher mode: the side panel or floating panels, a slider flashes the readouts it changes, Escape closes it", async ({ page }) => {
+    await page.getByRole("button", { name: "Reactions" }).click();
+    await page.getByRole("button", { name: "Show to class" }).click();
+    const tm = page.getByRole("dialog", { name: "Limiting Reactants: teacher mode" });
+    await expect(tm).toBeVisible();
+    await expect(tm.locator(".tm-sheet .tm-readout")).toHaveCount(3);
+    await expect(tm.locator(".tm-picture-box canvas")).toBeVisible();
+
+    // A slider: its readouts flash gold, and the amount changes.
+    await tm.locator(".tm-slider", { hasText: "O₂" }).locator("input").fill("2");
+    await expect(tm.locator(".tm-flash")).toHaveCount(3);
+    await expect(tm.locator(".tm-slider", { hasText: "O₂" })).toContainText("2 mol");
+
+    // Floating: two panels that fold and move, and stay where they were put.
+    await tm.getByRole("button", { name: "Floating" }).click();
+    await expect(tm.locator(".tm-float")).toHaveCount(2);
+    await tm.getByRole("button", { name: "Fold away the controls" }).click();
+    await expect(tm.locator('.tm-float[data-panel="controls"] .tm-float-body')).toHaveCount(0);
+    await tm.getByRole("button", { name: "Show the controls" }).click();
+    const head = tm.getByRole("group", { name: "Graph and readouts: drag to move, or use the arrow keys" });
+    const before = (await head.boundingBox())!;
+    await head.focus();
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowDown");
+    await expect.poll(async () => (await head.boundingBox())!.x).toBeGreaterThan(before.x + 10);
+    const nudged = (await head.boundingBox())!;
+    await page.mouse.move(nudged.x + 120, nudged.y + 12);
+    await page.mouse.down();
+    await page.mouse.move(nudged.x + 320, nudged.y + 112, { steps: 6 });
+    await page.mouse.up();
+    await expect.poll(async () => (await head.boundingBox())!.x).toBeGreaterThan(nudged.x + 150);
+
+    await page.keyboard.press("Escape");
+    await expect(tm).toHaveCount(0);
+    await page.getByRole("button", { name: "Show to class" }).click();
+    await expect(page.locator(".teacher-mode.tm-floating")).toBeVisible();
+    await page.getByRole("button", { name: "Side panel" }).click();
+    await page.getByRole("button", { name: "Close teacher mode" }).click();
+    await expect(page.locator(".teacher-mode")).toHaveCount(0);
+  });
+});
+
+test.describe("dc motor", () => {
+  test.beforeEach(async ({ page }) => {
+    await openTool(page, "DC Motor");
+  });
+  const readout = (page: Page, label: string) => page.locator(".sim-readout", { hasText: label }).locator(".sim-readout-value");
+  const notes = (page: Page) => page.locator(".sim-notes");
+  const rpm = async (page: Page) => Number((await readout(page, "Speed").innerText()).replace(/\D/g, ""));
+
+  test("closing the switch turns the coil: 3 A, 1,5 N on each side, and it speeds up to a few thousand rpm", async ({ page }) => {
+    await expect(notes(page)).toContainText("The switch is open");
+    await page.getByRole("button", { name: "Close the switch" }).click();
+    await expect(readout(page, "Force on one side")).toHaveText("1,5 N");
+    await expect(async () => expect(await rpm(page)).toBeGreaterThan(2000)).toPass({ timeout: 15_000 });
+    await expect(readout(page, "Current")).toHaveText("3 A");
+    await expect(notes(page)).toContainText("the coil turns clockwise");
+    await page.locator(".dm-working summary").click();
+    await expect(notes(page)).toContainText("F = NBIL");
+    await expect(notes(page)).toContainText("= 1,5 N");
+
+    await page.getByRole("button", { name: "Reverse the battery" }).click();
+    await expect(notes(page)).toContainText("anticlockwise", { timeout: 15_000 });
+    await page.getByText("Swap the poles", { exact: true }).click();
+    await expect(notes(page)).toContainText("the coil turns clockwise", { timeout: 15_000 });
+  });
+
+  test("back emf lowers the current as it speeds up; the hand rules and the graphs; Question mode and the saves", async ({ page }) => {
+    await page.getByText("Back emf", { exact: true }).click();
+    await page.getByRole("button", { name: "Close the switch" }).click();
+    await expect(async () => expect(Number((await readout(page, "Current").innerText()).replace(/[^\d,]/g, "").replace(",", "."))).toBeLessThan(2.5)).toPass({ timeout: 15_000 });
+    await expect(readout(page, "Back emf")).toHaveText(/V$/);
+
+    await page.getByText("Show a hand rule").click();
+    await page.getByRole("group", { name: "Which hand rule" }).getByRole("button", { name: "Fleming's left hand" }).click();
+    await page.getByRole("group", { name: "The graph" }).getByRole("button", { name: "Speed–time" }).click();
+    await expect(page.getByRole("img", { name: "Speed–time graph" })).toBeVisible();
+
+    await page.getByRole("button", { name: "Question mode" }).click();
+    await expect(readout(page, "Current")).toHaveText("?");
+    await expect(notes(page)).toContainText("Question mode: the readings, the forces, the working and the explanations are hidden.");
+    let download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save the graph…" }).click();
+    expect((await download).suggestedFilename()).toBe("dc_motor_speed_graph.png");
+    download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save the picture…" }).click();
+    expect((await download).suggestedFilename()).toBe("dc_motor.png");
+  });
+
+  test("teacher mode: the voltage slider doubles the current and flashes it", async ({ page }) => {
+    await page.getByRole("button", { name: "Show to class" }).click();
+    const tm = page.getByRole("dialog", { name: "DC Motor: teacher mode" });
+    await expect(tm).toBeVisible();
+    await tm.getByRole("button", { name: "Close the switch" }).click();
+    await expect(tm.locator('[data-readout="current"] .tm-readout-value')).toHaveText("3 A");
+    await tm.locator(".tm-slider", { hasText: "Voltage" }).locator("input").fill("12");
+    await expect(tm.locator('[data-readout="current"].tm-flash')).toHaveCount(1);
+    await expect(tm.locator('[data-readout="current"] .tm-readout-value')).toHaveText("6 A");
+    await expect(tm.locator(".tm-now")).toContainText("the coil turns clockwise");
+    await tm.getByRole("button", { name: "Question mode" }).click();
+    await expect(tm.locator(".tm-now")).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(tm).toHaveCount(0);
+  });
+});
+
+test.describe("gas laws", () => {
+  test.beforeEach(async ({ page }) => {
+    await openTool(page, "Gas Laws");
+  });
+  const readout = (page: Page, label: string) => page.locator(".sim-readout", { hasText: label }).locator(".sim-readout-value");
+  const notes = (page: Page) => page.locator(".sim-notes");
+  const rows = (page: Page) => page.locator(".gl-table tbody tr");
+
+  test("Boyle's law: halving the volume doubles the pressure, pV stays the same, and the working predicts it", async ({ page }) => {
+    await expect(readout(page, "Pressure, p")).toHaveText("99,1 kPa");
+    await expect(readout(page, "pV (kPa·cm³)")).toHaveText("3 962");
+    await page.getByRole("button", { name: "Record a reading" }).click();
+    await page.getByLabel("Volume, V in cm³").fill("20");
+    await expect(readout(page, "Pressure, p")).toHaveText("198,1 kPa");
+    await expect(readout(page, "pV (kPa·cm³)")).toHaveText("3 962");
+    await page.getByRole("button", { name: "Record a reading" }).click();
+    await expect(rows(page)).toHaveCount(2);
+    await expect(rows(page).nth(1)).toContainText("20,0");
+    await expect(rows(page).nth(1)).toContainText("198,1");
+    await page.locator(".gl-working summary").click();
+    await expect(notes(page)).toContainText("p2 = 198,2 kPa (the sensor reads 198,1 kPa)");
+    await expect(notes(page)).toContainText("n = 1,60 × 10⁻³ mol");
+
+    // Warming the bath between readings is not a fair test.
+    await page.getByLabel("Water bath, θ in °C").fill("50");
+    await page.getByRole("button", { name: "Record a reading" }).click();
+    await expect(page.locator(".gl-readings")).toContainText("Not a fair test: the temperature changed between readings.");
+    await page.getByRole("button", { name: "Take back the last" }).click();
+    await expect(page.locator(".gl-unfair")).toHaveCount(0);
+  });
+
+  test("Charles' law and the pressure law; the graphs, Question mode and the saves", async ({ page }) => {
+    await page.getByRole("button", { name: "Charles' law" }).click();
+    await expect(page.getByLabel("Volume, V in cm³")).toHaveCount(0);
+    await page.getByLabel("Water bath, θ in °C").fill("0");
+    await page.getByRole("button", { name: "Record a reading" }).click();
+    await page.getByLabel("Water bath, θ in °C").fill("100");
+    await page.getByRole("button", { name: "Record a reading" }).click();
+    await expect(rows(page)).toHaveCount(2);
+    await expect(readout(page, "Pressure, p")).toHaveText("101,3 kPa");
+    await expect(readout(page, "Temperature")).toHaveText("373 K");
+    await expect(page.getByRole("img", { name: "V–θ graph of the readings" })).toBeVisible();
+    await page.getByRole("group", { name: "The graph" }).getByRole("button", { name: "V–T" }).click();
+    await expect(page.getByRole("img", { name: "V–T graph of the readings" })).toBeVisible();
+
+    await page.getByRole("button", { name: "Pressure law" }).click();
+    await expect(page.getByLabel("Volume, clamped at in cm³")).toBeVisible();
+    await expect(page.locator(".gl-readings")).toContainText("No readings yet.");
+
+    await page.getByRole("button", { name: "Question mode" }).click();
+    await expect(readout(page, "p/T (kPa·K⁻¹)")).toHaveText("?");
+    await expect(notes(page)).toContainText("Question mode: the law, the constant, the line of best fit and the working are hidden.");
+    let download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save the graph…" }).click();
+    expect((await download).suggestedFilename()).toBe("gas_laws_p_theta_graph.png");
+    download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save the picture…" }).click();
+    expect((await download).suggestedFilename()).toBe("gas_laws_pressure.png");
+  });
+
+  test("teacher mode: the volume slider flashes the pressure, but pV doesn't change", async ({ page }) => {
+    await page.getByRole("button", { name: "Show to class" }).click();
+    const tm = page.getByRole("dialog", { name: "Gas Laws: teacher mode" });
+    await expect(tm).toBeVisible();
+    await tm.locator(".tm-slider", { hasText: "Volume" }).locator("input").fill("20");
+    await expect(tm.locator('[data-readout="pressure"].tm-flash')).toHaveCount(1);
+    await expect(tm.locator('[data-readout="pressure"] .tm-readout-value')).toHaveText("198,1 kPa");
+    await expect(tm.locator('[data-readout="constant"] .tm-readout-value')).toHaveText("3 962");
+    await expect(tm.locator('[data-readout="constant"].tm-flash')).toHaveCount(0);
+    await tm.getByRole("button", { name: "Record a reading" }).click();
+    await expect(tm.getByRole("button", { name: "Clear the readings" })).toBeEnabled();
+    await expect(tm.locator(".tm-now")).toContainText("halve the volume and the pressure doubles");
+    await page.keyboard.press("Escape");
+    await expect(tm).toHaveCount(0);
+    await expect(rows(page)).toHaveCount(1);
+  });
+});
+
+test.describe("molecular shape", () => {
+  test.beforeEach(async ({ page }) => {
+    await openTool(page, "Molecular Shape");
+  });
+  const readout = (page: Page, label: string) => page.locator(".sim-readout", { hasText: label }).locator(".sim-readout-value");
+  const notes = (page: Page) => page.locator(".sim-notes");
+
+  test("molecules: methane, water and carbon dioxide, with the working", async ({ page }) => {
+    await expect(readout(page, "Shape")).toHaveText("tetrahedral");
+    await expect(readout(page, "Bond angle")).toHaveText("109,5°");
+    await expect(readout(page, "The molecule")).toHaveText("non-polar");
+    await page.getByLabel("The molecule").selectOption("h2o");
+    await expect(readout(page, "Bonding + lone pairs")).toHaveText("2 + 2");
+    await expect(readout(page, "Shape")).toHaveText("angular (bent)");
+    await expect(readout(page, "Bond angle")).toHaveText("104,5°");
+    await expect(readout(page, "The molecule")).toHaveText("polar");
+    await page.locator(".ms-working summary").click();
+    await expect(notes(page)).toContainText("(6 − 2) ÷ 2 = 2");
+    await expect(notes(page)).toContainText("O–H: ΔEN = 1,4, polar");
+    await page.getByLabel("The molecule").selectOption("co2");
+    await expect(readout(page, "Shape")).toHaveText("linear");
+    await expect(readout(page, "The molecule")).toHaveText("non-polar");
+    await expect(notes(page)).toContainText("The bond dipoles are equal and point symmetrically, so they cancel");
+  });
+
+  test("build one: bonding and lone pairs, polar bonds, Question mode and the saves", async ({ page }) => {
+    await page.getByRole("button", { name: "Build one" }).click();
+    await page.getByLabel("Bonding pairs in", { exact: true }).fill("3");
+    await page.getByLabel("Lone pairs in", { exact: true }).fill("1");
+    await page.getByLabel("Lone pairs in", { exact: true }).blur();
+    await expect(readout(page, "Shape")).toHaveText("trigonal pyramidal");
+    await page.getByLabel("Bonding pairs in", { exact: true }).fill("4");
+    await page.getByLabel("Bonding pairs in", { exact: true }).blur();
+    await expect(page.getByLabel("Lone pairs in", { exact: true })).toHaveCount(0);
+    await expect(readout(page, "Shape")).toHaveText("tetrahedral");
+    await expect(readout(page, "The molecule")).toHaveText("non-polar");
+    await page.getByLabel("Polar bonds (X more electronegative than A)").uncheck();
+    await expect(notes(page)).toContainText("Its bonds are non-polar, so the molecule is too.");
+
+    await page.getByRole("button", { name: "Question mode" }).click();
+    await expect(readout(page, "Shape")).toHaveText("?");
+    await expect(readout(page, "The molecule")).toHaveText("?");
+    await expect(notes(page)).toContainText("Question mode: the shape, the bond angle, the dipoles, the polarity and the working are hidden.");
+    let download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save the picture…" }).click();
+    expect((await download).suggestedFilename()).toBe("molecular_shape_ax4.png");
+    download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save the chart…" }).click();
+    expect((await download).suggestedFilename()).toBe("molecular_shape_ax4_electronegativity.png");
+  });
+
+  test("teacher mode: a lone pair changes the shape, and flashes it", async ({ page }) => {
+    await page.getByRole("button", { name: "Show to class" }).click();
+    const tm = page.getByRole("dialog", { name: "Molecular Shape: teacher mode" });
+    await expect(tm).toBeVisible();
+    await tm.getByLabel("The molecule").selectOption("nh3");
+    await expect(tm.locator('[data-readout="shape"] .tm-readout-value')).toHaveText("trigonal pyramidal");
+    await tm.getByRole("button", { name: "Build one" }).click();
+    await tm.locator(".tm-slider", { hasText: "Bonding pairs" }).locator("input").fill("2");
+    await tm.locator(".tm-slider", { hasText: "Lone pairs" }).locator("input").fill("2");
+    await expect(tm.locator('[data-readout="shape"].tm-flash')).toHaveCount(1);
+    await expect(tm.locator('[data-readout="shape"] .tm-readout-value')).toHaveText("angular (bent)");
+    await expect(tm.locator(".tm-now")).toContainText("The lone pairs repel more");
+    await tm.getByRole("button", { name: "Stop turning" }).click();
+    await expect(tm.getByRole("button", { name: "Spin" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(tm).toHaveCount(0);
+    await expect(readout(page, "Shape")).toHaveText("angular (bent)");
+  });
+});
+
+test.describe("energy on a track", () => {
+  test.beforeEach(async ({ page }) => {
+    await openTool(page, "Energy on a Track");
+  });
+  const readout = (page: Page, label: string) => page.locator(".sim-readout", { hasText: label }).locator(".sim-readout-value");
+  const notes = (page: Page) => page.locator(".sim-notes");
+
+  test("G10: with no friction the mechanical energy stays the same; the working; a heavier cart", async ({ page }) => {
+    await expect(readout(page, "Potential energy")).toHaveText("91,3 J");
+    await expect(readout(page, "Kinetic energy")).toHaveText("0,0 J");
+    await expect(readout(page, "Mechanical energy")).toHaveText("91,3 J");
+    await page.getByRole("button", { name: "Let go" }).click();
+    await page.waitForTimeout(700);
+    await page.getByRole("button", { name: "Pause" }).click();
+    await expect(readout(page, "Mechanical energy")).toHaveText("91,3 J");
+    await expect(readout(page, "Kinetic energy")).not.toHaveText("0,0 J");
+    await page.locator(".et-working summary").click();
+    await expect(notes(page)).toContainText("Ep = mgh = (2)(9,8)(4,66) = 91,3 J");
+    await expect(notes(page)).toContainText("No friction, so Em stays 91,3 J");
+    await page.getByRole("button", { name: "Back to the start" }).click();
+    await page.getByLabel("Mass of the cart in kg").fill("4");
+    await page.getByLabel("Mass of the cart in kg").blur();
+    await expect(readout(page, "Potential energy")).toHaveText(/^18[23],\d J$/);
+  });
+
+  test("dragging a point makes a track of your own", async ({ page }) => {
+    const canvas = page.locator(".et-scene");
+    await canvas.scrollIntoViewIfNeeded();
+    const box = (await canvas.boundingBox())!;
+    const k = box.width / 1000;
+    // The middle point, 5 m along and 0,3 m up, dragged up to 2 m.
+    await page.mouse.move(box.x + 500 * k, box.y + (540 - 0.3 * 82) * k);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 500 * k, box.y + (540 - 2 * 82) * k, { steps: 6 });
+    await page.mouse.up();
+    await expect(page.getByLabel("The track", { exact: true })).toHaveValue("custom");
+    await page.getByLabel("The track", { exact: true }).selectOption("hill");
+    await expect(page.getByLabel("The track", { exact: true })).toHaveValue("hill");
+  });
+
+  test("G12: friction's work brings the cart to rest, W_nc = ΔEk + ΔEp; Question mode and the saves", async ({ page }) => {
+    await page.getByRole("button", { name: "G12: with friction" }).click();
+    await page.getByLabel("Friction, μ in").fill("0,25");
+    await page.getByLabel("Friction, μ in").blur();
+    await page.getByRole("button", { name: "Let go" }).click();
+    await expect(page.getByRole("button", { name: "Let go" })).toBeVisible({ timeout: 20000 });
+    await expect(readout(page, "Speed, v")).toHaveText("0 m·s⁻¹");
+    await expect(readout(page, "Friction's work")).toHaveText(/^−\d+,\d J$/);
+    await page.locator(".et-working summary").click();
+    await expect(notes(page)).toContainText("Wnc = ΔEk + ΔEp");
+
+    await page.getByRole("button", { name: "Question mode" }).click();
+    await expect(readout(page, "Speed, v")).toHaveText("?");
+    await expect(notes(page)).toContainText("Question mode: the speed, the kinetic and mechanical energy, friction's work and the working are hidden.");
+    await page.getByRole("group", { name: "The graph" }).getByRole("button", { name: "Energy–time" }).click();
+    let download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save the graph…" }).click();
+    expect((await download).suggestedFilename()).toBe("energy_track_energy_time.png");
+    download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save the picture…" }).click();
+    expect((await download).suggestedFilename()).toBe("energy_track.png");
+  });
+
+  test("teacher mode: the mass slider flashes the energies", async ({ page }) => {
+    await page.getByRole("button", { name: "Show to class" }).click();
+    const tm = page.getByRole("dialog", { name: "Energy on a Track: teacher mode" });
+    await expect(tm).toBeVisible();
+    await tm.locator(".tm-slider", { hasText: "Mass of the cart" }).locator("input").fill("4");
+    await expect(tm.locator('[data-readout="ep"].tm-flash')).toHaveCount(1);
+    await expect(tm.locator('[data-readout="height"].tm-flash')).toHaveCount(0);
+    await tm.getByRole("button", { name: "Let go" }).click();
+    await expect(tm.getByRole("button", { name: "Pause" })).toBeVisible();
+    await expect(tm.locator(".tm-now")).toContainText("stays");
+    await page.keyboard.press("Escape");
+    await expect(tm).toHaveCount(0);
+  });
+});
+
+test.describe("refraction and TIR", () => {
+  test.beforeEach(async ({ page }) => {
+    await openTool(page, "Refraction and TIR");
+  });
+  const readout = (page: Page, label: string) => page.locator(".sim-readout", { hasText: label }).locator(".sim-readout-value");
+  const notes = (page: Page) => page.locator(".sim-notes");
+  const setup = (page: Page, name: string) => page.getByRole("group", { name: "The set-up" }).getByRole("button", { name }).click();
+  const angle = async (page: Page, label: string, v: string) => {
+    await page.getByLabel(`${label} in °`).fill(v);
+    await page.getByLabel(`${label} in °`).blur();
+  };
+
+  test("a boundary: Snell's law, then total internal reflection past the critical angle", async ({ page }) => {
+    await expect(readout(page, "Angle of refraction")).toHaveText("25,4°");
+    await expect(readout(page, "Critical angle")).toHaveText("none");
+    await page.locator(".rf-working summary").click();
+    await expect(notes(page)).toContainText("sin θ2 = 0,429, so θ2 = 25,4°");
+    await page.getByLabel("The light starts in").selectOption("glass");
+    await page.getByLabel("It goes into").selectOption("air");
+    await expect(readout(page, "Critical angle")).toHaveText("41,8°");
+    await expect(readout(page, "Angle of refraction")).toHaveText("74,6°");
+    await angle(page, "Angle of incidence", "50");
+    await expect(readout(page, "Angle of refraction")).toHaveText("none: TIR");
+    await expect(readout(page, "Light reflected")).toHaveText("100 %");
+    await expect(notes(page)).toContainText("total internal reflection");
+  });
+
+  test("the semicircular block: readings, the sin–sin graph's gradient, and TIR through the curved side", async ({ page }) => {
+    await setup(page, "Semicircular block");
+    for (const a of ["20", "40", "60"]) {
+      await angle(page, "Angle in the air", a);
+      await page.getByRole("button", { name: "Record a reading" }).click();
+    }
+    await expect(page.locator(".rf-table tbody tr")).toHaveCount(3);
+    await expect(readout(page, "n from the graph")).toHaveText(/^1,(49|50|51|52)$/);
+    await page.getByRole("button", { name: "Take back the last" }).click();
+    await expect(page.locator(".rf-table tbody tr")).toHaveCount(2);
+    await page.getByRole("group", { name: "The light enters" }).getByRole("button", { name: "The curved side" }).click();
+    await angle(page, "Angle in the glass", "45");
+    await expect(readout(page, "Angle in the air")).toHaveText("none: TIR");
+    await expect(page.getByRole("button", { name: "Record a reading" })).toBeDisabled();
+    // A new block clears the readings: they belong to the old one.
+    await page.getByLabel("The block's refractive index in").fill("1,6");
+    await page.getByLabel("The block's refractive index in").blur();
+    await expect(page.locator(".rf-table")).toHaveCount(0);
+  });
+
+  test("an optical fibre keeps the light in, until it enters too steeply; the prism's spectrum", async ({ page }) => {
+    await setup(page, "Optical fibre");
+    await expect(readout(page, "The light")).toHaveText("kept in");
+    await expect(readout(page, "Critical angle")).toHaveText("69°");
+    await angle(page, "Entry angle", "60");
+    await expect(readout(page, "The light")).toHaveText("leaks out");
+
+    await setup(page, "Prism");
+    const red = parseFloat((await readout(page, "Red deviated by").innerText()).replace(",", "."));
+    const violet = parseFloat((await readout(page, "Violet deviated by").innerText()).replace(",", "."));
+    expect(violet).toBeGreaterThan(red);
+    await page.getByLabel("The light", { exact: true }).selectOption("red");
+    await expect(readout(page, "Deviation of red")).toHaveText(/^\d+,\d°$/);
+    await expect(notes(page)).toContainText("isn't split");
+  });
+
+  test("Question mode hides the answers; the saves are named by the set-up", async ({ page }) => {
+    await page.getByRole("button", { name: "Question mode" }).click();
+    await expect(readout(page, "Angle of refraction")).toHaveText("?");
+    await expect(notes(page)).toContainText("Question mode: the angles of refraction");
+    let download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save the picture…" }).click();
+    expect((await download).suggestedFilename()).toBe("refraction_flat.png");
+    await setup(page, "Semicircular block");
+    download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save the graph…" }).click();
+    expect((await download).suggestedFilename()).toBe("refraction_block_graph.png");
+  });
+
+  test("teacher mode: the angle slider flashes the angle of refraction, not the critical angle", async ({ page }) => {
+    await page.getByRole("button", { name: "Show to class" }).click();
+    const tm = page.getByRole("dialog", { name: "Refraction and TIR: teacher mode" });
+    await expect(tm).toBeVisible();
+    await tm.locator(".tm-slider", { hasText: "Angle of incidence" }).locator("input").fill("60");
+    await expect(tm.locator('[data-readout="refraction"].tm-flash')).toHaveCount(1);
+    await expect(tm.locator('[data-readout="critical"].tm-flash')).toHaveCount(0);
+    await expect(tm.locator(".tm-now")).toContainText("bends towards the normal");
+    await page.keyboard.press("Escape");
+    await expect(tm).toHaveCount(0);
+  });
+
+  test("dragging on the picture aims the ray", async ({ page }) => {
+    const canvas = page.locator(".rf-aim");
+    await canvas.scrollIntoViewIfNeeded();
+    const box = (await canvas.boundingBox())!;
+    const k = box.width / 1000;
+    // Up and to the left of the point where the ray meets the boundary, at 45° to the normal.
+    await page.mouse.move(box.x + 400 * k, box.y + 200 * k);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 300 * k, box.y + 100 * k, { steps: 5 });
+    await page.mouse.up();
+    await expect(page.getByLabel("Angle of incidence in °")).toHaveValue("45");
+  });
+});
+
+test.describe("wave machine", () => {
+  test.beforeEach(async ({ page }) => {
+    await openTool(page, "Wave Machine");
+  });
+  const readout = (page: Page, label: string) => page.locator(".sim-readout", { hasText: label }).locator(".sim-readout-value");
+  const notes = (page: Page) => page.locator(".sim-notes");
+  const mode = (page: Page, name: string) => page.getByRole("group", { name: "The wave machine" }).getByRole("button", { name }).click();
+  const value = async (page: Page, label: string, v: string) => {
+    await page.getByLabel(`${label} in`).fill(v);
+    await page.getByLabel(`${label} in`).blur();
+  };
+
+  test("waves: v = fλ, transverse or longitudinal; the working", async ({ page }) => {
+    await expect(readout(page, "Wavelength")).toHaveText("4 m");
+    await expect(readout(page, "Period")).toHaveText("2 s");
+    await value(page, "Frequency", "1");
+    await expect(readout(page, "Wavelength")).toHaveText("2 m");
+    await page.locator(".wm-working summary").click();
+    await expect(notes(page)).toContainText("λ = v/f = 2/1 = 2 m");
+    await expect(notes(page)).toContainText("at right angles to the direction the wave travels");
+    await page.getByRole("group", { name: "The kind of wave" }).getByRole("button", { name: "Longitudinal" }).click();
+    await expect(notes(page)).toContainText("parallel to the direction the wave travels");
+    await expect(page.getByRole("checkbox", { name: "Compressions, rarefactions and λ" })).toBeChecked();
+  });
+
+  test("pulses: superposition where they overlap; Pause and the graph against time", async ({ page }) => {
+    await mode(page, "Pulses");
+    await value(page, "The right pulse's amplitude", "-0,5");
+    await expect(readout(page, "When they overlap exactly")).toHaveText("0 m");
+    await page.locator(".wm-working summary").click();
+    await expect(notes(page)).toContainText("Equal and opposite: destructive interference");
+    await page.getByRole("button", { name: "Send both" }).click();
+    // They meet in the middle 3 s after they're sent, at 2 m·s⁻¹.
+    await expect(notes(page).locator(".sim-now")).toContainText("The pulses overlap", { timeout: 6000 });
+    await page.getByRole("button", { name: "Pause" }).click();
+    await expect(page.getByRole("button", { name: "Carry on" })).toBeVisible();
+    await page.getByRole("group", { name: "The graph" }).getByRole("button", { name: "Displacement–time" }).click();
+    await expect(page.getByRole("img", { name: "Displacement–time graph" })).toBeVisible();
+  });
+
+  test("reflection: inverted at a fixed end, upright at a free end; standing waves", async ({ page }) => {
+    await mode(page, "Reflection");
+    await expect(readout(page, "The reflected pulse")).toHaveText("inverted");
+    await expect(readout(page, "Phase change")).toHaveText("180°");
+    await page.getByRole("group", { name: "The end" }).getByRole("button", { name: "A free end" }).click();
+    await expect(readout(page, "The reflected pulse")).toHaveText("upright");
+    await page.getByRole("button", { name: "Send a pulse" }).click();
+    await expect(notes(page).locator(".sim-now")).toContainText("travels towards the free end");
+
+    await mode(page, "Standing waves");
+    await expect(readout(page, "Wavelength")).toHaveText("6,67 m");
+    await expect(readout(page, "Frequency")).toHaveText("0,3 Hz");
+    await expect(readout(page, "Nodes")).toHaveText("4");
+    await value(page, "Harmonic", "2");
+    await expect(readout(page, "Wavelength")).toHaveText("10 m");
+    await expect(notes(page)).toContainText("Standing waves go beyond the G10 work");
+  });
+
+  test("Question mode hides the answers; the saves", async ({ page }) => {
+    await page.getByRole("button", { name: "Question mode" }).click();
+    await expect(readout(page, "Wavelength")).toHaveText("?");
+    await expect(readout(page, "Frequency")).toHaveText("0,5 Hz");
+    await expect(notes(page)).toContainText("Question mode: the labels, the wavelength");
+    let download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save the picture…" }).click();
+    expect((await download).suggestedFilename()).toBe("wave_machine_waves.png");
+    download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save the graph…" }).click();
+    expect((await download).suggestedFilename()).toBe("wave_machine_waves_position.png");
+  });
+
+  test("teacher mode: the frequency slider flashes λ and T, not v", async ({ page }) => {
+    await page.getByRole("button", { name: "Show to class" }).click();
+    const tm = page.getByRole("dialog", { name: "Wave Machine: teacher mode" });
+    await expect(tm).toBeVisible();
+    await tm.locator(".tm-slider", { hasText: "Frequency" }).locator("input").fill("1");
+    await expect(tm.locator('[data-readout="lambda"].tm-flash')).toHaveCount(1);
+    await expect(tm.locator('[data-readout="v"].tm-flash')).toHaveCount(0);
+    await expect(tm.locator(".tm-now")).toContainText("v = fλ", { timeout: 6000 });
+    await page.keyboard.press("Escape");
+    await expect(tm).toHaveCount(0);
+  });
+});

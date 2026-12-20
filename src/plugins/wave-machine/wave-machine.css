@@ -1,0 +1,11 @@
+/* Wave Machine (WaveMachine.tsx). */
+.wm-graph-picker { margin: 2px 0 -4px; }
+.wave-machine .seg { flex-wrap: wrap; }
+.wm-working { margin: 12px 0; }
+.wm-working summary { cursor: pointer; font-weight: 600; font-size: 14px; margin-bottom: 8px; }
+.wm-ask { margin: 0 0 10px; padding-left: 18px; font-size: 13px; line-height: 1.5; }
+.wm-ask li { margin-bottom: 8px; }
+.wm-ask details { margin-top: 2px; color: var(--text-dim); }
+.wm-ask summary { cursor: pointer; font-size: 12px; }
+/* Teacher mode's panel is narrow: the four modes wrap onto two rows. */
+.wm-modes .seg { flex-wrap: wrap; }

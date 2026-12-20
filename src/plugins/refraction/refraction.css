@@ -1,0 +1,20 @@
+/* Refraction and TIR (Refraction.tsx). */
+.rf-graph-picker { margin: 2px 0 -4px; }
+.refraction .seg { flex-wrap: wrap; }
+/* The ray is aimed by dragging, so the page mustn't scroll instead. */
+.rf-aim { touch-action: none; cursor: crosshair; }
+.rf-field { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; font-size: 13px; }
+.rf-field > span { color: var(--text-dim); }
+.rf-readings h3 { margin-top: 0; }
+.rf-table-box { overflow-x: auto; }
+.rf-table { font-variant-numeric: tabular-nums; }
+.rf-table td, .rf-table th { text-align: right; }
+.rf-table td:first-child, .rf-table th:first-child { text-align: left; }
+.rf-working { margin: 12px 0; }
+.rf-working summary { cursor: pointer; font-weight: 600; font-size: 14px; margin-bottom: 8px; }
+.rf-ask { margin: 0 0 10px; padding-left: 18px; font-size: 13px; line-height: 1.5; }
+.rf-ask li { margin-bottom: 8px; }
+.rf-ask details { margin-top: 2px; color: var(--text-dim); }
+.rf-ask summary { cursor: pointer; font-size: 12px; }
+/* Teacher mode's panel is narrow: the four set-ups wrap onto two rows. */
+.rf-setups .seg { flex-wrap: wrap; }

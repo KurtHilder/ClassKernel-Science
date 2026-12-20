@@ -1,0 +1,332 @@
+// Teacher mode: what "Show to class" opens in the newer simulations. The
+// animation as big as the screen allows, beside one sheet holding a live graph,
+// big readouts, PhET-sized sliders and a line saying what is happening. Two
+// layouts, with a switch on the class bar: the sheet down the left (the
+// default), or two floating panels over a full-screen animation that can be
+// dragged (or moved with the arrow keys) and folded away.
+//
+// Cause and effect, made visible: a slider names the readouts it changes, and
+// moving it underlines those readouts in gold for a moment, so the class sees
+// which numbers a change touched.
+//
+// Each tool passes in its own canvases, readouts and controls; this owns the
+// layout, the remembered panel places, the gold flash and Escape. Styles in
+// teacher-mode.css.
+
+import { PointerEvent as ReactPointerEvent, ReactNode, createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import Icon from "../../components/Icon";
+import Segmented from "../../components/Segmented";
+import { formatNumber } from "../numbers";
+import {
+  LAYOUT_KEY,
+  PLACES_KEY,
+  PanelId,
+  PanelPlace,
+  PanelPlaces,
+  TeacherLayout,
+  clampPlace,
+  load,
+  nudge,
+  save,
+  validLayout,
+  validPlaces,
+} from "./teacher-layout";
+import "./teacher-mode.css";
+
+/** Narrower than this, the sheet goes under the animation and there are no floating panels. */
+const NARROW = "(max-width: 899px)";
+
+export interface TeacherReadout {
+  /** Named by the sliders that change it. */
+  id: string;
+  label: ReactNode;
+  value: ReactNode;
+}
+
+const FlashContext = createContext<(ids: string[]) => void>(() => {});
+
+/** Underlines these readouts in gold for a moment: for a control that isn't a TeacherSlider. */
+export function useTeacherFlash(): (ids: string[]) => void {
+  return useContext(FlashContext);
+}
+
+/** A big slider with its value beside its label ("Voltage 6,0 V"), flashing the readouts it changes. */
+export function TeacherSlider({
+  label,
+  unit,
+  value,
+  min,
+  max,
+  step,
+  decimals = 0,
+  affects,
+  onChange,
+}: {
+  label: string;
+  unit: string;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  decimals?: number;
+  /** The readouts this slider changes. */
+  affects: string[];
+  onChange: (v: number) => void;
+}) {
+  const flash = useTeacherFlash();
+  const [changed, setChanged] = useState(false);
+  const timer = useRef(0);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const fill = max > min ? ((value - min) / (max - min)) * 100 : 0;
+  return (
+    <label className={`tm-slider ${changed ? "tm-changed" : ""}`}>
+      <span className="tm-slider-head">
+        <span className="tm-slider-label">{label}</span>
+        <span className="tm-slider-value">
+          {formatNumber(value, decimals).replace(/^-/, "−")}
+          {unit && ` ${unit}`}
+        </span>
+      </span>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        style={{ ["--fill" as string]: `${fill}%` }}
+        onChange={(e) => {
+          onChange(parseFloat(e.target.value));
+          flash(affects);
+          setChanged(true);
+          window.clearTimeout(timer.current);
+          timer.current = window.setTimeout(() => setChanged(false), 900);
+        }}
+      />
+    </label>
+  );
+}
+
+function useNarrow(): boolean {
+  const [narrow, setNarrow] = useState(() => typeof window !== "undefined" && window.matchMedia?.(NARROW).matches === true);
+  useEffect(() => {
+    const m = window.matchMedia?.(NARROW);
+    if (!m) return;
+    const on = () => setNarrow(m.matches);
+    m.addEventListener("change", on);
+    return () => m.removeEventListener("change", on);
+  }, []);
+  return narrow;
+}
+
+/** The canvases size themselves to their boxes on a resize: tell them the boxes moved. */
+function relayout() {
+  requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
+}
+
+function FloatPanel({
+  id,
+  title,
+  place,
+  onPlace,
+  children,
+}: {
+  id: PanelId;
+  title: string;
+  place: PanelPlace;
+  onPlace: (id: PanelId, p: PanelPlace, done: boolean) => void;
+  children: ReactNode;
+}) {
+  const drag = useRef<{ dx: number; dy: number } | null>(null);
+  const [grabbing, setGrabbing] = useState(false);
+  const down = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest("button")) return;
+    drag.current = { dx: e.clientX - place.x, dy: e.clientY - place.y };
+    setGrabbing(true);
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const move = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!drag.current) return;
+    onPlace(id, clampPlace({ ...place, x: e.clientX - drag.current.dx, y: e.clientY - drag.current.dy }, window.innerWidth, window.innerHeight), false);
+  };
+  const up = () => {
+    if (!drag.current) return;
+    drag.current = null;
+    setGrabbing(false);
+    onPlace(id, place, true);
+  };
+  return (
+    <section className={`tm-float ${place.collapsed ? "tm-collapsed" : ""}`} style={{ left: place.x, top: place.y, maxHeight: `calc(100vh - ${place.y + 88}px)` }} aria-label={title} data-panel={id}>
+      <div
+        className={`tm-float-head ${grabbing ? "tm-grabbing" : ""}`}
+        tabIndex={0}
+        role="group"
+        aria-label={`${title}: drag to move, or use the arrow keys`}
+        onPointerDown={down}
+        onPointerMove={move}
+        onPointerUp={up}
+        onPointerCancel={up}
+        onKeyDown={(e) => {
+          const next = nudge(place, e.key, window.innerWidth, window.innerHeight);
+          if (!next) return;
+          e.preventDefault();
+          onPlace(id, next, true);
+        }}
+      >
+        <Icon name="open_with" size={18} />
+        <span className="tm-float-title">{title}</span>
+        <button
+          className="small icon-only tm-fold"
+          aria-expanded={!place.collapsed}
+          aria-label={place.collapsed ? `Show the ${title.toLowerCase()}` : `Fold away the ${title.toLowerCase()}`}
+          title={place.collapsed ? "Show" : "Fold away"}
+          onClick={() => onPlace(id, { ...place, collapsed: !place.collapsed }, true)}
+        >
+          <Icon name={place.collapsed ? "add" : "remove"} size={20} />
+        </button>
+      </div>
+      {!place.collapsed && <div className="tm-float-body">{children}</div>}
+    </section>
+  );
+}
+
+export default function TeacherMode({
+  tool,
+  title,
+  picture,
+  graph,
+  graphPicker,
+  readouts,
+  controls,
+  now,
+  bar,
+  onClose,
+}: {
+  /** The tool's id, to remember where its floating panels sit. */
+  tool: string;
+  title: string;
+  /** The animation's canvas: sized to fill its box. */
+  picture: ReactNode;
+  /** The graph's canvas, if there is one now. */
+  graph?: ReactNode;
+  /** Which graph to show, above it. */
+  graphPicker?: ReactNode;
+  readouts: TeacherReadout[];
+  controls: ReactNode;
+  /** One line on what is happening; null in Question mode. */
+  now?: ReactNode;
+  /** The class bar's own buttons (Run, Question mode…); the layout switch and Close are added. */
+  bar: ReactNode;
+  onClose: () => void;
+}) {
+  const narrow = useNarrow();
+  const [chosen, setChosen] = useState<TeacherLayout>(() => validLayout(load(LAYOUT_KEY)));
+  const layout: TeacherLayout = narrow ? "side" : chosen;
+  const [places, setPlaces] = useState<PanelPlaces>(() => validPlaces(load(PLACES_KEY(tool)), window.innerWidth, window.innerHeight));
+  const [flashing, setFlashing] = useState<{ ids: Set<string>; n: number }>({ ids: new Set(), n: 0 });
+
+  const flash = useCallback((ids: string[]) => setFlashing((f) => ({ ids: new Set(ids), n: f.n + 1 })), []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  useEffect(() => {
+    const onResize = () => setPlaces((p) => validPlaces(p, window.innerWidth, window.innerHeight));
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
+  useEffect(relayout, [layout, places.data.collapsed, places.controls.collapsed]);
+
+  const choose = (v: TeacherLayout) => {
+    setChosen(v);
+    save(LAYOUT_KEY, v);
+  };
+  const place = (id: PanelId, p: PanelPlace, done: boolean) => {
+    setPlaces((all) => {
+      const next = { ...all, [id]: p };
+      if (done) save(PLACES_KEY(tool), next);
+      return next;
+    });
+  };
+
+  const data = (
+    <>
+      {graphPicker && <div className="tm-graph-picker">{graphPicker}</div>}
+      {graph && <div className="tm-graph-box">{graph}</div>}
+      {readouts.length > 0 && (
+        <div className="tm-readouts">
+          {readouts.map((r) => {
+            const on = flashing.ids.has(r.id);
+            return (
+              <div key={`${r.id}-${on ? flashing.n : 0}`} className={`tm-readout ${on ? "tm-flash" : ""}`} data-readout={r.id}>
+                <span className="tm-readout-label">{r.label}</span>
+                <span className="tm-readout-value">{r.value}</span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </>
+  );
+  const nowLine = now ? (
+    <p className="tm-now" aria-live="polite">
+      {now}
+    </p>
+  ) : null;
+
+  return (
+    <FlashContext.Provider value={flash}>
+      <div className={`teacher-mode tm-${layout}`} role="dialog" aria-modal="true" aria-label={`${title}: teacher mode`}>
+        {layout === "side" ? (
+          <>
+            <aside className="tm-sheet">
+              <h2 className="tm-title">{title}</h2>
+              {data}
+              {nowLine}
+              <div className="tm-controls">{controls}</div>
+            </aside>
+            <div className="tm-stage">
+              <div className="tm-picture-box">{picture}</div>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="tm-stage">
+              <div className="tm-picture-box">{picture}</div>
+            </div>
+            <FloatPanel id="data" title="Graph and readouts" place={places.data} onPlace={place}>
+              {data}
+              {nowLine}
+            </FloatPanel>
+            <FloatPanel id="controls" title="Controls" place={places.controls} onPlace={place}>
+              <div className="tm-controls">{controls}</div>
+            </FloatPanel>
+          </>
+        )}
+        <div className="tm-bar">
+          {bar}
+          {!narrow && (
+            <Segmented<TeacherLayout>
+              small
+              label="Layout"
+              options={[
+                { value: "side", label: "Side panel", icon: "dock_to_left" },
+                { value: "floating", label: "Floating", icon: "open_with" },
+              ]}
+              value={layout}
+              onChange={choose}
+            />
+          )}
+          <button onClick={onClose} title="Back to the controls (Esc)" aria-label="Close teacher mode">
+            <Icon name="close" size={20} /> Close
+          </button>
+        </div>
+      </div>
+    </FlashContext.Provider>
+  );
+}

@@ -29,7 +29,7 @@
 }
 .tools-site .plugin-body :is(
   .sl-board:not(.class-view) > :is(.sl-sketch-box, .sl-fbd-box),
-  :is(.collisions, .photoelectric, .reaction-rates, .chemical-equilibrium, .fields, .particle-model, .induction) .sim-board:not(.class-view) > .sim-canvas-box,
+  :is(.collisions, .photoelectric, .reaction-rates, .chemical-equilibrium, .fields, .particle-model, .limiting-reactants, .dc-motor, .gas-laws, .molecular-shape, .energy-track, .refraction, .wave-machine, .induction) .sim-board:not(.class-view) > .sim-canvas-box,
   .gen-board:not(.class-view) > :is(.gen-app-box, .gen-graph-box)
 ) {
   width: 100%; margin-inline: auto;
@@ -53,6 +53,25 @@
 /* The particles above their graph. */
 .tools-site .plugin-body .particle-model .sim-board:not(.class-view) > .sim-canvas-box:first-child { max-width: calc(var(--pic-room) / 0.46); }
 .tools-site .plugin-body .particle-model .sim-board:not(.class-view) > .sim-canvas-box + .sim-canvas-box { max-width: calc(var(--pic-room) / 0.4); }
+/* The reaction (or the motor) above its graph. */
+.tools-site .plugin-body .limiting-reactants .sim-board:not(.class-view) > .sim-canvas-box:first-child { max-width: calc(var(--pic-room) / 0.56); }
+.tools-site .plugin-body .limiting-reactants .sim-board:not(.class-view) > .sim-canvas-box + .sim-canvas-box { max-width: calc(var(--pic-room) / 0.46); }
+.tools-site .plugin-body .dc-motor .sim-board:not(.class-view) > .sim-canvas-box:first-child { max-width: calc(var(--pic-room) / 0.6); }
+.tools-site .plugin-body .dc-motor .sim-board:not(.class-view) > .dm-graph-picker + .sim-canvas-box { max-width: calc(var(--pic-room) / 0.46); }
+.tools-site .plugin-body .gas-laws .sim-board:not(.class-view) > .sim-canvas-box:first-child { max-width: calc(var(--pic-room) / 0.6); }
+.tools-site .plugin-body .gas-laws .sim-board:not(.class-view) > .gl-graph-picker + .sim-canvas-box { max-width: calc(var(--pic-room) / 0.46); }
+/* The model above its electronegativity chart. */
+.tools-site .plugin-body .molecular-shape .sim-board:not(.class-view) > .sim-canvas-box:first-child { max-width: calc(var(--pic-room) / 0.6); }
+.tools-site .plugin-body .molecular-shape .sim-board:not(.class-view) > .sim-canvas-box + .sim-canvas-box { max-width: calc(var(--pic-room) / 0.34); }
+/* The track above its graph. */
+.tools-site .plugin-body .energy-track .sim-board:not(.class-view) > .sim-canvas-box:first-child { max-width: calc(var(--pic-room) / 0.6); }
+.tools-site .plugin-body .energy-track .sim-board:not(.class-view) > .et-graph-picker + .sim-canvas-box { max-width: calc(var(--pic-room) / 0.4); }
+/* The rays above their graph. */
+.tools-site .plugin-body .refraction .sim-board:not(.class-view) > .sim-canvas-box:first-child { max-width: calc(var(--pic-room) / 0.6); }
+.tools-site .plugin-body .refraction .sim-board:not(.class-view) > .sim-canvas-box:not(:first-child) { max-width: calc(var(--pic-room) / 0.4); }
+/* The rope above its graph. */
+.tools-site .plugin-body .wave-machine .sim-board:not(.class-view) > .sim-canvas-box:first-child { max-width: calc(var(--pic-room) / 0.6); }
+.tools-site .plugin-body .wave-machine .sim-board:not(.class-view) > .wm-graph-picker + .sim-canvas-box { max-width: calc(var(--pic-room) / 0.4); }
 .tools-site .plugin-body .induction .sim-board:not(.class-view, .em-board-drop) > .sim-canvas-box { max-width: calc(var(--pic-room) / 0.48); }
 /* The drop: the tall tube beside its graph. */
 .tools-site .plugin-body .induction .em-board-drop:not(.class-view) > .sim-canvas-box:first-child { max-width: calc(var(--pic-room) / 1.53); }

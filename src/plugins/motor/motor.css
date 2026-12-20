@@ -1,0 +1,10 @@
+/* DC Motor (MotorView.tsx). */
+.dm-graph-picker { margin: 2px 0 -4px; }
+.dm-graph-picker .seg, .dc-motor .seg { flex-wrap: wrap; }
+.dm-checks { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.dm-working { margin: 12px 0; }
+.dm-working summary { cursor: pointer; font-weight: 600; font-size: 14px; margin-bottom: 8px; }
+.dm-ask { margin: 0 0 10px; padding-left: 18px; font-size: 13px; line-height: 1.5; }
+.dm-ask li { margin-bottom: 8px; }
+.dm-ask details { margin-top: 2px; color: var(--text-dim); }
+.dm-ask summary { cursor: pointer; font-size: 12px; }
