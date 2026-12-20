@@ -139,11 +139,13 @@ function cell(ctx: CanvasRenderingContext2D, x: number, y: number, positiveRight
 const RANGES = [1, 2, 5, 10, 20, 30];
 
 /**
- * An ammeter on a wire running up and down: the circuit symbol (a circle with
- * A), with a needle that swings over with the current, so the class sees
- * whether one flows, and how big it is.
+ * A centre-zero ammeter on a wire running up and down: the circuit symbol (a
+ * circle with A), with a needle that swings over with the current, so the
+ * class sees whether one flows, how big it is and which way: to the right for
+ * a current up through the meter, to the left for one down through it (the
+ * battery reversed).
  */
-function ammeter(ctx: CanvasRenderingContext2D, x: number, y: number, i: number, most: number, look: Look) {
+function ammeter(ctx: CanvasRenderingContext2D, x: number, y: number, up: number, most: number, look: Look) {
   const r = 30;
   const full = RANGES.find((v) => v >= most - 1e-9) ?? RANGES[RANGES.length - 1];
   ctx.strokeStyle = INK;
@@ -153,7 +155,7 @@ function ammeter(ctx: CanvasRenderingContext2D, x: number, y: number, i: number,
   ctx.fillStyle = "#fff";
   ctx.fill();
   ctx.stroke();
-  // The scale: an arc over the top, from 0 on the left to full scale on the right.
+  // The scale: an arc over the top, with 0 in the middle and full scale either way.
   const pivot = { x, y: y + 10 };
   const a0 = (-150 * Math.PI) / 180;
   const a1 = (-30 * Math.PI) / 180;
@@ -163,10 +165,10 @@ function ammeter(ctx: CanvasRenderingContext2D, x: number, y: number, i: number,
   ctx.stroke();
   for (let k = 0; k <= 4; k++) {
     const a = a0 + ((a1 - a0) * k) / 4;
-    const inner = k % 2 ? 20 : 18;
+    const inner = k === 2 ? 15 : k % 2 ? 20 : 18;
     line(ctx, pivot.x + inner * Math.cos(a), pivot.y + inner * Math.sin(a), pivot.x + 24 * Math.cos(a), pivot.y + 24 * Math.sin(a));
   }
-  const a = a0 + (a1 - a0) * Math.min(1, Math.abs(i) / full);
+  const a = (a0 + a1) / 2 + ((a1 - a0) / 2) * Math.max(-1, Math.min(1, up / full));
   ctx.strokeStyle = look.screen ? COLOURS.current : INK;
   ctx.lineWidth = 2.2;
   line(ctx, pivot.x, pivot.y, pivot.x + 23 * Math.cos(a), pivot.y + 23 * Math.sin(a));
@@ -267,7 +269,7 @@ export function drawMotor(ctx: CanvasRenderingContext2D, p: MotorParams, theta: 
   const leftX = by.x - 70;
   const switchX = leftX + 66;
   const batteryX = rightX - 70;
-  const meterY = bx.y + 80;
+  const meterY = bx.y + 112;
   ctx.strokeStyle = INK;
   ctx.lineWidth = 2;
   ctx.beginPath();
@@ -288,7 +290,8 @@ export function drawMotor(ctx: CanvasRenderingContext2D, p: MotorParams, theta: 
     ctx.strokeRect(c.x - 9, c.y - 9, 18, 18);
   }
   cell(ctx, batteryX, wireY, !p.reversed);
-  ammeter(ctx, rightX, meterY, look.meter, p.voltage / p.resistance, look);
+  // The meter's needle goes right for a current up the right-hand wire, as the battery first drives it.
+  ammeter(ctx, rightX, meterY, look.meter * (p.reversed ? -1 : 1), p.voltage / p.resistance, look);
   // The switch: a blade from one contact to the other, open or closed.
   for (const x of [switchX - 26, switchX + 26]) {
     ctx.beginPath();
