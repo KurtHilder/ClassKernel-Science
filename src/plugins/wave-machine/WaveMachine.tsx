@@ -328,13 +328,14 @@ export default function WaveMachine() {
       {label}
     </label>
   );
-  const graphPicker = (
+  /** Teacher mode's panel is narrow: there the buttons just say against what. */
+  const graphPicker = (short: boolean) => (
     <Segmented<WaveGraph>
       small
       label="The graph"
       options={[
-        { value: "position", label: "Displacement–position" },
-        { value: "time", label: "Displacement–time" },
+        { value: "position", label: short ? "Against position" : "Displacement–position" },
+        { value: "time", label: short ? "Against time" : "Displacement–time" },
       ]}
       value={o.graph}
       onChange={(v) => st.setOptions({ graph: v })}
@@ -402,7 +403,7 @@ export default function WaveMachine() {
         title="Wave Machine"
         picture={picture}
         graph={graph}
-        graphPicker={graphPicker}
+        graphPicker={graphPicker(true)}
         readouts={readoutList}
         now={q ? null : now}
         onClose={closeClassView}
@@ -466,7 +467,7 @@ export default function WaveMachine() {
       <div className="sim-main">
         <div className="sim-board">
           <div className="sim-canvas-box">{picture}</div>
-          <div className="sim-seg wm-graph-picker">{graphPicker}</div>
+          <div className="sim-seg wm-graph-picker">{graphPicker(false)}</div>
           <div className="sim-canvas-box">{graph}</div>
           <div className="sim-readouts">
             {readoutList.map((x) => (
