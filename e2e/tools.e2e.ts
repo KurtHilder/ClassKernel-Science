@@ -1816,3 +1816,105 @@ test.describe("energy on a track", () => {
     await expect(tm).toHaveCount(0);
   });
 });
+
+test.describe("refraction and TIR", () => {
+  test.beforeEach(async ({ page }) => {
+    await openTool(page, "Refraction and TIR");
+  });
+  const readout = (page: Page, label: string) => page.locator(".sim-readout", { hasText: label }).locator(".sim-readout-value");
+  const notes = (page: Page) => page.locator(".sim-notes");
+  const setup = (page: Page, name: string) => page.getByRole("group", { name: "The set-up" }).getByRole("button", { name }).click();
+  const angle = async (page: Page, label: string, v: string) => {
+    await page.getByLabel(`${label} in °`).fill(v);
+    await page.getByLabel(`${label} in °`).blur();
+  };
+
+  test("a boundary: Snell's law, then total internal reflection past the critical angle", async ({ page }) => {
+    await expect(readout(page, "Angle of refraction")).toHaveText("25,4°");
+    await expect(readout(page, "Critical angle")).toHaveText("none");
+    await page.locator(".rf-working summary").click();
+    await expect(notes(page)).toContainText("sin θ2 = 0,429, so θ2 = 25,4°");
+    await page.getByLabel("The light starts in").selectOption("glass");
+    await page.getByLabel("It goes into").selectOption("air");
+    await expect(readout(page, "Critical angle")).toHaveText("41,8°");
+    await expect(readout(page, "Angle of refraction")).toHaveText("74,6°");
+    await angle(page, "Angle of incidence", "50");
+    await expect(readout(page, "Angle of refraction")).toHaveText("none: TIR");
+    await expect(readout(page, "Light reflected")).toHaveText("100 %");
+    await expect(notes(page)).toContainText("total internal reflection");
+  });
+
+  test("the semicircular block: readings, the sin–sin graph's gradient, and TIR through the curved side", async ({ page }) => {
+    await setup(page, "Semicircular block");
+    for (const a of ["20", "40", "60"]) {
+      await angle(page, "Angle in the air", a);
+      await page.getByRole("button", { name: "Record a reading" }).click();
+    }
+    await expect(page.locator(".rf-table tbody tr")).toHaveCount(3);
+    await expect(readout(page, "n from the graph")).toHaveText(/^1,(49|50|51|52)$/);
+    await page.getByRole("button", { name: "Take back the last" }).click();
+    await expect(page.locator(".rf-table tbody tr")).toHaveCount(2);
+    await page.getByRole("group", { name: "The light enters" }).getByRole("button", { name: "The curved side" }).click();
+    await angle(page, "Angle in the glass", "45");
+    await expect(readout(page, "Angle in the air")).toHaveText("none: TIR");
+    await expect(page.getByRole("button", { name: "Record a reading" })).toBeDisabled();
+    // A new block clears the readings: they belong to the old one.
+    await page.getByLabel("The block's refractive index in").fill("1,6");
+    await page.getByLabel("The block's refractive index in").blur();
+    await expect(page.locator(".rf-table")).toHaveCount(0);
+  });
+
+  test("an optical fibre keeps the light in, until it enters too steeply; the prism's spectrum", async ({ page }) => {
+    await setup(page, "Optical fibre");
+    await expect(readout(page, "The light")).toHaveText("kept in");
+    await expect(readout(page, "Critical angle")).toHaveText("69°");
+    await angle(page, "Entry angle", "60");
+    await expect(readout(page, "The light")).toHaveText("leaks out");
+
+    await setup(page, "Prism");
+    const red = parseFloat((await readout(page, "Red deviated by").innerText()).replace(",", "."));
+    const violet = parseFloat((await readout(page, "Violet deviated by").innerText()).replace(",", "."));
+    expect(violet).toBeGreaterThan(red);
+    await page.getByLabel("The light", { exact: true }).selectOption("red");
+    await expect(readout(page, "Deviation of red")).toHaveText(/^\d+,\d°$/);
+    await expect(notes(page)).toContainText("isn't split");
+  });
+
+  test("Question mode hides the answers; the saves are named by the set-up", async ({ page }) => {
+    await page.getByRole("button", { name: "Question mode" }).click();
+    await expect(readout(page, "Angle of refraction")).toHaveText("?");
+    await expect(notes(page)).toContainText("Question mode: the angles of refraction");
+    let download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save the picture…" }).click();
+    expect((await download).suggestedFilename()).toBe("refraction_flat.png");
+    await setup(page, "Semicircular block");
+    download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save the graph…" }).click();
+    expect((await download).suggestedFilename()).toBe("refraction_block_graph.png");
+  });
+
+  test("teacher mode: the angle slider flashes the angle of refraction, not the critical angle", async ({ page }) => {
+    await page.getByRole("button", { name: "Show to class" }).click();
+    const tm = page.getByRole("dialog", { name: "Refraction and TIR: teacher mode" });
+    await expect(tm).toBeVisible();
+    await tm.locator(".tm-slider", { hasText: "Angle of incidence" }).locator("input").fill("60");
+    await expect(tm.locator('[data-readout="refraction"].tm-flash')).toHaveCount(1);
+    await expect(tm.locator('[data-readout="critical"].tm-flash')).toHaveCount(0);
+    await expect(tm.locator(".tm-now")).toContainText("bends towards the normal");
+    await page.keyboard.press("Escape");
+    await expect(tm).toHaveCount(0);
+  });
+
+  test("dragging on the picture aims the ray", async ({ page }) => {
+    const canvas = page.locator(".rf-aim");
+    await canvas.scrollIntoViewIfNeeded();
+    const box = (await canvas.boundingBox())!;
+    const k = box.width / 1000;
+    // Up and to the left of the point where the ray meets the boundary, at 45° to the normal.
+    await page.mouse.move(box.x + 400 * k, box.y + 200 * k);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 300 * k, box.y + 100 * k, { steps: 5 });
+    await page.mouse.up();
+    await expect(page.getByLabel("Angle of incidence in °")).toHaveValue("45");
+  });
+});

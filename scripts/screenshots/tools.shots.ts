@@ -429,6 +429,15 @@ test("the new simulations, and teacher mode", async ({ page }) => {
   await page.setViewportSize(VIEW);
   await page.getByRole("group", { name: "The graph" }).getByRole("button", { name: "Energy bars" }).click();
   await page.getByRole("button", { name: "G10: no friction" }).click();
+
+  await openTool(page, "Refraction and TIR");
+  await page.getByLabel("Angle of incidence in °").fill("50");
+  await page.getByLabel("Angle of incidence in °").blur();
+  await page.setViewportSize({ width: VIEW.width, height: 1250 });
+  await shotOf(page, page.locator(".sim-board"), "refraction", 8, 400);
+  await page.setViewportSize(VIEW);
+  await page.getByLabel("Angle of incidence in °").fill("40");
+  await page.getByLabel("Angle of incidence in °").blur();
 });
 
 test("the phone-sensor tools", async ({ page }) => {

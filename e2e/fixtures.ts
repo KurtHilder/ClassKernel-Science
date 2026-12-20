@@ -59,6 +59,7 @@ export const ALL_TOOLS = [
   "circuits",
   "photoelectric-effect",
   "fields",
+  "refraction",
   "periodic-table",
   "collision-theory",
   "chemical-equilibrium",

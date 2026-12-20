@@ -83,6 +83,7 @@ it for good on that device, and **Install the app** in the footer brings it back
 | 🔒 [Circuits](#circuits) | Build an exam-style circuit, run it and read the meters. |
 | 🔒 [Photoelectric Effect](#photoelectric-effect) | Photons in, photoelectrons out; hydrogen's energy levels and line spectrum. |
 | 🔒 [Fields](#fields) | Coulomb's law and Newton's law of gravitation: forces and fields added as vectors, and g on the planets. |
+| 🔒 [Refraction and TIR](#refraction-and-tir) | Snell's law, the critical angle and TIR; the semicircular block practical; a fibre and a prism. |
 | [Collision Theory](#collision-theory) | Collision theory in a beaker, with the Maxwell–Boltzmann curve. |
 | 🔒 [Chemical Equilibrium](#chemical-equilibrium) | Le Chatelier's principle, K<sub>c</sub>, and the concentration–time and rate–time graphs. |
 | 🔒 [Galvanic Cells](#galvanic-cells) | An animated cell whose reading follows the Nernst equation. |
@@ -897,6 +898,34 @@ with the set-ups on the bar. **Save the picture…** and **Save the graphs…** 
 is shown, so with Question mode on they save a question's diagram. The set-ups are remembered by this browser; nothing
 is uploaded.
 
+## Refraction and TIR
+
+Light crossing from one medium into another, for G11 optics, in four set-ups chosen at the top of the settings.
+
+- **A boundary.** Choose the medium the light starts in and the one it goes into (air 1,00, water 1,33, Perspex 1,49,
+  glass 1,50 or diamond 2,42), and set the angle of incidence, or drag on the picture to aim the ray. It refracts by
+  Snell's law, n₁ sin θ₁ = n₂ sin θ₂, towards the normal or away from it; a fainter ray shows the light that reflects,
+  as bright as Fresnel's equations make it. Going into a less dense medium, the critical angle is drawn dashed, and
+  past it all the light reflects: total internal reflection. The graph is θ₂ against θ₁, or sin θ₂ against sin θ₁ (a
+  straight line), with the TIR region shaded.
+- **Semicircular block.** The practical: a ray aimed at the centre of the block, on a protractor. Send the light in
+  through **the flat face**, set an angle, press **Record a reading**, and repeat: the readings table gives both angles
+  (to the nearest degree, as off a protractor), their sines and n, and the graph plots sin θ(air) against
+  sin θ(glass) with a line through the origin whose gradient is n. Send it in through **the curved side** to find the
+  critical angle. Changing the block's refractive index clears the readings.
+- **Optical fibre.** Light enters the end of a fibre at the entry angle and zigzags along the core by TIR, or meets the
+  wall at less than the critical angle and leaks out into the cladding. Change the core's and the cladding's n; the
+  graph shows the angle at the wall against the entry angle, with the acceptance angle marked.
+- **Prism.** White light enters a 60° glass prism and leaves as a spectrum on a card, violet deviated most and red
+  least; choose one colour instead and it isn't split. The graph is the refractive index against wavelength. The
+  spread is drawn 4 times bigger than it really is (a check box turns that off), as it's hard to see otherwise.
+
+![Snell's law at a boundary between air and glass](images/refraction.png)
+
+The readings change with the set-up (the angles, the critical angle, how much light reflects, the gradient, whether
+the fibre keeps the light in, the deviations), and the working is under **The working**. The prism is crown glass,
+its refractive index from Cauchy's formula.
+
 ## Collision Theory
 
 Collision theory for the Grade 11 and 12 rates work in Paper 2: a metal reacting with an acid (like magnesium in
@@ -1334,7 +1363,7 @@ estimates. The Chemistry tool judges its bonds by the same electronegativity rul
 
 ## Teacher mode
 
-**Show to class** in Limiting Reactants, DC Motor, Gas Laws, Molecular Shape and Energy on a Track opens **teacher mode**: the animation as big as the screen allows,
+**Show to class** in Limiting Reactants, DC Motor, Gas Laws, Molecular Shape, Energy on a Track and Refraction and TIR opens **teacher mode**: the animation as big as the screen allows,
 beside one live graph, big readings, big sliders and one line on what is happening (hidden in Question mode). Two
 layouts, with a switch in the bar at the bottom:
 

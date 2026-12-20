@@ -29,6 +29,7 @@ export const EXPLAINED_TOOLS: ReadonlySet<string> = new Set([
   "gas-laws",
   "molecular-shape",
   "energy-track",
+  "refraction",
 ]);
 
 const KEY = "classkernel.site.explanations";

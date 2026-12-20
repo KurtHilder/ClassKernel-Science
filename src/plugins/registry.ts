@@ -268,6 +268,16 @@ export const PLUGINS: PluginManifest[] = [
     load: () => import("./fields/FieldsView").then((m) => m.default),
   },
   {
+    id: "refraction",
+    name: "Refraction and TIR",
+    tagline: "Snell's law, θc and fibres",
+    description:
+      "Light crossing a boundary, for G11 optics, in four set-ups. A flat boundary: choose the two media (air, water, Perspex, glass or diamond) and drag the ray to any angle of incidence; it refracts by Snell's law, n₁ sin θ₁ = n₂ sin θ₂, towards the normal or away from it, with a fainter reflected ray (as bright as Fresnel's equations make it), and past the critical angle all of it reflects: total internal reflection. The semicircular block practical: aim a ray at the centre of the block through its flat face or its curved side, read both angles off the protractor, record five or six readings and plot sin θ(air) against sin θ(glass), whose gradient is the refractive index; through the curved side, find the critical angle. An optical fibre: light zigzags along the core by TIR, or leaks out into the cladding when it enters too steeply, with the acceptance angle. A prism: white light splits into a spectrum, violet bent most, or light of one colour isn't split. The graph beside it changes with the set-up, and the working uses n = c/v, Snell's law and sin θc = n₂/n₁. Question mode hides the answers; Show to class opens teacher mode. Saves the picture and the graph as 300 dpi PNGs; nothing is saved to your data.",
+    icon: "details",
+    group: "physics",
+    load: () => import("./refraction/Refraction").then((m) => m.default),
+  },
+  {
     id: "periodic-table",
     name: "Periodic Table",
     tagline: "Tap an element for its details",
