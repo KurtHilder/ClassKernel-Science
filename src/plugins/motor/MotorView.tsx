@@ -76,8 +76,13 @@ export default function MotorView() {
   /** The run so far (the last KEEP seconds of it), a sample every half millisecond, to draw the graphs and to step back through. */
   const samples = useRef<Sample[]>([]);
 
+  /** The current as the readouts show it, for the ammeter: so the two always agree. */
+  const meter = useRef(0);
+
   const snapNow = useCallback(() => {
     const m = sim.current;
+    const st = useMotor.getState();
+    meter.current = current(st.params, m.theta, m.omega, st.on);
     const all = samples.current;
     const start = all.length ? all[0].t : 0;
     const end = all.length ? all[all.length - 1].t : m.t;
@@ -184,7 +189,7 @@ export default function MotorView() {
   const lookOf = (screen: boolean): Look => {
     const st = useMotor.getState();
     const oo = st.options;
-    return { screen, current: oo.current, forces: oo.forces && !oo.question, hand: oo.hand, rule: oo.rule, question: oo.question, slow: oo.slow, paused: st.paused };
+    return { screen, current: oo.current, forces: oo.forces && !oo.question, hand: oo.hand, rule: oo.rule, question: oo.question, slow: oo.slow, paused: st.paused, meter: meter.current };
   };
 
   const graphData = (): GraphData => {
@@ -346,7 +351,7 @@ export default function MotorView() {
     </>
   );
 
-  const picture = <canvas ref={sceneRef} className="sim-canvas sim-picture" role="img" aria-label="A DC motor: a coil between the poles of a magnet, a split-ring commutator, brushes, a switch and a battery, and the coil seen along its axis" />;
+  const picture = <canvas ref={sceneRef} className="sim-canvas sim-picture" role="img" aria-label="A DC motor: a coil between the poles of a magnet, a split-ring commutator, brushes, a switch, an ammeter and a battery, and the coil seen along its axis" />;
   const graph = <canvas ref={graphRef} className="sim-canvas" role="img" aria-label={GRAPHS.find((g) => g.id === o.graph)!.name + " graph"} />;
 
   if (classView) {

@@ -47,6 +47,8 @@ export interface Look {
   /** The time scale: how many times slower than the motor the picture runs. */
   slow: number;
   paused: boolean;
+  /** The current the ammeter shows, A: as the readouts show it (they refresh a few times a second). */
+  meter: number;
 }
 
 // ---------- the 3D view ----------
@@ -286,7 +288,7 @@ export function drawMotor(ctx: CanvasRenderingContext2D, p: MotorParams, theta: 
     ctx.strokeRect(c.x - 9, c.y - 9, 18, 18);
   }
   cell(ctx, batteryX, wireY, !p.reversed);
-  ammeter(ctx, rightX, meterY, i, p.voltage / p.resistance, look);
+  ammeter(ctx, rightX, meterY, look.meter, p.voltage / p.resistance, look);
   // The switch: a blade from one contact to the other, open or closed.
   for (const x of [switchX - 26, switchX + 26]) {
     ctx.beginPath();
@@ -329,7 +331,7 @@ export function drawMotor(ctx: CanvasRenderingContext2D, p: MotorParams, theta: 
   text(ctx, on ? "switch closed" : "switch open", switchX, wireY + 60, "center", 15, grey);
   // The ammeter's reading beside it, unless the class is to say.
   text(ctx, "ammeter", rightX + 40, meterY - 9, "left", 15, grey);
-  text(ctx, look.question ? "? A" : `${formatNumber(Math.abs(i) < 0.005 ? 0 : Math.abs(i), 2)} A`, rightX + 40, meterY + 11, "left", 17, look.screen ? COLOURS.current : INK, "700");
+  text(ctx, look.question ? "? A" : `${formatNumber(Math.abs(look.meter) < 0.005 ? 0 : Math.abs(look.meter), 2)} A`, rightX + 40, meterY + 11, "left", 17, look.screen ? COLOURS.current : INK, "700");
   const coilAt = P3(2.85, 1.3, -1.8);
   text(ctx, "coil", coilAt.x + 6, coilAt.y + 4, "left", 15, grey);
   ctx.strokeStyle = grey;

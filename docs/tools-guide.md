@@ -254,8 +254,10 @@ F<sub>N</sub> = 73 N, F<sub>f</sub> = 14,6 N), and every set-up obeys F<sub>net<
   F<sub>f</sub>, T, F); type your own to change it, with `F_g` for a subscript and `F_{net}` for a longer one.
 - A slanted force can show its **Components**, dashed, as the two shorter sides of a right-angled triangle
   (*F cos 30°* and *F sin 30°*).
-- Forces that point the same way are drawn side by side, not on top of each other. The top panel lists each
-  object's net force, or says it is balanced.
+- Forces that point the same way are drawn side by side, not on top of each other, and the dot is drawn a little
+  bigger so that each of them leaves the dot. The top panel lists each object's net force, or says it is balanced.
+
+![Two blocks joined by a string: tension and friction both point left on the 5 kg block, side by side from a bigger dot](images/free-body-two-blocks.png)
 
 **The labels**
 
@@ -578,7 +580,8 @@ the coil turns.
 ![The DC motor running, with the right-hand rule for side P](images/dc-motor.png)
 
 **Close the switch** and the current in the coil's sides feels a force, **F = NBIL** on each side (BIL on each wire, N
-wires along a side). The two forces are equal and opposite, so they turn the coil. Every half turn, just as the coil's
+wires along a side). The **ammeter** up the right-hand side of the circuit shows whether a current flows: its needle
+swings over with the current, and its reading is beside it (hidden in Question mode). The two forces are equal and opposite, so they turn the coil. Every half turn, just as the coil's
 plane passes perpendicular to the field, the **split ring** reverses the current, so the forces swap and the coil
 keeps turning the same way.
 
@@ -606,12 +609,19 @@ plane perpendicular to the field the forces line up through the axis: started th
 - **Speed–time** and **Current–time**: the motor speeding up to a steady speed, with a ripple every half turn. With
   back emf on, the current falls as it speeds up.
 
-The readings: the current, the force on one side, the torque, the speed in rpm and the angle turned. **The working**
+The readings: the current, the force on one side, the torque, the speed in rpm, the angle turned and the time. **The working**
 sets out I = V / R (or (V − ε) / R), F = NBIL with the numbers, the direction, the turning effect at this angle and what
 the split ring does.
 
-**It is a model of a real small motor.** It turns a few thousand times a minute, so the picture is slowed down 50
-times; the speeds, the times and the graphs are the real ones.
+**The time.** **Slowed down** sets how much slower than the motor the picture runs: 10, 25, 50 (at first), 100 or
+250 times. **Pause** stops the motor in time, and **Carry on** runs it on. Under the picture, the time controls step
+the run on or back **1 ms**, **10 ms** or **0,1 s** at a time (or the ← and → keys; hold a button to keep going), and
+the slider goes to any moment of the last 20 s of the run. Stepping back goes through the run as it was; change a
+setting there, or close the switch, and it runs on anew from that moment. The **Time** reading is the motor's own
+time since Start again.
+
+**It is a model of a real small motor.** It turns a few thousand times a minute, so the picture is slowed down; the
+speeds, the times and the graphs are the real ones.
 
 ## Faraday's Law
 
