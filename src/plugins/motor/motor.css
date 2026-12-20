@@ -8,3 +8,5 @@
 .dm-ask li { margin-bottom: 8px; }
 .dm-ask details { margin-top: 2px; color: var(--text-dim); }
 .dm-ask summary { cursor: pointer; font-size: 12px; }
+.dm-slow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 4px 0 8px; }
+.dm-slow .seg { flex-wrap: wrap; }

@@ -9,14 +9,16 @@ import { Fragment, ReactNode, useCallback, useEffect, useRef, useState } from "r
 import { useAppPick } from "../../store/appStore";
 import { savePluginFile } from "../host";
 import { canvasToPng, mm } from "../png";
-import { formatNumber } from "../numbers";
+import { formatFixed, formatNumber } from "../numbers";
 import { enterFullscreen, restoreWindow } from "../../lib/teachingWindow";
 import Icon from "../../components/Icon";
 import Segmented from "../../components/Segmented";
 import { printCanvas, sizeCanvas } from "../shared/canvas";
 import { Memo, NumberField } from "../shared/SimControls";
 import TeacherMode, { TeacherReadout, TeacherSlider } from "../shared/TeacherMode";
-import { MotorState, SLOW, Sample, backEmf, current, direction, forceOnP, memo, motorTorque, position, rpm, run, sideCurrent, sideForce, startState, turnedDeg, clockwise } from "./motor";
+import TimeControls, { useStepKeys } from "../shared/TimeControls";
+import { stepTime } from "../shared/timeSteps";
+import { KEEP, MotorState, SLOWS, Sample, backEmf, current, direction, forceOnP, memo, motorTorque, position, rpm, run, sampleIndex, sampleOf, sideCurrent, sideForce, startState, stateAt, turnedDeg, clockwise } from "./motor";
 import { APP_H, APP_W, GRAPH_H, GRAPH_W, GraphData, Look, SMALL_H, SMALL_W, drawGraph, drawMotor } from "./drawing";
 import { GRAPHS, GraphKind, HandRule, useMotor } from "./motorStore";
 import "../shared/sim-controls.css";
@@ -46,9 +48,15 @@ const RULES: Array<{ value: HandRule; label: string }> = [
 
 /** What the readouts and words show, refreshed a few times a second. */
 interface Snap {
+  t: number;
   theta: number;
   omega: number;
+  /** The run kept to step through, s: from start to end. */
+  start: number;
+  end: number;
 }
+
+const SLOW_OPTIONS = SLOWS.map((v) => ({ value: v as number, label: `${v}×` }));
 
 export default function MotorView() {
   const { showToast } = useAppPick("showToast");
@@ -59,20 +67,57 @@ export default function MotorView() {
   const [classView, setClassView] = useState(false);
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
-  const [snap, setSnap] = useState<Snap>({ theta: startState().theta, omega: 0 });
+  const [snap, setSnap] = useState<Snap>({ t: 0, theta: startState().theta, omega: 0, start: 0, end: 0 });
   const sceneRef = useRef<HTMLCanvasElement | null>(null);
   const graphRef = useRef<HTMLCanvasElement | null>(null);
   const classViewRef = useRef(classView);
   classViewRef.current = classView;
   const sim = useRef<MotorState>(startState());
+  /** The run so far (the last KEEP seconds of it), a sample every half millisecond, to draw the graphs and to step back through. */
   const samples = useRef<Sample[]>([]);
+
+  const snapNow = useCallback(() => {
+    const m = sim.current;
+    const all = samples.current;
+    const start = all.length ? all[0].t : 0;
+    const end = all.length ? all[all.length - 1].t : m.t;
+    setSnap((old) => (old.t === m.t && old.theta === m.theta && old.omega === m.omega && old.start === start && old.end === end ? old : { t: m.t, theta: m.theta, omega: m.omega, start, end }));
+  }, []);
+
+  /** The motor runs on from where it is for dt (real) seconds, with the settings as they are, adding to the run. */
+  const advance = (dt: number) => {
+    const st = useMotor.getState();
+    const { state, samples: fresh } = run(st.params, sim.current, st.on, dt);
+    sim.current = state;
+    const all = samples.current;
+    for (const x of fresh) all.push(x);
+    // The moment it reached too, so the run ends where the motor is.
+    if (!all.length || all[all.length - 1].t < state.t - 1e-9) all.push(sampleOf(st.params, state, st.on));
+    // Let go of the start of a long run, a second at a time.
+    if (all[0].t < state.t - KEEP - 1) all.splice(0, sampleIndex(all, state.t - KEEP));
+  };
 
   // Start again: the coil back along the field, at rest, and the graphs cleared.
   useEffect(() => {
+    const st = useMotor.getState();
     sim.current = startState();
-    samples.current = [];
-    setSnap({ theta: sim.current.theta, omega: 0 });
-  }, [s.resets]);
+    samples.current = [sampleOf(st.params, sim.current, st.on)];
+    snapNow();
+  }, [s.resets, snapNow]);
+
+  // Stepped back and then changed (the switch, a value): the run from here on is the new one.
+  useEffect(
+    () =>
+      useMotor.subscribe((st, old) => {
+        if (st.params === old.params && st.on === old.on) return;
+        const all = samples.current;
+        const now = sim.current;
+        if (all.length && all[all.length - 1].t > now.t + 1e-9) all.splice(sampleIndex(all, now.t + 1e-9));
+        if (!all.length || all[all.length - 1].t < now.t - 1e-9) all.push(sampleOf(st.params, now, st.on));
+        snapNow();
+      }),
+    [snapNow],
+  );
 
   // The run loop: the motor run on in real time, shown slowed down.
   useEffect(() => {
@@ -85,33 +130,70 @@ export default function MotorView() {
       last = now;
       const st = useMotor.getState();
       const moving = st.on || sim.current.omega !== 0;
-      if (moving) {
-        const { state, samples: fresh } = run(st.params, sim.current, st.on, dt / SLOW);
-        sim.current = state;
-        if (fresh.length) {
-          const keep = state.t - 1;
-          samples.current = samples.current.concat(fresh).filter((x) => x.t >= keep);
-        }
+      if (moving && !st.paused) {
+        // Carrying on from a moment stepped back to: the run from there on is run again.
+        const all = samples.current;
+        if (all.length && all[all.length - 1].t > sim.current.t + 1e-9) all.splice(sampleIndex(all, sim.current.t + 1e-9));
+        advance(dt / st.options.slow);
       }
       draw();
       if (now - lastSnap > 120) {
         lastSnap = now;
-        setSnap((old) => (old.theta === sim.current.theta && old.omega === sim.current.omega ? old : { theta: sim.current.theta, omega: sim.current.omega }));
+        snapNow();
       }
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // ---------- choosing a moment ----------
+
+  /** To a moment in the run, paused there: one kept, or further on (the motor runs on to it). */
+  const goTo = useCallback(
+    (t: number) => {
+      const st = useMotor.getState();
+      if (!st.paused) st.setPaused(true);
+      const all = samples.current;
+      const start = all.length ? all[0].t : 0;
+      const target = Math.max(start, t);
+      const kept = stateAt(all, target);
+      if (kept) sim.current = kept;
+      else {
+        // Past the end of the run: from its end, on to the moment.
+        const last = all[all.length - 1];
+        if (last) sim.current = { t: last.t, theta: last.theta, omega: last.omega };
+        if (target > sim.current.t) advance(target - sim.current.t);
+      }
+      snapNow();
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [snapNow],
+  );
+
+  /** A step back or on, from wherever the run is: it pauses there. */
+  const stepBy = useCallback(
+    (dir: 1 | -1) => {
+      const st = useMotor.getState();
+      goTo(stepTime(sim.current.t, st.options.step, dir, Number.MAX_SAFE_INTEGER));
+    },
+    [goTo],
+  );
+  useStepKeys(stepBy);
 
   const lookOf = (screen: boolean): Look => {
     const st = useMotor.getState();
     const oo = st.options;
-    return { screen, current: oo.current, forces: oo.forces && !oo.question, hand: oo.hand, rule: oo.rule, question: oo.question };
+    return { screen, current: oo.current, forces: oo.forces && !oo.question, hand: oo.hand, rule: oo.rule, question: oo.question, slow: oo.slow, paused: st.paused };
   };
 
   const graphData = (): GraphData => {
     const st = useMotor.getState();
-    return { kind: st.options.graph, params: st.params, theta: sim.current.theta, omega: sim.current.omega, on: st.on, samples: samples.current, t: sim.current.t };
+    // The run up to the moment shown (it may have been stepped back).
+    const all = samples.current;
+    const now = sim.current.t;
+    const upTo = all.length && all[all.length - 1].t <= now + 1e-9 ? all : all.slice(0, sampleIndex(all, now + 1e-9));
+    return { kind: st.options.graph, params: st.params, theta: sim.current.theta, omega: sim.current.omega, on: st.on, samples: upTo, t: now };
   };
 
   const draw = () => {
@@ -161,6 +243,7 @@ export default function MotorView() {
   // ---------- what to show ----------
 
   const { theta, omega } = snap;
+  const paused = s.paused;
   const i = current(p, theta, omega, on);
   const f = sideForce(p, i);
   const tq = clockwise(motorTorque(p, theta, i));
@@ -184,6 +267,15 @@ export default function MotorView() {
     { id: "torque", label: "Torque (turning effect)", value: reading(fmt(Math.abs(tq), 4), "N·m") },
     { id: "speed", label: "Speed", value: reading(formatNumber(Math.round(Math.abs(speed)), 0), "rpm") },
     { id: "angle", label: "Angle turned", value: `${Math.round(turned) % 360}°` },
+    {
+      id: "time",
+      label: "Time",
+      value: (
+        <>
+          {formatFixed(snap.t, 3)} <small>s</small>
+        </>
+      ),
+    },
     ...(p.backEmf ? [{ id: "emf", label: "Back emf", value: reading(fmt(Math.abs(eb), 2), "V") }] : []),
   ];
 
@@ -201,14 +293,28 @@ export default function MotorView() {
     if (p.backEmf) now += " As it speeds up, the turning coil induces a back emf that opposes the battery, so the current falls.";
   }
 
+  if (paused) now += " (Paused: step on or back a millisecond at a time, or Carry on.)";
+
   const steps = memo(p, theta, omega, on);
-  const model = `The motor is a small one, turning a few thousand times a minute, so the picture is slowed down ${SLOW} times; the speeds, times and graphs are the real ones. The coil is square; each side in the field is as long as the coil is wide. The load is a steady turning effect against the motion.${p.backEmf ? " Back emf goes beyond the SAG: it is here to show why a real motor's current falls as it speeds up." : ""}`;
+  const model = `The motor is a small one, turning a few thousand times a minute, so the picture is slowed down (${o.slow} times now; choose 10 to 250 times); the speeds, times and graphs are the real ones, and so is the time you step through. The coil is square; each side in the field is as long as the coil is wide. The load is a steady turning effect against the motion.${p.backEmf ? " Back emf goes beyond the SAG: it is here to show why a real motor's current falls as it speeds up." : ""}`;
 
   const switchButton = (
     <button className="primary" onClick={() => s.setOn(!on)}>
       <Icon name={on ? "pause" : "bolt"} size={20} /> {on ? "Open the switch" : "Close the switch"}
     </button>
   );
+  const pauseButton = (
+    <button
+      onClick={() => {
+        s.setPaused(!paused);
+        snapNow();
+      }}
+      title={paused ? "Run on from this moment" : "Stop the motor in time, to look or to step through it"}>
+      <Icon name={paused ? "play_arrow" : "pause"} size={20} /> {paused ? "Carry on" : "Pause"}
+    </button>
+  );
+  const slowPicker = <Segmented<number> small label="Slowed down" options={SLOW_OPTIONS} value={o.slow} onChange={(v) => s.setOptions({ slow: v })} />;
+  const timeStrip = <TimeControls t={snap.t} start={snap.start} end={Math.max(snap.end, snap.t)} step={o.step} onStep={stepBy} onGo={goTo} onStepSize={(v) => s.setOptions({ step: v })} />;
   const reverseButton = (
     <button onClick={() => s.setParams({ reversed: !p.reversed })} title="Turn the battery round">
       <Icon name="swap_horiz" size={20} /> Reverse the battery
@@ -254,9 +360,11 @@ export default function MotorView() {
         readouts={readoutList.filter((x) => x.id !== "angle")}
         now={q ? null : now}
         onClose={closeClassView}
+        under={timeStrip}
         bar={
           <>
             {switchButton}
+            {pauseButton}
             {reverseButton}
             {againButton}
             {questionButton}
@@ -264,6 +372,10 @@ export default function MotorView() {
         }
         controls={
           <>
+            <div className="dm-slow">
+              <span className="sim-field-label">Slowed down</span>
+              {slowPicker}
+            </div>
             <TeacherSlider label="Voltage" unit="V" value={p.voltage} min={0} max={12} step={0.5} decimals={1} affects={["current", "force", "torque", "speed", "emf"]} onChange={(v) => s.setParams({ voltage: v })} />
             <TeacherSlider label="Magnetic field" unit="T" value={p.field} min={0} max={0.5} step={0.01} decimals={2} affects={["force", "torque", "speed", "emf"]} onChange={(v) => s.setParams({ field: v })} />
             <TeacherSlider label="Turns" unit="" value={p.turns} min={1} max={100} step={1} decimals={0} affects={["force", "torque", "speed", "emf"]} onChange={(v) => s.setParams({ turns: v })} />
@@ -288,7 +400,14 @@ export default function MotorView() {
             {switchButton}
             {againButton}
           </div>
-          <div className="row sim-row">{reverseButton}</div>
+          <div className="row sim-row">
+            {pauseButton}
+            {reverseButton}
+          </div>
+          <div className="dm-slow">
+            <span className="sim-field-label">Slowed down</span>
+            {slowPicker}
+          </div>
           <div className="row sim-row">
             {questionButton}
             <button onClick={openClassView} title="Teacher mode: the motor big, with the graph and the controls beside it">
@@ -348,6 +467,7 @@ export default function MotorView() {
       <div className="sim-main">
         <div className="sim-board">
           <div className="sim-canvas-box">{picture}</div>
+          {timeStrip}
           <div className="sim-seg dm-graph-picker">{graphPicker}</div>
           <div className="sim-canvas-box">{graph}</div>
           <div className="sim-readouts">

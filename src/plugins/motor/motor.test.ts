@@ -10,13 +10,17 @@ import {
   position,
   rpm,
   run,
+  sampleIndex,
+  sampleOf,
   sideCurrent,
   sideForce,
   startState,
+  stateAt,
   thetaAt,
   torqueCurve,
   turnedDeg,
 } from "./motor";
+import { validOptions } from "./motorStore";
 
 const P = (o: Partial<MotorParams> = {}): MotorParams => ({ ...DEFAULT_PARAMS, ...o });
 
@@ -109,5 +113,35 @@ describe("the DC motor", () => {
     expect(steps[1].lines).toContain("= 1,5 N");
     expect(steps[2].lines[1]).toMatch(/clockwise/);
     expect(memo(P(), 0, 0, false)[0].head).toBe("Switch off");
+  });
+
+  it("keeps its run to step back through: the angle and speed at any moment, in proportion between samples", () => {
+    const p = P();
+    const first = sampleOf(p, startState(), true);
+    const { state, samples } = run(p, startState(), true, 0.02);
+    const all = [first, ...samples];
+    expect(all.every((x, k) => k === 0 || x.t > all[k - 1].t)).toBe(true);
+    // A sample every half millisecond.
+    expect(samples.length).toBeGreaterThanOrEqual(39);
+    expect(sampleIndex(all, 0)).toBe(0);
+    expect(sampleIndex(all, 1)).toBe(all.length);
+    // At a sample, that sample; between two, in proportion.
+    const k = 10;
+    expect(stateAt(all, all[k].t)!.theta).toBeCloseTo(all[k].theta, 10);
+    const mid = stateAt(all, (all[k].t + all[k + 1].t) / 2)!;
+    expect(mid.theta).toBeCloseTo((all[k].theta + all[k + 1].theta) / 2, 10);
+    expect(mid.omega).toBeCloseTo((all[k].omega + all[k + 1].omega) / 2, 10);
+    // Outside the run: nothing kept.
+    expect(stateAt(all, -0.001)).toBeNull();
+    expect(stateAt(all, state.t + 0.01)).toBeNull();
+    expect(stateAt([], 0)).toBeNull();
+  });
+
+  it("remembers a time scale and a step size only if they are ones it offers", () => {
+    expect(validOptions({}).slow).toBe(50);
+    expect(validOptions({ slow: 10 }).slow).toBe(10);
+    expect(validOptions({ slow: 37 }).slow).toBe(50);
+    expect(validOptions({ step: 0.01 }).step).toBe(0.01);
+    expect(validOptions({ step: 3 }).step).toBe(0.001);
   });
 });
