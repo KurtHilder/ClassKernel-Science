@@ -335,8 +335,8 @@ export default function MotorView() {
       <Icon name={q ? "visibility" : "quiz"} size={20} /> {q ? "Show the answers" : "Question mode"}
     </button>
   );
-  const graphPicker = (
-    <Segmented<GraphKind> small label="The graph" options={GRAPHS.map((g) => ({ value: g.id, label: g.name }))} value={o.graph} onChange={(v) => s.setOptions({ graph: v })} />
+  const graphPicker = (short: boolean) => (
+    <Segmented<GraphKind> small label="The graph" options={GRAPHS.map((g) => ({ value: g.id, label: short ? g.short : g.name }))} value={o.graph} onChange={(v) => s.setOptions({ graph: v })} />
   );
   const check = (label: ReactNode, checked: boolean, onChange: (v: boolean) => void) => (
     <label className="sim-check">
@@ -361,7 +361,7 @@ export default function MotorView() {
         title="DC Motor"
         picture={picture}
         graph={graph}
-        graphPicker={graphPicker}
+        graphPicker={graphPicker(true)}
         readouts={readoutList.filter((x) => x.id !== "angle")}
         now={q ? null : now}
         onClose={closeClassView}
@@ -473,7 +473,7 @@ export default function MotorView() {
         <div className="sim-board">
           <div className="sim-canvas-box">{picture}</div>
           {timeStrip}
-          <div className="sim-seg dm-graph-picker">{graphPicker}</div>
+          <div className="sim-seg dm-graph-picker">{graphPicker(false)}</div>
           <div className="sim-canvas-box">{graph}</div>
           <div className="sim-readouts">
             {readoutList.map((x) => (

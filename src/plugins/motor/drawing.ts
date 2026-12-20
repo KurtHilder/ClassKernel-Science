@@ -8,7 +8,7 @@
 // the force on each side, and which way the coil turns; below that, if asked
 // for, a hand rule for side P.
 
-import { arrow, arrowHead, line, text } from "../shared/canvas";
+import { FONT, arrow, arrowHead, line, text } from "../shared/canvas";
 import { formatTick, niceScale, tickValues } from "../scale";
 import { formatNumber } from "../numbers";
 import {
@@ -390,7 +390,6 @@ function drawEndView(ctx: CanvasRenderingContext2D, p: MotorParams, theta: numbe
     ctx.setLineDash([]);
     arrowHead(ctx, cx + fs * 108, cy + dy, fs > 0 ? 0 : Math.PI, 9);
   }
-  text(ctx, "magnetic field", cx, cy - 104, "center", 14, look.screen ? "#607d8b" : INK);
 
   // The coil: a line through the axis; side P at d, side Q opposite.
   const d = { x: -Math.sin(theta), y: Math.cos(theta) };
@@ -421,7 +420,8 @@ function drawEndView(ctx: CanvasRenderingContext2D, p: MotorParams, theta: numbe
   const fP = forceOnP(p, theta, i);
   const mark = (c: { x: number; y: number }, out: number, name: string, up: number) => {
     if (look.forces && up !== 0) {
-      const len = forceLength(sideForce(p, i)) * 0.9;
+      // Shorter than in the 3D view, so the arrows stay clear of the title above and the key below.
+      const len = 16 + (24 * (forceLength(sideForce(p, i)) - 24)) / 56;
       ctx.strokeStyle = look.screen ? COLOURS.force : INK;
       ctx.fillStyle = ctx.strokeStyle;
       ctx.lineWidth = 3;
@@ -452,14 +452,32 @@ function drawEndView(ctx: CanvasRenderingContext2D, p: MotorParams, theta: numbe
   mark(a, sc, "P", fP);
   mark(b, -sc, "Q", -fP);
 
-  // The key, under the view.
-  const ky = cy + 128;
-  if (look.current || look.forces) {
-    const parts: string[] = [];
-    if (look.current) parts.push("⊙ current out of the page   ⊗ into it");
-    if (look.forces) parts.push("F: force on the side");
-    parts.forEach((s, k) => text(ctx, s, cx, ky + k * 19, "center", 13, grey));
+  // The key, under the view: the current's marks, then the forces and the field lines.
+  const ky = cy + 132;
+  let row = ky;
+  if (look.current) {
+    text(ctx, "⊙ current out of the page   ⊗ into it", cx, row, "center", 13, grey);
+    row += 19;
   }
+  ctx.font = `400 13px ${FONT}`;
+  const forceKey = look.forces ? "F: force on the side      " : "";
+  const fieldKey = "magnetic field";
+  const sample = 30;
+  const w = ctx.measureText(forceKey).width + sample + 6 + ctx.measureText(fieldKey).width;
+  let x = cx - w / 2;
+  if (forceKey) {
+    text(ctx, forceKey, x, row, "left", 13, grey);
+    x += ctx.measureText(forceKey).width;
+  }
+  ctx.strokeStyle = look.screen ? "#90a4ae" : "#666";
+  ctx.fillStyle = ctx.strokeStyle;
+  ctx.lineWidth = 1.2;
+  ctx.setLineDash([5, 4]);
+  line(ctx, x, row, x + sample - 6, row);
+  ctx.setLineDash([]);
+  arrowHead(ctx, x + sample, row, 0, 8);
+  ctx.font = `400 13px ${FONT}`;
+  text(ctx, fieldKey, x + sample + 6, row, "left", 13, grey);
   if (look.hand && !look.question) drawHand(ctx, p, sc, fP, look, { x: cx, y: 470 });
 }
 

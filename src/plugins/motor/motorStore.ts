@@ -9,10 +9,11 @@ import { knownStep } from "../shared/timeSteps";
 export type GraphKind = "torque" | "speed" | "current";
 export type HandRule = "right" | "fleming";
 
-export const GRAPHS: Array<{ id: GraphKind; name: string }> = [
-  { id: "torque", name: "Torque–angle" },
-  { id: "speed", name: "Speed–time" },
-  { id: "current", name: "Current–time" },
+/** The graphs, with a short name for teacher mode's narrow panel (the graph's axes say the rest). */
+export const GRAPHS: Array<{ id: GraphKind; name: string; short: string }> = [
+  { id: "torque", name: "Torque–angle", short: "Torque" },
+  { id: "speed", name: "Speed–time", short: "Speed" },
+  { id: "current", name: "Current–time", short: "Current" },
 ];
 
 interface Options {
