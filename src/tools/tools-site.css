@@ -107,13 +107,20 @@
 .site-group-chemistry { --g: var(--g-chemistry); --g-on: var(--g-chemistry-on); --g-soft: var(--g-chemistry-soft); --g-ink: var(--g-chemistry-ink); }
 .site-group-sensors { --g: var(--g-sensors); --g-on: var(--g-sensors-on); --g-soft: var(--g-sensors-soft); --g-ink: var(--g-sensors-ink); }
 
-/* Four columns on a wide screen, and five groups: the phone sensors go under the
-   classroom tools, the shortest list, and the other three run the full height. */
+/* Four columns on a wide screen, and five groups. Physics, the longest list, is two
+   columns wide with its tools in two lists, and the assessment tools go under it, also
+   two wide; the phone sensors go under the classroom tools; chemistry runs the full
+   height. So on a 1920 × 1080 projector every tool is in view at once. */
 @media (min-width: 1241px) {
-  .site-groups { grid-template-rows: auto 1fr; }
+  .site-groups { grid-template-rows: auto auto 1fr; }
   .site-group-classroom { grid-column: 1; grid-row: 1; }
-  .site-group-sensors { grid-column: 1; grid-row: 2; }
-  .site-group-assessment, .site-group-physics, .site-group-chemistry { grid-row: 1 / span 2; }
+  .site-group-sensors { grid-column: 1; grid-row: 2 / span 2; }
+  .site-group-physics { grid-column: 2 / span 2; grid-row: 1 / span 2; }
+  .site-group-assessment { grid-column: 2 / span 2; grid-row: 3; }
+  .site-group-chemistry { grid-column: 4; grid-row: 1 / span 3; }
+  /* Down the first list, then the second, as they are read. */
+  :is(.site-group-physics, .site-group-assessment) .site-tools { columns: 2; column-gap: 6px; }
+  :is(.site-group-physics, .site-group-assessment) .site-tools > li { break-inside: avoid; }
 }
 
 .site-group-head { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; background: var(--site-group-head, var(--g-soft)); }
