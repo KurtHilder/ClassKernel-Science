@@ -2030,6 +2030,45 @@ test.describe("wave machine", () => {
     expect((await download).suggestedFilename()).toBe("wave_machine_waves_position.png");
   });
 
+  test("pause, then step a tenth of a second on and back; the time scale; a pulse sent from a moment stepped back to", async ({ page }) => {
+    const time = async () => Number((await readout(page, "Time").innerText()).replace(/[^\d,]/g, "").replace(",", "."));
+    const slowed = page.getByRole("group", { name: "Slowed down" });
+    await slowed.getByRole("button", { name: "2×" }).click();
+    await expect(slowed.getByRole("button", { name: "2×" })).toHaveAttribute("aria-pressed", "true");
+    await slowed.getByRole("button", { name: "Real time" }).click();
+    await expect(async () => expect(await time()).toBeGreaterThan(1)).toPass({ timeout: 15_000 });
+    await page.getByRole("button", { name: "Pause", exact: true }).click();
+    const at = await time();
+    await page.waitForTimeout(300);
+    expect(await time()).toBe(at);
+
+    await page.getByRole("button", { name: "Forward 0,1 s" }).click();
+    const next = Math.floor(at * 10 + 1e-6) / 10 + 0.1;
+    await expect.poll(time).toBeCloseTo(next, 3);
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("ArrowLeft");
+    await expect.poll(time).toBeCloseTo(next - 0.3, 3);
+    await page.getByRole("group", { name: "Step size" }).getByRole("button", { name: "10 ms" }).click();
+    await page.getByRole("button", { name: "Forward 10 ms" }).click();
+    await expect.poll(time).toBeCloseTo(next - 0.29, 3);
+
+    // Pulses: send one, step back to before it left, then send one from there.
+    await mode(page, "Pulses");
+    await expect(readout(page, "Time")).toHaveText("0,000 s");
+    await page.getByRole("button", { name: "Send from the left" }).click();
+    await page.waitForTimeout(600);
+    await page.getByRole("button", { name: "Pause", exact: true }).click();
+    await page.getByRole("group", { name: "Step size" }).getByRole("button", { name: "0,1 s" }).click();
+    await page.getByRole("button", { name: "Back 0,1 s" }).click();
+    const back = await time();
+    await page.getByRole("button", { name: "Send from the right" }).click();
+    await expect(page.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
+    await expect(async () => expect(await time()).toBeGreaterThan(back + 0.2)).toPass({ timeout: 15_000 });
+    await page.getByRole("button", { name: "Back to the start" }).click();
+    await expect(readout(page, "Time")).toHaveText("0,000 s");
+  });
+
   test("teacher mode: the frequency slider flashes λ and T, not v", async ({ page }) => {
     await page.getByRole("button", { name: "Show to class" }).click();
     const tm = page.getByRole("dialog", { name: "Wave Machine: teacher mode" });

@@ -8,21 +8,31 @@ import { Fragment, ReactNode, useCallback, useEffect, useRef, useState } from "r
 import { useAppPick } from "../../store/appStore";
 import { savePluginFile } from "../host";
 import { canvasToPng, mm } from "../png";
-import { formatNumber } from "../numbers";
+import { formatFixed, formatNumber } from "../numbers";
 import { enterFullscreen, restoreWindow } from "../../lib/teachingWindow";
 import Icon from "../../components/Icon";
 import Segmented from "../../components/Segmented";
 import { printCanvas, sizeCanvas } from "../shared/canvas";
 import { Memo, MemoStep, NumberField, Sub } from "../shared/SimControls";
 import TeacherMode, { TeacherReadout, TeacherSlider } from "../shared/TeacherMode";
+import TimeControls, { useStepKeys } from "../shared/TimeControls";
+import { stepTime } from "../shared/timeSteps";
 import { EndKind, LENGTH, MODES, PULSE_WIDTH, WaveKind, WaveMode, WaveParams, WaveState, displacementAt, memo, sendPulse, standingFrequency, standingWavelength, startState, step, wavelength } from "./waveModel";
 import { APP_H, APP_W, GRAPH_H, GRAPH_W, Look, SMALL_H, SMALL_W, drawGraph, drawScene, graphTitle } from "./drawing";
-import { LIMITS, WaveGraph, useWaves } from "./waveStore";
+import { LIMITS, SLOWS, WaveGraph, useWaves } from "./waveStore";
 import "../shared/sim-controls.css";
 import "./wave-machine.css";
 
 const PRINT_MM_PER_UNIT = 0.15;
-const HISTORY_SECONDS = 12;
+/** How much of the run is kept, s: for the graph against time, and to step back through. */
+const KEEP = 20;
+/** How often the run is noted down to step back to, s (in between, the waves are worked out from the note before). */
+const NOTE_EVERY = 0.05;
+/** The longest single step of the model, s, so a fast pulse's reflection is smooth. */
+const SUB_STEP = 0.01;
+const SLOW_OPTIONS = SLOWS.map((v) => ({ value: v as number, label: v === 1 ? "Real time" : `${v}×` }));
+
+const copyOf = (s: WaveState): WaveState => ({ ...s, pulses: s.pulses.map((q) => ({ ...q })) });
 /** Two decimals at most, with a true minus sign. */
 const n2 = (x: number) => formatNumber(x, 2).replace(/^-0$/, "0").replace(/^-/, "−");
 const metres = (x: number) => `${n2(x)} m`;
@@ -90,6 +100,10 @@ export default function WaveMachine() {
   const graphRef = useRef<HTMLCanvasElement | null>(null);
   const stateRef = useRef<WaveState>(startState());
   const historyRef = useRef<Array<[number, number]>>([]);
+  /** The run noted down every NOTE_EVERY seconds, since the start or the last change of setting, to step back through. */
+  const notesRef = useRef<WaveState[]>([startState()]);
+  /** How far the run has got (it may have been stepped back from), s. */
+  const reachRef = useRef(0);
   const classViewRef = useRef(classView);
   classViewRef.current = classView;
   const runningRef = useRef(running);
@@ -107,8 +121,60 @@ export default function WaveMachine() {
     const scene = sceneRef.current && sizeCanvas(sceneRef.current, APP_W, APP_H, fit);
     if (scene) drawScene(scene, s.params, stateRef.current, look);
     const graph = graphRef.current && (fit ? sizeCanvas(graphRef.current, SMALL_W, SMALL_H, true) : sizeCanvas(graphRef.current, GRAPH_W, GRAPH_H, false));
-    if (graph) drawGraph(graph, { kind: s.options.graph, p: s.params, s: stateRef.current, history: historyRef.current }, { ...look, values: s.options.values }, fit);
+    if (graph) drawGraph(graph, { kind: s.options.graph, p: s.params, s: stateRef.current, history: historyUpToNow() }, { ...look, values: s.options.values }, fit);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  /** The red particle's displacement up to the moment shown (it may have been stepped back). */
+  const historyUpToNow = () => {
+    const h = historyRef.current;
+    const t = stateRef.current.t + 1e-9;
+    return h.length && h[h.length - 1][0] > t ? h.filter(([tt]) => tt <= t) : h;
+  };
+
+  /** Runs on from the moment shown for `total` seconds, with the settings as they are, noting it down. */
+  const advance = (total: number) => {
+    const s = useWaves.getState();
+    const sim = stateRef.current;
+    const h = historyRef.current;
+    const notes = notesRef.current;
+    const n = Math.max(1, Math.ceil(total / SUB_STEP - 1e-9));
+    for (let k = 0; k < n; k++) {
+      step(sim, s.params, total / n);
+      h.push([sim.t, displacementAt(sim, s.params, s.params.mark)]);
+      if (!notes.length || sim.t - notes[notes.length - 1].t >= NOTE_EVERY - 1e-9) notes.push(copyOf(sim));
+    }
+    while (h.length && h[0][0] < sim.t - KEEP) h.shift();
+    while (notes.length > 1 && notes[1].t <= sim.t - KEEP) notes.shift();
+    reachRef.current = sim.t;
+  };
+
+  /** The run as it was at time t (within what is kept): from the note before it, run on. */
+  const stateAt = (t: number): WaveState => {
+    const notes = notesRef.current;
+    let k = notes.length - 1;
+    while (k > 0 && notes[k].t > t + 1e-9) k--;
+    const s = copyOf(notes[k]);
+    if (t > s.t + 1e-12) step(s, useWaves.getState().params, t - s.t);
+    return s;
+  };
+
+  /** Stepped back and then changed (a pulse sent, Carry on): the run from here on is the new one. */
+  const branch = () => {
+    const t = stateRef.current.t;
+    if (reachRef.current <= t + 1e-9) return;
+    historyRef.current = historyRef.current.filter(([tt]) => tt <= t + 1e-9);
+    notesRef.current = notesRef.current.filter((x) => x.t <= t + 1e-9);
+    reachRef.current = t;
+  };
+
+  /** A note of the moment shown, in place of one already made at that moment. */
+  const noteNow = () => {
+    const notes = notesRef.current;
+    const sim = stateRef.current;
+    if (notes.length && Math.abs(notes[notes.length - 1].t - sim.t) < 1e-9) notes[notes.length - 1] = copyOf(sim);
+    else notes.push(copyOf(sim));
+  };
 
   // The waves move while running; the readouts follow a few times a second.
   useEffect(() => {
@@ -120,15 +186,9 @@ export default function WaveMachine() {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       if (runningRef.current) {
-        const s = useWaves.getState();
-        const sim = stateRef.current;
-        // Small steps, so a fast pulse's reflection is smooth.
-        const total = dt * (s.options.slow ? 0.25 : 1);
-        const n = Math.max(1, Math.ceil(total / 0.01));
-        for (let k = 0; k < n; k++) step(sim, s.params, total / n);
-        const h = historyRef.current;
-        h.push([sim.t, displacementAt(sim, s.params, s.params.mark)]);
-        while (h.length && h[0][0] < sim.t - HISTORY_SECONDS) h.shift();
+        // Carrying on from a moment stepped back to: the run from there on is run again.
+        branch();
+        advance(dt / useWaves.getState().options.slow);
         if (now - shown > 150) {
           shown = now;
           setFrame((f) => f + 1);
@@ -138,7 +198,31 @@ export default function WaveMachine() {
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draw]);
+
+  // ---------- choosing a moment ----------
+
+  /** To a moment in the run, paused there: one kept, or further on (the waves run on to it). */
+  const goTo = (t: number) => {
+    runningRef.current = false;
+    setRunning(false);
+    const start = notesRef.current[0]?.t ?? 0;
+    const target = Math.max(start, t);
+    if (target <= reachRef.current + 1e-9) stateRef.current = stateAt(target);
+    else {
+      stateRef.current = stateAt(reachRef.current);
+      advance(target - reachRef.current);
+    }
+    setFrame((f) => f + 1);
+  };
+  const goToRef = useRef(goTo);
+  goToRef.current = goTo;
+  /** A step back or on, from wherever the run is: it pauses there. */
+  const stepBy = useCallback((dir: 1 | -1) => {
+    goToRef.current(stepTime(stateRef.current.t, useWaves.getState().options.step, dir, Number.MAX_SAFE_INTEGER));
+  }, []);
+  useStepKeys(stepBy);
 
   useEffect(() => {
     const ro = new ResizeObserver(() => draw());
@@ -152,6 +236,8 @@ export default function WaveMachine() {
   const restart = () => {
     stateRef.current = startState();
     historyRef.current = [];
+    notesRef.current = [startState()];
+    reachRef.current = 0;
     setFrame((f) => f + 1);
   };
   const set = (patch: Partial<WaveParams>) => {
@@ -161,13 +247,23 @@ export default function WaveMachine() {
     // A different wave, or a moved red particle, starts its graph again.
     if (after.mode !== before.mode || after.kind !== before.kind || after.end !== before.end) restart();
     else if (after.mark !== before.mark) historyRef.current = [];
+    // A new frequency, speed, amplitude or harmonic changes the waves from now on: the run kept to step
+    // back through starts again from here (the graph against time keeps what came before).
+    if (after.f !== before.f || after.v !== before.v || after.amp !== before.amp || after.harmonic !== before.harmonic) {
+      branch();
+      notesRef.current = [copyOf(stateRef.current)];
+      setFrame((f) => f + 1);
+    }
   };
   const send = (from: "left" | "right" | "both") => {
     const s = useWaves.getState().params;
+    // Sent from a moment stepped back to: the run from there on is the new one.
+    branch();
     const sim = stateRef.current;
     if (from !== "right") sim.pulses.push(sendPulse("left", s.left));
     if (from !== "left" && s.mode === "pulses") sim.pulses.push(sendPulse("right", s.right));
     sim.pulses = sim.pulses.slice(-8);
+    noteNow();
     if (!runningRef.current) setRunning(true);
   };
 
@@ -189,7 +285,7 @@ export default function WaveMachine() {
       const { canvas, ctx } = printCanvas(W, H, mm(PRINT_MM_PER_UNIT));
       const look = lookOf(false);
       if (what === "picture") drawScene(ctx, p, stateRef.current, look);
-      else drawGraph(ctx, { kind: o.graph, p, s: stateRef.current, history: historyRef.current }, { ...look, values: o.values });
+      else drawGraph(ctx, { kind: o.graph, p, s: stateRef.current, history: historyUpToNow() }, { ...look, values: o.values });
       const bytes = await canvasToPng(canvas);
       const name = `wave_machine_${p.mode}${what === "graph" ? `_${o.graph}` : ""}.png`;
       const outcome = await savePluginFile({ name, extension: "png", label: "PNG image", bytes });
@@ -262,6 +358,7 @@ export default function WaveMachine() {
     ];
     now = `${p.harmonic} loop${p.harmonic > 1 ? "s" : ""}, each half a wavelength: λ = 2L/n = ${n2(lambda)} m and f = v/λ = ${n2(standingFrequency(p))} Hz. The nodes never move; the antinodes swing up to 2A = ${n2(2 * p.amp)} m.`;
   }
+  readoutList.push({ id: "time", label: "Time", value: `${formatFixed(sim.t, 3)} s` });
   const steps: MemoStep[] = memo(p);
 
   // ---------- controls ----------
@@ -293,6 +390,23 @@ export default function WaveMachine() {
     <button className="primary" onClick={() => setRunning((r) => !r)}>
       <Icon name={running ? "pause" : "play_arrow"} size={20} /> {running ? "Pause" : "Carry on"}
     </button>
+  );
+  const slowPicker = (
+    <div className="wm-slow">
+      <span className="sim-field-label">Slowed down</span>
+      <Segmented<number> small label="Slowed down" options={SLOW_OPTIONS} value={o.slow} onChange={(v) => st.setOptions({ slow: v })} />
+    </div>
+  );
+  const timeStrip = (
+    <TimeControls
+      t={sim.t}
+      start={notesRef.current[0]?.t ?? 0}
+      end={Math.max(reachRef.current, sim.t)}
+      step={o.step}
+      onStep={stepBy}
+      onGo={(v) => goTo(v)}
+      onStepSize={(v) => st.setOptions({ step: v })}
+    />
   );
   const restartButton = (
     <button onClick={restart}>
@@ -392,7 +506,6 @@ export default function WaveMachine() {
     <>
       {check(p.mode === "standing" ? "Nodes, antinodes and λ" : p.mode === "waves" ? (p.kind === "transverse" ? "Crests, troughs, λ and A" : "Compressions, rarefactions and λ") : "Which way the pulses go", o.labels, (v) => st.setOptions({ labels: v }))}
       {p.mode !== "waves" && check(p.mode === "standing" ? "The two travelling waves, dashed" : "Each pulse, dashed", o.parts, (v) => st.setOptions({ parts: v }))}
-      {check("Slow motion (a quarter of real speed)", o.slow, (v) => st.setOptions({ slow: v }))}
     </>
   );
 
@@ -407,6 +520,7 @@ export default function WaveMachine() {
         readouts={readoutList}
         now={q ? null : now}
         onClose={closeClassView}
+        under={timeStrip}
         bar={
           <>
             {runButton}
@@ -417,6 +531,7 @@ export default function WaveMachine() {
         }
         controls={
           <>
+            {slowPicker}
             <div className="wm-modes">{modePicker}</div>
             {settings(true)}
           </>
@@ -434,6 +549,7 @@ export default function WaveMachine() {
             {restartButton}
           </div>
           {sendButtons && <div className="row sim-row">{sendButtons}</div>}
+          {slowPicker}
           <div className="row sim-row">
             {questionButton}
             <button onClick={openClassView} title="Teacher mode: the wave big, with the graph and the controls beside it">
@@ -467,6 +583,7 @@ export default function WaveMachine() {
       <div className="sim-main">
         <div className="sim-board">
           <div className="sim-canvas-box">{picture}</div>
+          {timeStrip}
           <div className="sim-seg wm-graph-picker">{graphPicker(false)}</div>
           <div className="sim-canvas-box">{graph}</div>
           <div className="sim-readouts">

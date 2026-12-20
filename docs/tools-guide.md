@@ -580,8 +580,9 @@ the coil turns.
 ![The DC motor running, with the right-hand rule for side P](images/dc-motor.png)
 
 **Close the switch** and the current in the coil's sides feels a force, **F = NBIL** on each side (BIL on each wire, N
-wires along a side). The **ammeter** up the right-hand side of the circuit shows whether a current flows: its needle
-swings over with the current, and its reading is beside it (hidden in Question mode). The two forces are equal and opposite, so they turn the coil. Every half turn, just as the coil's
+wires along a side). The **ammeter** up the right-hand side of the circuit shows whether a current flows. It is a
+centre-zero meter: its needle swings right for the current the battery first drives, and left when the battery is
+reversed, and its reading is beside it (hidden in Question mode). The two forces are equal and opposite, so they turn the coil. Every half turn, just as the coil's
 plane passes perpendicular to the field, the **split ring** reverses the current, so the forces swap and the coil
 keeps turning the same way.
 
@@ -940,7 +941,11 @@ its refractive index from Cauchy's formula.
 ## Wave Machine
 
 A rope 10 m long, for G10 waves, in four modes. **Pause**, **Carry on** and **Back to the start** run it, and
-**Slow motion** plays it at a quarter of real speed. A red particle, which you can move along the rope, shows that the
+**Slowed down** plays it in real time or 2, 4 or 10 times slower. Under the picture, the time controls step the run
+on or back **0,1 s**, **10 ms** or **1 ms** at a time (or the ← and → keys), and the slider goes to any moment of the
+last 20 s. Stepping back goes through the run as it was; send a pulse from there, or carry on, and it runs on anew
+from that moment. A new frequency, speed, amplitude or harmonic starts the run kept to step through again from that
+moment. The **Time** reading is the time since Back to the start. A red particle, which you can move along the rope, shows that the
 rope only moves up and down (or back and forth) while the wave travels on.
 
 - **Waves.** A continuous wave sent from the left end: **transverse**, with its crests and troughs, or

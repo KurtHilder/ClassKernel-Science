@@ -112,4 +112,15 @@ describe("the working", () => {
     expect(memo({ ...P, mode: "standing" }).flatMap((m) => m.lines)).toContain("f = 2/6,67 = 0,3 Hz");
     expect(memo({ ...P, mode: "reflection" }).flatMap((m) => m.lines).join(" ")).toContain("phase change of 180°");
   });
+
+  it("remembers a time scale only if it is one it offers; the old slow-motion switch was a quarter speed", async () => {
+    const { validOptions } = await import("./waveStore");
+    expect(validOptions({}).slow).toBe(1);
+    expect(validOptions({ slow: 10 }).slow).toBe(10);
+    expect(validOptions({ slow: 3 }).slow).toBe(1);
+    expect(validOptions({ slow: true }).slow).toBe(4);
+    expect(validOptions({ slow: false }).slow).toBe(1);
+    expect(validOptions({}).step).toBe(0.1);
+    expect(validOptions({ step: 0.001 }).step).toBe(0.001);
+  });
 });

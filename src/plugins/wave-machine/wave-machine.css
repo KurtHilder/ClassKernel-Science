@@ -9,3 +9,5 @@
 .wm-ask summary { cursor: pointer; font-size: 12px; }
 /* Teacher mode's panel is narrow: the four modes wrap onto two rows. */
 .wm-modes .seg { flex-wrap: wrap; }
+.wm-slow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 4px 0 8px; }
+.wm-slow .seg { flex-wrap: wrap; }
