@@ -89,6 +89,7 @@ it for good on that device, and **Install the app** in the footer brings it back
 | 🔒 [Particle Model](#particle-model) | G08–G09: the three states, heating and cooling curves, diffusion and gas pressure, as particles. |
 | 🔒 [Limiting Reactants](#limiting-reactants) | G11: which reactant runs out first, as particles, moles or grams. |
 | 🔒 [Gas Laws](#gas-laws) | G11: Boyle's law, Charles' law and the pressure law, as a virtual practical. |
+| 🔒 [Molecular Shape](#molecular-shape) | G11: VSEPR shapes, bond angles and polar molecules, as a model you can turn. |
 | [Periodic Table](#periodic-table) | The periodic table, with every element's details a tap away. |
 | [pH Curves](#ph-curves) | A burette, a flask, an indicator and the pH curve. |
 | 🔒 [Noise Meter](#noise-meter) | Warns the class when it's too loud. |
@@ -1277,9 +1278,37 @@ can be repeated).
 
 The Particle Model's **Gas pressure** tab shows the same ideas as particles, for G08–G09.
 
+## Molecular Shape
+
+The shapes of molecules and their polarity, G11, from VSEPR. The molecule is a **ball-and-stick model**: drag it to
+turn it, or let it **Spin**; **Reset the view** puts it back.
+
+- **Molecules**: pick from the list, grouped by shape: CO₂, BeCl₂ and HCN (linear); BF₃ and CH₂O (trigonal planar);
+  CH₄, CCl₄, CH₃Cl and CHCl₃ (tetrahedral); NH₃ and PCl₃ (trigonal pyramidal); H₂O and OF₂ (angular, or bent); PCl₅
+  (trigonal bipyramidal) and SF₆ (octahedral).
+- **Build one**: set the **bonding pairs** (1 to 6) and **lone pairs** on a made-up central atom A, with X for each
+  bonded atom and E for a lone pair, so water is AX₂E₂. Lone pairs go up to four electron pairs in all. Untick **Polar
+  bonds** to make X as electronegative as A.
+
+![Water: two bonding pairs and two lone pairs make it angular, and its bond dipoles add to a net dipole](images/molecular-shape.png)
+
+- **The model**: the lone pairs as lobes on the central atom, with their two electrons; the bond angle; **δ+** and
+  **δ−** on each atom; a crossed arrow beside each polar bond, from δ+ to δ−; and, in the corner, the **net dipole**
+  turning with the model, or *the dipoles cancel*. Double and triple bonds are drawn as two and three sticks.
+- **The panel beside it**: the electron pairs on the central atom, how they're arranged, the shape, the bond angle,
+  whether the bonds are polar and whether the molecule is.
+- **The chart**: the atoms' electronegativities from the data sheet, and each kind of bond's ΔEN on the polarity scale:
+  up to 0,4 non-polar (C–H's 0,4 included), then polar covalent, and above 2,1 ionic.
+- **The working**: the central atom's valence electrons, the bonding pairs (a double or triple bond counts once), the
+  lone pairs as (valence − electrons in bonds) ÷ 2, the shape, each bond's polarity, and why the molecule is or isn't
+  polar.
+
+The bond angles are the measured ones (NH₃ 107°, H₂O 104,5°, PCl₃ 100°, OF₂ 103°); a made-up molecule's are VSEPR's
+estimates. The Chemistry tool judges its bonds by the same electronegativity rule.
+
 ## Teacher mode
 
-**Show to class** in Limiting Reactants, DC Motor and Gas Laws opens **teacher mode**: the animation as big as the screen allows,
+**Show to class** in Limiting Reactants, DC Motor, Gas Laws and Molecular Shape opens **teacher mode**: the animation as big as the screen allows,
 beside one live graph, big readings, big sliders and one line on what is happening (hidden in Question mode). Two
 layouts, with a switch in the bar at the bottom:
 

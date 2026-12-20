@@ -1667,3 +1667,74 @@ test.describe("gas laws", () => {
     await expect(rows(page)).toHaveCount(1);
   });
 });
+
+test.describe("molecular shape", () => {
+  test.beforeEach(async ({ page }) => {
+    await openTool(page, "Molecular Shape");
+  });
+  const readout = (page: Page, label: string) => page.locator(".sim-readout", { hasText: label }).locator(".sim-readout-value");
+  const notes = (page: Page) => page.locator(".sim-notes");
+
+  test("molecules: methane, water and carbon dioxide, with the working", async ({ page }) => {
+    await expect(readout(page, "Shape")).toHaveText("tetrahedral");
+    await expect(readout(page, "Bond angle")).toHaveText("109,5°");
+    await expect(readout(page, "The molecule")).toHaveText("non-polar");
+    await page.getByLabel("The molecule").selectOption("h2o");
+    await expect(readout(page, "Bonding + lone pairs")).toHaveText("2 + 2");
+    await expect(readout(page, "Shape")).toHaveText("angular (bent)");
+    await expect(readout(page, "Bond angle")).toHaveText("104,5°");
+    await expect(readout(page, "The molecule")).toHaveText("polar");
+    await page.locator(".ms-working summary").click();
+    await expect(notes(page)).toContainText("(6 − 2) ÷ 2 = 2");
+    await expect(notes(page)).toContainText("O–H: ΔEN = 1,4, polar");
+    await page.getByLabel("The molecule").selectOption("co2");
+    await expect(readout(page, "Shape")).toHaveText("linear");
+    await expect(readout(page, "The molecule")).toHaveText("non-polar");
+    await expect(notes(page)).toContainText("The bond dipoles are equal and point symmetrically, so they cancel");
+  });
+
+  test("build one: bonding and lone pairs, polar bonds, Question mode and the saves", async ({ page }) => {
+    await page.getByRole("button", { name: "Build one" }).click();
+    await page.getByLabel("Bonding pairs in", { exact: true }).fill("3");
+    await page.getByLabel("Lone pairs in", { exact: true }).fill("1");
+    await page.getByLabel("Lone pairs in", { exact: true }).blur();
+    await expect(readout(page, "Shape")).toHaveText("trigonal pyramidal");
+    await page.getByLabel("Bonding pairs in", { exact: true }).fill("4");
+    await page.getByLabel("Bonding pairs in", { exact: true }).blur();
+    await expect(page.getByLabel("Lone pairs in", { exact: true })).toHaveCount(0);
+    await expect(readout(page, "Shape")).toHaveText("tetrahedral");
+    await expect(readout(page, "The molecule")).toHaveText("non-polar");
+    await page.getByLabel("Polar bonds (X more electronegative than A)").uncheck();
+    await expect(notes(page)).toContainText("Its bonds are non-polar, so the molecule is too.");
+
+    await page.getByRole("button", { name: "Question mode" }).click();
+    await expect(readout(page, "Shape")).toHaveText("?");
+    await expect(readout(page, "The molecule")).toHaveText("?");
+    await expect(notes(page)).toContainText("Question mode: the shape, the bond angle, the dipoles, the polarity and the working are hidden.");
+    let download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save the picture…" }).click();
+    expect((await download).suggestedFilename()).toBe("molecular_shape_ax4.png");
+    download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save the chart…" }).click();
+    expect((await download).suggestedFilename()).toBe("molecular_shape_ax4_electronegativity.png");
+  });
+
+  test("teacher mode: a lone pair changes the shape, and flashes it", async ({ page }) => {
+    await page.getByRole("button", { name: "Show to class" }).click();
+    const tm = page.getByRole("dialog", { name: "Molecular Shape: teacher mode" });
+    await expect(tm).toBeVisible();
+    await tm.getByLabel("The molecule").selectOption("nh3");
+    await expect(tm.locator('[data-readout="shape"] .tm-readout-value')).toHaveText("trigonal pyramidal");
+    await tm.getByRole("button", { name: "Build one" }).click();
+    await tm.locator(".tm-slider", { hasText: "Bonding pairs" }).locator("input").fill("2");
+    await tm.locator(".tm-slider", { hasText: "Lone pairs" }).locator("input").fill("2");
+    await expect(tm.locator('[data-readout="shape"].tm-flash')).toHaveCount(1);
+    await expect(tm.locator('[data-readout="shape"] .tm-readout-value')).toHaveText("angular (bent)");
+    await expect(tm.locator(".tm-now")).toContainText("The lone pairs repel more");
+    await tm.getByRole("button", { name: "Stop turning" }).click();
+    await expect(tm.getByRole("button", { name: "Spin" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(tm).toHaveCount(0);
+    await expect(readout(page, "Shape")).toHaveText("angular (bent)");
+  });
+});

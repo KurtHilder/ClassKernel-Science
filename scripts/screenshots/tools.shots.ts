@@ -405,6 +405,16 @@ test("the new simulations, and teacher mode", async ({ page }) => {
   await page.setViewportSize(VIEW);
   await page.getByText("Small errors in the readings", { exact: false }).click();
   await page.getByRole("button", { name: "Boyle's law" }).click();
+
+  // Molecular Shape: water, held still, with its lone pairs, bond dipoles and net dipole.
+  await openTool(page, "Molecular Shape");
+  await page.getByLabel("Spin the model").uncheck();
+  await page.getByRole("button", { name: "Reset the view" }).click();
+  await page.getByLabel("The molecule").selectOption("h2o");
+  await page.setViewportSize({ width: VIEW.width, height: 1150 });
+  await shotOf(page, page.locator(".sim-board"), "molecular-shape", 8, 400);
+  await page.setViewportSize(VIEW);
+  await page.getByLabel("Spin the model").check();
 });
 
 test("the phone-sensor tools", async ({ page }) => {

@@ -67,6 +67,7 @@ export const ALL_TOOLS = [
   "particle-model",
   "limiting-reactants",
   "gas-laws",
+  "molecular-shape",
   "tilt-meter",
   "motion-sensor",
   "magnetic-compass",

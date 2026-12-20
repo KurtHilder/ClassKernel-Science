@@ -59,6 +59,7 @@ describe("free and full access", () => {
       "particle-model",
       "limiting-reactants",
       "gas-laws",
+      "molecular-shape",
       "tilt-meter",
       "motion-sensor",
       "magnetic-compass",

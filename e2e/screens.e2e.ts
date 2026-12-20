@@ -25,10 +25,11 @@ const SIMULATIONS: [id: string, picture: string, settings: string, memo: string]
   ["limiting-reactants", ".sim-board", ".sim-controls > .panel:nth-child(2)", ".sim-notes"],
   ["dc-motor", ".sim-board", ".sim-controls > .panel:nth-child(2)", ".sim-notes"],
   ["gas-laws", ".sim-board", ".sim-controls > .panel:nth-child(2)", ".sim-notes"],
+  ["molecular-shape", ".sim-board", ".sim-controls > .panel:nth-child(2)", ".sim-notes"],
 ];
 
 /** The simulations whose Show to class opens teacher mode (src/plugins/shared/TeacherMode.tsx) in place of the class view. */
-const TEACHER_MODE = new Set(["limiting-reactants", "dc-motor", "gas-laws"]);
+const TEACHER_MODE = new Set(["limiting-reactants", "dc-motor", "gas-laws", "molecular-shape"]);
 
 /** What Show to class opens for a simulation, and the button that closes it again. */
 function shownView(id: string) {

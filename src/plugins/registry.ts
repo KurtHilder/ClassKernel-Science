@@ -348,6 +348,16 @@ export const PLUGINS: PluginManifest[] = [
     load: () => import("./gas-laws/GasLaws").then((m) => m.default),
   },
   {
+    id: "molecular-shape",
+    name: "Molecular Shape",
+    tagline: "VSEPR shapes and polar molecules",
+    description:
+      "The shapes of molecules and their polarity for G11, as a ball-and-stick model you can turn. Pick a molecule — CO₂, BeCl₂ and HCN, BF₃ and CH₂O, CH₄, CCl₄, CH₃Cl and CHCl₃, NH₃ and PCl₃, H₂O and OF₂, PCl₅ and SF₆ — or build one from its bonding pairs and lone pairs (AX₂E₂ and the rest). The model shows the lone pairs as lobes on the central atom, the bond angle, δ+ and δ− on each atom, each polar bond's dipole as a crossed arrow and the net dipole, or that the dipoles cancel, beside the name of the shape: linear, trigonal planar, tetrahedral, trigonal pyramidal, angular, trigonal bipyramidal or octahedral. A chart shows the atoms' electronegativities from the data sheet and each bond's difference on the polarity scale, and the working goes from the valence electrons to the lone pairs, the shape and the verdict. Question mode hides the answers; Show to class opens teacher mode. Saves the model and the chart as 300 dpi PNGs; nothing is saved to your data.",
+    icon: "hub",
+    group: "chemistry",
+    load: () => import("./molecular-shape/MolecularShape").then((m) => m.default),
+  },
+  {
     id: "tilt-meter",
     name: "Tilt Meter",
     tagline: "Ramp angle and μₛ",
