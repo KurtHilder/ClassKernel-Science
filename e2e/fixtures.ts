@@ -60,6 +60,7 @@ export const ALL_TOOLS = [
   "photoelectric-effect",
   "fields",
   "refraction",
+  "wave-machine",
   "periodic-table",
   "collision-theory",
   "chemical-equilibrium",

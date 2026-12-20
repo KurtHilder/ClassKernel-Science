@@ -30,6 +30,7 @@ export const EXPLAINED_TOOLS: ReadonlySet<string> = new Set([
   "molecular-shape",
   "energy-track",
   "refraction",
+  "wave-machine",
 ]);
 
 const KEY = "classkernel.site.explanations";

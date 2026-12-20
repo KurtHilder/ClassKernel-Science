@@ -1918,3 +1918,87 @@ test.describe("refraction and TIR", () => {
     await expect(page.getByLabel("Angle of incidence in °")).toHaveValue("45");
   });
 });
+
+test.describe("wave machine", () => {
+  test.beforeEach(async ({ page }) => {
+    await openTool(page, "Wave Machine");
+  });
+  const readout = (page: Page, label: string) => page.locator(".sim-readout", { hasText: label }).locator(".sim-readout-value");
+  const notes = (page: Page) => page.locator(".sim-notes");
+  const mode = (page: Page, name: string) => page.getByRole("group", { name: "The wave machine" }).getByRole("button", { name }).click();
+  const value = async (page: Page, label: string, v: string) => {
+    await page.getByLabel(`${label} in`).fill(v);
+    await page.getByLabel(`${label} in`).blur();
+  };
+
+  test("waves: v = fλ, transverse or longitudinal; the working", async ({ page }) => {
+    await expect(readout(page, "Wavelength")).toHaveText("4 m");
+    await expect(readout(page, "Period")).toHaveText("2 s");
+    await value(page, "Frequency", "1");
+    await expect(readout(page, "Wavelength")).toHaveText("2 m");
+    await page.locator(".wm-working summary").click();
+    await expect(notes(page)).toContainText("λ = v/f = 2/1 = 2 m");
+    await expect(notes(page)).toContainText("at right angles to the direction the wave travels");
+    await page.getByRole("group", { name: "The kind of wave" }).getByRole("button", { name: "Longitudinal" }).click();
+    await expect(notes(page)).toContainText("parallel to the direction the wave travels");
+    await expect(page.getByRole("checkbox", { name: "Compressions, rarefactions and λ" })).toBeChecked();
+  });
+
+  test("pulses: superposition where they overlap; Pause and the graph against time", async ({ page }) => {
+    await mode(page, "Pulses");
+    await value(page, "The right pulse's amplitude", "-0,5");
+    await expect(readout(page, "When they overlap exactly")).toHaveText("0 m");
+    await page.locator(".wm-working summary").click();
+    await expect(notes(page)).toContainText("Equal and opposite: destructive interference");
+    await page.getByRole("button", { name: "Send both" }).click();
+    // They meet in the middle 3 s after they're sent, at 2 m·s⁻¹.
+    await expect(notes(page).locator(".sim-now")).toContainText("The pulses overlap", { timeout: 6000 });
+    await page.getByRole("button", { name: "Pause" }).click();
+    await expect(page.getByRole("button", { name: "Carry on" })).toBeVisible();
+    await page.getByRole("group", { name: "The graph" }).getByRole("button", { name: "Displacement–time" }).click();
+    await expect(page.getByRole("img", { name: "Displacement–time graph" })).toBeVisible();
+  });
+
+  test("reflection: inverted at a fixed end, upright at a free end; standing waves", async ({ page }) => {
+    await mode(page, "Reflection");
+    await expect(readout(page, "The reflected pulse")).toHaveText("inverted");
+    await expect(readout(page, "Phase change")).toHaveText("180°");
+    await page.getByRole("group", { name: "The end" }).getByRole("button", { name: "A free end" }).click();
+    await expect(readout(page, "The reflected pulse")).toHaveText("upright");
+    await page.getByRole("button", { name: "Send a pulse" }).click();
+    await expect(notes(page).locator(".sim-now")).toContainText("travels towards the free end");
+
+    await mode(page, "Standing waves");
+    await expect(readout(page, "Wavelength")).toHaveText("6,67 m");
+    await expect(readout(page, "Frequency")).toHaveText("0,3 Hz");
+    await expect(readout(page, "Nodes")).toHaveText("4");
+    await value(page, "Harmonic", "2");
+    await expect(readout(page, "Wavelength")).toHaveText("10 m");
+    await expect(notes(page)).toContainText("Standing waves go beyond the G10 work");
+  });
+
+  test("Question mode hides the answers; the saves", async ({ page }) => {
+    await page.getByRole("button", { name: "Question mode" }).click();
+    await expect(readout(page, "Wavelength")).toHaveText("?");
+    await expect(readout(page, "Frequency")).toHaveText("0,5 Hz");
+    await expect(notes(page)).toContainText("Question mode: the labels, the wavelength");
+    let download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save the picture…" }).click();
+    expect((await download).suggestedFilename()).toBe("wave_machine_waves.png");
+    download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save the graph…" }).click();
+    expect((await download).suggestedFilename()).toBe("wave_machine_waves_position.png");
+  });
+
+  test("teacher mode: the frequency slider flashes λ and T, not v", async ({ page }) => {
+    await page.getByRole("button", { name: "Show to class" }).click();
+    const tm = page.getByRole("dialog", { name: "Wave Machine: teacher mode" });
+    await expect(tm).toBeVisible();
+    await tm.locator(".tm-slider", { hasText: "Frequency" }).locator("input").fill("1");
+    await expect(tm.locator('[data-readout="lambda"].tm-flash')).toHaveCount(1);
+    await expect(tm.locator('[data-readout="v"].tm-flash')).toHaveCount(0);
+    await expect(tm.locator(".tm-now")).toContainText("v = fλ", { timeout: 6000 });
+    await page.keyboard.press("Escape");
+    await expect(tm).toHaveCount(0);
+  });
+});

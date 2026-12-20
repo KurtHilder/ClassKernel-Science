@@ -438,6 +438,21 @@ test("the new simulations, and teacher mode", async ({ page }) => {
   await page.setViewportSize(VIEW);
   await page.getByLabel("Angle of incidence in °").fill("40");
   await page.getByLabel("Angle of incidence in °").blur();
+
+  await openTool(page, "Wave Machine");
+  await page.getByRole("group", { name: "The wave machine" }).getByRole("button", { name: "Pulses" }).click();
+  await page.getByLabel("The right pulse's amplitude in").fill("-0,3");
+  await page.getByLabel("The right pulse's amplitude in").blur();
+  await page.getByRole("button", { name: "Send both" }).click();
+  // Halfway through overlapping: the pulses meet in the middle 3 s after they're sent.
+  await page.waitForTimeout(2800);
+  await page.getByRole("button", { name: "Pause" }).click();
+  await page.setViewportSize({ width: VIEW.width, height: 1250 });
+  await shotOf(page, page.locator(".sim-board"), "wave-machine", 8, 400);
+  await page.setViewportSize(VIEW);
+  await page.getByLabel("The right pulse's amplitude in").fill("0,3");
+  await page.getByLabel("The right pulse's amplitude in").blur();
+  await page.getByRole("group", { name: "The wave machine" }).getByRole("button", { name: "Waves", exact: true }).click();
 });
 
 test("the phone-sensor tools", async ({ page }) => {

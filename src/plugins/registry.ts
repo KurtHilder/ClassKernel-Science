@@ -278,6 +278,16 @@ export const PLUGINS: PluginManifest[] = [
     load: () => import("./refraction/Refraction").then((m) => m.default),
   },
   {
+    id: "wave-machine",
+    name: "Wave Machine",
+    tagline: "Waves, pulses and superposition",
+    description:
+      "A rope 10 m long for G10 waves, in four modes. Waves: a continuous transverse wave with its crests and troughs, or a longitudinal one along a spring with its compressions and rarefactions; change the frequency, the speed and the amplitude and watch v = fλ, with λ and the amplitude marked. Pulses: send a pulse from each end — up or down, big or small — and watch them meet: where they overlap the displacement is the sum of theirs, constructive or destructive, and afterwards each carries on unchanged. Reflection: a pulse comes back inverted from a fixed end, and the same way up from a free one. Standing waves, as an extension: nodes and antinodes, and the two travelling waves that make them, for the first six harmonics. A red particle shows that the rope only moves up and down (or back and forth) while the energy travels; the graph is displacement against position, or the red particle's displacement against time with its period. Slow motion for the class. Question mode hides the answers; Show to class opens teacher mode. Saves the picture and the graph as 300 dpi PNGs; nothing is saved to your data.",
+    icon: "waves",
+    group: "physics",
+    load: () => import("./wave-machine/WaveMachine").then((m) => m.default),
+  },
+  {
     id: "periodic-table",
     name: "Periodic Table",
     tagline: "Tap an element for its details",

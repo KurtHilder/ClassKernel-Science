@@ -24,6 +24,7 @@ const LOCKED = [
   "Photoelectric Effect",
   "Fields",
   "Refraction and TIR",
+  "Wave Machine",
   "Chemical Equilibrium",
   "Galvanic Cells",
   "Electrolytic Cells",
@@ -61,14 +62,14 @@ test("the free tools open; the full toolbox's are shown greyed out, each with a 
 
 test("each group lists its locked tools last, in search results too, until the browser is unlocked", async ({ page }) => {
   const physics = () => page.getByRole("region", { name: "Physics" }).locator(".site-tool-name");
-  const freeFirst = ["Inclined Plane", "Collisions", "AC Generator", "Trampoline", "Energy on a Track", "DC Motor", "Faraday's Law", "Circuits", "Photoelectric Effect", "Fields", "Refraction and TIR"];
+  const freeFirst = ["Inclined Plane", "Collisions", "AC Generator", "Trampoline", "Energy on a Track", "DC Motor", "Faraday's Law", "Circuits", "Photoelectric Effect", "Fields", "Refraction and TIR", "Wave Machine"];
   await expect(physics()).toHaveText(freeFirst);
   await expect(page.getByRole("region", { name: "Classroom" }).locator(".site-tool-name").last()).toHaveText("Noise Meter");
   await page.getByRole("searchbox").fill("physics");
   await expect(physics()).toHaveText(freeFirst);
 
   await rememberUnlock(page);
-  await expect(physics()).toHaveText(["Inclined Plane", "Collisions", "Trampoline", "Energy on a Track", "AC Generator", "DC Motor", "Faraday's Law", "Circuits", "Photoelectric Effect", "Fields", "Refraction and TIR"]);
+  await expect(physics()).toHaveText(["Inclined Plane", "Collisions", "Trampoline", "Energy on a Track", "AC Generator", "DC Motor", "Faraday's Law", "Circuits", "Photoelectric Effect", "Fields", "Refraction and TIR", "Wave Machine"]);
 });
 
 test("a locked tool asks for the password; a wrong one is refused; Close goes back to the tool's row", async ({ page }) => {
@@ -198,7 +199,7 @@ test("the access email names the locked tool that was tapped", async ({ page }) 
 test("a remembered unlock opens every tool; Log out locks them again; an old password's unlock counts for nothing", async ({ page }) => {
   await rememberUnlock(page);
   await expect(page.locator(".site-tool.is-locked")).toHaveCount(0);
-  await expect(page.locator("a.site-tool")).toHaveCount(35);
+  await expect(page.locator("a.site-tool")).toHaveCount(36);
   await expect(page.locator(".site-access-mark")).toHaveText("Full access");
   await row(page, "Circuits").click();
   await expect(title(page)).toHaveText("Circuits");
@@ -206,13 +207,13 @@ test("a remembered unlock opens every tool; Log out locks them again; an old pas
 
   await page.getByRole("button", { name: "Log out" }).click();
   await expect(page.locator(".toast")).toContainText("Logged out");
-  await expect(page.locator(".site-tool.is-locked")).toHaveCount(23);
+  await expect(page.locator(".site-tool.is-locked")).toHaveCount(24);
   await page.reload();
-  await expect(page.locator(".site-tool.is-locked")).toHaveCount(23);
+  await expect(page.locator(".site-tool.is-locked")).toHaveCount(24);
 
   // What a browser remembers from before the password changed.
   await rememberUnlock(page, "0".repeat(64));
-  await expect(page.locator(".site-tool.is-locked")).toHaveCount(23);
+  await expect(page.locator(".site-tool.is-locked")).toHaveCount(24);
 });
 
 test("the footer's Privacy opens the privacy notice, dated as PRIVACY.md is", async ({ page }) => {

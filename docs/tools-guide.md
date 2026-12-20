@@ -84,6 +84,7 @@ it for good on that device, and **Install the app** in the footer brings it back
 | 🔒 [Photoelectric Effect](#photoelectric-effect) | Photons in, photoelectrons out; hydrogen's energy levels and line spectrum. |
 | 🔒 [Fields](#fields) | Coulomb's law and Newton's law of gravitation: forces and fields added as vectors, and g on the planets. |
 | 🔒 [Refraction and TIR](#refraction-and-tir) | Snell's law, the critical angle and TIR; the semicircular block practical; a fibre and a prism. |
+| 🔒 [Wave Machine](#wave-machine) | Waves on a rope: v = fλ, superposition of pulses, reflection, and standing waves. |
 | [Collision Theory](#collision-theory) | Collision theory in a beaker, with the Maxwell–Boltzmann curve. |
 | 🔒 [Chemical Equilibrium](#chemical-equilibrium) | Le Chatelier's principle, K<sub>c</sub>, and the concentration–time and rate–time graphs. |
 | 🔒 [Galvanic Cells](#galvanic-cells) | An animated cell whose reading follows the Nernst equation. |
@@ -926,6 +927,30 @@ The readings change with the set-up (the angles, the critical angle, how much li
 the fibre keeps the light in, the deviations), and the working is under **The working**. The prism is crown glass,
 its refractive index from Cauchy's formula.
 
+## Wave Machine
+
+A rope 10 m long, for G10 waves, in four modes. **Pause**, **Carry on** and **Back to the start** run it, and
+**Slow motion** plays it at a quarter of real speed. A red particle, which you can move along the rope, shows that the
+rope only moves up and down (or back and forth) while the wave travels on.
+
+- **Waves.** A continuous wave sent from the left end: **transverse**, with its crests and troughs, or
+  **longitudinal**, along a spring, with its compressions (C) and rarefactions (R). Change the frequency, the wave
+  speed and the amplitude, and λ = v/f and the amplitude are marked on the rope. The rope carries on past the right
+  end, so nothing reflects.
+- **Pulses.** **Send from the left**, **Send from the right** or **Send both**, each with its own amplitude (negative
+  sends a pulse below the rope). Where they overlap, the displacement is the sum of theirs, drawn with each pulse
+  dashed: constructive or destructive interference. Afterwards each carries on unchanged.
+- **Reflection.** **Send a pulse** towards **a fixed end** (tied to a wall: it comes back inverted, a phase change of
+  180°) or **a free end** (a ring that slides on a pole: it comes back the same way up).
+- **Standing waves**, an extension beyond the G10 work: a rope fixed at both ends, for the first six harmonics, with
+  its nodes (N) and antinodes (A), λ = 2L/n and f = nv/2L, and the two travelling waves that add up to it, dashed.
+
+![Two pulses meeting on the rope: their displacements add](images/wave-machine.png)
+
+The graph is **displacement–position** (a snapshot of the rope) or **displacement–time** for the red particle over
+the last ten seconds, with its period marked. A longitudinal wave's coils are drawn moving less than the amplitude
+when they would otherwise cross.
+
 ## Collision Theory
 
 Collision theory for the Grade 11 and 12 rates work in Paper 2: a metal reacting with an acid (like magnesium in
@@ -1363,7 +1388,7 @@ estimates. The Chemistry tool judges its bonds by the same electronegativity rul
 
 ## Teacher mode
 
-**Show to class** in Limiting Reactants, DC Motor, Gas Laws, Molecular Shape, Energy on a Track and Refraction and TIR opens **teacher mode**: the animation as big as the screen allows,
+**Show to class** in Limiting Reactants, DC Motor, Gas Laws, Molecular Shape, Energy on a Track, Refraction and TIR, and Wave Machine opens **teacher mode**: the animation as big as the screen allows,
 beside one live graph, big readings, big sliders and one line on what is happening (hidden in Question mode). Two
 layouts, with a switch in the bar at the bottom:
 

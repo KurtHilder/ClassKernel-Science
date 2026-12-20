@@ -55,6 +55,7 @@ describe("free and full access", () => {
       "photoelectric-effect",
       "fields",
       "refraction",
+      "wave-machine",
       "chemical-equilibrium",
       "galvanic-cells",
       "electrolytic-cells",
