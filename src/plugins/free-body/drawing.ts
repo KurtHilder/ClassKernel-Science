@@ -24,6 +24,22 @@ const LABEL = 20;
 const DOT = 6;
 /** How far apart two forces that point the same way are drawn. */
 const PARALLEL_GAP = 13;
+/** How far the dot reaches past the outermost of forces drawn side by side, so they all leave the dot. */
+const DOT_MARGIN = 4;
+
+/**
+ * The dot's radius when at most `widest` forces point the same way: the usual
+ * size for one, and bigger for two or more side by side, so that every one of
+ * them leaves the dot rather than running past it.
+ */
+export function dotRadius(widest: number): number {
+  return widest > 1 ? Math.max(DOT, ((widest - 1) / 2) * PARALLEL_GAP + DOT_MARGIN) : DOT;
+}
+
+/** How far across from the dot's centre the k-th of n forces pointing the same way runs. */
+export function sideOffset(k: number, n: number): number {
+  return (k - (n - 1) / 2) * PARALLEL_GAP;
+}
 
 type Rect = { x0: number; y0: number; x1: number; y1: number };
 const overlaps = (a: Rect, b: Rect) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
@@ -122,16 +138,20 @@ function drawDiagram(ctx: CanvasRenderingContext2D, box: { x: number; y: number;
     const way = `${Math.round(a.dir.x * 1000)},${Math.round(a.dir.y * 1000)}`;
     sameWay.set(way, [...(sameWay.get(way) ?? []), a]);
   }
+  // With forces side by side the dot is drawn bigger, wide enough that every one of them leaves it.
+  const widest = Math.max(1, ...[...sameWay.values()].map((g) => g.length));
+  const dot = dotRadius(widest);
   for (const group of sameWay.values()) {
     group.forEach((a, k) => {
       const len = arrowLength(a.size, perUnit);
-      const off = (k - (group.length - 1) / 2) * PARALLEL_GAP;
+      const off = sideOffset(k, group.length);
       // Across the arrow, on screen (y down): the direction turned a quarter.
       const px = cx - a.dir.y * off;
       const py = cy - a.dir.x * off;
-      // Tails start under the dot, which is drawn over them.
+      // Tails start under the dot, which is drawn over them; each arrow is its length beyond the dot's edge.
       const start = off === 0 ? DOT : 1;
-      forces.set(a.key, { a, from: { x: px + a.dir.x * start, y: py - a.dir.y * start }, to: { x: px + a.dir.x * (len + DOT), y: py - a.dir.y * (len + DOT) } });
+      const edge = Math.sqrt(Math.max(0, dot * dot - off * off));
+      forces.set(a.key, { a, from: { x: px + a.dir.x * start, y: py - a.dir.y * start }, to: { x: px + a.dir.x * (len + edge), y: py - a.dir.y * (len + edge) } });
     });
   }
   const parts: Placed[] = [];
@@ -139,18 +159,18 @@ function drawDiagram(ctx: CanvasRenderingContext2D, box: { x: number; y: number;
     const of = a.component && forces.get(a.component.of);
     if (!of) continue;
     const foot = { x: of.to.x, y: cy };
-    parts.push(a.component!.axis === "x" ? { a, from: { x: cx + Math.sign(foot.x - cx) * DOT, y: cy }, to: foot } : { a, from: foot, to: of.to });
+    parts.push(a.component!.axis === "x" ? { a, from: { x: cx + Math.sign(foot.x - cx) * dot, y: cy }, to: foot } : { a, from: foot, to: of.to });
   }
   const all = [...parts, ...forces.values()];
   // Components first, so the forces are drawn over them.
   for (const { a, from, to } of all) arrow(ctx, from.x, from.y, to.x, to.y, colour ? a.colour : INK, a.dashed ? 2.2 : 3, a.dashed);
   ctx.beginPath();
-  ctx.arc(cx, cy, DOT, 0, Math.PI * 2);
+  ctx.arc(cx, cy, dot, 0, Math.PI * 2);
   ctx.fillStyle = INK;
   ctx.fill();
   const area: Rect = { x0: box.x, y0: box.y + 38, x1: box.x + box.w, y1: box.y + box.h };
   // Keep labels off the dot and each other, and off every shaft (sampled as small squares along it).
-  const placed: Rect[] = [{ x0: cx - 9, y0: cy - 9, x1: cx + 9, y1: cy + 9 }];
+  const placed: Rect[] = [{ x0: cx - dot - 3, y0: cy - dot - 3, x1: cx + dot + 3, y1: cy + dot + 3 }];
   const shafts: Rect[] = [];
   for (const { from, to } of all) {
     const len = Math.hypot(to.x - from.x, to.y - from.y);
