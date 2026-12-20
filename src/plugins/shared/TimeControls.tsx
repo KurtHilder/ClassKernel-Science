@@ -78,6 +78,7 @@ export default function TimeControls({
   onStep,
   onGo,
   onStepSize,
+  steps = STEPS,
   disabled = false,
 }: {
   /** The time on the screen, s. */
@@ -86,11 +87,13 @@ export default function TimeControls({
   start?: number;
   /** How far the slider reaches, s. */
   end: number;
-  /** The size of a step, s: one of STEPS. */
+  /** The size of a step, s: one of the steps offered. */
   step: number;
   onStep: (dir: Dir) => void;
   onGo: (t: number) => void;
   onStepSize: (step: number) => void;
+  /** The step sizes offered, s: STEPS unless the tool needs others (a slow wave, half a second). */
+  steps?: readonly number[];
   /** Nothing to step through (a run that can't happen). */
   disabled?: boolean;
 }) {
@@ -100,7 +103,7 @@ export default function TimeControls({
   // The slider's own start, a whole number of steps, so that its steps land on whole steps.
   const from = Math.round(Math.ceil(start / step - 1e-9) * step * 1e6) / 1e6;
   return (
-    <div className="sim-time" role="group" aria-label="Choose the moment">
+    <div className={`sim-time${steps.length > 3 ? " sim-time-many" : ""}`} role="group" aria-label="Choose the moment">
       <StepButton dir={-1} step={step} onStep={onStep} disabled={disabled} />
       <input
         type="range"
@@ -115,7 +118,7 @@ export default function TimeControls({
         onChange={(e) => onGo(Math.max(start, Math.min(end, Number(e.target.value))))}
       />
       <StepButton dir={1} step={step} onStep={onStep} disabled={disabled} />
-      <Segmented<number> small label="Step size" options={STEPS.map((v) => ({ value: v, label: stepLabel(v) }))} value={step} onChange={onStepSize} />
+      <Segmented<number> small label="Step size" options={steps.map((v) => ({ value: v, label: stepLabel(v) }))} value={step} onChange={onStepSize} />
     </div>
   );
 }

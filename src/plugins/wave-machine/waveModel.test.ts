@@ -120,7 +120,9 @@ describe("the working", () => {
     expect(validOptions({ slow: 3 }).slow).toBe(1);
     expect(validOptions({ slow: true }).slow).toBe(4);
     expect(validOptions({ slow: false }).slow).toBe(1);
-    expect(validOptions({}).step).toBe(0.1);
+    expect(validOptions({}).step).toBe(0.5);
     expect(validOptions({ step: 0.001 }).step).toBe(0.001);
+    expect(validOptions({ step: 0.1 }).step).toBe(0.1);
+    expect(validOptions({ step: 0.2 }).step).toBe(0.5);
   });
 });

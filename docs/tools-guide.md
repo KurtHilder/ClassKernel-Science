@@ -942,7 +942,7 @@ its refractive index from Cauchy's formula.
 
 A rope 10 m long, for G10 waves, in four modes. **Pause**, **Carry on** and **Back to the start** run it, and
 **Slowed down** plays it in real time or 2, 4 or 10 times slower. Under the picture, the time controls step the run
-on or back **0,1 s**, **10 ms** or **1 ms** at a time (or the ← and → keys), and the slider goes to any moment of the
+on or back **0,5 s** (at first), **0,1 s**, **10 ms** or **1 ms** at a time (or the ← and → keys), and the slider goes to any moment of the
 last 20 s. Stepping back goes through the run as it was; send a pulse from there, or carry on, and it runs on anew
 from that moment. A new frequency, speed, amplitude or harmonic starts the run kept to step through again from that
 moment. The **Time** reading is the time since Back to the start. A red particle, which you can move along the rope, shows that the

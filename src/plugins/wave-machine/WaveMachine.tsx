@@ -19,7 +19,7 @@ import TimeControls, { useStepKeys } from "../shared/TimeControls";
 import { stepTime } from "../shared/timeSteps";
 import { EndKind, LENGTH, MODES, PULSE_WIDTH, WaveKind, WaveMode, WaveParams, WaveState, displacementAt, memo, sendPulse, standingFrequency, standingWavelength, startState, step, wavelength } from "./waveModel";
 import { APP_H, APP_W, GRAPH_H, GRAPH_W, Look, SMALL_H, SMALL_W, drawGraph, drawScene, graphTitle } from "./drawing";
-import { LIMITS, SLOWS, WaveGraph, useWaves } from "./waveStore";
+import { LIMITS, SLOWS, WAVE_STEPS, WaveGraph, useWaves } from "./waveStore";
 import "../shared/sim-controls.css";
 import "./wave-machine.css";
 
@@ -406,6 +406,7 @@ export default function WaveMachine() {
       onStep={stepBy}
       onGo={(v) => goTo(v)}
       onStepSize={(v) => st.setOptions({ step: v })}
+      steps={WAVE_STEPS}
     />
   );
   const restartButton = (

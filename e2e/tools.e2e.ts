@@ -2042,16 +2042,16 @@ test.describe("wave machine", () => {
     await page.waitForTimeout(300);
     expect(await time()).toBe(at);
 
-    await page.getByRole("button", { name: "Forward 0,1 s" }).click();
-    const next = Math.floor(at * 10 + 1e-6) / 10 + 0.1;
+    // Half a second at a time at first.
+    await page.getByRole("button", { name: "Forward 0,5 s" }).click();
+    const next = Math.floor(at * 2 + 1e-6) / 2 + 0.5;
     await expect.poll(time).toBeCloseTo(next, 3);
     await page.keyboard.press("ArrowLeft");
     await page.keyboard.press("ArrowLeft");
-    await page.keyboard.press("ArrowLeft");
-    await expect.poll(time).toBeCloseTo(next - 0.3, 3);
+    await expect.poll(time).toBeCloseTo(next - 1, 3);
     await page.getByRole("group", { name: "Step size" }).getByRole("button", { name: "10 ms" }).click();
     await page.getByRole("button", { name: "Forward 10 ms" }).click();
-    await expect.poll(time).toBeCloseTo(next - 0.29, 3);
+    await expect.poll(time).toBeCloseTo(next - 0.99, 3);
 
     // Pulses: send one, step back to before it left, then send one from there.
     await mode(page, "Pulses");
