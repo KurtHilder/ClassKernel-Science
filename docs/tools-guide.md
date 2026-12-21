@@ -396,8 +396,9 @@ frictionless slope; tilt it until it slips; given a push up the slope (it stops 
 angle; pushed up at constant velocity (F<sub>net</sub> = 0); pulled up by a hanging mass; a hanging mass held by friction;
 cut the string.
 
-**Question mode** hides every number, the memo and the sizes on the diagrams; **Show to class** fills the screen
-with the sketch and the readings beside the diagrams. **Save the sketch…** saves the situation as a black-and-white
+**Question mode** hides every number, the memo and the sizes on the diagrams; **Show to class** opens
+[teacher mode](#teacher-mode): the sketch beside the diagrams or the v–t graph, with sliders for the angle, the mass and
+μ. **Save the sketch…** saves the situation as a black-and-white
 300 dpi PNG for a question paper (F and the angles labelled; with question mode on, F without its size), and **Save
 the diagrams…** the free-body diagrams for a memo. g = 9,8 m·s⁻². The set-up is remembered by this browser;
 nothing is uploaded.
@@ -449,7 +450,8 @@ graphs round, the velocities you type included.
 
 **Question mode** hides what happens after the collision (the velocities, Σp and Eₖ after, the numbers on the graphs
 and the memo);
-**Show to class** puts the track and the graphs side by side across the screen, with the time controls under them.
+**Show to class** opens [teacher mode](#teacher-mode): the track above its graphs, with the time controls under them,
+sliders for the masses and velocities, and a line on what is happening.
 **Save the sketch…** and **Save the graphs…** save black-and-white 300 dpi PNGs. The set-up is remembered by this
 browser; nothing is uploaded.
 
@@ -498,8 +500,8 @@ mat sinks, the average acceleration and the mat's greatest force). **Exam points
 the velocity on letting go, the acceleration at the top, the shapes of the graphs and the sign convention.
 
 **Question mode** hides the memo, the numbers on the graphs' axes and, once the teddy is let go, the velocities, its
-height and the highest point it reaches; **Show to class** puts the picture and the graphs side by side across the
-screen, with the time controls under them. **Save the picture…** and **Save the graphs…** save black-and-white 300 dpi
+height and the highest point it reaches; **Show to class** opens [teacher mode](#teacher-mode): the picture beside
+the graphs, with the time controls under them. **Save the picture…** and **Save the graphs…** save black-and-white 300 dpi
 PNGs. g = 9,8 m·s⁻², air resistance ignored. The set-up is remembered by this browser; nothing is uploaded.
 
 ## Energy on a Track
@@ -567,8 +569,9 @@ shape-only sketches.
 the commutator do.
 
 The SAG examines these relationships **qualitatively**; the numbers are there to compare runs. **Save the
-generator…** and **Save the graphs…** save black-and-white 300 dpi PNGs; **Show to class** puts the generator and the
-graphs side by side across the screen. The set-up is remembered by this browser; nothing is uploaded.
+generator…** and **Save the graphs…** save black-and-white 300 dpi PNGs; **Show to class** opens [teacher mode](#teacher-mode):
+the generator beside its graphs, with the angle, the emf, Φ, ΔΦ/Δt and the peak emf in big numbers, and sliders for the
+speed, B, the area and N. The set-up is remembered by this browser; nothing is uploaded.
 
 ## DC Motor
 
@@ -676,8 +679,8 @@ memo explains each observation with Faraday's and Lenz's laws in the SAG's words
   logged with its explanation.
 
 **Question mode** hides the numbers, the induced poles and the explanations but leaves the needle and the traces, for
-the class to observe and explain. **Show to class** fills the screen with the picture, the graph and the buttons that
-matter. **Save the picture…**, **Save the graph…** and, for the drop, **Save the results graph…** save black-and-white
+the class to observe and explain. **Show to class** opens [teacher mode](#teacher-mode) on each practical: the picture beside its
+trace, big readings, and the buttons that matter in the bar. **Save the picture…**, **Save the graph…** and, for the drop, **Save the results graph…** save black-and-white
 300 dpi PNGs. The set-up is remembered by this browser; the logs and trials last until the page is closed or reloaded; nothing is
 uploaded.
 
@@ -720,8 +723,9 @@ the resistors warm up from blue to red, and the current moves round the wires.
 - A **fuse** blows when the current is over its rating and stays blown until you tap it to replace it.
 - **Show the current moving** animates conventional current (orange dots, + to −) or, ticked, electron flow (blue,
   − to +), faster where the current is bigger. It moves even when the device is set to show fewer animations.
-- **Question mode** turns every reading into “?” for the class to predict; **Show to class** fills the screen, with
-  **Pause**, the clock and the speed in the bar along the bottom.
+- **Question mode** turns every reading into “?” for the class to predict; **Show to class** opens [teacher mode](#teacher-mode):
+  the meters are the readouts, a tapped resistor or the cell gets a slider, and **Pause**, the clock and the speed are
+  in the bar along the bottom.
 
 **Time and heat** (the bar under the circuit while it runs, and the **Heat** panel)
 
@@ -828,8 +832,9 @@ candidate gets.
   identify; **Reveal** names it.
 
 **Question mode** hides the photon energy, Eₖ(max), v_max, the stopping voltage, the current, the battery's value
-and the memos; **Show to class** fills the screen
-with the pictures and a small bar of buttons. **Save the photocell…**, **Save the graph…**, **Save the levels…** and
+and the memos; **Show to class** opens
+[teacher mode](#teacher-mode): the photocell above its graph with sliders for the light and the battery, or hydrogen's
+levels with the fall in big numbers. **Save the photocell…**, **Save the graph…**, **Save the levels…** and
 **Save the spectrum…** save black-and-white 300 dpi PNGs. Photons and electrons keep moving even when the device is set to
 show fewer animations. The set-up is remembered by this browser; nothing is uploaded.
 
@@ -905,8 +910,8 @@ adding vectors, the inverse-square law and Newton's third law.
 fact sheet. For the giant planets, R is to the cloud tops, and each planet's spin is ignored.
 
 **Question mode** hides the vectors, the field lines, the answers, the memo and the marks on the graphs. The charges,
-masses and distances stay, so the board is the question. **Show to class** puts the board and the graphs side by side,
-with the set-ups on the bar. **Save the picture…** and **Save the graphs…** save black-and-white 300 dpi PNGs of what
+masses and distances stay, so the board is the question. **Show to class** opens [teacher mode](#teacher-mode): the board beside
+the graphs, the net force or field in big numbers, a slider for each charge, and its direction in words. **Save the picture…** and **Save the graphs…** save black-and-white 300 dpi PNGs of what
 is shown, so with Question mode on they save a question's diagram. The set-ups are remembered by this browser; nothing
 is uploaded.
 
@@ -1403,7 +1408,9 @@ estimates. The Chemistry tool judges its bonds by the same electronegativity rul
 
 ## Teacher mode
 
-**Show to class** in Limiting Reactants, DC Motor, Gas Laws, Molecular Shape, Energy on a Track, Refraction and TIR, and Wave Machine opens **teacher mode**: the animation as big as the screen allows,
+**Show to class** in every Physics simulation (Inclined Plane, Collisions, Trampoline, Energy on a Track, AC Generator,
+DC Motor, Faraday's Law, Circuits, Photoelectric Effect, Fields, Refraction and TIR, Wave Machine), and in Limiting
+Reactants, Gas Laws and Molecular Shape, opens **teacher mode**: the animation as big as the screen allows,
 beside one live graph, big readings, big sliders and one line on what is happening (hidden in Question mode). Two
 layouts, with a switch in the bar at the bottom:
 

@@ -160,7 +160,7 @@ test("the tools", async ({ page }) => {
   await page.getByRole("button", { name: "Run", exact: true }).click();
   await expect(page.getByRole("button", { name: "Run", exact: true })).toBeVisible({ timeout: 15_000 });
   await toTop(page, ".sim-controls");
-  await page.locator(".sim-main").evaluate((e) => (e.scrollTop = 40));
+  await toTop(page, ".sim-main");
   await shot(page, "collisions", 400);
 
   await openTool(page, "Trampoline");
@@ -177,7 +177,7 @@ test("the tools", async ({ page }) => {
   await page.getByRole("button", { name: "Compare at half speed" }).click();
   await expect(page.getByRole("button", { name: "Turn it" })).toBeVisible({ timeout: 10_000 });
   await toTop(page, ".gen-controls");
-  await page.locator(".gen-main").evaluate((e) => (e.scrollTop = 330));
+  await toTop(page, ".gen-main");
   await shot(page, "generator", 400);
 
   await openTool(page, "Faraday's Law");
@@ -199,7 +199,7 @@ test("the tools", async ({ page }) => {
   await page.getByLabel("Compare with").selectOption("zinc");
   await page.waitForTimeout(1500);
   await toTop(page, ".sim-controls");
-  await page.locator(".sim-main").evaluate((e) => (e.scrollTop = 60));
+  await toTop(page, ".sim-main");
   await shot(page, "photoelectric", 300);
   await page.getByRole("button", { name: "Emission spectra" }).click();
   for (const [from, to] of [["5", "2"], ["4", "2"], ["2", "1"], ["4", "3"], ["3", "2"]]) {
