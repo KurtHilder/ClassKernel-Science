@@ -542,26 +542,41 @@ function drawFbd(
     }
     ctx.setLineDash([]);
   }
-  const tips = arrows.map((a) => {
+  // Two solid forces the same way (the tension and the floor's push on a landed mass): a bigger dot, and the two
+  // arrows side by side, each leaving the dot, not one on top of the other.
+  const same = (p: FbdArrow, q: FbdArrow) => !p.dashed && !q.dashed && Math.abs(p.dir.x - q.dir.x) + Math.abs(p.dir.y - q.dir.y) < 1e-6;
+  const paired = arrows.map((a) => arrows.filter((b) => same(a, b)));
+  const dot = (paired.some((g) => g.length > 1) ? 13 : 7) * k;
+  const tips = arrows.map((a, i) => {
     const len = Math.max(16, (a.size / perPx) * k);
-    return { a, x: cx + a.dir.x * (len + 7), y: cy - a.dir.y * (len + 7) };
+    const group = paired[i];
+    const off = group.length > 1 ? (group.indexOf(a) - (group.length - 1) / 2) * 12 * k : 0;
+    // On the screen, y down: the direction (dx, dy) and a perpendicular to it (px, py).
+    const dx = a.dir.x;
+    const dy = -a.dir.y;
+    const px = -dy;
+    const py = dx;
+    const out = Math.sqrt(Math.max(0, dot * dot - off * off));
+    const x0 = cx + px * off + dx * out;
+    const y0 = cy + py * off + dy * out;
+    return { a, x0, y0, x: x0 + dx * len, y: y0 + dy * len };
   });
-  for (const { a, x, y } of tips) {
-    arrow(ctx, cx + a.dir.x * 7, cy - a.dir.y * 7, x, y, look.screen ? a.colour : INK, { width: (a.dashed ? 2.4 : 3.2) * k, dashed: a.dashed, head: 13 * k });
+  for (const { a, x0, y0, x, y } of tips) {
+    arrow(ctx, x0, y0, x, y, look.screen ? a.colour : INK, { width: (a.dashed ? 2.4 : 3.2) * k, dashed: a.dashed, head: 13 * k });
   }
   ctx.beginPath();
-  ctx.arc(cx, cy, 7 * k, 0, Math.PI * 2);
+  ctx.arc(cx, cy, dot, 0, Math.PI * 2);
   ctx.fillStyle = INK;
   ctx.fill();
   // Labels last, solid ones first so the forces keep the best places.
   const area = { x0: box.x, y0: box.y + (look.big ? 4 : 34), x1: box.x + box.w, y1: box.y + box.h };
   // Keep labels off the dot and off every arrow's shaft (sampled as small squares along it).
-  const placed: Rect[] = [{ x0: cx - 9, y0: cy - 9, x1: cx + 9, y1: cy + 9 }];
-  for (const { a, x, y } of tips) {
-    const len = Math.hypot(x - cx, y - cy);
-    for (let d = 14; d < len; d += 10) {
-      const px = cx + a.dir.x * d;
-      const py = cy - a.dir.y * d;
+  const placed: Rect[] = [{ x0: cx - dot - 2, y0: cy - dot - 2, x1: cx + dot + 2, y1: cy + dot + 2 }];
+  for (const { x0, y0, x, y } of tips) {
+    const len = Math.hypot(x - x0, y - y0);
+    for (let d = 7; d < len; d += 10) {
+      const px = x0 + ((x - x0) / len) * d;
+      const py = y0 + ((y - y0) / len) * d;
       placed.push({ x0: px - 3, y0: py - 3, x1: px + 3, y1: py + 3 });
     }
   }
@@ -580,9 +595,15 @@ function fbdSet(p: SlopeParams, f: Forces, look: FbdLook) {
     const w2 = f.hangingWeight;
     hanging.push({ key: "w2", dir: { x: 0, y: -1 }, size: w2, label: (words ? "weight" : "F_g") + (look.sizes ? ` = ${n2(w2)} N` : ""), colour: COLOURS.weight, dashed: false });
     if (f.tension > 1e-9) hanging.push({ key: "t2", dir: { x: 0, y: 1 }, size: f.tension, label: (words ? "tension" : "T") + (look.sizes ? ` = ${n2(f.tension)} N` : ""), colour: COLOURS.tension, dashed: false });
+    const floor = f.floorNormal ?? 0;
+    if (floor > 1e-9) hanging.push({ key: "n2", dir: { x: 0, y: 1 }, size: floor, label: (words ? "normal force" : "F_N") + (look.sizes ? ` = ${n2(floor)} N` : ""), colour: COLOURS.normal, dashed: false });
   }
   const longest = Math.max(1e-9, ...[...resolved, ...hanging].map((a) => a.size));
   return { plain, resolved, hanging, perPx: longest / 120 };
+}
+
+function hangingTitle(f: Forces, m: Motion): string {
+  return f.floorNormal !== undefined ? "The hanging mass (on the floor)" : m.cut ? "The hanging mass (falling)" : "The hanging mass";
 }
 
 /** One of the diagrams: the block, the block resolved along the slope, or the hanging mass. */
@@ -596,7 +617,7 @@ export type FbdPick = "block" | "resolved" | "hanging";
 export function drawOneFbd(ctx: CanvasRenderingContext2D, p: SlopeParams, f: Forces, m: Motion, look: FbdLook, pick: FbdPick) {
   const set = fbdSet(p, f, look);
   const box = { x: 0, y: 0, w: FBD_PANEL_W, h: FBD_PANEL_H };
-  if (pick === "hanging" && p.setup === "pulley") drawFbd(ctx, box, m.cut ? "The hanging mass (falling)" : "The hanging mass", set.hanging, set.perPx, look, null);
+  if (pick === "hanging" && p.setup === "pulley") drawFbd(ctx, box, hangingTitle(f, m), set.hanging, set.perPx, look, null);
   else if (pick === "resolved") drawFbd(ctx, box, "Resolved along the slope", set.resolved, set.perPx, look, axes(p));
   else drawFbd(ctx, box, "The block", set.plain, set.perPx, look, null);
 }
@@ -615,7 +636,7 @@ export function drawFbds(ctx: CanvasRenderingContext2D, p: SlopeParams, f: Force
   );
   drawFbd(ctx, boxes[0], "The block", plain, perPx, look, null);
   drawFbd(ctx, boxes[1], "Resolved along the slope", resolved, perPx, look, axes(p));
-  if (p.setup === "pulley") drawFbd(ctx, boxes[2], m.cut ? "The hanging mass (falling)" : "The hanging mass", hanging, perPx, look, null);
+  if (p.setup === "pulley") drawFbd(ctx, boxes[2], hangingTitle(f, m), hanging, perPx, look, null);
   // Dividers.
   const panels = p.setup === "pulley" ? 3 : 2;
   ctx.strokeStyle = "#d5dbe1";

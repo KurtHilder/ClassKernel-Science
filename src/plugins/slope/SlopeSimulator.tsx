@@ -30,7 +30,7 @@ import {
 } from "./drawing";
 import { EXAMPLES, exampleById } from "./examples";
 import { memo, subscriptRuns } from "./memo";
-import { G, clampStart, cutString, forces, slipAngle, stateText, step } from "./slope";
+import { G, clampStart, cutString, forces, shownForces, slipAngle, stateText, step } from "./slope";
 import { ClassGraph, Speed, useSlope } from "./slopeStore";
 import "./slope.css";
 
@@ -164,6 +164,8 @@ export default function SlopeSimulator() {
   const [busy, setBusy] = useState(false);
 
   const f = useMemo(() => forces(p, m), [p, m]);
+  // What the diagrams and readouts show: once the hanging mass has landed, everything at rest. The memo keeps the motion.
+  const fShown = useMemo(() => shownForces(p, m), [p, m]);
   const steps = useMemo(() => memo(p, f, m), [p, f, m]);
   const q = o.question;
 
@@ -224,7 +226,7 @@ export default function SlopeSimulator() {
       const settling = Math.abs(layout.current.scale - target.scale) > 0.01 || Math.abs(layout.current.ox - target.ox) > 0.1;
       if (!busyFrame && !settling && !dirty.current) return;
       dirty.current = false;
-      const fNow = forces(st.params, st.motion);
+      const fNow = shownForces(st.params, st.motion);
       const teacher = classViewNow.current;
       // As big as fits both ways: on a wide page the sketch's box is cut to leave the diagrams in view.
       const fit = teacher || !window.matchMedia(NARROW).matches;
@@ -321,7 +323,7 @@ export default function SlopeSimulator() {
       if (what === "sketch") {
         drawSketch(ctx, p, start, f, layoutFor(p), { screen: false, angleValue: o.angleValue, forces: false, velocity: false, labels: o.labels, question: o.question });
       } else {
-        drawFbds(ctx, p, f, m, { screen: false, labels: o.labels, sizes: o.sizes && !o.question });
+        drawFbds(ctx, p, fShown, m, { screen: false, labels: o.labels, sizes: o.sizes && !o.question });
       }
       const bytes = await canvasToPng(canvas);
       const name = what === "sketch" ? `slope_${formatNumber(p.angle, 1).replace(",", "_")}deg.png` : "slope_free_body_diagrams.png";
@@ -418,7 +420,7 @@ export default function SlopeSimulator() {
     const pick = classGraphFor(o.classGraph, pulley);
     const shownGraph = pick === "vt" ? "The block's velocity against time, up the slope positive" : `Free-body diagram: ${pick === "resolved" ? "the block, resolved along the slope" : pick === "hanging" ? "the hanging mass" : "the block"}, drawn to scale`;
     const value = (v: string, unit: string) => (q ? "?" : <>{v} <small>{unit}</small></>);
-    const friction = p.frictionless ? "0,00" : n2(Math.abs(f.friction));
+    const friction = p.frictionless ? "0,00" : n2(Math.abs(fShown.friction));
     const readoutList: TeacherReadout[] = [
       {
         id: "v",
@@ -431,9 +433,9 @@ export default function SlopeSimulator() {
         ),
       },
       { id: "a", label: "Acceleration (up +)", value: value(n2(aNow), "m·s⁻²") },
-      { id: "net", label: "Net force (up +)", value: value(n2(m.ended ? 0 : f.net), "N") },
-      { id: "friction", label: f.isStatic ? "Static friction" : "Friction", value: value(friction, "N") },
-      { id: "normal", label: "Normal force", value: value(n2(f.normal), "N") },
+      { id: "net", label: "Net force (up +)", value: value(n2(m.ended ? 0 : fShown.net), "N") },
+      { id: "friction", label: fShown.isStatic ? "Static friction" : "Friction", value: value(friction, "N") },
+      { id: "normal", label: "Normal force", value: value(n2(fShown.normal), "N") },
       { id: "t", label: "Time", value: <>{n2(m.t)} <small>s</small></> },
     ];
     const along = ["a", "net", "friction", "normal"];

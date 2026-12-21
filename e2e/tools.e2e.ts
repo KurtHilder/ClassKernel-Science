@@ -131,6 +131,9 @@ test.describe("block on a slope", () => {
     const tm = page.getByRole("dialog", { name: "Inclined Plane: teacher mode" });
     await expect(tm.locator('[data-readout="v"] .sl-hit')).toHaveText(/^Hit the floor at/);
     await expect(tm.locator('[data-readout="net"] .tm-readout-value')).toHaveText("0,00 N");
+    // At rest: friction alone can't hold the block at 20°, so static friction is at its most, μₛFN = 5,53 N.
+    await expect(tm.locator('[data-readout="friction"]')).toContainText("Static friction");
+    await expect(tm.locator('[data-readout="friction"] .tm-readout-value')).toHaveText("5,53 N");
     await tm.getByRole("button", { name: "Question mode" }).click();
     await expect(tm.locator(".sl-hit")).toHaveCount(0);
   });

@@ -111,6 +111,8 @@ export interface Forces {
   net: number;
   a: number;
   state: State;
+  /** The floor's normal force on the hanging mass, once it has landed. */
+  floorNormal?: number;
 }
 
 const rad = (deg: number) => (deg * Math.PI) / 180;
@@ -175,6 +177,25 @@ export function forces(p: SlopeParams, m: Pick<Motion, "v" | "cut">): Forces {
   const tension = string ? p.hangingMass * (G - a) : 0;
   const net = isStatic ? 0 : p.mass * a;
   return { ...base, normal, staticMax, kinetic, friction, isStatic, tension, net, a, state };
+}
+
+/**
+ * The forces once the hanging mass has landed and everything is at rest: the floor holds the hanging mass up. The
+ * string pulls only if static friction can't hold the block on its own; then friction is at its most and the string
+ * takes the rest. (Strictly that split can't be known; this is the least the string must pull.)
+ */
+export function landedForces(p: SlopeParams): Forces {
+  const alone = forces(p, { v: 0, cut: true });
+  if (alone.state === "lifted" || alone.state === "rest") return { ...alone, floorNormal: alone.hangingWeight };
+  // Friction alone can't hold it. The string can only pull up the slope, so it holds a block that would slide down.
+  const tension = alone.drive < 0 ? Math.min(alone.hangingWeight, -alone.drive - alone.staticMax) : 0;
+  const friction = alone.drive < 0 ? alone.staticMax : -alone.staticMax;
+  return { ...alone, tension, friction, isStatic: true, drive: alone.drive + tension, net: 0, a: 0, state: "rest", floorNormal: alone.hangingWeight - tension };
+}
+
+/** The forces to draw and read out: after the hanging mass has landed, the forces at rest; otherwise as it moves. */
+export function shownForces(p: SlopeParams, m: Motion): Forces {
+  return m.ended && m.impact?.what === "hit the floor" ? landedForces(p) : forces(p, m);
 }
 
 export function startMotion(p: SlopeParams): Motion {
