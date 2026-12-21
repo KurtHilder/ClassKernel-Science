@@ -32,6 +32,8 @@ export interface SketchLook {
   question: boolean;
   /** +1 if right is positive, −1 if left. */
   sign: number;
+  /** Teacher mode: bigger writing, for the back of the room. */
+  big?: boolean;
 }
 
 function zigzag(ctx: CanvasRenderingContext2D, x1: number, x2: number, y: number, coils: number, amp: number) {
@@ -122,6 +124,7 @@ export function drawSketch(
 ) {
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
+  const k = look.big ? 1.3 : 1;
   const scale = (X1 - X0) / pl.track;
   const X = (m: number) => X0 + m * scale;
   // The track.
@@ -184,11 +187,11 @@ export function drawSketch(
     const label = hideAfter ? "v = ?" : Math.abs(v) < 0.005 ? "at rest" : `${n2(Math.abs(v))} m·s⁻¹`;
     let plain = hideAfter || len <= 3;
     // A label that would run off the picture's edge goes above the trolley instead.
-    ctx.font = `700 15px ${FONT}`;
+    ctx.font = `700 ${Math.round(15 * k)}px ${FONT}`;
     const w = ctx.measureText(label).width;
     const at = x + Math.sign(v) * (len + 8);
     if (!plain && (v < 0 ? at - w < 4 : at + w > SKETCH_W - 4)) plain = true;
-    text(ctx, label, plain ? x : at, plain && !hideAfter && len > 3 ? y - 22 : y, plain ? "center" : v > 0 ? "left" : "right", 15, look.screen ? colour : INK, "700");
+    text(ctx, label, plain ? x : at, plain && !hideAfter && len > 3 ? y - 22 : y, plain ? "center" : v > 0 ? "left" : "right", Math.round(15 * k), look.screen ? colour : INK, "700");
   };
   const together = Math.abs(s.vA - s.vB) < 1e-6 && Math.abs(s.xB - s.xA - pl.width) < pl.width * 0.5;
   if (p.kind === "wall") vel(X(s.xA), s.vA, COL.A, 0);
@@ -200,7 +203,7 @@ export function drawSketch(
 
   // What's happening, and the sign convention.
   const phase = s.phase === "before" ? (pl.out.collides ? "Before" : "No collision") : s.phase === "contact" ? `In contact (Δt = ${formatFixed(pl.dt, 2)} s)` : "After";
-  text(ctx, phase, 24, 26, "left", 17, look.screen ? GREY : INK, "700");
+  text(ctx, phase, 24, 26, "left", Math.round(17 * k), look.screen ? GREY : INK, "700");
   ctx.strokeStyle = INK;
   ctx.fillStyle = INK;
   ctx.lineWidth = 2;
@@ -209,7 +212,7 @@ export function drawSketch(
   else arrow(ctx, sx + 60, 26, sx, 26, 10);
   text(ctx, "+", look.sign > 0 ? sx + 74 : sx - 14, 26, "center", 20, INK, "700");
   // To the millisecond, as the Time readout and the step buttons go.
-  text(ctx, `t = ${formatFixed(s.t, 3)} s`, SKETCH_W / 2, 26, "center", 15, look.screen ? GREY : INK);
+  text(ctx, `t = ${formatFixed(s.t, 3)} s`, SKETCH_W / 2, 26, "center", Math.round(15 * k), look.screen ? GREY : INK);
 }
 
 // ---------- the graphs ----------

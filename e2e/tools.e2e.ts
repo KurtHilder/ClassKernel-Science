@@ -419,12 +419,12 @@ test.describe("collisions", () => {
     const at = await seconds();
     await page.keyboard.press("ArrowRight");
     await expect.poll(seconds).toBeCloseTo(at + 0.1, 6);
-    // Shown to the class, the moment is chosen the same way.
+    // In teacher mode, the moment is chosen the same way.
     await page.getByRole("button", { name: "Show to class" }).click();
-    const board = page.locator(".sim-board.class-view");
-    await board.getByRole("button", { name: "Back 0,1 s" }).click();
+    const tm = page.getByRole("dialog", { name: "Collisions: teacher mode" });
+    await tm.getByRole("button", { name: "Back 0,1 s" }).click();
+    await page.getByRole("button", { name: "Close teacher mode" }).click();
     await expect.poll(seconds).toBeCloseTo(at, 6);
-    await page.getByRole("button", { name: "Back to the controls" }).click();
     // Numbers that can't happen can't be run, or stepped through.
     await page.getByLabel("Example").selectOption("given-bounce");
     await page.getByLabel("Velocity of A after in m·s⁻¹").fill("3");
@@ -432,6 +432,26 @@ test.describe("collisions", () => {
     await expect(page.getByRole("button", { name: "Forward 0,1 s" })).toBeDisabled();
     await expect(page.getByLabel("Time into the run")).toBeDisabled();
   });
+});
+
+test("collisions in teacher mode: the track above its graphs; a mass slider flashes the momentum, and the line says what is happening", async ({ page }) => {
+  await openTool(page, "Collisions");
+  await page.getByRole("button", { name: "Show to class" }).click();
+  const tm = page.getByRole("dialog", { name: "Collisions: teacher mode" });
+  await expect(tm).toBeVisible();
+  const reading = (id: string) => tm.locator(`[data-readout="${id}"] .tm-readout-value`);
+  await expect(reading("pBefore")).toHaveText("11,00");
+  await expect(tm.locator(".tm-now")).toHaveText("Before the collision.");
+  // 2 kg to 3 kg at 4 m·s⁻¹: Σp goes up by 4 kg·m·s⁻¹.
+  await tm.locator(".tm-slider", { hasText: "Mass of A" }).locator("input").fill("3");
+  await expect(reading("pBefore")).toHaveText("15,00");
+  await expect(tm.locator('[data-readout="pBefore"].tm-flash')).toHaveCount(1);
+  await tm.getByRole("slider", { name: "Time into the run" }).press("End");
+  await expect(tm.locator(".tm-now")).toContainText("Inelastic. Σp after = Σp before");
+  await tm.getByRole("button", { name: "Question mode" }).click();
+  await expect(reading("pAfter")).toHaveText("?");
+  await page.keyboard.press("Escape");
+  await expect(tm).toHaveCount(0);
 });
 
 test.describe("trampoline and teddy", () => {

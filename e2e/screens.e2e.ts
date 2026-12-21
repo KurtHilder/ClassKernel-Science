@@ -32,7 +32,7 @@ const SIMULATIONS: [id: string, picture: string, settings: string, memo: string]
 ];
 
 /** The simulations whose Show to class opens teacher mode (src/plugins/shared/TeacherMode.tsx) in place of the class view. */
-const TEACHER_MODE = new Set(["inclined-plane", "circuits", "limiting-reactants", "dc-motor", "gas-laws", "molecular-shape", "energy-track", "refraction", "wave-machine"]);
+const TEACHER_MODE = new Set(["inclined-plane", "circuits", "collisions", "limiting-reactants", "dc-motor", "gas-laws", "molecular-shape", "energy-track", "refraction", "wave-machine"]);
 
 /** What Show to class opens for a simulation, and the button that closes it again. */
 function shownView(id: string) {
@@ -207,9 +207,10 @@ test.describe("on a 4 : 3 projector", () => {
   test("shown to the class, two wide pictures go one above the other where that makes them bigger", async ({ page }) => {
     for (const [id, stacked] of [["faradays-law", true], ["collisions", true], ["collision-theory", true], ["chemical-equilibrium", true], ["particle-model:Heating and cooling", true], ["ac-generator", false], ["photoelectric-effect", false], ["fields", false]] as const) {
       await open(page, id);
+      const { view, close } = shownView(id);
       await page.getByRole("button", { name: "Show to class" }).first().click();
-      await expect(page.locator(".class-view").first()).toBeVisible();
-      const [a, b] = await pictures(page, ".class-view");
+      await expect(page.locator(view).first()).toBeVisible();
+      const [a, b] = await pictures(page, view);
       if (stacked) {
         expect(b.y, id).toBeGreaterThanOrEqual(a.y + a.h - 1);
         // Wider than either could be side by side.
@@ -217,14 +218,14 @@ test.describe("on a 4 : 3 projector", () => {
       } else {
         expect(b.x, id).toBeGreaterThanOrEqual(a.x + a.w - 1);
       }
-      await page.getByRole("button", { name: "Back to the controls" }).click();
+      await page.getByRole("button", { name: close }).click();
     }
   });
 
   test("shown to the class, the readings are big enough for the back of the room", async ({ page }) => {
     await open(page, "collisions");
     await page.getByRole("button", { name: "Show to class" }).first().click();
-    const size = await page.locator(".class-view .sim-readout-value").first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
+    const size = await page.locator(".teacher-mode .tm-readout-value").first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
     expect(size).toBeGreaterThanOrEqual(24);
   });
 });

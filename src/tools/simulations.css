@@ -37,7 +37,7 @@
 .tools-site .plugin-body .sl-board:not(.class-view) > .sl-sketch-box { max-width: calc(var(--pic-room) / 0.56); }
 .tools-site .plugin-body .sl-board:not(.class-view) > .sl-fbd-box { max-width: calc(var(--pic-room) / 0.42); }
 .tools-site .plugin-body .collisions .sim-board:not(.class-view) > .sim-canvas-box:first-child { max-width: calc(var(--pic-room) / 0.33); }
-.tools-site .plugin-body .collisions .sim-board:not(.class-view) > .sim-canvas-box + .sim-canvas-box { max-width: calc(var(--pic-room) / 0.64); }
+.tools-site .plugin-body .collisions .sim-board:not(.class-view) > .sim-canvas-box ~ .sim-canvas-box { max-width: calc(var(--pic-room) / 0.64); }
 .tools-site .plugin-body .gen-board:not(.class-view) > .gen-app-box { max-width: calc(var(--pic-room) / 0.6); }
 /* The graphs are shorter with fewer of them shown: as wide as all three allow. */
 .tools-site .plugin-body .gen-board:not(.class-view) > .gen-graph-box { max-width: calc(var(--pic-room) / 0.69); }
