@@ -881,6 +881,43 @@ test.describe("chemical equilibrium", () => {
     await page.getByRole("button", { name: "Pause" }).click();
     await expect(page.getByRole("button", { name: "Carry on" })).toBeVisible();
   });
+
+  test("teacher mode: the particles above the graphs; each change flashes what it moved, and the line gives Le Chatelier's reason", async ({ page }) => {
+    await page.getByRole("button", { name: "Skip to equilibrium" }).click();
+    await page.getByRole("button", { name: "Show to class" }).click();
+    const tm = page.getByRole("dialog", { name: "Chemical Equilibrium: teacher mode" });
+    await expect(tm.locator(".ce-tm canvas")).toHaveCount(2);
+    const value = (id: string) => tm.locator(`[data-readout="${id}"] .tm-readout-value`);
+    const now = tm.locator(".tm-now");
+    await expect(value("qc")).toHaveText(await value("kc").innerText());
+    await expect(now).toContainText("at equilibrium");
+    // Halving the volume: every concentration and the pressure jump at once.
+    await tm.getByRole("button", { name: "Halve the volume" }).click();
+    await expect(tm.locator('[data-readout="p"].tm-flash')).toHaveCount(1);
+    await expect(tm.locator('[data-readout="c0"].tm-flash')).toHaveCount(1);
+    await expect(now).toContainText("the reverse reaction is favoured (2 mol of gas → 1 mol)");
+    await expect(tm.getByRole("button", { name: "Halve the volume" })).toBeDisabled();
+    // Heating: K_c changes, and only it and the temperature flash.
+    await tm.getByRole("button", { name: "Skip to equilibrium" }).click();
+    await expect(now).toContainText("at equilibrium");
+    await tm.getByRole("button", { name: "Heat by 25 °C" }).click();
+    await expect(tm.locator('[data-readout="kc"].tm-flash')).toHaveCount(1);
+    await expect(value("T")).toHaveText("50 °C");
+    await expect(value("kc")).toHaveText("0,0276");
+    await expect(now).toContainText("favouring the endothermic reaction");
+    // A substance by name: one concentration and Q_c.
+    await tm.getByRole("button", { name: "Add 0,04 mol N₂O₄" }).click();
+    await expect(tm.locator('[data-readout="c0"].tm-flash')).toHaveCount(1);
+    await expect(now).toContainText("Adding N₂O₄ increases [N₂O₄]");
+    // Question mode hides K_c, Q_c and the line.
+    await tm.getByRole("button", { name: "Question mode" }).click();
+    await expect(value("kc")).toHaveText("?");
+    await expect(value("qc")).toHaveText("?");
+    await expect(now).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(tm).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Show the answers" })).toBeVisible();
+  });
 });
 
 test.describe("fields", () => {
