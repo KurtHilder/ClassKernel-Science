@@ -814,6 +814,34 @@ test.describe("reaction rates", () => {
     await page.getByRole("button", { name: "Save the graphs…" }).click();
     expect((await download).suggestedFilename()).toBe("reaction_rate_graphs.png");
   });
+
+  test("teacher mode: keep a run, warm the next one, and the line explains the difference; two changes at once aren't a fair test", async ({ page }) => {
+    await page.getByRole("button", { name: "×8" }).click();
+    await page.getByRole("button", { name: "Run", exact: true }).click();
+    await page.waitForTimeout(600);
+    await page.getByRole("button", { name: "Pause" }).click();
+    await page.getByRole("button", { name: "Show to class" }).click();
+    const tm = page.getByRole("dialog", { name: "Collision Theory: teacher mode" });
+    await expect(tm.locator(".rr-tm canvas")).toHaveCount(2);
+    const now = tm.locator(".tm-now");
+    await tm.getByRole("button", { name: "Keep this run" }).click();
+    await expect(tm).toContainText(/Dashed: 25 °C, 1 mol·dm⁻³, one lump/);
+    await expect(now).toContainText("Press Run.");
+    // Warmer: the slider flashes what it changes, and once it runs the line says why it is faster.
+    await tm.getByRole("slider", { name: /Temperature/ }).fill("60");
+    await expect(tm.locator('[data-readout="hot"].tm-flash')).toHaveCount(1);
+    await tm.getByRole("button", { name: "Run", exact: true }).click();
+    await expect(now).toContainText("Higher temperature: the particles have more kinetic energy");
+    await tm.getByRole("button", { name: "Pause" }).click();
+    // A second condition changed as well: not a fair comparison.
+    await tm.getByRole("slider", { name: /Acid concentration/ }).fill("2");
+    await expect(now).toContainText("More than one condition differs from the dashed run");
+    await tm.getByRole("button", { name: "Question mode" }).click();
+    await expect(tm.locator('[data-readout="r0"] .tm-readout-value')).toHaveText("?");
+    await expect(now).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(tm).toHaveCount(0);
+  });
 });
 
 test.describe("chemical equilibrium", () => {

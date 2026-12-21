@@ -37,7 +37,7 @@
 .ce-tm-label { font-size: 13px; color: var(--md-on-surface-variant); margin-bottom: -6px; }
 .ce-tm-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 /* K_c and Q_c, side by side in the reader's mind but each on a row of its own: 4,63 × 10⁻³ needs the width. */
-.tm-readouts :is([data-readout="kc"], [data-readout="qc"]) { grid-column: 1 / -1; }
+.teacher-mode:has(.ce-tm) :is([data-readout="kc"], [data-readout="qc"]) { grid-column: 1 / -1; }
 .ce-tm-k { white-space: nowrap; }
 .tm-controls .ce-species { min-width: 54px; font-size: 14px; font-weight: 600; }
 .tm-controls .ce-cobalt-changes { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
