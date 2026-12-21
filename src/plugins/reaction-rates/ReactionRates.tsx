@@ -229,8 +229,9 @@ export default function ReactionRates() {
         ),
       },
       { id: "hot", label: "Eₖ ≥ Eₐ now", value: big(`${hot}`, `of ${sim.particles.length}`) },
-      { id: "r0", label: `Initial rate (first ${INITIAL_SPAN} s)`, value: q ? "?" : startRate === null ? "…" : big(formatFixed(startRate, 1), "bubbles·s⁻¹") },
-      { id: "rate", label: "Rate (last 5 s)", value: big(formatFixed(recentRate(sim), 1), "bubbles·s⁻¹") },
+      // The unit in the label, as in Chemical Equilibrium: beside a big value, "bubbles·s⁻¹" breaks onto a line of its own in a half-width cell.
+      { id: "r0", label: `Initial rate, first ${INITIAL_SPAN} s (bubbles·s⁻¹)`, value: q ? "?" : startRate === null ? "…" : formatFixed(startRate, 1) },
+      { id: "rate", label: "Rate, last 5 s (bubbles·s⁻¹)", value: formatFixed(recentRate(sim), 1) },
       {
         id: "left",
         label: "Left",
