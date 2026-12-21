@@ -544,11 +544,12 @@ test.describe("trampoline and teddy", () => {
     const end = Number((await time.textContent())?.replace(" s", "").replace(",", "."));
     const before = `${((Math.ceil(end * 100 - 1e-6) - 1) / 100).toFixed(3).replace(".", ",")} s`;
     await page.getByRole("button", { name: "Show to class" }).click();
-    const board = page.locator(".sim-board.class-view");
-    await board.getByRole("button", { name: "Back 10 ms" }).click();
-    await expect(board.locator(".sim-readout", { hasText: /^Time/ }).locator(".sim-readout-value")).toHaveText(before);
-    await page.getByRole("button", { name: "Back to the controls" }).click();
-    await expect(page.locator(".sim-board.class-view")).toHaveCount(0);
+    const tm = page.getByRole("dialog", { name: "Trampoline: teacher mode" });
+    await tm.getByRole("button", { name: "Back 10 ms" }).click();
+    await expect(tm.locator('[data-readout="time"] .tm-readout-value')).toHaveText(before);
+    await expect(tm.locator(".tm-now")).toContainText("The teddy hit the mat at 7,27 m·s⁻¹");
+    await page.getByRole("button", { name: "Close teacher mode" }).click();
+    await expect(tm).toHaveCount(0);
   });
 
   test("with the button: let go to the millisecond, step back to before it and let go again, and the teddy is let go earlier", async ({ page }) => {

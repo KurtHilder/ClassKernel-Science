@@ -268,6 +268,7 @@ export default function CollisionsView() {
           { id: "ekAfter", label: "ΣEₖ after", value: value(out.ekAfter, "J", unknown) },
           { id: "force", label: "Average force on B", value: value(sg * out.forceB, "N", unknown || !out.collides) },
         ];
+    readoutList.push({ id: "time", label: "Time", value: <>{formatFixed(t, 3)} <small>s</small></> });
     // What is happening at this moment of the run.
     const during = t >= pl.tc && t <= pl.tc + pl.dt;
     const after = t > pl.tc + pl.dt;
