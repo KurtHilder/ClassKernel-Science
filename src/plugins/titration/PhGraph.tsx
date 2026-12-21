@@ -16,6 +16,7 @@ export default function PhGraph({
   equivalence,
   indicator,
   readings,
+  big = false,
 }: {
   setup: Setup;
   added: number;
@@ -24,13 +25,16 @@ export default function PhGraph({
   equivalence: EquivalencePoint[] | null;
   indicator: Indicator | null;
   readings: Reading[];
+  /** Teacher mode: bigger text, a thicker curve, and a gold dot where it is now. */
+  big?: boolean;
 }) {
+  const k = big ? 1.35 : 1;
   const W = 640;
   const H = 360;
-  const left = 52;
+  const left = big ? 62 : 52;
   const right = 16;
   const top = 16;
-  const bottom = 44;
+  const bottom = big ? 54 : 44;
   const plotW = W - left - right;
   const plotH = H - top - bottom;
   const x = (v: number) => left + (v / BURETTE_CAPACITY) * plotW;
@@ -48,7 +52,7 @@ export default function PhGraph({
         <g key={`y${i}`}>
           <line x1={left} x2={left + plotW} y1={y(i)} y2={y(i)} stroke={i === 7 ? "#9aa3ad" : "#eef1f4"} strokeWidth={1} />
           {i % 2 === 0 && (
-            <text x={left - 8} y={y(i) + 4} textAnchor="end" fontSize={12} fill="#414942">
+            <text x={left - 8} y={y(i) + 4} textAnchor="end" fontSize={12 * k} fill="#414942">
               {i}
             </text>
           )}
@@ -58,23 +62,23 @@ export default function PhGraph({
         <g key={`x${i}`}>
           <line x1={x(i * 5)} x2={x(i * 5)} y1={top} y2={top + plotH} stroke="#eef1f4" strokeWidth={1} />
           {i % 2 === 0 && (
-            <text x={x(i * 5)} y={top + plotH + 18} textAnchor="middle" fontSize={12} fill="#414942">
+            <text x={x(i * 5)} y={top + plotH + 18 * k} textAnchor="middle" fontSize={12 * k} fill="#414942">
               {i * 5}
             </text>
           )}
         </g>
       ))}
-      <text x={left + plotW / 2} y={H - 8} textAnchor="middle" fontSize={13} fill="#1d2733">
+      <text x={left + plotW / 2} y={H - 8 * k} textAnchor="middle" fontSize={13 * k} fill="#1d2733">
         Volume added from the burette (cm³)
       </text>
-      <text x={14} y={top + plotH / 2} textAnchor="middle" fontSize={13} fill="#1d2733" transform={`rotate(-90 14 ${top + plotH / 2})`}>
+      <text x={14 * k} y={top + plotH / 2} textAnchor="middle" fontSize={13 * k} fill="#1d2733" transform={`rotate(-90 ${14 * k} ${top + plotH / 2})`}>
         pH
       </text>
       {/* The indicator's range */}
       {indicator && (
         <g>
           <rect x={left} y={y(indicator.high)} width={plotW} height={y(indicator.low) - y(indicator.high)} fill={indicator.baseColour} opacity={0.18} />
-          <text x={left + plotW - 6} y={y(indicator.high) - 4} textAnchor="end" fontSize={11} fill="#414942">
+          <text x={left + plotW - 6} y={y(indicator.high) - 4} textAnchor="end" fontSize={11 * k} fill="#414942">
             {indicator.name} {formatNumber(indicator.low, 1)}–{formatNumber(indicator.high, 1)}
           </text>
         </g>
@@ -84,7 +88,7 @@ export default function PhGraph({
         e.volume <= BURETTE_CAPACITY ? (
           <g key={e.step}>
             <line x1={x(e.volume)} x2={x(e.volume)} y1={top} y2={top + plotH} stroke="#9c2f1f" strokeDasharray="5 4" strokeWidth={1.2} />
-            <text x={x(e.volume) + (e.volume > BURETTE_CAPACITY * 0.7 ? -4 : 4)} y={top + 12} fontSize={11} fill="#9c2f1f" textAnchor={e.volume > BURETTE_CAPACITY * 0.7 ? "end" : "start"}>
+            <text x={x(e.volume) + (e.volume > BURETTE_CAPACITY * 0.7 ? -4 : 4)} y={top + 12 * k} fontSize={11 * k} fill="#9c2f1f" textAnchor={e.volume > BURETTE_CAPACITY * 0.7 ? "end" : "start"}>
               {equivalence.length > 1 ? `Eq ${e.step}: ` : "Eq: "}
               {formatFixed(e.volume, 2)} cm³, pH {formatFixed(e.pH, 1)}
             </text>
@@ -92,7 +96,7 @@ export default function PhGraph({
         ) : null,
       )}
       {/* The curve */}
-      {drawn.length > 1 && <path d={path} fill="none" stroke="#1f5fbf" strokeWidth={2.2} />}
+      {drawn.length > 1 && <path d={path} fill="none" stroke="#1f5fbf" strokeWidth={2.2 * k} />}
       {/* Recorded readings */}
       {readings.map((r, i) => (
         <g key={i} stroke="#1d2733" strokeWidth={1.4}>
@@ -101,7 +105,7 @@ export default function PhGraph({
         </g>
       ))}
       {/* Where we are */}
-      <circle cx={x(added)} cy={y(currentPH)} r={5} fill="#e3399a" stroke="#fff" strokeWidth={1.5} />
+      <circle cx={x(added)} cy={y(currentPH)} r={big ? 8 : 5} fill={big ? "#d1ad53" : "#e3399a"} stroke={big ? "#1d2733" : "#fff"} strokeWidth={1.5} />
     </svg>
   );
 }

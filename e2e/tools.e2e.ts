@@ -1567,6 +1567,41 @@ test("titration: a rough titre, then accurate ones until two agree, and their av
   await expect(page.locator(".ti-titres")).toHaveCount(0);
 });
 
+test("titration in teacher mode: the flask beside its curve; an addition flashes the readouts, the line says where we are, Question mode hides the pH", async ({ page }) => {
+  await openTool(page, "pH Curves");
+  await page.getByLabel("Indicator").selectOption("phenolphthalein");
+  await page.getByRole("button", { name: "Show to class" }).click();
+  const tm = page.getByRole("dialog", { name: "pH Curves: teacher mode" });
+  await expect(tm).toBeVisible();
+  await expect(tm.locator(".ti-tm svg")).toHaveCount(2);
+  const value = (id: string) => tm.locator(`[data-readout="${id}"] .tm-readout-value`);
+  await expect(value("ph")).toHaveText("1,00");
+  await expect(tm.locator(".tm-now")).toContainText("Only HCl in the flask so far");
+  // An addition flashes what it changed.
+  const five = tm.getByRole("button", { name: "+5,00" });
+  await five.click();
+  await expect(tm.locator('[data-readout="added"].tm-flash')).toHaveCount(1);
+  await expect(value("added")).toHaveText("5,00 cm³");
+  await expect(tm.locator(".tm-now")).toContainText("HCl is in excess");
+  await expect(tm.locator(".tm-now")).toContainText("Phenolphthalein is colourless.");
+  for (let i = 0; i < 4; i++) await five.click();
+  await expect(value("ph")).toHaveText("7,00");
+  await expect(tm.locator(".tm-now")).toContainText("The equivalence point");
+  await expect(tm.locator(".tm-now")).toContainText("does not hydrolyse, so the pH is 7");
+  // Question mode: the pH, the concentrations and the line are hidden.
+  await tm.getByRole("button", { name: "Question mode" }).click();
+  await expect(value("ph")).toHaveText("?");
+  await expect(value("h3o")).toHaveText("?");
+  await expect(tm.locator(".tm-now")).toHaveCount(0);
+  await tm.getByRole("button", { name: "Show the answers" }).click();
+  await expect(value("ph")).toHaveText("7,00");
+  // The flask's solution changes from the panel too, and starts the titration again.
+  await tm.getByLabel("Solution in the flask").selectOption("ch3cooh");
+  await expect(value("added")).toHaveText("0,00 cm³");
+  await page.keyboard.press("Escape");
+  await expect(tm).toHaveCount(0);
+});
+
 test("titration: no stirrer to work, and the numbers take the decimal comma", async ({ page }) => {
   await openTool(page, "pH Curves");
   // The flask is swirled as it goes: no Stir button, no auto-mix to switch.

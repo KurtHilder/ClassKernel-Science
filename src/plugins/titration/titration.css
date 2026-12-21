@@ -1,6 +1,5 @@
 /* Titration simulator: controls left, the bench (burette and flask beside the pH graph) right. */
 .titration { display: grid; grid-template-columns: minmax(300px, 360px) 1fr; gap: 16px; height: 100%; }
-.titration.class-view { display: block; position: fixed; inset: 0; z-index: var(--z-class-view); background: var(--bg); padding: 16px 24px; }
 .ti-controls { overflow-y: auto; padding-right: 4px; }
 .ti-controls .panel { padding: 14px; }
 .ti-controls h3 { font-size: 14px; margin-bottom: 10px; }
@@ -15,9 +14,7 @@
 .ti-run { align-items: center; }
 
 .ti-main { display: flex; flex-direction: column; gap: 14px; min-height: 0; overflow-y: auto; }
-.titration.class-view .ti-main { height: 100%; }
 .ti-bench { display: grid; grid-template-columns: minmax(240px, 320px) 1fr; gap: 14px; flex: none; }
-.titration.class-view .ti-bench { height: 100%; grid-template-columns: minmax(300px, 36%) 1fr; }
 .ti-apparatus-box, .ti-graph-box { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; display: flex; flex-direction: column; gap: 10px; align-items: center; min-height: 0; }
 .ti-apparatus { width: 100%; height: auto; max-height: 100%; background: #fff; border: 1px solid var(--border); border-radius: 8px; }
 .ti-graph { width: 100%; height: auto; background: #fff; border: 1px solid var(--border); border-radius: 8px; }
@@ -28,7 +25,6 @@
 .ti-readout-value.small-value { font-size: 15px; }
 .ti-warn { font-size: 13px; color: var(--on-warning-container); background: var(--warning-container); border-radius: var(--md-shape-s); padding: 6px 10px; width: 100%; }
 .ti-span { grid-column: 1 / -1; }
-.ti-class-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; }
 
 .ti-memo { padding: 14px 18px; }
 .ti-memo h3 { font-size: 14px; margin-bottom: 10px; }
@@ -50,4 +46,37 @@
   .titration { grid-template-columns: 1fr; overflow-y: auto; }
   .ti-controls, .ti-main { overflow: visible; }
   .ti-bench { grid-template-columns: 1fr; }
+}
+
+/* Teacher mode (shared/teacher-mode.css): the burette and flask beside the pH curve, the same height, as big as the
+   stage allows; on a stage about as tall as it is wide the curve goes under the flask, where both are then bigger. */
+.ti-tm { width: 100%; height: 100%; min-height: 0; container-type: size; display: flex; align-items: center; justify-content: center; }
+/* Apparatus 360 × 560 and graph 640 × 360 at one height: 0,643 h + 1,778 h, with the gap. */
+.ti-tm-row { display: flex; gap: 16px; height: min(100cqh, calc((100cqw - 16px) / 2.421)); }
+.ti-tm-apparatus, .ti-tm-graph { height: 100%; min-width: 0; min-height: 0; display: flex; justify-content: center; }
+.ti-tm svg { display: block; height: 100%; width: auto; max-width: 100%; background: #fff; border: 0; border-radius: var(--md-shape-s); box-shadow: 0 2px 10px rgba(29, 39, 51, 0.12); }
+@container (aspect-ratio < 1.05) {
+  .ti-tm-row { flex-direction: column; align-items: center; width: 100%; height: 100%; }
+  .ti-tm-graph { flex: none; height: auto; width: 100%; }
+  .ti-tm-graph svg { width: 100%; height: auto; }
+  .ti-tm-apparatus { flex: 1 1 0; }
+}
+.ti-tm-label { font-size: 13px; color: var(--md-on-surface-variant); margin-bottom: -6px; }
+.tm-controls .ti-add { margin-top: 0; }
+.tm-controls select { max-width: 100%; min-height: 44px; font-size: 16px; }
+/* Concentrations like 1,0 × 10⁻⁷ don't fit half the panel: one readout to a row, each on one line. */
+.tm-readouts:has(.ti-sci) { grid-template-columns: minmax(0, 1fr); }
+.ti-sci { white-space: nowrap; }
+/* Narrow screens (a phone): the flask beside the curve sideways, the curve under it upright; the view scrolls. */
+@media (max-width: 899px) {
+  .tm-side .tm-stage:has(.ti-tm) { height: auto; min-height: auto; }
+  .tm-side .tm-stage:has(.ti-tm) > .tm-picture-box { flex: none; }
+  .tm-side .ti-tm { height: calc(38vw + 8px); }
+}
+@media (max-width: 600px) {
+  .tm-side .ti-tm { height: auto; container-type: normal; }
+  .tm-side .ti-tm-row { flex-direction: column; align-items: center; height: auto; width: 100%; }
+  .tm-side .ti-tm-apparatus { height: 78vw; }
+  .tm-side .ti-tm-graph { width: 100%; height: auto; }
+  .tm-side .ti-tm-graph svg { width: 100%; height: auto; }
 }
