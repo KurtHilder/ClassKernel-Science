@@ -370,13 +370,39 @@ test.describe("electromagnetic induction", () => {
     expect(paused).not.toBe("0,000 s");
     await page.waitForTimeout(300);
     await expect(time).toHaveText(paused!);
-    // Shown to the class, it steps the same way.
+    // In teacher mode, it steps the same way.
     await page.getByRole("button", { name: "Show to class" }).click();
-    const board = page.locator(".sim-board.class-view");
-    await board.getByRole("button", { name: "Forward 10 ms" }).click();
-    await expect(board.locator(".sim-readout", { hasText: /^Time/ }).locator(".sim-readout-value")).not.toHaveText(paused!);
-    await expect(board.getByRole("button", { name: "Carry on" })).toBeVisible();
-    await page.getByRole("button", { name: "Back to the controls" }).click();
+    const tm = page.getByRole("dialog", { name: "Faraday's Law: teacher mode" });
+    await tm.getByRole("button", { name: "Forward 10 ms" }).click();
+    await expect(tm.locator('[data-readout="time"] .tm-readout-value')).not.toHaveText(paused!);
+    await expect(tm.getByRole("button", { name: "Carry on" })).toBeVisible();
+    await page.getByRole("button", { name: "Close teacher mode" }).click();
+  });
+
+  test("teacher mode: push the magnet in and the line says why; on the ring, AC keeps the needle swinging", async ({ page }) => {
+    await page.getByRole("button", { name: "Show to class" }).click();
+    const tm = page.getByRole("dialog", { name: "Faraday's Law: teacher mode" });
+    await expect(tm).toBeVisible();
+    const reading = (id: string) => tm.locator(`[data-readout="${id}"] .tm-readout-value`);
+    await expect(reading("emf")).toHaveText("0 mV");
+    await expect(tm.locator(".tm-now")).toContainText("Push the magnet in");
+    await tm.getByRole("button", { name: "Fast", exact: true }).click();
+    await tm.getByRole("button", { name: "Push it in" }).click();
+    await expect(tm.locator(".tm-now")).toContainText("As the N-pole approaches, the flux through the coil increases", { timeout: 5000 });
+    // The mutual induction ring, on AC: the frequency slider flashes the current and the emf.
+    await tm.getByRole("button", { name: "Mutual" }).click();
+    await expect(reading("current")).toHaveText("0,00 A");
+    await tm.getByRole("button", { name: "Close the switch" }).click();
+    await expect(tm.locator(".tm-now")).toContainText("Closing the switch", { timeout: 5000 });
+    await tm.getByRole("button", { name: "AC", exact: true }).click();
+    await expect(tm.locator(".tm-now")).toContainText("With AC");
+    await tm.locator(".tm-slider", { hasText: "Frequency" }).locator("input").fill("2");
+    await expect(tm.locator('[data-readout="emf"].tm-flash')).toHaveCount(1);
+    await tm.getByRole("button", { name: "Question mode" }).click();
+    await expect(reading("emf")).toHaveText("?");
+    await expect(tm.locator(".tm-now")).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(tm).toHaveCount(0);
   });
 });
 

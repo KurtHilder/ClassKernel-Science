@@ -53,6 +53,11 @@
 /* The particles above their graph. */
 .tools-site .plugin-body .particle-model .sim-board:not(.class-view) > .sim-canvas-box:first-child { max-width: calc(var(--pic-room) / 0.46); }
 .tools-site .plugin-body .particle-model .sim-board:not(.class-view) > .sim-canvas-box + .sim-canvas-box { max-width: calc(var(--pic-room) / 0.4); }
+/* The magnet and coil (or the ring) above its trace, with the readouts between, all on the screen at once. */
+.tools-site .plugin-body .induction .sim-board.em-board-push > .sim-canvas-box:first-child { max-width: calc(var(--pic-room) * 0.45 / 0.38); }
+.tools-site .plugin-body .induction .sim-board.em-board-push > .sim-canvas-box ~ .sim-canvas-box { max-width: calc(var(--pic-room) * 0.36 / 0.26); }
+.tools-site .plugin-body .induction .sim-board.em-board-ring > .sim-canvas-box:first-child { max-width: calc(var(--pic-room) * 0.38 / 0.4); }
+.tools-site .plugin-body .induction .sim-board.em-board-ring > .sim-canvas-box ~ .sim-canvas-box { max-width: calc(var(--pic-room) * 0.42 / 0.48); }
 /* The reaction (or the motor) above its graph. */
 .tools-site .plugin-body .limiting-reactants .sim-board:not(.class-view) > .sim-canvas-box:first-child { max-width: calc(var(--pic-room) / 0.56); }
 .tools-site .plugin-body .limiting-reactants .sim-board:not(.class-view) > .sim-canvas-box + .sim-canvas-box { max-width: calc(var(--pic-room) / 0.46); }

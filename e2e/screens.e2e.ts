@@ -12,7 +12,7 @@ const SIMULATIONS: [id: string, picture: string, settings: string, memo: string]
   ["trampoline", ".sim-board", ".sim-controls > .panel:nth-child(2)", ".sim-notes"],
   ["ac-generator", ".gen-board", ".gen-controls > .panel:nth-child(2)", ".gen-notes"],
   ["faradays-law", ".sim-board", ".sim-controls > .panel:nth-child(2)", ".sim-notes"],
-  ["induction:Drop", ".sim-board", ".sim-controls > .panel:nth-child(2)", ".sim-notes"],
+  ["faradays-law:Drop", ".sim-board", ".sim-controls > .panel:nth-child(2)", ".sim-notes"],
   ["circuits", ".cb-stage", ".cb-controls > .panel:nth-child(2)", ".cb-memo"],
   ["photoelectric-effect", ".sim-board", ".sim-controls > .panel:nth-child(2)", ".sim-notes"],
   ["fields", ".sim-board", ".sim-controls > .panel:nth-child(2)", ".sim-notes"],
@@ -32,11 +32,11 @@ const SIMULATIONS: [id: string, picture: string, settings: string, memo: string]
 ];
 
 /** The simulations whose Show to class opens teacher mode (src/plugins/shared/TeacherMode.tsx) in place of the class view. */
-const TEACHER_MODE = new Set(["inclined-plane", "circuits", "collisions", "trampoline", "ac-generator", "limiting-reactants", "dc-motor", "gas-laws", "molecular-shape", "energy-track", "refraction", "wave-machine"]);
+const TEACHER_MODE = new Set(["inclined-plane", "circuits", "collisions", "trampoline", "ac-generator", "faradays-law", "limiting-reactants", "dc-motor", "gas-laws", "molecular-shape", "energy-track", "refraction", "wave-machine"]);
 
 /** What Show to class opens for a simulation, and the button that closes it again. */
 function shownView(id: string) {
-  return TEACHER_MODE.has(id)
+  return TEACHER_MODE.has(id.split(":")[0])
     ? { view: ".teacher-mode", close: "Close teacher mode" }
     : { view: ".class-view", close: "Back to the controls" };
 }
