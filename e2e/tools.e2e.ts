@@ -1423,6 +1423,34 @@ test("galvanic cell: the reading follows the half-cells and the salt bridge, que
   expect((await download).suggestedFilename()).toBe("galvanic_cell_zn_ag.png");
 });
 
+test("galvanic cell in teacher mode: the cell and its reading; a weaker solution lowers it, no salt bridge reads 0 V", async ({ page }) => {
+  await openTool(page, "Galvanic Cells");
+  await page.getByRole("button", { name: "Show to class" }).click();
+  const tm = page.getByRole("dialog", { name: "Galvanic Cells: teacher mode" });
+  await expect(tm.locator("canvas.gc-canvas")).toBeVisible();
+  const value = (id: string) => tm.locator(`[data-readout="${id}"] .tm-readout-value`);
+  await expect(value("reading")).toHaveText("1,10 V");
+  await expect(value("anode")).toHaveText("Zn");
+  await expect(value("cathode")).toHaveText("Cu");
+  await expect(tm.locator(".tm-now")).toContainText("Cu²⁺ / Cu has the higher E°");
+  // Silver for copper: E°cell = 0,80 − (−0,76).
+  await tm.getByLabel("Right beaker").selectOption("ag");
+  await expect(value("e0")).toHaveText("+1,56 V");
+  // A hundred times weaker Ag⁺: the reading drops by about 0,12 V (Nernst), and the slider flashes it.
+  await tm.getByRole("slider", { name: /\[Ag⁺\]/ }).fill("-2");
+  await expect(tm.locator('[data-readout="reading"].tm-flash')).toHaveCount(1);
+  await expect(value("reading")).toHaveText("1,44 V");
+  // No salt bridge, no circuit.
+  await tm.getByLabel("Salt bridge in place").uncheck();
+  await expect(value("reading")).toHaveText("0,00 V");
+  await expect(tm.locator(".tm-now")).toContainText("Without the salt bridge the circuit is not complete");
+  await tm.getByRole("button", { name: "Question mode" }).click();
+  await expect(value("anode")).toHaveText("?");
+  await expect(tm.locator(".tm-now")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(tm).toHaveCount(0);
+});
+
 test("galvanic cell: the electrons still move with Windows set to show fewer animations", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await openTool(page, "Galvanic Cells");

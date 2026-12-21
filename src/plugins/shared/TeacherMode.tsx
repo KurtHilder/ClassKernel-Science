@@ -59,6 +59,8 @@ export function TeacherSlider({
   max,
   step,
   decimals = 0,
+  log = false,
+  format,
   affects,
   onChange,
 }: {
@@ -67,8 +69,13 @@ export function TeacherSlider({
   value: number;
   min: number;
   max: number;
+  /** With `log`, a step of the slider in powers of ten (0,01 is about 2 %). */
   step: number;
   decimals?: number;
+  /** The thumb moves on a log scale, for a quantity across several powers of ten, such as a concentration. */
+  log?: boolean;
+  /** The value as shown, in place of `decimals`. */
+  format?: (v: number) => string;
   /** The readouts this slider changes. */
   affects: string[];
   onChange: (v: number) => void;
@@ -77,25 +84,28 @@ export function TeacherSlider({
   const [changed, setChanged] = useState(false);
   const timer = useRef(0);
   useEffect(() => () => window.clearTimeout(timer.current), []);
-  const fill = max > min ? ((value - min) / (max - min)) * 100 : 0;
+  const at = (v: number) => (log ? Math.log10(Math.max(v, 1e-12)) : v);
+  const [lo, hi, pos] = [at(min), at(max), at(value)];
+  const fill = hi > lo ? ((pos - lo) / (hi - lo)) * 100 : 0;
   return (
     <label className={`tm-slider ${changed ? "tm-changed" : ""}`}>
       <span className="tm-slider-head">
         <span className="tm-slider-label">{label}</span>
         <span className="tm-slider-value">
-          {formatNumber(value, decimals).replace(/^-/, "−")}
+          {(format ? format(value) : formatNumber(value, decimals)).replace(/^-/, "−")}
           {unit && (unit === "°" ? unit : ` ${unit}`)}
         </span>
       </span>
       <input
         type="range"
-        min={min}
-        max={max}
+        min={lo}
+        max={hi}
         step={step}
-        value={value}
+        value={pos}
         style={{ ["--fill" as string]: `${fill}%` }}
         onChange={(e) => {
-          onChange(parseFloat(e.target.value));
+          const p = parseFloat(e.target.value);
+          onChange(log ? Number((10 ** p).toPrecision(3)) : p);
           flash(affects);
           setChanged(true);
           window.clearTimeout(timer.current);
