@@ -29,6 +29,9 @@ export function fbdScene(p: SlopeParams, arrangement: Arrangement): { w: number;
 }
 export const GRAPH_W = 1000;
 export const GRAPH_H = 300;
+/** The v–t graph in teacher mode's sheet: squarer, with bigger writing. */
+export const SMALL_GRAPH_W = 560;
+export const SMALL_GRAPH_H = 420;
 
 const INK = "#000";
 const FONT = "Arial, Helvetica, sans-serif";
@@ -467,6 +470,8 @@ export interface FbdLook {
   screen: boolean;
   labels: LabelStyle;
   sizes: boolean;
+  /** One diagram shrunk into teacher mode's sheet: longer arrows and bigger writing, to read from the back. */
+  big?: boolean;
 }
 
 type Rect = { x0: number; y0: number; x1: number; y1: number };
@@ -520,8 +525,10 @@ function drawFbd(
   slopeAxes: { u: { x: number; y: number }; n: { x: number; y: number } } | null,
 ) {
   const cx = box.x + box.w / 2;
-  const cy = box.y + box.h / 2 + 12;
-  text(ctx, title, box.x + 14, box.y + 20, "left", 18, look.screen ? "#37474f" : INK, "700");
+  const k = look.big ? 1.45 : 1;
+  const cy = box.y + box.h / 2 + (look.big ? 0 : 12);
+  // Big, the picker above it names the diagram.
+  if (!look.big) text(ctx, title, box.x + 14, box.y + 20, "left", 18, look.screen ? "#37474f" : INK, "700");
   if (slopeAxes) {
     // Dashed axes along and across the slope.
     ctx.strokeStyle = "#9aa4ae";
@@ -529,25 +536,25 @@ function drawFbd(
     ctx.setLineDash([4, 5]);
     for (const d of [slopeAxes.u, slopeAxes.n]) {
       ctx.beginPath();
-      ctx.moveTo(cx - d.x * 150, cy + d.y * 150);
-      ctx.lineTo(cx + d.x * 150, cy - d.y * 150);
+      ctx.moveTo(cx - d.x * 150 * k, cy + d.y * 150 * k);
+      ctx.lineTo(cx + d.x * 150 * k, cy - d.y * 150 * k);
       ctx.stroke();
     }
     ctx.setLineDash([]);
   }
   const tips = arrows.map((a) => {
-    const len = Math.max(16, a.size / perPx);
+    const len = Math.max(16, (a.size / perPx) * k);
     return { a, x: cx + a.dir.x * (len + 7), y: cy - a.dir.y * (len + 7) };
   });
   for (const { a, x, y } of tips) {
-    arrow(ctx, cx + a.dir.x * 7, cy - a.dir.y * 7, x, y, look.screen ? a.colour : INK, { width: a.dashed ? 2.4 : 3.2, dashed: a.dashed, head: 13 });
+    arrow(ctx, cx + a.dir.x * 7, cy - a.dir.y * 7, x, y, look.screen ? a.colour : INK, { width: (a.dashed ? 2.4 : 3.2) * k, dashed: a.dashed, head: 13 * k });
   }
   ctx.beginPath();
-  ctx.arc(cx, cy, 7, 0, Math.PI * 2);
+  ctx.arc(cx, cy, 7 * k, 0, Math.PI * 2);
   ctx.fillStyle = INK;
   ctx.fill();
   // Labels last, solid ones first so the forces keep the best places.
-  const area = { x0: box.x, y0: box.y + 34, x1: box.x + box.w, y1: box.y + box.h };
+  const area = { x0: box.x, y0: box.y + (look.big ? 4 : 34), x1: box.x + box.w, y1: box.y + box.h };
   // Keep labels off the dot and off every arrow's shaft (sampled as small squares along it).
   const placed: Rect[] = [{ x0: cx - 9, y0: cy - 9, x1: cx + 9, y1: cy + 9 }];
   for (const { a, x, y } of tips) {
@@ -559,16 +566,12 @@ function drawFbd(
     }
   }
   for (const { a, x, y } of [...tips].sort((p, q) => Number(p.a.dashed) - Number(q.a.dashed))) {
-    placeLabel(ctx, a.label, { x, y }, { x: a.dir.x, y: -a.dir.y }, area, placed, FBD_LABEL, look.screen ? a.colour : INK);
+    placeLabel(ctx, a.label, { x, y }, { x: a.dir.x, y: -a.dir.y }, area, placed, Math.round(FBD_LABEL * k), look.screen ? a.colour : INK);
   }
 }
 
-/**
- * The free-body diagrams side by side (or one above the other): the block,
- * the block with the weight resolved along the slope, and (with a pulley) the
- * hanging mass — all to one scale, so the relative sizes of the forces are right.
- */
-export function drawFbds(ctx: CanvasRenderingContext2D, p: SlopeParams, f: Forces, m: Motion, look: FbdLook, arrangement: Arrangement = "row") {
+/** The diagrams' arrows, all to one scale, so the relative sizes of the forces are right. */
+function fbdSet(p: SlopeParams, f: Forces, look: FbdLook) {
   const plain = fbdArrows(p, f, false, look.labels, look.sizes);
   const resolved = fbdArrows(p, f, true, look.labels, look.sizes);
   const hanging: FbdArrow[] = [];
@@ -579,7 +582,32 @@ export function drawFbds(ctx: CanvasRenderingContext2D, p: SlopeParams, f: Force
     if (f.tension > 1e-9) hanging.push({ key: "t2", dir: { x: 0, y: 1 }, size: f.tension, label: (words ? "tension" : "T") + (look.sizes ? ` = ${n2(f.tension)} N` : ""), colour: COLOURS.tension, dashed: false });
   }
   const longest = Math.max(1e-9, ...[...resolved, ...hanging].map((a) => a.size));
-  const perPx = longest / 120;
+  return { plain, resolved, hanging, perPx: longest / 120 };
+}
+
+/** One of the diagrams: the block, the block resolved along the slope, or the hanging mass. */
+export type FbdPick = "block" | "resolved" | "hanging";
+
+/**
+ * One free-body diagram on its own, in a box FBD_PANEL_W × FBD_PANEL_H: for
+ * teacher mode's sheet. Drawn to the same scale as the set, so switching
+ * between them keeps each force's length.
+ */
+export function drawOneFbd(ctx: CanvasRenderingContext2D, p: SlopeParams, f: Forces, m: Motion, look: FbdLook, pick: FbdPick) {
+  const set = fbdSet(p, f, look);
+  const box = { x: 0, y: 0, w: FBD_PANEL_W, h: FBD_PANEL_H };
+  if (pick === "hanging" && p.setup === "pulley") drawFbd(ctx, box, m.cut ? "The hanging mass (falling)" : "The hanging mass", set.hanging, set.perPx, look, null);
+  else if (pick === "resolved") drawFbd(ctx, box, "Resolved along the slope", set.resolved, set.perPx, look, axes(p));
+  else drawFbd(ctx, box, "The block", set.plain, set.perPx, look, null);
+}
+
+/**
+ * The free-body diagrams side by side (or one above the other): the block,
+ * the block with the weight resolved along the slope, and (with a pulley) the
+ * hanging mass — all to one scale, so the relative sizes of the forces are right.
+ */
+export function drawFbds(ctx: CanvasRenderingContext2D, p: SlopeParams, f: Forces, m: Motion, look: FbdLook, arrangement: Arrangement = "row") {
+  const { plain, resolved, hanging, perPx } = fbdSet(p, f, look);
   const boxes = [0, 1, 2].map((i) =>
     arrangement === "row"
       ? { x: i * FBD_PANEL_W, y: 0, w: FBD_PANEL_W, h: FBD_PANEL_H }
@@ -613,20 +641,24 @@ export interface Sample {
 }
 
 /** Velocity against time so far, up the slope positive. */
-export function drawGraph(ctx: CanvasRenderingContext2D, samples: Sample[], screen: boolean, hideValues: boolean) {
-  const left = 78;
-  const right = GRAPH_W - 24;
+export function drawGraph(ctx: CanvasRenderingContext2D, samples: Sample[], screen: boolean, hideValues: boolean, small = false) {
+  // Small: teacher mode's sheet, where the canvas is shrunk, so the writing is bigger in scene units.
+  const W = small ? SMALL_GRAPH_W : GRAPH_W;
+  const H = small ? SMALL_GRAPH_H : GRAPH_H;
+  const k = small ? 1.5 : 1;
+  const left = 78 * k;
+  const right = W - 24;
   const topY = 26;
-  const bottom = GRAPH_H - 46;
+  const bottom = H - 46 * k;
   const tMax = Math.max(2, ...samples.map((s) => s.t));
   const vs = samples.map((s) => s.v);
-  const tScale: Scale = niceScale(0, tMax, true, 8);
+  const tScale: Scale = niceScale(0, tMax, true, small ? 5 : 8);
   const vScale: Scale = niceScale(Math.min(-0.5, ...vs), Math.max(0.5, ...vs), true, 5);
   const X = (t: number) => left + ((t - tScale.min) / (tScale.max - tScale.min)) * (right - left);
   const Y = (v: number) => bottom - ((v - vScale.min) / (vScale.max - vScale.min)) * (bottom - topY);
   ctx.strokeStyle = "#e3e7eb";
   ctx.lineWidth = 1;
-  ctx.font = `13px ${FONT}`;
+  ctx.font = `${Math.round(13 * k)}px ${FONT}`;
   ctx.fillStyle = "#5f6b76";
   for (const t of tickValues(tScale)) {
     ctx.beginPath();
@@ -636,7 +668,7 @@ export function drawGraph(ctx: CanvasRenderingContext2D, samples: Sample[], scre
     if (!hideValues) {
       ctx.textAlign = "center";
       ctx.textBaseline = "top";
-      ctx.fillText(formatTick(t, tScale.step), X(t), bottom + 6);
+      ctx.fillText(formatTick(t, tScale.step), X(t), bottom + 6 * k);
     }
   }
   for (const v of tickValues(vScale)) {
@@ -647,7 +679,7 @@ export function drawGraph(ctx: CanvasRenderingContext2D, samples: Sample[], scre
     if (!hideValues) {
       ctx.textAlign = "right";
       ctx.textBaseline = "middle";
-      ctx.fillText(formatTick(v, vScale.step), left - 8, Y(v));
+      ctx.fillText(formatTick(v, vScale.step), left - 8 * k, Y(v));
     }
   }
   // Axes: the time axis along v = 0.
@@ -659,17 +691,28 @@ export function drawGraph(ctx: CanvasRenderingContext2D, samples: Sample[], scre
   ctx.moveTo(left, Y(0));
   ctx.lineTo(right + 8, Y(0));
   ctx.stroke();
-  text(ctx, "t (s)", right, bottom + 30, "right", 14, INK);
+  text(ctx, "t (s)", right, bottom + 30 * k, "right", Math.round(14 * k), INK);
   ctx.save();
-  ctx.translate(18, (topY + bottom) / 2);
+  ctx.translate(18 * k, (topY + bottom) / 2);
   ctx.rotate(-Math.PI / 2);
-  text(ctx, "v (m·s⁻¹), up the slope +", 0, 0, "center", 14, INK);
+  text(ctx, small ? "v (m·s⁻¹), up +" : "v (m·s⁻¹), up the slope +", 0, 0, "center", Math.round(14 * k), INK);
   ctx.restore();
   if (samples.length > 1) {
     ctx.strokeStyle = screen ? "#1565c0" : INK;
-    ctx.lineWidth = 2.5;
+    ctx.lineWidth = 2.5 * k;
     ctx.beginPath();
     samples.forEach((s, i) => (i ? ctx.lineTo(X(s.t), Y(s.v)) : ctx.moveTo(X(s.t), Y(s.v))));
+    ctx.stroke();
+  }
+  if (screen && samples.length) {
+    // Now: a gold dot on the latest point, as in teacher mode's other graphs.
+    const last = samples[samples.length - 1];
+    ctx.beginPath();
+    ctx.arc(X(last.t), Y(last.v), 6 * k, 0, Math.PI * 2);
+    ctx.fillStyle = "#d1ad53";
+    ctx.fill();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.2;
     ctx.stroke();
   }
 }

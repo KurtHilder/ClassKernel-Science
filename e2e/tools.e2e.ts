@@ -129,6 +129,30 @@ test.describe("block on a slope", () => {
     await page.getByRole("button", { name: "Save the diagrams…" }).click();
     expect((await diagrams).suggestedFilename()).toBe("slope_free_body_diagrams.png");
   });
+  test("teacher mode: a steeper slope flashes the forces and sets it sliding; the sheet shows one diagram or the v–t graph", async ({ page }) => {
+    await page.getByLabel("Example").selectOption("rest");
+    await page.getByRole("button", { name: "Show to class" }).click();
+    const tm = page.getByRole("dialog", { name: "Inclined Plane: teacher mode" });
+    await expect(tm).toBeVisible();
+    await expect(tm.locator('[data-readout="friction"]')).toContainText("Static friction");
+    await expect(tm.locator('[data-readout="friction"] .tm-readout-value')).toHaveText("24,85 N");
+    await expect(tm.locator(".tm-now")).toContainText("At rest: static friction holds it");
+    await tm.locator(".tm-slider", { hasText: "Angle θ" }).locator("input").fill("40");
+    await expect(tm.locator('[data-readout="friction"].tm-flash')).toHaveCount(1);
+    await expect(tm.locator(".tm-now")).toContainText("Starting to slide down the slope");
+    await expect(tm.getByRole("img", { name: /^Free-body diagram: the block/ })).toBeVisible();
+    await tm.getByRole("group", { name: "Beside the readouts" }).getByRole("button", { name: "v–t" }).click();
+    await expect(tm.getByRole("img", { name: "The block's velocity against time, up the slope positive" })).toBeVisible();
+    // No hanging mass, so no diagram of one.
+    await expect(tm.getByRole("button", { name: "Hanging", exact: true })).toHaveCount(0);
+    await tm.getByRole("button", { name: "Question mode" }).click();
+    await expect(tm.locator(".tm-now")).toHaveCount(0);
+    await expect(tm.locator('[data-readout="v"] .tm-readout-value')).toHaveText("?");
+    await page.keyboard.press("Escape");
+    await expect(tm).toHaveCount(0);
+    // Question mode stays on in the full screen.
+    await expect(page.getByLabel(/Question mode/)).toBeChecked();
+  });
 });
 
 test.describe("AC generator", () => {

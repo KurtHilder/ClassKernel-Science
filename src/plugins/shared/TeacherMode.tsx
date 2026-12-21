@@ -84,7 +84,7 @@ export function TeacherSlider({
         <span className="tm-slider-label">{label}</span>
         <span className="tm-slider-value">
           {formatNumber(value, decimals).replace(/^-/, "−")}
-          {unit && ` ${unit}`}
+          {unit && (unit === "°" ? unit : ` ${unit}`)}
         </span>
       </span>
       <input

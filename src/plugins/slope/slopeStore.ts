@@ -19,9 +19,14 @@ export interface SlopeOptions {
   angleValue: boolean;
   /** Hide the numbers and the memo for the class to work them out. */
   question: boolean;
+  /** What teacher mode's sheet shows beside the readouts: one of the diagrams, or the v–t graph. */
+  classGraph: ClassGraph;
 }
 
-const DEFAULT_OPTIONS: SlopeOptions = { labels: "symbols", sizes: true, forcesInPicture: false, velocity: true, angleValue: true, question: false };
+export type ClassGraph = "block" | "resolved" | "hanging" | "vt";
+const CLASS_GRAPHS: ClassGraph[] = ["block", "resolved", "hanging", "vt"];
+
+const DEFAULT_OPTIONS: SlopeOptions = { labels: "symbols", sizes: true, forcesInPicture: false, velocity: true, angleValue: true, question: false, classGraph: "block" };
 
 const PARAMS_KEY = "classkernel.slope.params";
 const OPTIONS_KEY = "classkernel.slope.options";
@@ -45,6 +50,11 @@ function remember(key: string, value: object) {
   } catch {
     // Not remembered on this computer; it still works until the app closes.
   }
+}
+
+/** A saved choice this version doesn't know goes back to the default. */
+function validOptions(o: SlopeOptions): SlopeOptions {
+  return CLASS_GRAPHS.includes(o.classGraph) ? o : { ...o, classGraph: DEFAULT_OPTIONS.classGraph };
 }
 
 export interface SlopeState {
@@ -81,7 +91,7 @@ export const useSlope = create<SlopeState>((set, get) => {
     params,
     ...fresh(params),
     speed: 1,
-    options: load(OPTIONS_KEY, DEFAULT_OPTIONS),
+    options: validOptions(load(OPTIONS_KEY, DEFAULT_OPTIONS)),
     exampleId: "",
 
     setParams: (patch) => {
