@@ -6,8 +6,6 @@
 .sim-time-step { flex: none; min-width: 96px; padding: 0 12px; gap: 2px; font-variant-numeric: tabular-nums; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 .sim-time-scrub { flex: 1 1 160px; min-width: 120px; margin: 0; }
 .sim-time .seg { flex: none; }
-.sim-board.class-view .sim-time { justify-content: center; }
-.sim-board.class-view .sim-time-scrub { flex-basis: 320px; max-width: 640px; }
 
 /* On a phone: the slider along a row of its own; under it, back, the step size and on. */
 @media (max-width: 600px) {
@@ -19,17 +17,4 @@
   .sim-time-step svg { display: none; }
   /* More step sizes than fit between the buttons: back and on side by side, the sizes on a row under them. */
   .sim-time-many .seg { order: 3; margin: 0 auto; }
-}
-
-/* Shown to the class on a phone, one row, so the pictures keep their room: held sideways, a
-   shorter slider; held upright, back, the slider and on, at the step size chosen beside the
-   picture (the buttons say it). */
-@media (max-height: 500px) {
-  .sim-board.class-view .sim-time-scrub { flex-basis: 160px; }
-}
-@media (max-width: 600px) {
-  .sim-board.class-view .sim-time { flex-wrap: nowrap; }
-  .sim-board.class-view .sim-time .seg { display: none; }
-  .sim-board.class-view .sim-time-scrub { order: 0; flex: 1 1 0; min-width: 0; }
-  .sim-board.class-view .sim-time-step { order: 0; flex: none; }
 }
