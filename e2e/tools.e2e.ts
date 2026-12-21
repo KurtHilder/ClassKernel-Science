@@ -715,6 +715,30 @@ test.describe("photoelectric effect and spectra", () => {
     expect((await download).suggestedFilename()).toBe("emission_spectra.png");
   });
 
+  test("teacher mode: the wavelength slider flashes the photon's energy, and below the threshold nothing is emitted; hydrogen's fall in big numbers", async ({ page }) => {
+    await page.getByRole("button", { name: "Show to class" }).click();
+    const tm = page.getByRole("dialog", { name: "Photoelectric Effect: teacher mode" });
+    await expect(tm).toBeVisible();
+    const reading = (id: string) => tm.locator(`[data-readout="${id}"] .tm-readout-value`);
+    await expect(reading("lambda")).toHaveText("450 nm");
+    await expect(reading("E")).toHaveText("2,75 eV");
+    await expect(tm.locator(".tm-now")).toContainText("electrons are emitted with up to 0,35 eV");
+    await tm.locator(".tm-slider", { hasText: "Wavelength" }).locator("input").fill("650");
+    await expect(reading("ek")).toHaveText("none");
+    await expect(tm.locator('[data-readout="E"].tm-flash')).toHaveCount(1);
+    await expect(tm.locator(".tm-now")).toContainText("no electrons are emitted, however intense the light");
+    // The spectra: a fall from 3 to 2.
+    await tm.getByRole("button", { name: "Emission spectra" }).click();
+    await tm.getByRole("button", { name: "Fall from 3 to 2" }).click();
+    await expect(reading("fall")).toHaveText("3 → 2");
+    await expect(reading("lambda")).toHaveText("655 nm");
+    await tm.getByRole("button", { name: "Question mode" }).click();
+    await expect(reading("lambda")).toHaveText("?");
+    await expect(tm.locator(".tm-now")).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(tm).toHaveCount(0);
+  });
+
   test("the photons still move with Windows set to show fewer animations", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     const beam = () =>
