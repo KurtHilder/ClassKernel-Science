@@ -310,6 +310,22 @@ export default function Fields() {
     );
   }
 
+  /** Microcoulombs or nanocoulombs: the same numbers in the new unit, so 2 μC becomes 2 nC. */
+  const unitPicker = (g: GridSetup) => (
+    <Segmented<ChargeUnit>
+      small
+      label="Charges in"
+      options={[
+        { value: "μC", label: "μC" },
+        { value: "nC", label: "nC" },
+      ]}
+      value={g.chargeUnit}
+      onChange={(v) => {
+        const k = CHARGE_UNITS[v] / CHARGE_UNITS[g.chargeUnit];
+        s.update({ chargeUnit: v, bodies: g.bodies.map((b) => ({ ...b, amount: b.amount * k })) });
+      }}
+    />
+  );
   const gridControls = (g: GridSetup) => {
     const electric = g.tab === "electric";
     const big = g.massUnit !== 1;
@@ -333,20 +349,7 @@ export default function Fields() {
         {electric && (
           <div className="row sim-row">
             <span className="sim-field-label">Charges in</span>
-            <Segmented<ChargeUnit>
-              small
-              label="Charges in"
-              options={[
-                { value: "μC", label: "μC" },
-                { value: "nC", label: "nC" },
-              ]}
-              value={g.chargeUnit}
-              onChange={(v) => {
-                // The same numbers in the new unit: 2 μC becomes 2 nC.
-                const k = CHARGE_UNITS[v] / CHARGE_UNITS[g.chargeUnit];
-                s.update({ chargeUnit: v, bodies: g.bodies.map((b) => ({ ...b, amount: b.amount * k })) });
-              }}
-            />
+            {unitPicker(g)}
           </div>
         )}
         {g.bodies.map((b, i) => {
@@ -541,10 +544,11 @@ export default function Fields() {
   );
 
   if (classView) {
+    // A value in scientific notation keeps its × 10ⁿ on one line (the readouts go to one column for it).
     const big = (v: string, u: string): ReactNode => (
-      <>
+      <span className={v.includes("×") ? "fi-sci" : undefined}>
         {v} <small>{u}</small>
-      </>
+      </span>
     );
     let readoutList: TeacherReadout[];
     let controls: ReactNode;
@@ -605,6 +609,12 @@ export default function Fields() {
                 </option>
               ))}
           </select>
+          {electric && (
+            <>
+              <div className="fi-tm-label">Charges in</div>
+              {unitPicker(grid)}
+            </>
+          )}
           {electric &&
             grid.bodies.map((b, i) => {
               const v = b.amount / CHARGE_UNITS[grid.chargeUnit];

@@ -538,11 +538,11 @@ export default function GeneratorView() {
         controls={
           <>
             <div className="gen-tm-seg">{kindPicker}</div>
-            <TeacherSlider label="Speed" unit="rev·s⁻¹" value={p.speed} min={0.05} max={Math.max(5, p.speed)} step={0.05} decimals={2} affects={["rate", "emf", "peak"]} onChange={(v) => s.setParams({ speed: v })} />
+            <TeacherSlider label="Speed" unit="rev·s⁻¹" value={p.speed} min={0.05} max={Math.max(10, p.speed)} step={0.05} decimals={2} affects={["rate", "emf", "peak"]} onChange={(v) => s.setParams({ speed: v })} />
             <div className="gen-tm-seg">{directionPicker}</div>
             <TeacherSlider label="Field, B" unit="T" value={p.field} min={0.05} max={Math.max(1, p.field)} step={0.05} decimals={2} affects={big} onChange={(v) => s.setParams({ field: v })} />
             <TeacherSlider label="Area of the coil, A" unit="m²" value={p.area} min={0.005} max={Math.max(0.1, p.area)} step={0.005} decimals={3} affects={big} onChange={(v) => s.setParams({ area: v })} />
-            <TeacherSlider label="Turns, N" unit="" value={p.turns} min={1} max={Math.max(500, p.turns)} step={1} affects={["emf", "peak"]} onChange={(v) => s.setParams({ turns: Math.round(v) })} />
+            <TeacherSlider label="Turns, N" unit="" value={p.turns} min={1} max={Math.max(2000, p.turns)} step={1} affects={["emf", "peak"]} onChange={(v) => s.setParams({ turns: Math.round(v) })} />
             <div className="gen-tm-label">At the start, the plane of the coil is</div>
             <div className="gen-tm-seg">{startPicker}</div>
             <div className="gen-tm-label">Plot against</div>

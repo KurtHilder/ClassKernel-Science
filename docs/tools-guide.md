@@ -375,7 +375,8 @@ F<sub>net</sub> = ma says, with its free-body diagrams beside it.
   nothing but its weight, the normal force and friction, at tan θ = μₛ — whatever the mass.
 - **Cut the string** (with a hanging mass), mid-run: the block carries on alone and the hanging mass falls freely.
 - The run stops at the bottom or top of the slope, when the hanging mass reaches the floor or the pulley, or after
-  the block has been at rest for two seconds.
+  the block has been at rest for two seconds. When it stops at an end, v and a read 0, and under v it keeps the speed
+  it arrived with, e.g. *Hit the floor at 2,63 m·s⁻¹* (hidden in Question mode).
 
 **The free-body diagrams**, drawn the way the SAG asks: the block as a dot, every force an arrow pointing away from
 it, **drawn to scale** so the relative sizes are right. *The block* shows the forces as they act; *Resolved along the

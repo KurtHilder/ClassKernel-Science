@@ -119,6 +119,22 @@ test.describe("block on a slope", () => {
     await expect(page.locator(".sl-memo")).toContainText("The string is cut: the hanging mass falls freely");
   });
 
+  test("the hanging mass hits the floor: v and a are zero, and the speed it hit with stays beside v", async ({ page }) => {
+    await page.getByLabel("Example").selectOption("pulley");
+    await page.getByRole("button", { name: "Run", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Run again" })).toBeVisible({ timeout: 15_000 });
+    const readout = (label: string) => page.locator(".sl-readout", { hasText: label });
+    await expect(readout("v (up +)").locator(".sl-readout-value")).toHaveText("0,00 m·s⁻¹");
+    await expect(readout("v (up +)").locator(".sl-hit")).toHaveText(/^Hit the floor at \d+,\d\d m·s⁻¹$/);
+    await expect(readout("a (up +)").locator(".sl-readout-value")).toHaveText("0,00 m·s⁻²");
+    await page.getByRole("button", { name: "Show to class" }).click();
+    const tm = page.getByRole("dialog", { name: "Inclined Plane: teacher mode" });
+    await expect(tm.locator('[data-readout="v"] .sl-hit')).toHaveText(/^Hit the floor at/);
+    await expect(tm.locator('[data-readout="net"] .tm-readout-value')).toHaveText("0,00 N");
+    await tm.getByRole("button", { name: "Question mode" }).click();
+    await expect(tm.locator(".sl-hit")).toHaveCount(0);
+  });
+
   test("an applied force at an angle; the sketch and the diagrams save as PNGs", async ({ page }) => {
     await page.getByLabel("Example").selectOption("pulled-angle");
     await expect(page.locator(".sl-memo")).toContainText("FN = Fg⊥ − F sin 20° = 35,53 − 13,68 = 21,85 N");
@@ -235,6 +251,13 @@ test.describe("AC generator", () => {
     await tm.locator(".tm-slider", { hasText: "Field, B" }).locator("input").fill("1");
     await expect(reading("peak")).toHaveText("12,6 V");
     await expect(tm.locator('[data-readout="peak"].tm-flash')).toHaveCount(1);
+    await tm.locator(".tm-slider", { hasText: "Turns, N" }).locator("input").fill("50");
+    await expect(reading("peak")).toHaveText("6,28 V");
+    // The sliders reach 2 000 turns and 10 rev·s⁻¹: 40 × the turns and 10 × the speed.
+    await tm.locator(".tm-slider", { hasText: "Turns, N" }).locator("input").fill("2000");
+    await tm.locator(".tm-slider", { hasText: "Speed" }).locator("input").fill("10");
+    await expect(reading("peak")).toHaveText("2 513 V");
+    await tm.locator(".tm-slider", { hasText: "Speed" }).locator("input").fill("1");
     await tm.locator(".tm-slider", { hasText: "Turns, N" }).locator("input").fill("50");
     await expect(reading("peak")).toHaveText("6,28 V");
     // Two turns in the two seconds across the graphs: back where it started.
@@ -946,6 +969,12 @@ test.describe("fields", () => {
     await expect(reading("net")).toHaveText("2,16 N");
     await expect(reading("x")).toHaveText("1,20 N");
     await expect(tm.locator('[data-readout="net"].tm-flash')).toHaveCount(1);
+    // The same numbers in nanocoulombs: a millionth of the force.
+    await tm.getByRole("group", { name: "Charges in" }).getByRole("button", { name: "nC" }).click();
+    await expect(tm.locator(".tm-slider").first()).toContainText("6 nC");
+    await expect(reading("net")).toHaveText("2,16 × 10⁻⁶ N");
+    await tm.getByRole("group", { name: "Charges in" }).getByRole("button", { name: "μC" }).click();
+    await expect(reading("net")).toHaveText("2,16 N");
     await tm.getByRole("button", { name: "Question mode" }).click();
     await expect(reading("net")).toHaveText("?");
     await expect(tm.locator(".tm-now")).toHaveCount(0);

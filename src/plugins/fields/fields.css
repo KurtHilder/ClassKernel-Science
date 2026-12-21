@@ -32,6 +32,9 @@
   .fi-tm-board { flex: 1.6 1 0; }
   .fi-tm-graphs { flex: 1 1 0; }
 }
+/* Numbers like 1,90 × 10⁻⁶ N don't fit half the panel: one readout to a row, each on one line. */
+.tm-readouts:has(.fi-sci) { grid-template-columns: minmax(0, 1fr); }
+.fi-sci { white-space: nowrap; }
 .fi-tm-label { font-size: 13px; color: var(--md-on-surface-variant); margin: 4px 0 6px; }
 /* Narrow screens (a phone): the board above its graphs, each big enough to read, and the view scrolls. */
 @media (max-width: 899px) {

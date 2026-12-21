@@ -359,6 +359,15 @@ export default function SlopeSimulator() {
     </button>
   );
 
+  // Once it has stopped for good: a and the net force are zero, and the speed it hit with is kept beside v = 0.
+  const aNow = m.ended ? 0 : f.a;
+  const hit =
+    m.ended && m.impact && !q ? (
+      <>
+        {m.impact.what[0].toUpperCase()}
+        {m.impact.what.slice(1)} at <span className="sl-hit-speed">{n2(m.impact.speed)} m·s⁻¹</span>
+      </>
+    ) : null;
   const readouts = (
     <div className="sl-readouts">
       <div className="sl-readout">
@@ -372,10 +381,11 @@ export default function SlopeSimulator() {
       <div className="sl-readout">
         <span className="sl-readout-label">v (up +)</span>
         <span className="sl-readout-value">{q ? "?" : `${n2(m.v)} m·s⁻¹`}</span>
+        {hit && <span className="sl-hit">{hit}</span>}
       </div>
       <div className="sl-readout">
         <span className="sl-readout-label">a (up +)</span>
-        <span className="sl-readout-value">{q ? "?" : `${n2(f.a)} m·s⁻²`}</span>
+        <span className="sl-readout-value">{q ? "?" : `${n2(aNow)} m·s⁻²`}</span>
       </div>
       <div className="sl-readout sl-state">
         <span className="sl-readout-label">The block</span>
@@ -410,9 +420,18 @@ export default function SlopeSimulator() {
     const value = (v: string, unit: string) => (q ? "?" : <>{v} <small>{unit}</small></>);
     const friction = p.frictionless ? "0,00" : n2(Math.abs(f.friction));
     const readoutList: TeacherReadout[] = [
-      { id: "v", label: "Velocity (up +)", value: value(n2(m.v), "m·s⁻¹") },
-      { id: "a", label: "Acceleration (up +)", value: value(n2(f.a), "m·s⁻²") },
-      { id: "net", label: "Net force (up +)", value: value(n2(f.net), "N") },
+      {
+        id: "v",
+        label: "Velocity (up +)",
+        value: (
+          <>
+            {value(n2(m.v), "m·s⁻¹")}
+            {hit && <span className="sl-hit">{hit}</span>}
+          </>
+        ),
+      },
+      { id: "a", label: "Acceleration (up +)", value: value(n2(aNow), "m·s⁻²") },
+      { id: "net", label: "Net force (up +)", value: value(n2(m.ended ? 0 : f.net), "N") },
       { id: "friction", label: f.isStatic ? "Static friction" : "Friction", value: value(friction, "N") },
       { id: "normal", label: "Normal force", value: value(n2(f.normal), "N") },
       { id: "t", label: "Time", value: <>{n2(m.t)} <small>s</small></> },

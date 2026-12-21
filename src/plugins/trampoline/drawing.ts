@@ -367,9 +367,17 @@ export function drawScene(ctx: CanvasRenderingContext2D, p: TrampParams, pl: Pla
   }
 
   // The child, then the teddy in front.
-  // Hands: on the teddy while it is held; where they were when it was let go, after.
+  // Hands: on the teddy while it is held. Once it is let go the arm swings down to the child's side, over a
+  // fifth of a second, so the class sees the hands are empty.
   const handsAt = (base: number): [number, number] => [teddyX - 0.075 * k, base - 0.16 * k];
-  const hands: [number, number] = s.teddy.held ? handsAt(ty) : handsAt(feet - pl.hold * k);
+  const atSide: [number, number] = [childX + 0.19 * k, feet - 0.6 * k];
+  const letGo = (): [number, number] => {
+    const from = handsAt(feet - pl.hold * k);
+    const u = r ? Math.min(1, Math.max(0, (s.t - r.t) / 0.2)) : 1;
+    const e = u * u * (3 - 2 * u);
+    return [from[0] + (atSide[0] - from[0]) * e, from[1] + (atSide[1] - from[1]) * e];
+  };
+  const hands: [number, number] = s.teddy.held ? handsAt(ty) : letGo();
   child(ctx, childX, feet, k, hands, look);
   teddy(ctx, teddyX, ty, k, look);
   // The near hand on top, so the teddy is held, not floating.

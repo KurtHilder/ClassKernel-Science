@@ -145,6 +145,15 @@ describe("a hanging mass over a pulley", () => {
     expect(later.hang).toBeLessThanOrEqual(hangMax(p) + 1e-9);
   });
 
+  it("when it stops for good, it keeps the speed it hit with: v² = 2aΔx from rest", () => {
+    const end = run(p, 5);
+    expect(end.ended).toBe("The hanging mass reached the floor.");
+    expect(end.v).toBe(0);
+    const a = forces(p, { ...run(p, 0.1) }).a;
+    expect(end.impact?.what).toBe("hit the floor");
+    expect(end.impact?.speed).toBeCloseTo(Math.sqrt(2 * a * (end.x - 1)), 6);
+  });
+
   it("cut the string while it moves up: the block carries on up, slowing at g sin θ + μₖ g cos θ, and the mass falls freely", () => {
     let m = run(p, 0.4);
     const v = m.v;
