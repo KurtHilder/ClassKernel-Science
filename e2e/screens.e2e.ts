@@ -32,7 +32,7 @@ const SIMULATIONS: [id: string, picture: string, settings: string, memo: string]
 ];
 
 /** The simulations whose Show to class opens teacher mode (src/plugins/shared/TeacherMode.tsx) in place of the class view. */
-const TEACHER_MODE = new Set(["inclined-plane", "circuits", "collisions", "trampoline", "ac-generator", "faradays-law", "photoelectric-effect", "fields", "limiting-reactants", "dc-motor", "gas-laws", "molecular-shape", "energy-track", "refraction", "wave-machine", "ph-curves", "chemical-equilibrium", "collision-theory", "galvanic-cells"]);
+const TEACHER_MODE = new Set(["inclined-plane", "circuits", "collisions", "trampoline", "ac-generator", "faradays-law", "photoelectric-effect", "fields", "limiting-reactants", "dc-motor", "gas-laws", "molecular-shape", "energy-track", "refraction", "wave-machine", "ph-curves", "chemical-equilibrium", "collision-theory", "galvanic-cells", "electrolytic-cells"]);
 
 /** What Show to class opens for a simulation, and the button that closes it again. */
 function shownView(id: string) {

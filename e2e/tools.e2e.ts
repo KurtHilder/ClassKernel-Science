@@ -1508,6 +1508,38 @@ test("electrolytic cell: what forms at each electrode, Faraday's law for a set t
   expect((await download).suggestedFilename()).toBe("electrolysis_cucl2_c_c.png");
 });
 
+test("electrolytic cell in teacher mode: Faraday's law in the readouts, the line names what is reduced and oxidised, and why", async ({ page }) => {
+  await openTool(page, "Electrolytic Cells");
+  await page.getByRole("button", { name: "Show to class" }).click();
+  const tm = page.getByRole("dialog", { name: "Electrolytic Cells: teacher mode" });
+  await expect(tm.locator("canvas.gc-canvas")).toBeVisible();
+  const value = (id: string) => tm.locator(`[data-readout="${id}"] .tm-readout-value`);
+  await expect(tm.locator(".tm-now")).toContainText("At the cathode (−) Cu²⁺ is reduced");
+  // 2,00 A for 30 minutes at ×600: 3 600 C, 1,18 g of copper and 0,418 dm³ of chlorine, as the memo works it out.
+  await tm.getByRole("button", { name: "×600" }).click();
+  await tm.getByRole("button", { name: "Switch on" }).click();
+  await expect(value("t")).toHaveText("30 min 00 s", { timeout: 15_000 });
+  await expect(value("Q")).toHaveText("3 600 C");
+  await expect(value("cathode")).toHaveText("1,18 g Cu");
+  await expect(value("anode")).toHaveText("0,418 dm³ Cl₂");
+  await tm.getByRole("button", { name: "Question mode" }).click();
+  await expect(value("cathode")).toHaveText("?");
+  await expect(tm.locator(".tm-now")).toHaveCount(0);
+  await tm.getByRole("button", { name: "Show the answers" }).click();
+  // Dilute brine: oxygen at the anode, and the line says why.
+  await tm.getByLabel("Set-up").selectOption("nacl-dilute");
+  await expect(tm.locator(".tm-now")).toContainText("the chloride solution is dilute, so oxygen forms");
+  // Raise the pd from 0 V: no current at first.
+  await tm.getByLabel("Set-up").selectOption("brine-indicator");
+  await expect(value("V")).toHaveText("0,00 V");
+  await expect(tm.locator(".tm-now")).toContainText("No current yet");
+  await tm.getByRole("slider", { name: /Supply pd/ }).fill("6");
+  await expect(tm.locator('[data-readout="I"].tm-flash')).toHaveCount(1);
+  await expect(value("I")).not.toHaveText("0,00 A");
+  await page.keyboard.press("Escape");
+  await expect(tm).toHaveCount(0);
+});
+
 test("chemistry reference: the periodic table, its views and highlights, and an element's pop-up", async ({ page }) => {
   await openTool(page, "Periodic Table");
   await expect(page.locator(".pt-cell.shown")).toHaveCount(118);
