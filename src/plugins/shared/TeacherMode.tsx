@@ -13,7 +13,7 @@
 // layout, the remembered panel places, the gold flash and Escape. Styles in
 // teacher-mode.css.
 
-import { PointerEvent as ReactPointerEvent, ReactNode, createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { ButtonHTMLAttributes, PointerEvent as ReactPointerEvent, ReactNode, createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import Icon from "../../components/Icon";
 import Segmented from "../../components/Segmented";
 import { formatNumber } from "../numbers";
@@ -51,6 +51,20 @@ export function useTeacherFlash(): (ids: string[]) => void {
 }
 
 /** A big slider with its value beside its label ("Voltage 6,0 V"), flashing the readouts it changes. */
+/** A button that also flashes the readouts it changes: for a change made in one step, such as adding a substance. */
+export function TeacherButton({ affects, onClick, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { affects: string[] }) {
+  const flash = useTeacherFlash();
+  return (
+    <button
+      {...rest}
+      onClick={(e) => {
+        onClick?.(e);
+        flash(affects);
+      }}
+    />
+  );
+}
+
 export function TeacherSlider({
   label,
   unit,

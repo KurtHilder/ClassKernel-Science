@@ -1,4 +1,4 @@
-import { ButtonHTMLAttributes, ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useAppPick } from "../../store/appStore";
 import { savePluginFile } from "../host";
 import { canvasToPng, mm } from "../png";
@@ -8,7 +8,7 @@ import Icon from "../../components/Icon";
 import Segmented from "../../components/Segmented";
 import { printCanvas, sizeCanvas } from "../shared/canvas";
 import { NumberField, Sub } from "../shared/SimControls";
-import TeacherMode, { TeacherReadout, useTeacherFlash } from "../shared/TeacherMode";
+import TeacherMode, { TeacherButton, TeacherReadout } from "../shared/TeacherMode";
 import { NARROW_BELOW, NARROW_GRAPHS, SCENE_H, SCENE_W, WIDE_GRAPHS, drawGraphs, drawScene, pressure, roomOf } from "./drawing";
 import { COBALT, Change, ChangeMark, REACTIONS, REACTION_IDS, ReactionData, ReactionId, canApply, kc, qc, stepSim } from "./equilibrium";
 import { describeChange, verdict } from "./explain";
@@ -24,20 +24,6 @@ const sig = (x: number) => (Number.isFinite(x) ? formatSigFigs(x, 3).replace(/^-
 
 /** "+57,2 kJ·mol⁻¹" */
 const enthalpy = (r: ReactionData) => `ΔH = ${r.dH > 0 ? "+" : "−"}${formatNumber(Math.abs(r.dH), 1)} kJ·mol⁻¹`;
-
-/** Teacher mode's change buttons: each flashes the readouts its change moves at once. */
-function FlashButton({ affects, onClick, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { affects: string[] }) {
-  const flash = useTeacherFlash();
-  return (
-    <button
-      {...rest}
-      onClick={(e) => {
-        onClick?.(e);
-        flash(affects);
-      }}
-    />
-  );
-}
 
 /** The readouts a change moves at once (the rest follow as the reaction runs). */
 function affectsOf(r: ReactionData, change: Change): string[] {
@@ -401,9 +387,9 @@ export default function ChemicalEquilibrium() {
     // After a change, until it settles again: why the system shifts. Otherwise, where it stands.
     const line = latest && !settled ? describeChange(r, latest.change, latest.before, latest.after).principle : nowText;
     const change = (c: Change, label: string, name?: string) => (
-      <FlashButton key={label} className="small" aria-label={name} title={name} affects={affectsOf(r, c)} disabled={!canApply(sim, c)} onClick={() => s.change(c)}>
+      <TeacherButton key={label} className="small" aria-label={name} title={name} affects={affectsOf(r, c)} disabled={!canApply(sim, c)} onClick={() => s.change(c)}>
         {label}
-      </FlashButton>
+      </TeacherButton>
     );
     return (
       <TeacherMode

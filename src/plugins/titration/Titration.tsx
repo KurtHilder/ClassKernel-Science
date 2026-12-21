@@ -1,11 +1,11 @@
-import { ButtonHTMLAttributes, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Icon from "../../components/Icon";
 import Segmented from "../../components/Segmented";
 import { prefersReducedMotion } from "../../lib/motion";
 import { enterFullscreen, restoreWindow } from "../../lib/teachingWindow";
 import { formatFixed, formatNumber } from "../numbers";
 import DecimalInput from "../shared/DecimalInput";
-import TeacherMode, { TeacherReadout, TeacherSlider, useTeacherFlash } from "../shared/TeacherMode";
+import TeacherMode, { TeacherButton, TeacherReadout, TeacherSlider } from "../shared/TeacherMode";
 import Apparatus from "./Apparatus";
 import PhGraph from "./PhGraph";
 import {
@@ -51,20 +51,6 @@ function SoluteSelect({ value, onChange, label }: { value: string; onChange: (id
         </optgroup>
       ))}
     </select>
-  );
-}
-
-/** A button that, in teacher mode, flashes the readouts it changes. */
-function FlashButton({ affects, onClick, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { affects: string[] }) {
-  const flash = useTeacherFlash();
-  return (
-    <button
-      {...rest}
-      onClick={(e) => {
-        onClick?.(e);
-        flash(affects);
-      }}
-    />
   );
 }
 
@@ -139,15 +125,15 @@ export default function Titration() {
   const addButtons = (
     <div className="ti-add">
       {[0.05, 0.5, 1, 5].map((v) => (
-        <FlashButton key={v} affects={ADDING} className="small" disabled={empty} onClick={() => t.add(v)} title={v === 0.05 ? "One drop" : undefined}>
+        <TeacherButton key={v} affects={ADDING} className="small" disabled={empty} onClick={() => t.add(v)} title={v === 0.05 ? "One drop" : undefined}>
           +{formatFixed(v, 2)}
-        </FlashButton>
+        </TeacherButton>
       ))}
       <span className="ti-custom">
         <NumberInput label="Volume to add in cm³" value={customVolume} onChange={setCustomVolume} min={0.01} max={BURETTE_CAPACITY} width={70} />
-        <FlashButton affects={ADDING} className="small" disabled={empty} onClick={() => t.add(customVolume)}>
+        <TeacherButton affects={ADDING} className="small" disabled={empty} onClick={() => t.add(customVolume)}>
           Add cm³
-        </FlashButton>
+        </TeacherButton>
       </span>
     </div>
   );

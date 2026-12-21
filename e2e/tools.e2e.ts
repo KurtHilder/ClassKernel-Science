@@ -1125,6 +1125,39 @@ test.describe("particle model", () => {
     await expect(notes(page)).toContainText("That is nearer the HCl end: NH₃ particles are lighter");
   });
 
+  test("teacher mode: each tab's picture, readouts and controls; a change flashes what it moves, and the line says why", async ({ page }) => {
+    await page.getByRole("button", { name: "Gas pressure" }).click();
+    await page.getByRole("button", { name: "Show to class" }).click();
+    const tm = page.getByRole("dialog", { name: "Particle Model: teacher mode" });
+    await expect(tm.locator(".pm-tm canvas")).toHaveCount(2);
+    const value = (id: string) => tm.locator(`[data-readout="${id}"] .tm-readout-value`);
+    const now = tm.locator(".tm-now");
+    // Gas pressure: half the volume, and more gas.
+    await tm.getByRole("slider", { name: /Volume/ }).fill("50");
+    await expect(tm.locator('[data-readout="p"].tm-flash')).toHaveCount(1);
+    await expect(value("V")).toHaveText("50 cm³");
+    await expect(now).toContainText("A smaller volume: the particles have less far to go");
+    await tm.getByRole("button", { name: "Add some gas" }).click();
+    await expect(tm.locator('[data-readout="n"].tm-flash')).toHaveCount(1);
+    await expect(value("n")).toHaveText("50");
+    await expect(now).toContainText("More gas: more particles to hit the walls");
+    // Heating and cooling: the temperature and the state; Question mode hides the state.
+    await tm.getByRole("button", { name: "Heating and cooling" }).click();
+    await expect(value("T")).toContainText("°C");
+    await expect(value("state")).not.toHaveText("?");
+    await tm.getByRole("button", { name: "Question mode" }).click();
+    await expect(value("state")).toHaveText("?");
+    await expect(now).toHaveCount(0);
+    await tm.getByRole("button", { name: "Show the answers" }).click();
+    // States: the one picture, with Squash on the bar.
+    await tm.getByRole("button", { name: "States" }).click();
+    await expect(tm.locator(".pm-tm canvas")).toHaveCount(1);
+    await tm.getByRole("button", { name: "Try to squash them" }).click();
+    await expect(now).toContainText("The gas squashes to about half its volume");
+    await page.keyboard.press("Escape");
+    await expect(tm).toHaveCount(0);
+  });
+
   test("gas pressure: half the volume gives about twice the pressure; Question mode hides the reading; the picture saves", async ({ page }) => {
     await page.getByRole("button", { name: "Gas pressure" }).click();
     /** The gauge, averaged over two seconds: it wobbles a little, as the hits come at random. */

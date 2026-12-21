@@ -1,4 +1,4 @@
-import { Fragment, PointerEvent as ReactPointerEvent, useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, PointerEvent as ReactPointerEvent, ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useAppPick } from "../../store/appStore";
 import { savePluginFile } from "../host";
 import { canvasToPng, mm } from "../png";
@@ -8,6 +8,7 @@ import Icon from "../../components/Icon";
 import Segmented from "../../components/Segmented";
 import { printCanvas, sizeCanvas } from "../shared/canvas";
 import { NumberField } from "../shared/SimControls";
+import TeacherMode, { TeacherButton, TeacherReadout, TeacherSlider } from "../shared/TeacherMode";
 import {
   GRAPH_H,
   GRAPH_W,
@@ -238,7 +239,7 @@ export default function ParticleModel() {
     const tab = st.settings.tab;
     const question = st.options.question;
     // On a narrow board (a phone), the writing is bigger and the graph narrower.
-    const board = sceneRef.current?.closest(".sim-board")?.getBoundingClientRect().width ?? 1000;
+    const board = sceneRef.current?.closest(".sim-board, .pm-tm")?.getBoundingClientRect().width ?? 1000;
     const narrow = board < NARROW_BELOW;
     const look = { screen: true, question, big: narrow };
     const scene = sceneRef.current && sizeCanvas(sceneRef.current, PIC_W, PIC_H, fit);
@@ -268,14 +269,6 @@ export default function ParticleModel() {
     setClassView(false);
     void restoreWindow();
   }, []);
-  useEffect(() => {
-    if (!classView) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeClassView();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [classView, closeClassView]);
   useEffect(() => () => void (classViewRef.current && restoreWindow()), []);
 
   const hasGraph = tab === "heating" || tab === "pressure" || (tab === "diffusion" && settings.diffusionSetup !== "tube");
@@ -353,11 +346,6 @@ export default function ParticleModel() {
       <Icon name={q ? "visibility" : "quiz"} size={20} /> {q ? "Show the answers" : "Question mode"}
     </button>
   );
-  const closeButton = (
-    <button onClick={closeClassView} title="Back to the controls (Esc)" aria-label="Back to the controls">
-      <Icon name="close" size={20} /> Close
-    </button>
-  );
 
   // States
   const squashButton = (
@@ -419,111 +407,73 @@ export default function ParticleModel() {
 
   // Gas pressure
   const gas = s.gas;
-  const gasMenu = (
-    <select
-      className="pm-class-menu"
-      aria-label="Change the gas"
-      value=""
-      onChange={(e) => {
-        const v = e.target.value;
-        if (v === "hotter") s.setGas({ temperature: gas.temperature + 25 });
-        else if (v === "colder") s.setGas({ temperature: gas.temperature - 25 });
-        else if (v === "half") s.setGas({ volume: V_FULL / 2 });
-        else if (v === "full") s.setGas({ volume: V_FULL });
-        else if (v === "more") s.setGas({ count: gas.dots.length + N_STEP });
-        else if (v === "less") s.setGas({ count: gas.dots.length - N_STEP });
-      }}
-    >
-      <option value="">Change the gas…</option>
-      <option value="hotter" disabled={gas.temperature >= T_MAX}>
-        Heat it by 25 °C
-      </option>
-      <option value="colder" disabled={gas.temperature <= T_MIN}>
-        Cool it by 25 °C
-      </option>
-      <option value="half" disabled={gas.volume === V_FULL / 2}>
-        Push the plunger in to {V_FULL / 2} cm³
-      </option>
-      <option value="full" disabled={gas.volume === V_FULL}>
-        Pull it out to {V_FULL} cm³
-      </option>
-      <option value="more" disabled={gas.dots.length >= N_MAX}>
-        Add some gas
-      </option>
-      <option value="less" disabled={gas.dots.length <= N_MIN}>
-        Let some out
-      </option>
-    </select>
-  );
 
   // ---------- readouts ----------
 
-  const readout = (label: string, value: string, key = label) => (
-    <div className="sim-readout" key={key}>
-      <span className="sim-readout-label">{label}</span>
-      <span className="sim-readout-value">{value}</span>
-    </div>
-  );
-  let readouts: JSX.Element | null = null;
+  // Each tab's readings, for the page's readouts and teacher mode's.
+  type Reading = { id: string; label: string; value: string; unit?: string };
+  const unitUnlessHidden = (unit: string) => (q ? undefined : unit);
+  let items: Reading[] = [];
   if (tab === "heating") {
     const n = s.box.dots.length;
-    readouts = (
-      <div className="sim-readouts">
-        {readout("Temperature", `${deg(matter.T)} °C`)}
-        {readout("It is", hidden(phaseName(matter.phase, run.heater)))}
-        {readout("Solid", hidden(percent(count(s.box, "solid"), n)))}
-        {readout("Liquid", hidden(percent(count(s.box, "liquid"), n)))}
-        {boils(sub) && readout("Gas", hidden(percent(count(s.box, "gas"), n)))}
-        {readout("Time", `${formatNumber(run.t / 60, 1)} min`)}
-      </div>
-    );
+    items = [
+      { id: "T", label: "Temperature", value: deg(matter.T), unit: "°C" },
+      { id: "state", label: "It is", value: hidden(phaseName(matter.phase, run.heater)) },
+      { id: "solid", label: "Solid", value: hidden(percent(count(s.box, "solid"), n)) },
+      { id: "liquid", label: "Liquid", value: hidden(percent(count(s.box, "liquid"), n)) },
+      ...(boils(sub) ? [{ id: "gas", label: "Gas", value: hidden(percent(count(s.box, "gas"), n)) }] : []),
+      { id: "time", label: "Time", value: formatNumber(run.t / 60, 1), unit: "min" },
+    ];
   } else if (tab === "diffusion") {
     const spreading = sim.movers.filter((p) => p.kind === 0);
+    const temperature: Reading = { id: "T", label: "Temperature", value: formatNumber(sim.temperature, 0), unit: "°C" };
     if (setup === "gases") {
       const right = spreading.filter((p) => p.x > sim.w / 2).length;
-      readouts = (
-        <div className="sim-readouts">
-          {readout("Bromine on the left", `${spreading.length - right}`)}
-          {readout("Bromine on the right", `${right}`)}
-          {readout("Mixed?", hidden(mixedText(sim)))}
-          {readout("Time", sim.open ? `${formatNumber(sim.t, 0)} s` : "—")}
-          {readout("Temperature", `${formatNumber(sim.temperature, 0)} °C`)}
-        </div>
-      );
+      items = [
+        { id: "a", label: "Bromine on the left", value: `${spreading.length - right}` },
+        { id: "b", label: "Bromine on the right", value: `${right}` },
+        { id: "mixed", label: "Mixed?", value: hidden(mixedText(sim)) },
+        sim.open ? { id: "time", label: "Time", value: formatNumber(sim.t, 0), unit: "s" } : { id: "time", label: "Time", value: "—" },
+        temperature,
+      ];
     } else if (setup === "ink") {
       const bottom = spreading.filter((p) => p.y > sim.h / 2).length;
-      readouts = (
-        <div className="sim-readouts">
-          {readout("Ink in the top half", `${spreading.length - bottom}`)}
-          {readout("Ink in the bottom half", `${bottom}`)}
-          {readout("Mixed?", hidden(mixedText(sim)))}
-          {readout("Time", `${formatNumber(sim.t, 0)} s`)}
-          {readout("Temperature", `${formatNumber(sim.temperature, 0)} °C`)}
-        </div>
-      );
+      items = [
+        { id: "a", label: "Ink in the top half", value: `${spreading.length - bottom}` },
+        { id: "b", label: "Ink in the bottom half", value: `${bottom}` },
+        { id: "mixed", label: "Mixed?", value: hidden(mixedText(sim)) },
+        { id: "time", label: "Time", value: formatNumber(sim.t, 0), unit: "s" },
+        temperature,
+      ];
     } else {
       const ring = ringAt(sim);
-      readouts = (
-        <div className="sim-readouts">
-          {readout("NH₃ let out", `${sim.released[0]}`)}
-          {readout("HCl let out", `${sim.released[1]}`)}
-          {readout("The white ring", ring === null ? "not yet" : hidden(`${formatNumber(ring * 100, 0)} cm from the NH₃ end`))}
-          {readout("Time", `${formatNumber(sim.t, 0)} s`)}
-          {readout("Temperature", `${formatNumber(sim.temperature, 0)} °C`)}
-        </div>
-      );
+      items = [
+        { id: "a", label: "NH₃ let out", value: `${sim.released[0]}` },
+        { id: "b", label: "HCl let out", value: `${sim.released[1]}` },
+        { id: "ring", label: "The white ring", value: ring === null ? "not yet" : hidden(`${formatNumber(ring * 100, 0)} cm from the NH₃ end`) },
+        { id: "time", label: "Time", value: formatNumber(sim.t, 0), unit: "s" },
+        temperature,
+      ];
     }
   } else if (tab === "pressure") {
-    readouts = (
-      <div className="sim-readouts">
-        {readout("Pressure", hidden(`${formatNumber(gas.reading, 0)} kPa`))}
-        {readout("Temperature", `${formatNumber(gas.temperature, 0)} °C`)}
-        {readout("Volume", `${formatNumber(gas.volume, 0)} cm³`)}
-        {readout("Particles", `${gas.dots.length}`)}
-        {readout("Hits on the walls each second", formatNumber(gas.hitsPerSecond, 0))}
-      </div>
-    );
+    items = [
+      { id: "p", label: "Pressure", value: hidden(formatNumber(gas.reading, 0)), unit: unitUnlessHidden("kPa") },
+      { id: "T", label: "Temperature", value: formatNumber(gas.temperature, 0), unit: "°C" },
+      { id: "V", label: "Volume", value: formatNumber(gas.volume, 0), unit: "cm³" },
+      { id: "n", label: "Particles", value: `${gas.dots.length}` },
+      { id: "hits", label: "Hits on the walls each second", value: formatNumber(gas.hitsPerSecond, 0) },
+    ];
   }
+  const readouts = items.length ? (
+    <div className="sim-readouts">
+      {items.map((r) => (
+        <div className="sim-readout" key={r.id}>
+          <span className="sim-readout-label">{r.label}</span>
+          <span className="sim-readout-value">{r.unit ? `${r.value} ${r.unit}` : r.value}</span>
+        </div>
+      ))}
+    </div>
+  ) : null;
 
   // ---------- the notes ----------
 
@@ -712,7 +662,8 @@ export default function ParticleModel() {
     );
   }
 
-  let classControls: JSX.Element;
+  // On teacher mode's bar: the tab's one main action.
+  let classControls: JSX.Element | null;
   if (tab === "states") classControls = squashButton;
   else if (tab === "heating")
     classControls = (
@@ -722,7 +673,7 @@ export default function ParticleModel() {
       </>
     );
   else if (tab === "diffusion") classControls = setup === "gases" && !sim.open ? liftButton : restartDiffusion;
-  else classControls = gasMenu;
+  else classControls = null;
 
   const pictureLabel =
     tab === "states"
@@ -734,117 +685,261 @@ export default function ParticleModel() {
           : "A syringe of gas joined to a pressure gauge";
   const graphLabel = tab === "heating" ? "Temperature against time" : tab === "diffusion" ? "The share of particles on the far side against time" : "Pressure against time";
 
-  return (
-    <div className={`sim-tool particle-model ${classView ? "class-view" : ""}`}>
-      {!classView && (
-        <div className="sim-controls">
-          <div className="panel">
-            {tabs}
-            <div className="row sim-row">
-              {runButton}
-              {questionButton}
-            </div>
-            <div className="row sim-row">
-              <button onClick={openClassView} title="Fill the screen so the class can see it">
-                <Icon name="co_present" size={20} /> Show to class
+  const sceneCanvas = (
+    <canvas
+      ref={sceneRef}
+      className={`sim-canvas sim-picture ${tab === "pressure" ? (grabbing ? "pm-grabbing" : "pm-grab") : ""}`}
+      role="img"
+      aria-label={pictureLabel}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={endDrag}
+      onPointerCancel={endDrag}
+    />
+  );
+  const graphCanvas = <canvas ref={graphRef} className="sim-canvas" role="img" aria-label={graphLabel} />;
+
+  if (classView) {
+    const readoutList: TeacherReadout[] = items.map((r) => ({
+      id: r.id,
+      label: r.label,
+      value: r.unit ? (
+        <>
+          {r.value} <small>{r.unit}</small>
+        </>
+      ) : (
+        r.value
+      ),
+    }));
+    const label = (text: string) => <div className="pm-tm-label">{text}</div>;
+    let controls: ReactNode;
+    if (tab === "states") {
+      controls = (
+        <>
+          <label className="sim-check">
+            <input type="checkbox" checked={o.trace} onChange={(e) => s.setOptions({ trace: e.target.checked })} />
+            Trace one particle
+          </label>
+          <label className="sim-check">
+            <input type="checkbox" checked={o.forces} onChange={(e) => s.setOptions({ forces: e.target.checked })} />
+            Show the forces between the particles
+          </label>
+        </>
+      );
+    } else if (tab === "heating") {
+      controls = (
+        <>
+          {label("The substance")}
+          <select className="sim-select" aria-label="The substance" value={run.substance} onChange={(e) => s.setSubstance(e.target.value as SubstanceId)}>
+            {SUBSTANCE_IDS.map((id) => (
+              <option key={id} value={id}>
+                {SUBSTANCES[id].name}
+              </option>
+            ))}
+          </select>
+          <p className="pm-tm-data">
+            {q ? "Melts at ? °C" : `Melts at ${deg(sub.mp)} °C`}
+            {boils(sub) ? (q ? ", boils at ? °C." : `, boils at ${deg(sub.bp)} °C.`) : ". It doesn't boil in this range."}
+          </p>
+          {label("Speed")}
+          <Segmented<HeatSpeed>
+            small
+            label="Speed"
+            options={[10, 30, 60].map((v) => ({ value: v as HeatSpeed, label: `×${v}` }))}
+            value={o.heatSpeed}
+            onChange={(v) => s.setOptions({ heatSpeed: v })}
+          />
+          <div className="row">{startTop}</div>
+        </>
+      );
+    } else if (tab === "diffusion") {
+      controls = (
+        <>
+          {label("The set-up")}
+          <select className="sim-select" aria-label="The set-up" value={setup} onChange={(e) => s.setDiffusionSetup(e.target.value as DiffusionSetup)}>
+            {DIFFUSION_SETUPS.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name}
+              </option>
+            ))}
+          </select>
+          <TeacherSlider
+            label="Temperature"
+            unit="°C"
+            value={settings.diffusionTemperature}
+            min={DIFFUSION_T.min}
+            max={DIFFUSION_T.max}
+            step={5}
+            affects={["T"]}
+            onChange={(v) => s.setDiffusionTemperature(v)}
+          />
+          {setup !== "tube" && (
+            <div className="row">
+              <button className="small" onClick={s.keepRun} disabled={!sim.open || sim.t < 1} title="Keep this run's graph, dashed, and start again to compare">
+                <Icon name="compare_arrows" size={18} /> Keep to compare
               </button>
             </div>
-            <div className="row sim-row">
-              <button className="small" disabled={busy} onClick={() => void save("picture")}>
-                <Icon name="save" size={18} /> Save the picture…
-              </button>
-              {hasGraph && (
-                <button className="small" disabled={busy} onClick={() => void save("graph")}>
-                  <Icon name="save" size={18} /> Save the graph…
-                </button>
-              )}
-            </div>
-            {status && <div className="sim-status muted">{status}</div>}
+          )}
+          {label("Speed")}
+          <Segmented<DiffusionSpeed>
+            small
+            label="Diffusion speed"
+            options={[1, 2, 4].map((v) => ({ value: v as DiffusionSpeed, label: `×${v}` }))}
+            value={o.diffusionSpeed}
+            onChange={(v) => s.setOptions({ diffusionSpeed: v })}
+          />
+        </>
+      );
+    } else {
+      controls = (
+        <>
+          <TeacherSlider label="Temperature" unit="°C" value={gas.temperature} min={T_MIN} max={T_MAX} step={5} affects={["T", "p", "hits"]} onChange={(v) => s.setGas({ temperature: v })} />
+          <TeacherSlider label="Volume" unit="cm³" value={gas.volume} min={V_MIN} max={V_FULL} step={5} affects={["V", "p", "hits"]} onChange={(v) => s.setGas({ volume: v })} />
+          <div className="row">
+            <TeacherButton className="small" affects={["n", "p", "hits"]} disabled={gas.dots.length >= N_MAX} onClick={() => s.setGas({ count: gas.dots.length + N_STEP })}>
+              <Icon name="add" size={18} /> Add some gas
+            </TeacherButton>
+            <TeacherButton className="small" affects={["n", "p", "hits"]} disabled={gas.dots.length <= N_MIN} onClick={() => s.setGas({ count: gas.dots.length - N_STEP })}>
+              <Icon name="remove" size={18} /> Let some out
+            </TeacherButton>
           </div>
-
-          {tabControls}
-
-          {hasGraph && (
-            <div className="panel">
-              <h3>Display</h3>
+          <div className="row">
+            <button className="small" onClick={s.restartGas}>
+              <Icon name="restart_alt" size={18} /> Start again
+            </button>
+          </div>
+        </>
+      );
+    }
+    return (
+      <TeacherMode
+        tool="particle-model"
+        title="Particle Model"
+        picture={
+          <div className={`pm-tm ${hasGraph ? "" : "pm-tm-one"}`}>
+            <div className="pm-tm-box pm-tm-scene">{sceneCanvas}</div>
+            {hasGraph && <div className="pm-tm-box pm-tm-graph">{graphCanvas}</div>}
+          </div>
+        }
+        readouts={readoutList}
+        now={q ? null : now}
+        onClose={closeClassView}
+        bar={
+          <>
+            {runButton}
+            {classControls}
+            {questionButton}
+          </>
+        }
+        controls={
+          <>
+            <div className="pm-tabs">
+              <Segmented<Tab> label="What to show" options={TABS.map((t) => ({ value: t.id, label: t.name }))} value={tab} onChange={(v) => s.setTab(v)} />
+            </div>
+            {status && <div className="pm-tm-data">{status}</div>}
+            {controls}
+            {hasGraph && (
               <label className="sim-check">
                 <input type="checkbox" checked={o.values} onChange={(e) => s.setOptions({ values: e.target.checked })} />
                 Numbers on the graph's axes
               </label>
-            </div>
-          )}
+            )}
+          </>
+        }
+      />
+    );
+  }
+
+  return (
+    <div className="sim-tool particle-model">
+      <div className="sim-controls">
+        <div className="panel">
+          {tabs}
+          <div className="row sim-row">
+            {runButton}
+            {questionButton}
+          </div>
+          <div className="row sim-row">
+            <button onClick={openClassView} title="Teacher mode: the particles and the graph fill the screen, with big readings and the controls beside them">
+              <Icon name="co_present" size={20} /> Show to class
+            </button>
+          </div>
+          <div className="row sim-row">
+            <button className="small" disabled={busy} onClick={() => void save("picture")}>
+              <Icon name="save" size={18} /> Save the picture…
+            </button>
+            {hasGraph && (
+              <button className="small" disabled={busy} onClick={() => void save("graph")}>
+                <Icon name="save" size={18} /> Save the graph…
+              </button>
+            )}
+          </div>
+          {status && <div className="sim-status muted">{status}</div>}
         </div>
-      )}
+
+        {tabControls}
+
+        {hasGraph && (
+          <div className="panel">
+            <h3>Display</h3>
+            <label className="sim-check">
+              <input type="checkbox" checked={o.values} onChange={(e) => s.setOptions({ values: e.target.checked })} />
+              Numbers on the graph's axes
+            </label>
+          </div>
+        )}
+      </div>
 
       <div className="sim-main">
-        <div className={`sim-board ${classView ? "class-view" : ""} ${hasGraph ? "" : "pm-one"}`}>
+        <div className={`sim-board ${hasGraph ? "" : "pm-one"}`}>
           <div className={`sim-canvas-box ${hasGraph ? "" : "sim-wide"}`}>
-            <canvas
-              ref={sceneRef}
-              className={`sim-canvas sim-picture ${tab === "pressure" ? (grabbing ? "pm-grabbing" : "pm-grab") : ""}`}
-              role="img"
-              aria-label={pictureLabel}
-              onPointerDown={onPointerDown}
-              onPointerMove={onPointerMove}
-              onPointerUp={endDrag}
-              onPointerCancel={endDrag}
-            />
+            {sceneCanvas}
           </div>
           {hasGraph && (
             <div className="sim-canvas-box">
-              <canvas ref={graphRef} className="sim-canvas" role="img" aria-label={graphLabel} />
+              {graphCanvas}
             </div>
           )}
           {readouts}
-          {classView && (
-            <div className="sim-class-bar">
-              {runButton}
-              {classControls}
-              {questionButton}
-              {closeButton}
-            </div>
-          )}
         </div>
 
-        {!classView && (
-          <div className="panel sim-notes">
-            {q ? (
-              <p className="muted sim-hidden">Question mode: the names, the readings and the explanations are hidden. Switch it off to show them.</p>
-            ) : (
-              <>
-                <h3>What is happening</h3>
-                <p className="sim-now">{now}</p>
-                {tab === "states" && (
-                  <div className="pm-table-box">
-                    <table className="pm-table">
-                      <thead>
-                        <tr>
-                          <th />
-                          <th>Solid</th>
-                          <th>Liquid</th>
-                          <th>Gas</th>
+        <div className="panel sim-notes">
+          {q ? (
+            <p className="muted sim-hidden">Question mode: the names, the readings and the explanations are hidden. Switch it off to show them.</p>
+          ) : (
+            <>
+              <h3>What is happening</h3>
+              <p className="sim-now">{now}</p>
+              {tab === "states" && (
+                <div className="pm-table-box">
+                  <table className="pm-table">
+                    <thead>
+                      <tr>
+                        <th />
+                        <th>Solid</th>
+                        <th>Liquid</th>
+                        <th>Gas</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {STATE_TABLE.map((r) => (
+                        <tr key={r.row}>
+                          <th>{r.row}</th>
+                          <td>{r.solid}</td>
+                          <td>{r.liquid}</td>
+                          <td>{r.gas}</td>
                         </tr>
-                      </thead>
-                      <tbody>
-                        {STATE_TABLE.map((r) => (
-                          <tr key={r.row}>
-                            <th>{r.row}</th>
-                            <td>{r.solid}</td>
-                            <td>{r.liquid}</td>
-                            <td>{r.gas}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-                <KeyPoints points={points} />
-              </>
-            )}
-            <Ask items={ask} question={q} />
-            {!q && <p className="muted sim-note">{model}</p>}
-          </div>
-        )}
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              <KeyPoints points={points} />
+            </>
+          )}
+          <Ask items={ask} question={q} />
+          {!q && <p className="muted sim-note">{model}</p>}
+        </div>
       </div>
     </div>
   );
