@@ -3,16 +3,16 @@
 // The motor is drawn the way the AC Generator draws its coil, and the way the
 // papers draw a motor: N and S poles, a rectangular coil between them on a
 // dashed axis, a split-ring commutator with its two brushes, and the brushes
-// wired through a switch to a battery. Beside it, the view along the axis: the
+// wired through a switch and an ammeter to a battery. Beside it, the view along the axis: the
 // coil as a line between the poles, its sides marked ⊙ or ⊗ with the current,
 // the force on each side, and which way the coil turns; below that, if asked
 // for, a hand rule for side P.
 
-import { arrow, arrowHead, line, text } from "../shared/canvas";
+import { FONT, arrow, arrowHead, line, text } from "../shared/canvas";
 import { formatTick, niceScale, tickValues } from "../scale";
+import { formatNumber } from "../numbers";
 import {
   MotorParams,
-  SLOW,
   Sample,
   current,
   direction,
@@ -44,6 +44,11 @@ export interface Look {
   hand: boolean;
   rule: HandRule;
   question: boolean;
+  /** The time scale: how many times slower than the motor the picture runs. */
+  slow: number;
+  paused: boolean;
+  /** The current the ammeter shows, A: as the readouts show it (they refresh a few times a second). */
+  meter: number;
 }
 
 // ---------- the 3D view ----------
@@ -113,19 +118,65 @@ function commutator(ctx: CanvasRenderingContext2D, theta: number, look: Look) {
   }
 }
 
-/** A cell: the long line is the positive terminal. */
+/** A cell, drawn big: the long line is the positive terminal. */
 function cell(ctx: CanvasRenderingContext2D, x: number, y: number, positiveRight: boolean) {
-  const long = positiveRight ? x + 7 : x - 7;
-  const short = positiveRight ? x - 7 : x + 7;
+  const long = positiveRight ? x + 11 : x - 11;
+  const short = positiveRight ? x - 11 : x + 11;
   ctx.fillStyle = "#fff";
-  ctx.fillRect(x - 12, y - 24, 24, 48);
-  ctx.lineWidth = 3;
-  line(ctx, long, y - 22, long, y + 22);
-  ctx.lineWidth = 6;
-  line(ctx, short, y - 11, short, y + 11);
+  ctx.fillRect(x - 18, y - 40, 36, 80);
+  ctx.lineWidth = 4;
+  line(ctx, long, y - 38, long, y + 38);
+  ctx.lineWidth = 9;
+  ctx.lineCap = "butt";
+  line(ctx, short, y - 19, short, y + 19);
+  ctx.lineCap = "round";
   ctx.lineWidth = 2;
-  text(ctx, "+", long + (positiveRight ? 12 : -12), y - 20, "center", 16, INK, "700");
-  text(ctx, "−", short + (positiveRight ? -12 : 12), y - 20, "center", 16, INK, "700");
+  text(ctx, "+", long + (positiveRight ? 16 : -16), y - 32, "center", 22, INK, "700");
+  text(ctx, "−", short + (positiveRight ? -16 : 16), y - 32, "center", 22, INK, "700");
+}
+
+/** The smallest of these, A, that the current can't go past: the ammeter's full scale. */
+const RANGES = [1, 2, 5, 10, 20, 30];
+
+/**
+ * A centre-zero ammeter on a wire running up and down: the circuit symbol (a
+ * circle with A), with a needle that swings over with the current, so the
+ * class sees whether one flows, how big it is and which way: to the right for
+ * a current up through the meter, to the left for one down through it (the
+ * battery reversed).
+ */
+function ammeter(ctx: CanvasRenderingContext2D, x: number, y: number, up: number, most: number, look: Look) {
+  const r = 30;
+  const full = RANGES.find((v) => v >= most - 1e-9) ?? RANGES[RANGES.length - 1];
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = "#fff";
+  ctx.fill();
+  ctx.stroke();
+  // The scale: an arc over the top, with 0 in the middle and full scale either way.
+  const pivot = { x, y: y + 10 };
+  const a0 = (-150 * Math.PI) / 180;
+  const a1 = (-30 * Math.PI) / 180;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.arc(pivot.x, pivot.y, 24, a0, a1);
+  ctx.stroke();
+  for (let k = 0; k <= 4; k++) {
+    const a = a0 + ((a1 - a0) * k) / 4;
+    const inner = k === 2 ? 15 : k % 2 ? 20 : 18;
+    line(ctx, pivot.x + inner * Math.cos(a), pivot.y + inner * Math.sin(a), pivot.x + 24 * Math.cos(a), pivot.y + 24 * Math.sin(a));
+  }
+  const a = (a0 + a1) / 2 + ((a1 - a0) / 2) * Math.max(-1, Math.min(1, up / full));
+  ctx.strokeStyle = look.screen ? COLOURS.current : INK;
+  ctx.lineWidth = 2.2;
+  line(ctx, pivot.x, pivot.y, pivot.x + 23 * Math.cos(a), pivot.y + 23 * Math.sin(a));
+  ctx.fillStyle = INK;
+  ctx.beginPath();
+  ctx.arc(pivot.x, pivot.y, 2.6, 0, Math.PI * 2);
+  ctx.fill();
+  text(ctx, "A", x, y + 20, "center", 13, INK, "700");
 }
 
 /** The motor, its circuit and the view along the axis. */
@@ -212,20 +263,21 @@ export function drawMotor(ctx: CanvasRenderingContext2D, p: MotorParams, theta: 
   const zc = RING_Z + 0.25;
   const bx = P3(RING_R + 0.12, 0, zc);
   const by = P3(-RING_R - 0.12, 0, zc);
-  const wireY = 520;
-  // The switch and the battery along the bottom wire, between the two brushes' leads.
+  const wireY = 420;
+  // The switch and the battery along the bottom wire, between the two brushes' leads; the ammeter up the right-hand side.
   const rightX = bx.x + 100;
   const leftX = by.x - 70;
-  const switchX = leftX + 62;
-  const batteryX = rightX - 52;
+  const switchX = leftX + 66;
+  const batteryX = rightX - 70;
+  const meterY = bx.y + 112;
   ctx.strokeStyle = INK;
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(bx.x, bx.y);
   ctx.lineTo(rightX, bx.y);
   ctx.lineTo(rightX, wireY);
-  ctx.lineTo(batteryX + 12, wireY);
-  ctx.moveTo(batteryX - 12, wireY);
+  ctx.lineTo(batteryX + 11, wireY);
+  ctx.moveTo(batteryX - 11, wireY);
   ctx.lineTo(switchX + 26, wireY);
   ctx.moveTo(switchX - 26, wireY);
   ctx.lineTo(leftX, wireY);
@@ -238,6 +290,8 @@ export function drawMotor(ctx: CanvasRenderingContext2D, p: MotorParams, theta: 
     ctx.strokeRect(c.x - 9, c.y - 9, 18, 18);
   }
   cell(ctx, batteryX, wireY, !p.reversed);
+  // The meter's needle goes right for a current up the right-hand wire, as the battery first drives it.
+  ammeter(ctx, rightX, meterY, look.meter * (p.reversed ? -1 : 1), p.voltage / p.resistance, look);
   // The switch: a blade from one contact to the other, open or closed.
   for (const x of [switchX - 26, switchX + 26]) {
     ctx.beginPath();
@@ -254,9 +308,10 @@ export function drawMotor(ctx: CanvasRenderingContext2D, p: MotorParams, theta: 
   if (look.current && i !== 0) {
     const flow = Math.sign(i) * (p.reversed ? -1 : 1); // +1: out of the right-hand terminal, up to brush X's side
     ctx.fillStyle = look.screen ? COLOURS.current : INK;
-    arrowHead(ctx, rightX, (bx.y + wireY) / 2 + (flow > 0 ? -10 : 10), flow > 0 ? -Math.PI / 2 : Math.PI / 2, 13);
+    const arrowY = (meterY + 30 + wireY) / 2;
+    arrowHead(ctx, rightX, arrowY + (flow > 0 ? -7 : 7), flow > 0 ? -Math.PI / 2 : Math.PI / 2, 13);
     arrowHead(ctx, leftX, (by.y + wireY) / 2 + (flow > 0 ? 10 : -10), flow > 0 ? Math.PI / 2 : -Math.PI / 2, 13);
-    text(ctx, "I", rightX + 14, (bx.y + wireY) / 2, "left", 18, look.screen ? COLOURS.current : INK, "700");
+    text(ctx, "I", rightX + 14, arrowY, "left", 18, look.screen ? COLOURS.current : INK, "700");
   }
 
   // Labels, each with a thin leader to its part.
@@ -270,16 +325,23 @@ export function drawMotor(ctx: CanvasRenderingContext2D, p: MotorParams, theta: 
   const ringFront = P3(-RING_R * 0.7, RING_R * 0.7, RING_Z + RING_LEN);
   leader(["split-ring", "commutator"], ringFront, { x: 104, y: ringFront.y + 70 });
   leader(["brush"], { x: by.x - 9, y: by.y + 6 }, { x: 104, y: by.y + 128 });
-  leader(["brush"], { x: bx.x + 9, y: bx.y + 8 }, { x: rightX + 40, y: bx.y + 100 }, "left");
-  text(ctx, "battery", batteryX, wireY + 40, "center", 15, grey);
-  text(ctx, on ? "switch closed" : "switch open", switchX, wireY + 40, "center", 15, grey);
+  // The right-hand brush's label just under it, clear of the pole and the ammeter.
+  ctx.strokeStyle = grey;
+  ctx.lineWidth = 1;
+  line(ctx, bx.x + 6, bx.y + 10, bx.x + 18, bx.y + 48);
+  text(ctx, "brush", bx.x + 22, bx.y + 60, "center", 15, grey);
+  text(ctx, "battery", batteryX, wireY + 60, "center", 15, grey);
+  text(ctx, on ? "switch closed" : "switch open", switchX, wireY + 60, "center", 15, grey);
+  // The ammeter's reading beside it, unless the class is to say.
+  text(ctx, "ammeter", rightX + 40, meterY - 9, "left", 15, grey);
+  text(ctx, look.question ? "? A" : `${formatNumber(Math.abs(look.meter) < 0.005 ? 0 : Math.abs(look.meter), 2)} A`, rightX + 40, meterY + 11, "left", 17, look.screen ? COLOURS.current : INK, "700");
   const coilAt = P3(2.85, 1.3, -1.8);
   text(ctx, "coil", coilAt.x + 6, coilAt.y + 4, "left", 15, grey);
   ctx.strokeStyle = grey;
   ctx.lineWidth = 1;
   const coilCorner = P3(R * d.x, R * d.y, -HALF_L);
   line(ctx, coilAt.x + 2, coilAt.y + 6, coilCorner.x, coilCorner.y);
-  if (look.screen) text(ctx, `Slowed down ${SLOW} times`, 16, APP_H - 14, "left", 14, grey);
+  if (look.screen) text(ctx, look.paused ? `Slowed down ${look.slow} times: paused` : `Slowed down ${look.slow} times`, 16, APP_H - 14, "left", 14, grey);
 
   drawEndView(ctx, p, theta, i, on, look);
 }
@@ -331,7 +393,6 @@ function drawEndView(ctx: CanvasRenderingContext2D, p: MotorParams, theta: numbe
     ctx.setLineDash([]);
     arrowHead(ctx, cx + fs * 108, cy + dy, fs > 0 ? 0 : Math.PI, 9);
   }
-  text(ctx, "magnetic field", cx, cy - 104, "center", 14, look.screen ? "#607d8b" : INK);
 
   // The coil: a line through the axis; side P at d, side Q opposite.
   const d = { x: -Math.sin(theta), y: Math.cos(theta) };
@@ -362,7 +423,8 @@ function drawEndView(ctx: CanvasRenderingContext2D, p: MotorParams, theta: numbe
   const fP = forceOnP(p, theta, i);
   const mark = (c: { x: number; y: number }, out: number, name: string, up: number) => {
     if (look.forces && up !== 0) {
-      const len = forceLength(sideForce(p, i)) * 0.9;
+      // Shorter than in the 3D view, so the arrows stay clear of the title above and the key below.
+      const len = 16 + (24 * (forceLength(sideForce(p, i)) - 24)) / 56;
       ctx.strokeStyle = look.screen ? COLOURS.force : INK;
       ctx.fillStyle = ctx.strokeStyle;
       ctx.lineWidth = 3;
@@ -393,14 +455,32 @@ function drawEndView(ctx: CanvasRenderingContext2D, p: MotorParams, theta: numbe
   mark(a, sc, "P", fP);
   mark(b, -sc, "Q", -fP);
 
-  // The key, under the view.
-  const ky = cy + 128;
-  if (look.current || look.forces) {
-    const parts: string[] = [];
-    if (look.current) parts.push("⊙ current out of the page   ⊗ into it");
-    if (look.forces) parts.push("F: force on the side");
-    parts.forEach((s, k) => text(ctx, s, cx, ky + k * 19, "center", 13, grey));
+  // The key, under the view: the current's marks, then the forces and the field lines.
+  const ky = cy + 132;
+  let row = ky;
+  if (look.current) {
+    text(ctx, "⊙ current out of the page   ⊗ into it", cx, row, "center", 13, grey);
+    row += 19;
   }
+  ctx.font = `400 13px ${FONT}`;
+  const forceKey = look.forces ? "F: force on the side      " : "";
+  const fieldKey = "magnetic field";
+  const sample = 30;
+  const w = ctx.measureText(forceKey).width + sample + 6 + ctx.measureText(fieldKey).width;
+  let x = cx - w / 2;
+  if (forceKey) {
+    text(ctx, forceKey, x, row, "left", 13, grey);
+    x += ctx.measureText(forceKey).width;
+  }
+  ctx.strokeStyle = look.screen ? "#90a4ae" : "#666";
+  ctx.fillStyle = ctx.strokeStyle;
+  ctx.lineWidth = 1.2;
+  ctx.setLineDash([5, 4]);
+  line(ctx, x, row, x + sample - 6, row);
+  ctx.setLineDash([]);
+  arrowHead(ctx, x + sample, row, 0, 8);
+  ctx.font = `400 13px ${FONT}`;
+  text(ctx, fieldKey, x + sample + 6, row, "left", 13, grey);
   if (look.hand && !look.question) drawHand(ctx, p, sc, fP, look, { x: cx, y: 470 });
 }
 

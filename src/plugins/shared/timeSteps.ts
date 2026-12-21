@@ -9,9 +9,9 @@ import { formatNumber } from "../numbers";
 /** How far one press of the step buttons moves the run, s: a millisecond, ten, or a tenth of a second. */
 export const STEPS = [0.001, 0.01, 0.1] as const;
 
-/** A remembered step size if it is one of STEPS, or else a millisecond. */
-export function knownStep(v: unknown): number {
-  return (STEPS as readonly unknown[]).includes(v) ? (v as number) : STEPS[0];
+/** A remembered step size if it is one of the steps offered (STEPS, unless a tool offers its own), or else the first. */
+export function knownStep(v: unknown, steps: readonly number[] = STEPS, fallback = steps[0]): number {
+  return (steps as readonly unknown[]).includes(v) ? (v as number) : fallback;
 }
 
 /**

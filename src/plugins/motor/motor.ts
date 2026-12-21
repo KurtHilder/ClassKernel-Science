@@ -11,8 +11,9 @@
 // the axis, with d = (−sin θ, cos θ), and side Q opposite it.
 //
 // The motor is a real small one (a few thousand rpm), so back emf behaves as it
-// does in a real motor; the picture is slowed down SLOW times so the coil can
-// be seen turning. Times and speeds in the readouts and graphs are the real ones.
+// does in a real motor; the picture is slowed down (SLOWS: 10 to 250 times) so
+// the coil can be seen turning. Times and speeds in the readouts and graphs are
+// the real ones.
 
 export interface MotorParams {
   /** The battery's emf, V. */
@@ -59,8 +60,11 @@ export const LIMITS = {
   friction: [0, 0.01],
 } as const;
 
-/** The picture runs this many times slower than the motor. */
-export const SLOW = 50;
+/** How many times slower than the motor the picture can run: the time scale. */
+export const SLOWS = [10, 25, 50, 100, 250] as const;
+export const DEFAULT_SLOW = 50;
+/** How much of the run is kept to step back through, s (real time). */
+export const KEEP = 20;
 /** The rotor's moment of inertia, kg·m², and the drag that grows with speed, N·m per rad·s⁻¹. */
 export const INERTIA = 4e-6;
 export const DRAG = 1.1e-4;
@@ -166,11 +170,46 @@ export function step(p: MotorParams, s: MotorState, on: boolean, dt = STEP): Mot
   return { t: s.t + dt, theta: s.theta + omega * dt, omega };
 }
 
+/** The motor at one moment of its run: for the graphs, and to step back to. */
 export interface Sample {
   t: number;
+  theta: number;
+  omega: number;
   rpm: number;
   current: number;
   torque: number;
+}
+
+/** The motor as it is in state s, as a sample. */
+export function sampleOf(p: MotorParams, s: MotorState, on: boolean): Sample {
+  const i = current(p, s.theta, s.omega, on);
+  return { t: s.t, theta: s.theta, omega: s.omega, rpm: rpm(s.omega), current: i, torque: clockwise(motorTorque(p, s.theta, i)) };
+}
+
+/** The first sample at or after time t in a run's samples (in time order), or their length if none. */
+export function sampleIndex(samples: Sample[], t: number): number {
+  let lo = 0;
+  let hi = samples.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (samples[mid].t < t - 1e-9) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+/**
+ * The motor at time t, from a run's samples (in time order): between two
+ * samples, the angle and the speed in proportion. Null outside the samples.
+ */
+export function stateAt(samples: Sample[], t: number): MotorState | null {
+  if (!samples.length || t < samples[0].t - 1e-9 || t > samples[samples.length - 1].t + 1e-9) return null;
+  const k = sampleIndex(samples, t);
+  const b = samples[Math.min(k, samples.length - 1)];
+  const a = samples[Math.max(0, k - 1)];
+  if (b.t - a.t < 1e-12 || Math.abs(b.t - t) < 1e-12) return { t, theta: b.theta, omega: b.omega };
+  const f = (t - a.t) / (b.t - a.t);
+  return { t, theta: a.theta + (b.theta - a.theta) * f, omega: a.omega + (b.omega - a.omega) * f };
 }
 
 /** Run the motor on for dt (real) seconds, returning a sample about every `every` seconds for the graphs. */
@@ -183,8 +222,7 @@ export function run(p: MotorParams, s: MotorState, on: boolean, dt: number, ever
     st = step(p, st, on, dt / n);
     if (st.t >= next) {
       next += every;
-      const i = current(p, st.theta, st.omega, on);
-      samples.push({ t: st.t, rpm: rpm(st.omega), current: i, torque: clockwise(motorTorque(p, st.theta, i)) });
+      samples.push(sampleOf(p, st, on));
     }
   }
   return { state: st, samples };

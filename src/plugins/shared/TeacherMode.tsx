@@ -199,6 +199,7 @@ export default function TeacherMode({
   controls,
   now,
   bar,
+  under,
   onClose,
 }: {
   /** The tool's id, to remember where its floating panels sit. */
@@ -216,6 +217,8 @@ export default function TeacherMode({
   now?: ReactNode;
   /** The class bar's own buttons (Run, Question mode…); the layout switch and Close are added. */
   bar: ReactNode;
+  /** Under the picture, if anything: the time controls, to step through the run. */
+  under?: ReactNode;
   onClose: () => void;
 }) {
   const narrow = useNarrow();
@@ -292,12 +295,14 @@ export default function TeacherMode({
             </aside>
             <div className="tm-stage">
               <div className="tm-picture-box">{picture}</div>
+              {under && <div className="tm-under">{under}</div>}
             </div>
           </>
         ) : (
           <>
             <div className="tm-stage">
               <div className="tm-picture-box">{picture}</div>
+              {under && <div className="tm-under">{under}</div>}
             </div>
             <FloatPanel id="data" title="Graph and readouts" place={places.data} onPlace={place}>
               {data}

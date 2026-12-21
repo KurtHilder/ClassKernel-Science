@@ -13,8 +13,12 @@
 .teacher-mode.tm-floating { grid-template-columns: minmax(0, 1fr); }
 
 /* The animation: centred, as big as its box allows at its own shape. */
-.tm-stage { min-width: 0; min-height: 0; padding: 16px 20px 8px; display: flex; }
+.tm-stage { min-width: 0; min-height: 0; padding: 16px 20px 8px; display: flex; flex-direction: column; gap: 10px; }
 .tm-picture-box { flex: 1; min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; }
+/* Under the picture: the time controls, centred. */
+.tm-under { flex: none; }
+.tm-under .sim-time { justify-content: center; }
+.tm-under .sim-time-scrub { flex-basis: 160px; max-width: 640px; }
 .tm-picture-box > canvas { display: block; background: #fff; border-radius: var(--md-shape-s); box-shadow: 0 2px 10px rgba(29, 39, 51, 0.12); touch-action: none; user-select: none; }
 
 /* The side sheet: one surface, divided only where the content changes. */

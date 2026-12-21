@@ -72,45 +72,53 @@ function StepButton({ dir, step, onStep, disabled }: { dir: Dir; step: number; o
  */
 export default function TimeControls({
   t,
+  start = 0,
   end,
   step,
   onStep,
   onGo,
   onStepSize,
+  steps = STEPS,
   disabled = false,
 }: {
   /** The time on the screen, s. */
   t: number;
+  /** Where the slider starts, s: 0, unless the start of a long run has been let go. */
+  start?: number;
   /** How far the slider reaches, s. */
   end: number;
-  /** The size of a step, s: one of STEPS. */
+  /** The size of a step, s: one of the steps offered. */
   step: number;
   onStep: (dir: Dir) => void;
   onGo: (t: number) => void;
   onStepSize: (step: number) => void;
+  /** The step sizes offered, s: STEPS unless the tool needs others (a slow wave, half a second). */
+  steps?: readonly number[];
   /** Nothing to step through (a run that can't happen). */
   disabled?: boolean;
 }) {
   // The slider in whole steps up to the end or just past it, so that its far end (the End key, or
   // dragging it right) is the end of the run itself, not the last whole step before it.
   const top = Math.round(Math.ceil(end / step - 1e-9) * step * 1e6) / 1e6;
+  // The slider's own start, a whole number of steps, so that its steps land on whole steps.
+  const from = Math.round(Math.ceil(start / step - 1e-9) * step * 1e6) / 1e6;
   return (
-    <div className="sim-time" role="group" aria-label="Choose the moment">
+    <div className={`sim-time${steps.length > 3 ? " sim-time-many" : ""}`} role="group" aria-label="Choose the moment">
       <StepButton dir={-1} step={step} onStep={onStep} disabled={disabled} />
       <input
         type="range"
         className="sim-time-scrub"
         aria-label="Time into the run"
         aria-valuetext={`${formatFixed(t, 3)} s`}
-        min={0}
+        min={from}
         max={top}
         step={step}
-        value={Math.min(t, end)}
+        value={Math.max(from, Math.min(t, end))}
         disabled={disabled}
-        onChange={(e) => onGo(Math.min(end, Number(e.target.value)))}
+        onChange={(e) => onGo(Math.max(start, Math.min(end, Number(e.target.value))))}
       />
       <StepButton dir={1} step={step} onStep={onStep} disabled={disabled} />
-      <Segmented<number> small label="Step size" options={STEPS.map((v) => ({ value: v, label: stepLabel(v) }))} value={step} onChange={onStepSize} />
+      <Segmented<number> small label="Step size" options={steps.map((v) => ({ value: v, label: stepLabel(v) }))} value={step} onChange={onStepSize} />
     </div>
   );
 }

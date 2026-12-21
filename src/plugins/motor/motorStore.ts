@@ -3,15 +3,17 @@
 // motion itself lives in the view (it changes every frame).
 
 import { create } from "zustand";
-import { DEFAULT_PARAMS, LIMITS, MotorParams } from "./motor";
+import { DEFAULT_PARAMS, DEFAULT_SLOW, LIMITS, MotorParams, SLOWS } from "./motor";
+import { knownStep } from "../shared/timeSteps";
 
 export type GraphKind = "torque" | "speed" | "current";
 export type HandRule = "right" | "fleming";
 
-export const GRAPHS: Array<{ id: GraphKind; name: string }> = [
-  { id: "torque", name: "Torque–angle" },
-  { id: "speed", name: "Speed–time" },
-  { id: "current", name: "Current–time" },
+/** The graphs, with a short name for teacher mode's narrow panel (the graph's axes say the rest). */
+export const GRAPHS: Array<{ id: GraphKind; name: string; short: string }> = [
+  { id: "torque", name: "Torque–angle", short: "Torque" },
+  { id: "speed", name: "Speed–time", short: "Speed" },
+  { id: "current", name: "Current–time", short: "Current" },
 ];
 
 interface Options {
@@ -25,6 +27,10 @@ interface Options {
   rule: HandRule;
   question: boolean;
   values: boolean;
+  /** The time scale: the picture runs this many times slower than the motor (one of SLOWS). */
+  slow: number;
+  /** How far a step back or on goes, s (one of STEPS). */
+  step: number;
 }
 
 const PARAMS_KEY = "classkernel.dc-motor.params";
@@ -78,6 +84,8 @@ export function validOptions(v: unknown): Options {
     rule: o.rule === "fleming" ? "fleming" : "right",
     question: o.question === true,
     values: o.values !== false,
+    slow: (SLOWS as readonly unknown[]).includes(o.slow) ? (o.slow as number) : DEFAULT_SLOW,
+    step: knownStep(o.step),
   };
 }
 
@@ -86,11 +94,14 @@ interface MotorStore {
   options: Options;
   /** The switch: closed, so a current flows. */
   on: boolean;
+  /** Paused (by Pause, or by stepping to a moment): the motor stands still in time. */
+  paused: boolean;
   /** Bumped by Start again, so the view puts the coil back. */
   resets: number;
   setParams(patch: Partial<MotorParams>): void;
   setOptions(patch: Partial<Options>): void;
   setOn(on: boolean): void;
+  setPaused(paused: boolean): void;
   reset(): void;
   /** Back to the values the motor started with. */
   defaults(): void;
@@ -100,6 +111,7 @@ export const useMotor = create<MotorStore>((set, get) => ({
   params: validParams(load(PARAMS_KEY)),
   options: validOptions(load(OPTIONS_KEY)),
   on: false,
+  paused: false,
   resets: 0,
   setParams: (patch) => {
     const params = validParams({ ...get().params, ...patch });
@@ -112,9 +124,10 @@ export const useMotor = create<MotorStore>((set, get) => ({
     set({ options });
   },
   setOn: (on) => set({ on }),
-  reset: () => set({ on: false, resets: get().resets + 1 }),
+  setPaused: (paused) => set({ paused }),
+  reset: () => set({ on: false, paused: false, resets: get().resets + 1 }),
   defaults: () => {
     save(PARAMS_KEY, DEFAULT_PARAMS);
-    set({ params: { ...DEFAULT_PARAMS }, on: false, resets: get().resets + 1 });
+    set({ params: { ...DEFAULT_PARAMS }, on: false, paused: false, resets: get().resets + 1 });
   },
 }));

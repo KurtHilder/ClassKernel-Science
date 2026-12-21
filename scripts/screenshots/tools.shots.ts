@@ -137,6 +137,9 @@ test("the tools", async ({ page }) => {
   await page.getByRole("button", { name: "Memo: with values" }).click();
   await toTop(page, ".fb-controls");
   await shot(page, "free-body", 800);
+  // Two blocks joined by a string: tension and friction both point left on the 5 kg block, side by side from a bigger dot.
+  await page.getByLabel("Set-up").selectOption("two-blocks");
+  await shotOf(page, page.locator(".fb-canvas"), "free-body-two-blocks", 8, 600);
 
   await openTool(page, "Energy Profiles");
   await page.getByLabel("Catalysed path (dashed)").check();
