@@ -1,7 +1,33 @@
 /* The induction tool: the drop's stand and trace side by side, and the tables. */
-.sim-board.em-board-drop:not(.class-view) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: start; }
-.sim-board.em-board-drop:not(.class-view) .sim-readouts { grid-column: 1 / -1; }
+.sim-board.em-board-drop { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: start; }
+.sim-board.em-board-drop .sim-readouts { grid-column: 1 / -1; }
 .em-log, .em-trials { font-size: 13px; }
 .em-num { text-align: right; font-variant-numeric: tabular-nums; }
 .em-trials tr.em-current td { background: var(--warning-container); }
 .em-explain { font-weight: 400; line-height: 1.55; }
+
+/* Teacher mode (shared/teacher-mode.css): the picture above its trace, each given its share of the height;
+   the drop's tall stand beside its trace. */
+.em-tm { width: 100%; height: 100%; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.em-tm-box { min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.em-tm-box > canvas { display: block; background: #fff; border-radius: var(--md-shape-s); }
+.em-tm-push .em-tm-picture { flex: 380 1 0; }
+.em-tm-push .em-tm-graph { flex: 260 1 0; }
+.em-tm-ring .em-tm-picture { flex: 400 1 0; }
+.em-tm-ring .em-tm-graph { flex: 480 1 0; }
+.em-tm-drop { flex-direction: row; }
+.em-tm-drop .em-tm-picture { flex: 420 1 0; }
+.em-tm-drop .em-tm-graph { flex: 800 1 0; }
+.em-tm-seg { margin-bottom: 10px; }
+.em-tm-label { font-size: 13px; color: var(--md-on-surface-variant); margin-bottom: 6px; }
+/* Narrow screens: the drop's stand would be a sliver beside its trace, so the view grows and scrolls; on a phone the trace goes under the stand. */
+@media (max-width: 899px) {
+  .tm-side .tm-stage:has(.em-tm-drop) { height: auto; min-height: auto; }
+  .tm-side .tm-stage:has(.em-tm-drop) > .tm-picture-box { flex: none; }
+  .tm-side .em-tm-drop { height: max(300px, 70svh); }
+}
+@media (max-width: 600px) {
+  .tm-side .em-tm-drop { height: auto; flex-direction: column; }
+  .tm-side .em-tm-drop .em-tm-picture { flex: none; height: min(62svh, 480px); }
+  .tm-side .em-tm-drop .em-tm-graph { flex: none; height: 80vw; }
+}

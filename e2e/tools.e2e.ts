@@ -119,6 +119,25 @@ test.describe("block on a slope", () => {
     await expect(page.locator(".sl-memo")).toContainText("The string is cut: the hanging mass falls freely");
   });
 
+  test("the hanging mass hits the floor: v and a are zero, and the speed it hit with stays beside v", async ({ page }) => {
+    await page.getByLabel("Example").selectOption("pulley");
+    await page.getByRole("button", { name: "Run", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Run again" })).toBeVisible({ timeout: 15_000 });
+    const readout = (label: string) => page.locator(".sl-readout", { hasText: label });
+    await expect(readout("v (up +)").locator(".sl-readout-value")).toHaveText("0,00 m·s⁻¹");
+    await expect(readout("v (up +)").locator(".sl-hit")).toHaveText(/^Hit the floor at \d+,\d\d m·s⁻¹$/);
+    await expect(readout("a (up +)").locator(".sl-readout-value")).toHaveText("0,00 m·s⁻²");
+    await page.getByRole("button", { name: "Show to class" }).click();
+    const tm = page.getByRole("dialog", { name: "Inclined Plane: teacher mode" });
+    await expect(tm.locator('[data-readout="v"] .sl-hit')).toHaveText(/^Hit the floor at/);
+    await expect(tm.locator('[data-readout="net"] .tm-readout-value')).toHaveText("0,00 N");
+    // At rest: friction alone can't hold the block at 20°, so static friction is at its most, μₛFN = 5,53 N.
+    await expect(tm.locator('[data-readout="friction"]')).toContainText("Static friction");
+    await expect(tm.locator('[data-readout="friction"] .tm-readout-value')).toHaveText("5,53 N");
+    await tm.getByRole("button", { name: "Question mode" }).click();
+    await expect(tm.locator(".sl-hit")).toHaveCount(0);
+  });
+
   test("an applied force at an angle; the sketch and the diagrams save as PNGs", async ({ page }) => {
     await page.getByLabel("Example").selectOption("pulled-angle");
     await expect(page.locator(".sl-memo")).toContainText("FN = Fg⊥ − F sin 20° = 35,53 − 13,68 = 21,85 N");
@@ -128,6 +147,30 @@ test.describe("block on a slope", () => {
     const diagrams = page.waitForEvent("download");
     await page.getByRole("button", { name: "Save the diagrams…" }).click();
     expect((await diagrams).suggestedFilename()).toBe("slope_free_body_diagrams.png");
+  });
+  test("teacher mode: a steeper slope flashes the forces and sets it sliding; the sheet shows one diagram or the v–t graph", async ({ page }) => {
+    await page.getByLabel("Example").selectOption("rest");
+    await page.getByRole("button", { name: "Show to class" }).click();
+    const tm = page.getByRole("dialog", { name: "Inclined Plane: teacher mode" });
+    await expect(tm).toBeVisible();
+    await expect(tm.locator('[data-readout="friction"]')).toContainText("Static friction");
+    await expect(tm.locator('[data-readout="friction"] .tm-readout-value')).toHaveText("24,85 N");
+    await expect(tm.locator(".tm-now")).toContainText("At rest: static friction holds it");
+    await tm.locator(".tm-slider", { hasText: "Angle θ" }).locator("input").fill("40");
+    await expect(tm.locator('[data-readout="friction"].tm-flash')).toHaveCount(1);
+    await expect(tm.locator(".tm-now")).toContainText("Starting to slide down the slope");
+    await expect(tm.getByRole("img", { name: /^Free-body diagram: the block/ })).toBeVisible();
+    await tm.getByRole("group", { name: "Beside the readouts" }).getByRole("button", { name: "v–t" }).click();
+    await expect(tm.getByRole("img", { name: "The block's velocity against time, up the slope positive" })).toBeVisible();
+    // No hanging mass, so no diagram of one.
+    await expect(tm.getByRole("button", { name: "Hanging", exact: true })).toHaveCount(0);
+    await tm.getByRole("button", { name: "Question mode" }).click();
+    await expect(tm.locator(".tm-now")).toHaveCount(0);
+    await expect(tm.locator('[data-readout="v"] .tm-readout-value')).toHaveText("?");
+    await page.keyboard.press("Escape");
+    await expect(tm).toHaveCount(0);
+    // Question mode stays on in the full screen.
+    await expect(page.getByLabel(/Question mode/)).toBeChecked();
   });
 });
 
@@ -197,6 +240,39 @@ test.describe("AC generator", () => {
     const download = page.waitForEvent("download");
     await page.getByRole("button", { name: "Save the graphs…" }).click();
     expect((await download).suggestedFilename()).toBe("dc_generator_graphs.png");
+  });
+
+  test("teacher mode: the generator beside its graphs; B and N flash the peak emf, and Turn it runs a sweep", async ({ page }) => {
+    await page.getByRole("button", { name: "Show to class" }).click();
+    const tm = page.getByRole("dialog", { name: "AC Generator: teacher mode" });
+    await expect(tm).toBeVisible();
+    const reading = (id: string) => tm.locator(`[data-readout="${id}"] .tm-readout-value`);
+    await expect(reading("theta")).toHaveText("90°");
+    await expect(reading("peak")).toHaveText("6,28 V");
+    await expect(tm.locator(".tm-now")).toContainText("parallel to the field");
+    // Twice the field, twice the peak; half the turns, back again.
+    await tm.locator(".tm-slider", { hasText: "Field, B" }).locator("input").fill("1");
+    await expect(reading("peak")).toHaveText("12,6 V");
+    await expect(tm.locator('[data-readout="peak"].tm-flash')).toHaveCount(1);
+    await tm.locator(".tm-slider", { hasText: "Turns, N" }).locator("input").fill("50");
+    await expect(reading("peak")).toHaveText("6,28 V");
+    // The sliders reach 2 000 turns and 10 rev·s⁻¹: 40 × the turns and 10 × the speed.
+    await tm.locator(".tm-slider", { hasText: "Turns, N" }).locator("input").fill("2000");
+    await tm.locator(".tm-slider", { hasText: "Speed" }).locator("input").fill("10");
+    await expect(reading("peak")).toHaveText("2 513 V");
+    await tm.locator(".tm-slider", { hasText: "Speed" }).locator("input").fill("1");
+    await tm.locator(".tm-slider", { hasText: "Turns, N" }).locator("input").fill("50");
+    await expect(reading("peak")).toHaveText("6,28 V");
+    // Two turns in the two seconds across the graphs: back where it started.
+    await tm.getByRole("button", { name: "Turn it" }).click();
+    await expect(tm.getByRole("button", { name: "Stop" })).toBeVisible();
+    await expect(tm.getByRole("button", { name: "Turn it" })).toBeVisible({ timeout: 8_000 });
+    await expect(reading("theta")).toHaveText("90°");
+    await tm.getByRole("button", { name: "Question mode" }).click();
+    await expect(reading("emf")).toHaveText("?");
+    await expect(tm.locator(".tm-now")).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(tm).toHaveCount(0);
   });
 });
 
@@ -320,13 +396,39 @@ test.describe("electromagnetic induction", () => {
     expect(paused).not.toBe("0,000 s");
     await page.waitForTimeout(300);
     await expect(time).toHaveText(paused!);
-    // Shown to the class, it steps the same way.
+    // In teacher mode, it steps the same way.
     await page.getByRole("button", { name: "Show to class" }).click();
-    const board = page.locator(".sim-board.class-view");
-    await board.getByRole("button", { name: "Forward 10 ms" }).click();
-    await expect(board.locator(".sim-readout", { hasText: /^Time/ }).locator(".sim-readout-value")).not.toHaveText(paused!);
-    await expect(board.getByRole("button", { name: "Carry on" })).toBeVisible();
-    await page.getByRole("button", { name: "Back to the controls" }).click();
+    const tm = page.getByRole("dialog", { name: "Faraday's Law: teacher mode" });
+    await tm.getByRole("button", { name: "Forward 10 ms" }).click();
+    await expect(tm.locator('[data-readout="time"] .tm-readout-value')).not.toHaveText(paused!);
+    await expect(tm.getByRole("button", { name: "Carry on" })).toBeVisible();
+    await page.getByRole("button", { name: "Close teacher mode" }).click();
+  });
+
+  test("teacher mode: push the magnet in and the line says why; on the ring, AC keeps the needle swinging", async ({ page }) => {
+    await page.getByRole("button", { name: "Show to class" }).click();
+    const tm = page.getByRole("dialog", { name: "Faraday's Law: teacher mode" });
+    await expect(tm).toBeVisible();
+    const reading = (id: string) => tm.locator(`[data-readout="${id}"] .tm-readout-value`);
+    await expect(reading("emf")).toHaveText("0 mV");
+    await expect(tm.locator(".tm-now")).toContainText("Push the magnet in");
+    await tm.getByRole("button", { name: "Fast", exact: true }).click();
+    await tm.getByRole("button", { name: "Push it in" }).click();
+    await expect(tm.locator(".tm-now")).toContainText("As the N-pole approaches, the flux through the coil increases", { timeout: 5000 });
+    // The mutual induction ring, on AC: the frequency slider flashes the current and the emf.
+    await tm.getByRole("button", { name: "Mutual" }).click();
+    await expect(reading("current")).toHaveText("0,00 A");
+    await tm.getByRole("button", { name: "Close the switch" }).click();
+    await expect(tm.locator(".tm-now")).toContainText("Closing the switch", { timeout: 5000 });
+    await tm.getByRole("button", { name: "AC", exact: true }).click();
+    await expect(tm.locator(".tm-now")).toContainText("With AC");
+    await tm.locator(".tm-slider", { hasText: "Frequency" }).locator("input").fill("2");
+    await expect(tm.locator('[data-readout="emf"].tm-flash')).toHaveCount(1);
+    await tm.getByRole("button", { name: "Question mode" }).click();
+    await expect(reading("emf")).toHaveText("?");
+    await expect(tm.locator(".tm-now")).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(tm).toHaveCount(0);
   });
 });
 
@@ -395,12 +497,12 @@ test.describe("collisions", () => {
     const at = await seconds();
     await page.keyboard.press("ArrowRight");
     await expect.poll(seconds).toBeCloseTo(at + 0.1, 6);
-    // Shown to the class, the moment is chosen the same way.
+    // In teacher mode, the moment is chosen the same way.
     await page.getByRole("button", { name: "Show to class" }).click();
-    const board = page.locator(".sim-board.class-view");
-    await board.getByRole("button", { name: "Back 0,1 s" }).click();
+    const tm = page.getByRole("dialog", { name: "Collisions: teacher mode" });
+    await tm.getByRole("button", { name: "Back 0,1 s" }).click();
+    await page.getByRole("button", { name: "Close teacher mode" }).click();
     await expect.poll(seconds).toBeCloseTo(at, 6);
-    await page.getByRole("button", { name: "Back to the controls" }).click();
     // Numbers that can't happen can't be run, or stepped through.
     await page.getByLabel("Example").selectOption("given-bounce");
     await page.getByLabel("Velocity of A after in m·s⁻¹").fill("3");
@@ -408,6 +510,26 @@ test.describe("collisions", () => {
     await expect(page.getByRole("button", { name: "Forward 0,1 s" })).toBeDisabled();
     await expect(page.getByLabel("Time into the run")).toBeDisabled();
   });
+});
+
+test("collisions in teacher mode: the track above its graphs; a mass slider flashes the momentum, and the line says what is happening", async ({ page }) => {
+  await openTool(page, "Collisions");
+  await page.getByRole("button", { name: "Show to class" }).click();
+  const tm = page.getByRole("dialog", { name: "Collisions: teacher mode" });
+  await expect(tm).toBeVisible();
+  const reading = (id: string) => tm.locator(`[data-readout="${id}"] .tm-readout-value`);
+  await expect(reading("pBefore")).toHaveText("11,00");
+  await expect(tm.locator(".tm-now")).toHaveText("Before the collision.");
+  // 2 kg to 3 kg at 4 m·s⁻¹: Σp goes up by 4 kg·m·s⁻¹.
+  await tm.locator(".tm-slider", { hasText: "Mass of A" }).locator("input").fill("3");
+  await expect(reading("pBefore")).toHaveText("15,00");
+  await expect(tm.locator('[data-readout="pBefore"].tm-flash')).toHaveCount(1);
+  await tm.getByRole("slider", { name: "Time into the run" }).press("End");
+  await expect(tm.locator(".tm-now")).toContainText("Inelastic. Σp after = Σp before");
+  await tm.getByRole("button", { name: "Question mode" }).click();
+  await expect(reading("pAfter")).toHaveText("?");
+  await page.keyboard.press("Escape");
+  await expect(tm).toHaveCount(0);
 });
 
 test.describe("trampoline and teddy", () => {
@@ -500,11 +622,12 @@ test.describe("trampoline and teddy", () => {
     const end = Number((await time.textContent())?.replace(" s", "").replace(",", "."));
     const before = `${((Math.ceil(end * 100 - 1e-6) - 1) / 100).toFixed(3).replace(".", ",")} s`;
     await page.getByRole("button", { name: "Show to class" }).click();
-    const board = page.locator(".sim-board.class-view");
-    await board.getByRole("button", { name: "Back 10 ms" }).click();
-    await expect(board.locator(".sim-readout", { hasText: /^Time/ }).locator(".sim-readout-value")).toHaveText(before);
-    await page.getByRole("button", { name: "Back to the controls" }).click();
-    await expect(page.locator(".sim-board.class-view")).toHaveCount(0);
+    const tm = page.getByRole("dialog", { name: "Trampoline: teacher mode" });
+    await tm.getByRole("button", { name: "Back 10 ms" }).click();
+    await expect(tm.locator('[data-readout="time"] .tm-readout-value')).toHaveText(before);
+    await expect(tm.locator(".tm-now")).toContainText("The teddy hit the mat at 7,27 m·s⁻¹");
+    await page.getByRole("button", { name: "Close teacher mode" }).click();
+    await expect(tm).toHaveCount(0);
   });
 
   test("with the button: let go to the millisecond, step back to before it and let go again, and the teddy is let go earlier", async ({ page }) => {
@@ -616,6 +739,30 @@ test.describe("photoelectric effect and spectra", () => {
     const download = page.waitForEvent("download");
     await page.getByRole("button", { name: "Save the spectrum…" }).click();
     expect((await download).suggestedFilename()).toBe("emission_spectra.png");
+  });
+
+  test("teacher mode: the wavelength slider flashes the photon's energy, and below the threshold nothing is emitted; hydrogen's fall in big numbers", async ({ page }) => {
+    await page.getByRole("button", { name: "Show to class" }).click();
+    const tm = page.getByRole("dialog", { name: "Photoelectric Effect: teacher mode" });
+    await expect(tm).toBeVisible();
+    const reading = (id: string) => tm.locator(`[data-readout="${id}"] .tm-readout-value`);
+    await expect(reading("lambda")).toHaveText("450 nm");
+    await expect(reading("E")).toHaveText("2,75 eV");
+    await expect(tm.locator(".tm-now")).toContainText("electrons are emitted with up to 0,35 eV");
+    await tm.locator(".tm-slider", { hasText: "Wavelength" }).locator("input").fill("650");
+    await expect(reading("ek")).toHaveText("none");
+    await expect(tm.locator('[data-readout="E"].tm-flash')).toHaveCount(1);
+    await expect(tm.locator(".tm-now")).toContainText("no electrons are emitted, however intense the light");
+    // The spectra: a fall from 3 to 2.
+    await tm.getByRole("button", { name: "Emission spectra" }).click();
+    await tm.getByRole("button", { name: "Fall from 3 to 2" }).click();
+    await expect(reading("fall")).toHaveText("3 → 2");
+    await expect(reading("lambda")).toHaveText("655 nm");
+    await tm.getByRole("button", { name: "Question mode" }).click();
+    await expect(reading("lambda")).toHaveText("?");
+    await expect(tm.locator(".tm-now")).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(tm).toHaveCount(0);
   });
 
   test("the photons still move with Windows set to show fewer animations", async ({ page }) => {
@@ -812,6 +959,37 @@ test.describe("fields", () => {
     await expect(readout(page, "r = R + h")).toHaveText("2,00R");
     await expect(page.locator(".sim-notes")).toContainText("r = 2,00R: g is 1/4,00 of g at the surface");
   });
+
+  test("teacher mode: the board beside its graphs; a charge slider flashes the net force; g on the Moon in big numbers", async ({ page }) => {
+    await page.getByRole("button", { name: "Show to class" }).click();
+    const tm = page.getByRole("dialog", { name: "Fields: teacher mode" });
+    await expect(tm).toBeVisible();
+    const reading = (id: string) => tm.locator(`[data-readout="${id}"] .tm-readout-value`);
+    await expect(reading("net")).toHaveText("1,90 N");
+    await expect(tm.locator(".tm-now")).toContainText("71,6°");
+    // Twice Q1: twice F1 (1,20 N), and F2 stays 1,80 N, so √(1,20² + 1,80²) = 2,16 N.
+    await tm.locator(".tm-slider").first().locator("input").fill("6");
+    await expect(reading("net")).toHaveText("2,16 N");
+    await expect(reading("x")).toHaveText("1,20 N");
+    await expect(tm.locator('[data-readout="net"].tm-flash')).toHaveCount(1);
+    // The same numbers in nanocoulombs: a millionth of the force.
+    await tm.getByRole("group", { name: "Charges in" }).getByRole("button", { name: "nC" }).click();
+    await expect(tm.locator(".tm-slider").first()).toContainText("6 nC");
+    await expect(reading("net")).toHaveText("2,16 × 10⁻⁶ N");
+    await tm.getByRole("group", { name: "Charges in" }).getByRole("button", { name: "μC" }).click();
+    await expect(reading("net")).toHaveText("2,16 N");
+    await tm.getByRole("button", { name: "Question mode" }).click();
+    await expect(reading("net")).toHaveText("?");
+    await expect(tm.locator(".tm-now")).toHaveCount(0);
+    await tm.getByRole("button", { name: "Show the answers" }).click();
+
+    await tm.getByRole("button", { name: "Gravitational", exact: true }).click();
+    await tm.getByLabel("The set-up").selectOption("planet");
+    await tm.getByLabel("The planet").selectOption("moon");
+    await expect(reading("g")).toHaveText("1,62 m·s⁻²");
+    await page.keyboard.press("Escape");
+    await expect(tm).toHaveCount(0);
+  });
 });
 
 test.describe("particle model", () => {
@@ -952,6 +1130,32 @@ test.describe("circuit builder", () => {
 
   test.beforeEach(async ({ page }) => {
     await openTool(page, "Circuits");
+  });
+
+  test("teacher mode: the meters are the readouts; a tapped resistor's slider changes them and they flash", async ({ page }) => {
+    await page.getByLabel("Example circuit").selectOption("parallel-ammeters");
+    await toBuild(page);
+    // Select R1 while the whole grid shows; it stays selected in Run.
+    await tap(page, 10, 7);
+    await page.getByRole("button", { name: "Run", exact: true }).click();
+    await page.getByRole("button", { name: "Show to class" }).click();
+    const tm = page.getByRole("dialog", { name: "Circuits: teacher mode" });
+    await expect(tm).toBeVisible();
+    const reading = (label: RegExp) => tm.locator(".tm-readout", { hasText: label }).locator(".tm-readout-value");
+    await expect(reading(/^Ammeter A1/)).toHaveText("5,00 A");
+    await expect(reading(/^Ammeter A2/)).toHaveText("3,00 A");
+    await expect(reading(/^I through R1/)).toHaveText("3,00 A");
+    // 4 Ω to 6 Ω: A2 drops to 2 A, and A1 to 4 A.
+    await tm.locator(".tm-slider", { hasText: "Resistance" }).locator("input").fill("6");
+    await expect(reading(/^Ammeter A2/)).toHaveText("2,00 A");
+    await expect(reading(/^Ammeter A1/)).toHaveText("4,00 A");
+    await expect(tm.locator(".tm-readout.tm-flash", { hasText: "Ammeter A1" })).toHaveCount(1);
+    await expect(tm.locator(".cb-time")).toContainText("t =");
+    await tm.getByRole("button", { name: "Question mode" }).click();
+    await expect(reading(/^Ammeter A1/)).toHaveText("?");
+    await page.keyboard.press("Escape");
+    await expect(tm).toHaveCount(0);
+    await expect(page.locator(".cb-memo")).toContainText("Question mode");
   });
 
   test("build a circuit from parts and wire, run it and read the ammeter", async ({ page }) => {

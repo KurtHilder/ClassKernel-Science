@@ -1,6 +1,5 @@
 /* Generator: controls on the left; the generator, its graphs and the notes on the right. */
 .generator { display: grid; grid-template-columns: minmax(300px, 360px) 1fr; gap: 16px; height: 100%; }
-.generator.class-view { display: block; }
 .gen-controls { overflow-y: auto; padding-right: 4px; }
 .gen-controls .panel { padding: 14px; }
 .gen-controls h3, .gen-main h3 { font-size: 14px; margin-bottom: 10px; }
@@ -29,16 +28,20 @@
 .gen-readout-label { font-size: 12px; color: var(--text-dim); }
 .gen-readout-value { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
 
-/* Shown to the class: the generator and the graphs side by side, filling the screen. */
-.gen-board.class-view {
-  position: fixed; inset: 0; z-index: var(--z-class-view); border-radius: 0; padding: 20px 24px 76px;
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 14px;
+/* Teacher mode: the generator beside its graphs, or above them where the stage is too narrow for that. */
+.gen-tm { width: 100%; height: 100%; min-height: 0; container-type: size; }
+.gen-tm-row { width: 100%; height: 100%; display: flex; gap: 12px; }
+.gen-tm-app { flex: 1.35 1 0; min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.gen-tm-graphs { flex: 1 1 0; min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.gen-tm canvas { border-radius: var(--md-shape-s); }
+@container (aspect-ratio < 1.35) {
+  .gen-tm-row { flex-direction: column; }
+  .gen-tm-app { flex: none; height: min(60cqw, 44cqh); }
 }
-.gen-board.class-view .gen-app-box { grid-column: 1; grid-row: 1; align-items: center; }
-.gen-board.class-view .gen-graph-box { grid-column: 2; grid-row: 1; align-items: center; }
-.gen-board.class-view .gen-readouts { grid-column: 1 / 3; grid-row: 2; justify-content: center; }
-.gen-board.class-view .gen-readout-value { font-size: 26px; }
-.gen-class-bar { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; white-space: nowrap; z-index: calc(var(--z-class-view) + 1); }
+.gen-tm-seg { margin: 2px 0 12px; }
+.gen-tm-label { font-size: 13px; color: var(--md-on-surface-variant); margin-bottom: 6px; }
+.gen-tm-checks .gen-check { font-size: 14px; }
+.gen-tm-keep { gap: 8px; flex-wrap: wrap; margin-top: 6px; }
 
 .gen-notes { padding: 14px 18px; }
 .gen-now { font-size: 14px; font-weight: 600; margin: 0 0 12px; }
@@ -46,7 +49,17 @@
 .gen-facts dt { font-weight: 600; color: var(--text-dim); }
 .gen-facts dd { margin: 0; line-height: 1.55; }
 
+/* On a wide page the generator is kept short enough for the readouts to show under it. */
+@media (min-width: 901px) {
+  .gen-app-box { height: clamp(260px, 46vh, 560px); }
+}
+
 @media (max-width: 900px) {
   .generator { grid-template-columns: 1fr; overflow-y: auto; }
   .gen-controls, .gen-main { overflow: visible; }
+}
+@media (max-width: 899px) {
+  .tm-side .tm-stage:has(.gen-tm) { height: auto; min-height: auto; }
+  .tm-side .tm-stage:has(.gen-tm) > .tm-picture-box { flex: none; }
+  .tm-side .gen-tm { height: calc(60vw + 620px); }
 }

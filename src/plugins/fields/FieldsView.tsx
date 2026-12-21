@@ -1,4 +1,4 @@
-import { PointerEvent as ReactPointerEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { PointerEvent as ReactPointerEvent, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAppPick } from "../../store/appStore";
 import { savePluginFile } from "../host";
 import { canvasToPng, mm } from "../png";
@@ -8,6 +8,7 @@ import Icon from "../../components/Icon";
 import Segmented from "../../components/Segmented";
 import { printCanvas, sizeCanvas } from "../shared/canvas";
 import { Memo, NumberField, Sub } from "../shared/SimControls";
+import TeacherMode, { TeacherReadout, TeacherSlider } from "../shared/TeacherMode";
 import { NARROW_BELOW, NARROW_GRAPHS, SCENE_H, SCENE_W, WIDE_GRAPHS, drawBoard, drawGraphs, hit, symbolOf, toSquares, unitOf } from "./drawing";
 import {
   BOARD_H,
@@ -191,14 +192,6 @@ export default function Fields() {
     setClassView(false);
     void restoreWindow();
   }, []);
-  useEffect(() => {
-    if (!classView) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeClassView();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [classView, closeClassView]);
   useEffect(() => () => void (classViewRef.current && restoreWindow()), []);
 
   const save = async (what: "picture" | "graphs") => {
@@ -317,6 +310,22 @@ export default function Fields() {
     );
   }
 
+  /** Microcoulombs or nanocoulombs: the same numbers in the new unit, so 2 μC becomes 2 nC. */
+  const unitPicker = (g: GridSetup) => (
+    <Segmented<ChargeUnit>
+      small
+      label="Charges in"
+      options={[
+        { value: "μC", label: "μC" },
+        { value: "nC", label: "nC" },
+      ]}
+      value={g.chargeUnit}
+      onChange={(v) => {
+        const k = CHARGE_UNITS[v] / CHARGE_UNITS[g.chargeUnit];
+        s.update({ chargeUnit: v, bodies: g.bodies.map((b) => ({ ...b, amount: b.amount * k })) });
+      }}
+    />
+  );
   const gridControls = (g: GridSetup) => {
     const electric = g.tab === "electric";
     const big = g.massUnit !== 1;
@@ -340,20 +349,7 @@ export default function Fields() {
         {electric && (
           <div className="row sim-row">
             <span className="sim-field-label">Charges in</span>
-            <Segmented<ChargeUnit>
-              small
-              label="Charges in"
-              options={[
-                { value: "μC", label: "μC" },
-                { value: "nC", label: "nC" },
-              ]}
-              value={g.chargeUnit}
-              onChange={(v) => {
-                // The same numbers in the new unit: 2 μC becomes 2 nC.
-                const k = CHARGE_UNITS[v] / CHARGE_UNITS[g.chargeUnit];
-                s.update({ chargeUnit: v, bodies: g.bodies.map((b) => ({ ...b, amount: b.amount * k })) });
-              }}
-            />
+            {unitPicker(g)}
           </div>
         )}
         {g.bodies.map((b, i) => {
@@ -509,142 +505,287 @@ export default function Fields() {
     </>
   );
 
-  return (
-    <div className={`sim-tool fields ${classView ? "class-view" : ""}`}>
-      {!classView && (
-        <div className="sim-controls">
-          <div className="panel">
+  const displayChecks = (
+    <>
+      <label className="sim-check">
+        <input type="checkbox" checked={o.lines} onChange={(e) => s.setOptions({ lines: e.target.checked })} />
+        Field lines
+      </label>
+      <label className="sim-check">
+        <input type="checkbox" checked={o.vectors} onChange={(e) => s.setOptions({ vectors: e.target.checked })} />
+        {setup.kind === "planet" ? "The weight" : "The vectors"}
+      </label>
+      <label className="sim-check">
+        <input type="checkbox" checked={o.distances} onChange={(e) => s.setOptions({ distances: e.target.checked })} />
+        {setup.kind === "planet" ? "The height" : "The distances"}
+      </label>
+    </>
+  );
+  const boardCanvas = (
+    <canvas
+      ref={boardRef}
+      className={`sim-canvas sim-picture ${grabbing ? "fi-grabbing" : hover ? "fi-grab" : ""}`}
+      role="img"
+      aria-label={setup.kind === "planet" ? "An object on or above a planet, with its weight" : `${tab === "electric" ? "Charges" : "Masses"} on a grid, with the field lines and vectors`}
+      onPointerDown={onDown}
+      onPointerMove={onMove}
+      onPointerUp={onUp}
+      onPointerCancel={onUp}
+      onPointerLeave={() => !drag.current && setHover(false)}
+    />
+  );
+  const graphCanvas = (
+    <canvas
+      ref={graphRef}
+      className="sim-canvas"
+      role="img"
+      aria-label={setup.kind === "planet" ? "g against r, and g on the surface of each planet" : "The force or field against r, and against 1/r²"}
+    />
+  );
+
+  if (classView) {
+    // A value in scientific notation keeps its × 10ⁿ on one line (the readouts go to one column for it).
+    const big = (v: string, u: string): ReactNode => (
+      <span className={v.includes("×") ? "fi-sci" : undefined}>
+        {v} <small>{u}</small>
+      </span>
+    );
+    let readoutList: TeacherReadout[];
+    let controls: ReactNode;
+    if (setup.kind === "planet") {
+      const pl = planetById(setup.planet);
+      const g = gAt(pl, pl.radius + setup.height);
+      readoutList = [
+        { id: "g", label: "g where the object is", value: q ? "?" : big(ans(g), "m·s⁻²") },
+        { id: "w", label: "Its weight", value: q ? "?" : big(ans(setup.mass * g), "N") },
+        { id: "m", label: "Its mass", value: big(formatNumber(setup.mass, 3), "kg") },
+        { id: "r", label: "r = R + h", value: setup.height === 0 ? "R" : `${ans((pl.radius + setup.height) / pl.radius)}R` },
+      ];
+      const stepKm = pl.radius / 8 / 1000;
+      controls = (
+        <>
+          <div className="fi-tm-label">The planet</div>
+          <select className="sim-select" aria-label="The planet" value={setup.planet} onChange={(e) => s.update({ planet: e.target.value as PlanetId, height: 0 })}>
+            {PLANETS.map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.name.replace(/^the /, "The ")}
+              </option>
+            ))}
+          </select>
+          <TeacherSlider label="The object's mass" unit="kg" value={setup.mass} min={1} max={Math.max(200, setup.mass)} step={1} affects={["w", "m"]} onChange={(v) => s.update({ mass: v })} />
+          <TeacherSlider
+            label="Height above the surface"
+            unit="km"
+            value={Math.round(setup.height / 1000)}
+            min={0}
+            max={Math.round((MAX_HEIGHT_R * pl.radius) / 1000)}
+            step={stepKm}
+            affects={["g", "w", "r"]}
+            onChange={(v) => s.update({ height: Math.max(0, Math.min(MAX_HEIGHT_R * pl.radius, v * 1000)) })}
+          />
+        </>
+      );
+    } else {
+      const grid = setup;
+      const electric = grid.tab === "electric";
+      const what = scene.target === "P" ? `${sym}_{net} at P` : `${sym}_{net} on ${the(bodyName(scene, scene.target))}`;
+      const zero = cs.length > 0 && isZero(net, cs);
+      const small = (v: number) => (Math.abs(v) <= 1e-9 * Math.max(...cs.map((c) => c.magnitude)) ? 0 : v);
+      const show = (v: string) => (!cs.length ? "—" : q ? "?" : big(v, unit));
+      readoutList = [
+        { id: "net", label: <Sub text={what} />, value: show(zero ? "0" : ans(Math.hypot(net.x, net.y))) },
+        { id: "x", label: <Sub text={`${sym}_x (right +)`} />, value: show(ans(small(net.x))) },
+        { id: "y", label: <Sub text={`${sym}_y (up +)`} />, value: show(ans(small(net.y))) },
+      ];
+      controls = (
+        <>
+          <div className="fi-tm-label">Work out</div>
+          <select className="sim-select" aria-label="Work out" value={String(grid.target)} onChange={(e) => s.setTarget(e.target.value === "P" ? "P" : Number(e.target.value))}>
+            <option value="P">{electric ? "The electric field at P" : "The gravitational field at P"}</option>
+            {grid.bodies.length > 1 &&
+              grid.bodies.map((_, i) => (
+                <option key={i} value={i}>
+                  The force on {plain(the(bodyName(scene, i)))}
+                </option>
+              ))}
+          </select>
+          {electric && (
+            <>
+              <div className="fi-tm-label">Charges in</div>
+              {unitPicker(grid)}
+            </>
+          )}
+          {electric &&
+            grid.bodies.map((b, i) => {
+              const v = b.amount / CHARGE_UNITS[grid.chargeUnit];
+              const reach = Math.max(10, Math.ceil(Math.abs(v)));
+              return (
+                <TeacherSlider
+                  key={i}
+                  label={plain(bodyName(scene, i))}
+                  unit={grid.chargeUnit}
+                  value={v}
+                  min={-reach}
+                  max={reach}
+                  step={0.5}
+                  decimals={1}
+                  affects={["net", "x", "y"]}
+                  onChange={(nv) => s.setAmount(i, nv * CHARGE_UNITS[grid.chargeUnit])}
+                />
+              );
+            })}
+          {!electric &&
+            grid.bodies.map((b, i) => (
+              <NumberField
+                key={i}
+                label={b.name ? `m (${b.name})` : plain(bodyName(scene, i))}
+                unit={grid.massUnit !== 1 ? "× 10²⁴ kg" : "kg"}
+                value={b.amount / grid.massUnit}
+                min={grid.massUnit !== 1 ? 0.001 : 0.01}
+                max={grid.massUnit !== 1 ? 2000 : 1000}
+                step={grid.massUnit !== 1 ? 0.01 : 0.5}
+                decimals={grid.massUnit !== 1 ? 4 : 3}
+                onChange={(v) => v > 0 && s.setAmount(i, v * grid.massUnit)}
+              />
+            ))}
+          <div className="row sim-row">
+            <button className="small" disabled={grid.bodies.length >= MAX_BODIES} onClick={s.addBody}>
+              <Icon name="add" size={18} /> {electric ? "Add a charge" : "Add a mass"}
+            </button>
+          </div>
+        </>
+      );
+    }
+    return (
+      <TeacherMode
+        tool="fields"
+        title="Fields"
+        picture={
+          <div className="fi-tm">
+            <div className="fi-tm-row">
+              <div className="fi-tm-box fi-tm-board">{boardCanvas}</div>
+              <div className="fi-tm-box fi-tm-graphs">{graphCanvas}</div>
+            </div>
+          </div>
+        }
+        readouts={readoutList}
+        now={q ? null : <Sub text={summary(setup)} />}
+        onClose={closeClassView}
+        bar={
+          <>
+            <button onClick={s.startAgain} title="Back to this set-up as it started">
+              <Icon name="restart_alt" size={20} /> Start again
+            </button>
+            {questionButton}
+          </>
+        }
+        controls={
+          <>
             {tabs}
-            <div className="row sim-row">
-              {questionButton}
-              <button onClick={openClassView} title="Fill the screen so the class can see it">
-                <Icon name="co_present" size={20} /> Show to class
-              </button>
-            </div>
-            <div className="row sim-row">
-              <button className="small" disabled={busy} onClick={() => void save("picture")}>
-                <Icon name="save" size={18} /> Save the picture…
-              </button>
-              <button className="small" disabled={busy} onClick={() => void save("graphs")}>
-                <Icon name="save" size={18} /> Save the graphs…
-              </button>
-            </div>
-            {status && <div className="sim-status muted">{status}</div>}
-          </div>
-
-          <div className="panel">
-            <h3>The set-up</h3>
+            <div className="fi-tm-label">The set-up</div>
             {presetMenu("sim-select")}
-            <div className="row sim-row">
-              <button className="small" onClick={s.startAgain} title="Back to this set-up as it started">
-                <Icon name="restart_alt" size={18} /> Start again
-              </button>
-            </div>
-            {setup.kind === "grid" ? gridControls(setup) : planetControls(setup)}
-          </div>
-
-          <div className="panel">
-            <h3>Display</h3>
-            <label className="sim-check">
-              <input type="checkbox" checked={o.lines} onChange={(e) => s.setOptions({ lines: e.target.checked })} />
-              Field lines
-            </label>
-            <label className="sim-check">
-              <input type="checkbox" checked={o.vectors} onChange={(e) => s.setOptions({ vectors: e.target.checked })} />
-              {setup.kind === "planet" ? "The weight" : "The vectors"}
-            </label>
-            <label className="sim-check">
-              <input type="checkbox" checked={o.distances} onChange={(e) => s.setOptions({ distances: e.target.checked })} />
-              {setup.kind === "planet" ? "The height" : "The distances"}
-            </label>
-            <label className="sim-check">
-              <input type="checkbox" checked={o.values} onChange={(e) => s.setOptions({ values: e.target.checked })} />
-              Numbers on the graphs' axes
-            </label>
+            {controls}
+            {displayChecks}
             {graphChoice}
+          </>
+        }
+      />
+    );
+  }
+
+  return (
+    <div className="sim-tool fields">
+      <div className="sim-controls">
+        <div className="panel">
+          {tabs}
+          <div className="row sim-row">
+            {questionButton}
+            <button onClick={openClassView} title="Teacher mode: the board and its graphs big, with the readouts and controls beside them">
+              <Icon name="co_present" size={20} /> Show to class
+            </button>
           </div>
+          <div className="row sim-row">
+            <button className="small" disabled={busy} onClick={() => void save("picture")}>
+              <Icon name="save" size={18} /> Save the picture…
+            </button>
+            <button className="small" disabled={busy} onClick={() => void save("graphs")}>
+              <Icon name="save" size={18} /> Save the graphs…
+            </button>
+          </div>
+          {status && <div className="sim-status muted">{status}</div>}
         </div>
-      )}
+
+        <div className="panel">
+          <h3>The set-up</h3>
+          {presetMenu("sim-select")}
+          <div className="row sim-row">
+            <button className="small" onClick={s.startAgain} title="Back to this set-up as it started">
+              <Icon name="restart_alt" size={18} /> Start again
+            </button>
+          </div>
+          {setup.kind === "grid" ? gridControls(setup) : planetControls(setup)}
+        </div>
+
+        <div className="panel">
+          <h3>Display</h3>
+          {displayChecks}
+          <label className="sim-check">
+            <input type="checkbox" checked={o.values} onChange={(e) => s.setOptions({ values: e.target.checked })} />
+            Numbers on the graphs' axes
+          </label>
+          {graphChoice}
+        </div>
+      </div>
 
       <div className="sim-main" ref={mainRef}>
-        <div className={`sim-board ${classView ? "class-view" : ""}`}>
-          <div className="sim-canvas-box">
-            <canvas
-              ref={boardRef}
-              className={`sim-canvas sim-picture ${grabbing ? "fi-grabbing" : hover ? "fi-grab" : ""}`}
-              role="img"
-              aria-label={setup.kind === "planet" ? "An object on or above a planet, with its weight" : `${tab === "electric" ? "Charges" : "Masses"} on a grid, with the field lines and vectors`}
-              onPointerDown={onDown}
-              onPointerMove={onMove}
-              onPointerUp={onUp}
-              onPointerCancel={onUp}
-              onPointerLeave={() => !drag.current && setHover(false)}
-            />
-          </div>
-          <div className="sim-canvas-box">
-            <canvas
-              ref={graphRef}
-              className="sim-canvas"
-              role="img"
-              aria-label={setup.kind === "planet" ? "g against r, and g on the surface of each planet" : "The force or field against r, and against 1/r²"}
-            />
-          </div>
+        <div className="sim-board">
+          <div className="sim-canvas-box">{boardCanvas}</div>
           {readouts}
-          {classView && (
-            <div className="sim-class-bar">
-              {presetMenu("fi-class-menu")}
-              {questionButton}
-              <button onClick={closeClassView} title="Back to the controls (Esc)" aria-label="Back to the controls">
-                <Icon name="close" size={20} /> Close
-              </button>
-            </div>
-          )}
+          <div className="sim-canvas-box">{graphCanvas}</div>
         </div>
 
-        {!classView && (
-          <div className="panel sim-notes">
-            {q ? (
-              <p className="muted sim-hidden">Question mode: the vectors, field lines, answers and memo are hidden. Switch it off to show them.</p>
-            ) : (
-              <>
-                <h3>What it shows</h3>
-                <p className="sim-now">
-                  <Sub text={summary(setup)} />
-                </p>
-                <h3>The memo</h3>
-                <Memo steps={memo} />
-                <p className="muted sim-note">{constantsNote(tab)}</p>
-              </>
-            )}
-            <h3>Exam points</h3>
-            <dl className="sim-steps">
-              {tab === "electric" ? electricPoints : gravityPoints}
-              <dt>Adding vectors</dt>
-              <dd>
-                On a line: choose a positive direction and add with signs. At right angles: Pythagoras for the size and tan θ for the angle, then give the direction in words.
-                At any other angle, resolve each into components first.
-              </dd>
-              <dt>The inverse-square law</dt>
-              <dd>Twice the distance: a quarter of the force. Three times: a ninth. Half the distance: four times the force.</dd>
-              <dt>Newton's third law</dt>
-              <dd>
-                <Sub
-                  text={
-                    tab === "electric"
-                      ? "Q_1 and Q_2 exert equal and opposite forces on each other, however different the charges."
-                      : "m_1 and m_2 pull on each other with equal and opposite forces, however different the masses: the Moon pulls the Earth exactly as hard as the Earth pulls the Moon."
-                  }
-                />
-              </dd>
-            </dl>
-            <p className="muted sim-note">
-              The field lines are traced from the field itself, so they bend as things move; the number from each {tab === "electric" ? "charge" : "mass"} is in proportion to
-              its size (at least two). The vectors on the board are drawn to one scale, so they add tail to head.
-              {tab === "gravity" &&
-                " The planets' masses and radii: the Earth from the data sheet, the rest from NASA's planetary fact sheet. For the giant planets, R is to the cloud tops, and each planet's spin is ignored."}
-            </p>
-          </div>
-        )}
+        <div className="panel sim-notes">
+          {q ? (
+            <p className="muted sim-hidden">Question mode: the vectors, field lines, answers and memo are hidden. Switch it off to show them.</p>
+          ) : (
+            <>
+              <h3>What it shows</h3>
+              <p className="sim-now">
+                <Sub text={summary(setup)} />
+              </p>
+              <h3>The memo</h3>
+              <Memo steps={memo} />
+              <p className="muted sim-note">{constantsNote(tab)}</p>
+            </>
+          )}
+          <h3>Exam points</h3>
+          <dl className="sim-steps">
+            {tab === "electric" ? electricPoints : gravityPoints}
+            <dt>Adding vectors</dt>
+            <dd>
+              On a line: choose a positive direction and add with signs. At right angles: Pythagoras for the size and tan θ for the angle, then give the direction in words.
+              At any other angle, resolve each into components first.
+            </dd>
+            <dt>The inverse-square law</dt>
+            <dd>Twice the distance: a quarter of the force. Three times: a ninth. Half the distance: four times the force.</dd>
+            <dt>Newton's third law</dt>
+            <dd>
+              <Sub
+                text={
+                  tab === "electric"
+                    ? "Q_1 and Q_2 exert equal and opposite forces on each other, however different the charges."
+                    : "m_1 and m_2 pull on each other with equal and opposite forces, however different the masses: the Moon pulls the Earth exactly as hard as the Earth pulls the Moon."
+                }
+              />
+            </dd>
+          </dl>
+          <p className="muted sim-note">
+            The field lines are traced from the field itself, so they bend as things move; the number from each {tab === "electric" ? "charge" : "mass"} is in proportion to
+            its size (at least two). The vectors on the board are drawn to one scale, so they add tail to head.
+            {tab === "gravity" &&
+              " The planets' masses and radii: the Earth from the data sheet, the rest from NASA's planetary fact sheet. For the giant planets, R is to the cloud tops, and each planet's spin is ignored."}
+          </p>
+        </div>
       </div>
     </div>
   );

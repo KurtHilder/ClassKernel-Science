@@ -1,4 +1,4 @@
-import { PointerEvent as ReactPointerEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { PointerEvent as ReactPointerEvent, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAppPick } from "../../store/appStore";
 import { savePluginFile } from "../host";
 import { canvasToPng, mm } from "../png";
@@ -8,6 +8,7 @@ import Icon from "../../components/Icon";
 import Segmented from "../../components/Segmented";
 import { printCanvas, sizeCanvas } from "../shared/canvas";
 import { Memo, NumberField } from "../shared/SimControls";
+import TeacherMode, { TeacherReadout, TeacherSlider } from "../shared/TeacherMode";
 import {
   APP_H,
   APP_W,
@@ -52,6 +53,7 @@ import {
 } from "./photons";
 import { SpectraMode, Tab, metalOf, usePhotons } from "./photonStore";
 import "../shared/sim-controls.css";
+import "./photoelectric.css";
 
 const PRINT_MM_PER_UNIT = 0.15;
 /** Photons drawn a second at full intensity (a picture of the rate, not the rate). */
@@ -270,14 +272,6 @@ export default function PhotoelectricView() {
     setClassView(false);
     void restoreWindow();
   }, []);
-  useEffect(() => {
-    if (!classView) return;
-    const onKey = (k: KeyboardEvent) => {
-      if (k.key === "Escape") closeClassView();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [classView, closeClassView]);
   useEffect(() => () => void (classViewRef.current && restoreWindow()), []);
 
   type What = "cell" | "graph" | "levels" | "spectrum";
@@ -381,9 +375,10 @@ export default function PhotoelectricView() {
     </button>
   );
 
-  const tabs = (
+  const tabPicker = (small: boolean) => (
     <div className="sim-seg">
       <Segmented<Tab>
+        small={small}
         label="Photoelectric effect or emission spectra"
         options={[
           { value: "photoelectric", label: "Photoelectric effect" },
@@ -393,6 +388,37 @@ export default function PhotoelectricView() {
         onChange={(v) => s.setTab(v)}
       />
     </div>
+  );
+  const tabs = tabPicker(false);
+
+  const metalSelect = (
+    <select className="sim-select" aria-label="Metal" value={p.metalId} onChange={(ev) => s.setParams({ metalId: ev.target.value })}>
+      {METALS.map((m) => (
+        <option key={m.id} value={m.id}>
+          {m.name} — {formatNumber(m.workFunction, 2)} eV
+        </option>
+      ))}
+      <option value={CUSTOM_METAL}>Your own work function…</option>
+    </select>
+  );
+  const graphSelect = (
+    <select className="sim-select" aria-label="Graph" value={o.graph} onChange={(ev) => s.setOptions({ graph: ev.target.value as GraphKind })}>
+      <option value="ek-f">Eₖ(max) against frequency</option>
+      <option value="ek-i">Eₖ(max) against intensity</option>
+      <option value="i-i">Current against intensity</option>
+    </select>
+  );
+  const modePicker = (
+    <Segmented<SpectraMode>
+      small
+      label="What to show"
+      options={[
+        { value: "hydrogen", label: "Hydrogen's levels" },
+        { value: "elements", label: "Element fingerprints" },
+      ]}
+      value={s.mode}
+      onChange={(v) => s.setMode(v)}
+    />
   );
 
   const photoControls = (
@@ -404,7 +430,7 @@ export default function PhotoelectricView() {
           {questionButton}
         </div>
         <div className="row sim-row">
-          <button onClick={openClassView} title="Fill the screen so the class can see it">
+          <button onClick={openClassView} title="Teacher mode: the pictures big, with the readouts and controls beside them">
             <Icon name="co_present" size={20} /> Show to class
           </button>
         </div>
@@ -481,14 +507,7 @@ export default function PhotoelectricView() {
 
       <div className="panel">
         <h3>The metal</h3>
-        <select className="sim-select" aria-label="Metal" value={p.metalId} onChange={(ev) => s.setParams({ metalId: ev.target.value })}>
-          {METALS.map((m) => (
-            <option key={m.id} value={m.id}>
-              {m.name} — {formatNumber(m.workFunction, 2)} eV
-            </option>
-          ))}
-          <option value={CUSTOM_METAL}>Your own work function…</option>
-        </select>
+        {metalSelect}
         {p.metalId === CUSTOM_METAL && (
           <NumberField label="Work function, W₀" unit="eV" value={p.customW0} min={0.5} max={10} step={0.01} decimals={2} onChange={(v) => s.setParams({ customW0: v })} />
         )}
@@ -499,11 +518,7 @@ export default function PhotoelectricView() {
 
       <div className="panel">
         <h3>The graph</h3>
-        <select className="sim-select" aria-label="Graph" value={o.graph} onChange={(ev) => s.setOptions({ graph: ev.target.value as GraphKind })}>
-          <option value="ek-f">Eₖ(max) against frequency</option>
-          <option value="ek-i">Eₖ(max) against intensity</option>
-          <option value="i-i">Current against intensity</option>
-        </select>
+        {graphSelect}
         <div className="row sim-row">
           <span className="sim-field-label">Energy in</span>
           <Segmented<EnergyUnit>
@@ -547,25 +562,94 @@ export default function PhotoelectricView() {
 
   const [from, setFrom] = useState(3);
   const [to, setTo] = useState(2);
+  const fallRow = (
+    <div className="row sim-row">
+      <label className="sim-field-label">
+        From n ={" "}
+        <select aria-label="From level" value={from} onChange={(ev) => setFrom(Number(ev.target.value))}>
+          {[2, 3, 4, 5, 6].map((n) => (
+            <option key={n} value={n}>
+              {n}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="sim-field-label">
+        to n ={" "}
+        <select aria-label="To level" value={Math.min(to, from - 1)} onChange={(ev) => setTo(Number(ev.target.value))}>
+          {Array.from({ length: from - 1 }, (_, i) => i + 1).map((n) => (
+            <option key={n} value={n}>
+              {n}
+            </option>
+          ))}
+        </select>
+      </label>
+      <button className="primary" onClick={() => s.fall(from, Math.min(to, from - 1))}>
+        Fall
+      </button>
+    </div>
+  );
+  const dischargeButtons = (
+    <>
+      <button className={s.discharge ? "" : "primary"} onClick={() => s.setDischarge(!s.discharge)}>
+        <Icon name={s.discharge ? "pause" : "play_arrow"} size={20} /> {s.discharge ? "Stop the discharge" : "Run the discharge tube"}
+      </button>
+      <button onClick={s.clearSpectrum}>
+        <Icon name="restart_alt" size={20} /> Clear
+      </button>
+    </>
+  );
+  const levelChecks = (
+    <>
+      <label className="sim-check">
+        <input type="checkbox" checked={o.toScale} onChange={(ev) => s.setOptions({ toScale: ev.target.checked })} />
+        Draw the levels to scale
+      </label>
+      <label className="sim-check">
+        <input type="checkbox" checked={o.energies} onChange={(ev) => s.setOptions({ energies: ev.target.checked })} />
+        Show each level's energy
+      </label>
+    </>
+  );
+  const tubeChecks = (
+    <>
+      {ELEMENTS.map((el) => (
+        <label key={el.id} className="sim-check">
+          <input
+            type="checkbox"
+            checked={o.shown.includes(el.id)}
+            onChange={(ev) => s.setOptions({ shown: ev.target.checked ? [...o.shown, el.id] : o.shown.filter((x) => x !== el.id) })}
+          />
+          {el.name}
+        </label>
+      ))}
+      <label className="sim-check">
+        <input type="checkbox" checked={o.lamp} onChange={(ev) => s.setOptions({ lamp: ev.target.checked })} />
+        Filament lamp, to compare
+      </label>
+    </>
+  );
+  const mysteryButtons = (
+    <>
+      <button onClick={s.newMystery}>
+        <Icon name="quiz" size={20} /> {s.mystery ? "Another mystery tube" : "Mystery tube"}
+      </button>
+      {s.mystery && !s.revealed && <button onClick={s.reveal}>Reveal</button>}
+    </>
+  );
+  const mysteryNote = s.mystery
+    ? s.revealed
+      ? `The mystery tube is ${elementById(s.mystery)?.name.toLowerCase()}: its lines match line for line.`
+      : "Which gas is in the mystery tube? Match its lines to one of the tubes above."
+    : "A mystery tube adds an unnamed spectrum for the class to identify.";
   const spectraControls = (
     <>
       <div className="panel">
         {tabs}
-        <div className="sim-seg">
-          <Segmented<SpectraMode>
-            small
-            label="What to show"
-            options={[
-              { value: "hydrogen", label: "Hydrogen's levels" },
-              { value: "elements", label: "Element fingerprints" },
-            ]}
-            value={s.mode}
-            onChange={(v) => s.setMode(v)}
-          />
-        </div>
+        <div className="sim-seg">{modePicker}</div>
         <div className="row sim-row">
           {questionButton}
-          <button onClick={openClassView} title="Fill the screen so the class can see it">
+          <button onClick={openClassView} title="Teacher mode: the pictures big, with the readouts and controls beside them">
             <Icon name="co_present" size={20} /> Show to class
           </button>
         </div>
@@ -584,85 +668,22 @@ export default function PhotoelectricView() {
       {s.mode === "hydrogen" ? (
         <div className="panel">
           <h3>An electron falls</h3>
-          <div className="row sim-row">
-            <label className="sim-field-label">
-              From n ={" "}
-              <select aria-label="From level" value={from} onChange={(ev) => setFrom(Number(ev.target.value))}>
-                {[2, 3, 4, 5, 6].map((n) => (
-                  <option key={n} value={n}>
-                    {n}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="sim-field-label">
-              to n ={" "}
-              <select aria-label="To level" value={Math.min(to, from - 1)} onChange={(ev) => setTo(Number(ev.target.value))}>
-                {Array.from({ length: from - 1 }, (_, i) => i + 1).map((n) => (
-                  <option key={n} value={n}>
-                    {n}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button className="primary" onClick={() => s.fall(from, Math.min(to, from - 1))}>
-              Fall
-            </button>
-          </div>
+          {fallRow}
           <p className="muted sim-note">Or tap a level in the diagram: above the electron to excite it, below to make it fall and give out a photon.</p>
-          <div className="row sim-row">
-            <button className={s.discharge ? "" : "primary"} onClick={() => s.setDischarge(!s.discharge)}>
-              <Icon name={s.discharge ? "pause" : "play_arrow"} size={20} /> {s.discharge ? "Stop the discharge" : "Run the discharge tube"}
-            </button>
-            <button onClick={s.clearSpectrum}>
-              <Icon name="restart_alt" size={20} /> Clear
-            </button>
-          </div>
+          <div className="row sim-row">{dischargeButtons}</div>
           <p className="muted sim-note">The discharge tube excites atom after atom, and every fall adds to the spectrum: the lines build up.</p>
-          <label className="sim-check">
-            <input type="checkbox" checked={o.toScale} onChange={(ev) => s.setOptions({ toScale: ev.target.checked })} />
-            Draw the levels to scale
-          </label>
-          <label className="sim-check">
-            <input type="checkbox" checked={o.energies} onChange={(ev) => s.setOptions({ energies: ev.target.checked })} />
-            Show each level's energy
-          </label>
+          {levelChecks}
         </div>
       ) : (
         <div className="panel">
           <h3>Discharge tubes</h3>
-          {ELEMENTS.map((el) => (
-            <label key={el.id} className="sim-check">
-              <input
-                type="checkbox"
-                checked={o.shown.includes(el.id)}
-                onChange={(ev) => s.setOptions({ shown: ev.target.checked ? [...o.shown, el.id] : o.shown.filter((x) => x !== el.id) })}
-              />
-              {el.name}
-            </label>
-          ))}
-          <label className="sim-check">
-            <input type="checkbox" checked={o.lamp} onChange={(ev) => s.setOptions({ lamp: ev.target.checked })} />
-            Filament lamp, to compare
-          </label>
-          <div className="row sim-row">
-            <button onClick={s.newMystery}>
-              <Icon name="quiz" size={20} /> {s.mystery ? "Another mystery tube" : "Mystery tube"}
-            </button>
-            {s.mystery && !s.revealed && <button onClick={s.reveal}>Reveal</button>}
-          </div>
-          <p className="muted sim-note">
-            {s.mystery
-              ? s.revealed
-                ? `The mystery tube is ${elementById(s.mystery)?.name.toLowerCase()}: its lines match line for line.`
-                : "Which gas is in the mystery tube? Match its lines to one of the tubes above."
-              : "A mystery tube adds an unnamed spectrum for the class to identify."}
-          </p>
+          {tubeChecks}
+          <div className="row sim-row">{mysteryButtons}</div>
+          <p className="muted sim-note">{mysteryNote}</p>
         </div>
       )}
     </>
   );
-
   const examPoints = (
     <dl className="sim-steps">
       <dt>Electrons</dt>
@@ -699,66 +720,174 @@ export default function PhotoelectricView() {
     </dl>
   );
 
+  const cellCanvas = (
+    <canvas ref={cellRef} className="sim-canvas sim-picture" role="img" aria-label={`Photocell: ${sig3(lambda)} nm light on ${metal.name.toLowerCase()}; ${e.emitted ? "electrons emitted" : "no electrons emitted"}`} />
+  );
+  const graphCanvas = <canvas ref={graphRef} className="sim-canvas" role="img" aria-label="Photoelectric graph" />;
+  const levelsCanvas = (
+    <canvas
+      ref={levelsRef}
+      className="sim-canvas sim-picture"
+      role="img"
+      aria-label={`Hydrogen's energy levels; the electron is on n = ${s.electron}`}
+      onPointerDown={onLevelsDown}
+      style={{ cursor: "pointer" }}
+    />
+  );
+  const specCanvas = <canvas ref={specRef} className="sim-canvas" role="img" aria-label="Emission spectrum" />;
+
   const photoBoard = (
-    <div className={`sim-board ${classView ? "class-view" : ""}`}>
-      <div className="sim-canvas-box">
-        <canvas ref={cellRef} className="sim-canvas sim-picture" role="img" aria-label={`Photocell: ${sig3(lambda)} nm light on ${metal.name.toLowerCase()}; ${e.emitted ? "electrons emitted" : "no electrons emitted"}`} />
-      </div>
-      <div className="sim-canvas-box">
-        <canvas ref={graphRef} className="sim-canvas" role="img" aria-label="Photoelectric graph" />
-      </div>
+    <div className="sim-board pe-board-photo">
+      <div className="sim-canvas-box">{cellCanvas}</div>
       {photoReadouts}
-      {classView && (
-        <div className="sim-class-bar">
-          {lightButton}
-          {questionButton}
-          <button onClick={closeClassView} title="Back to the controls (Esc)" aria-label="Back to the controls">
-            <Icon name="close" size={20} /> Close
-          </button>
-        </div>
-      )}
+      <div className="sim-canvas-box">{graphCanvas}</div>
     </div>
   );
 
   const spectraBoard = (
-    <div className={`sim-board ${classView ? "class-view" : ""}`}>
-      {s.mode === "hydrogen" && (
-        <div className="sim-canvas-box">
-          <canvas
-            ref={levelsRef}
-            className="sim-canvas sim-picture"
-            role="img"
-            aria-label={`Hydrogen's energy levels; the electron is on n = ${s.electron}`}
-            onPointerDown={onLevelsDown}
-            style={{ cursor: "pointer" }}
-          />
-        </div>
-      )}
-      <div className={`sim-canvas-box ${s.mode === "elements" ? "sim-wide" : ""}`}>
-        <canvas ref={specRef} className="sim-canvas" role="img" aria-label="Emission spectrum" />
-      </div>
-      {classView && (
-        <div className="sim-class-bar">
-          {s.mode === "hydrogen" && (
-            <button className={s.discharge ? "" : "primary"} onClick={() => s.setDischarge(!s.discharge)}>
-              <Icon name={s.discharge ? "pause" : "play_arrow"} size={20} /> {s.discharge ? "Stop" : "Run the tube"}
-            </button>
-          )}
-          {questionButton}
-          <button onClick={closeClassView} title="Back to the controls (Esc)" aria-label="Back to the controls">
-            <Icon name="close" size={20} /> Close
-          </button>
-        </div>
-      )}
+    <div className={`sim-board pe-board-${s.mode}`}>
+      {s.mode === "hydrogen" && <div className="sim-canvas-box">{levelsCanvas}</div>}
+      <div className={`sim-canvas-box ${s.mode === "elements" ? "sim-wide" : ""}`}>{specCanvas}</div>
     </div>
   );
 
+  if (classView) {
+    const big = (text: string, unit: string): ReactNode => <>{text} <small>{unit}</small></>;
+    let readoutList: TeacherReadout[];
+    let line: string | null;
+    let bar: ReactNode;
+    let controls: ReactNode;
+    let picture: ReactNode;
+    if (tab === "photoelectric") {
+      const vs = e.emitted ? stoppingVoltage(e) : 0;
+      readoutList = [
+        { id: "lambda", label: "Wavelength λ", value: big(sig3(lambda), "nm") },
+        { id: "f", label: "f (× 10¹⁴ Hz)", value: formatFixed(p.frequency / 1e14, 2) },
+        { id: "E", label: "Photon energy E", value: q ? hidden : big(ev2(e.energy / EV), "eV") },
+        { id: "W0", label: "Work function W₀", value: big(formatNumber(metal.workFunction, 2), "eV") },
+        { id: "ek", label: "Eₖ(max)", value: q ? hidden : e.emitted ? big(ev2(e.ekMax / EV), "eV") : "none" },
+        { id: "vs", label: "Stopping voltage Vₛ", value: q ? hidden : e.emitted ? big(sig3(vs), "V") : "—" },
+        { id: "I", label: "Current", value: q ? hidden : big(formatFixed(current * 1e6, 1), "µA") },
+      ];
+      line = !e.emitted
+        ? `Each photon has ${ev2(e.energy / EV)} eV, less than the work function ${formatNumber(metal.workFunction, 2)} eV: no electrons are emitted, however intense the light.`
+        : !lightOn || p.intensity === 0
+          ? "No light, no photons: no electrons are emitted."
+          : current <= 0
+            ? `The collector is ${formatNumber(-p.battery, 2)} V negative, at least Vₛ = ${sig3(vs)} V: every electron is turned back, so there is no current.`
+            : `Each photon has ${ev2(e.energy / EV)} eV, more than W₀ = ${formatNumber(metal.workFunction, 2)} eV: electrons are emitted with up to ${ev2(e.ekMax / EV)} eV of kinetic energy.`;
+      bar = lightButton;
+      const lightIds = ["lambda", "f", "E", "ek", "vs", "I"];
+      controls = (
+        <>
+          {p.setBy === "wavelength" ? (
+            <TeacherSlider label="Wavelength, λ" unit="nm" value={Math.round(lambda)} min={100} max={1000} step={1} affects={lightIds} onChange={(v) => s.setParams({ frequency: frequencyOf(v) })} />
+          ) : (
+            <TeacherSlider label="Frequency, f (× 10¹⁴)" unit="Hz" value={Math.round(p.frequency / 1e12) / 100} min={3} max={30} step={0.05} decimals={2} affects={lightIds} onChange={(v) => s.setParams({ frequency: v * 1e14 })} />
+          )}
+          <div className="pe-tm-seg">
+            <Segmented<"wavelength" | "frequency">
+              small
+              label="Set the light by"
+              options={[
+                { value: "wavelength", label: "By wavelength" },
+                { value: "frequency", label: "By frequency" },
+              ]}
+              value={p.setBy}
+              onChange={(v) => s.setParams({ setBy: v })}
+            />
+          </div>
+          <TeacherSlider label="Intensity" unit="%" value={p.intensity} min={0} max={100} step={1} affects={["I"]} onChange={(v) => s.setParams({ intensity: Math.round(v) })} />
+          <TeacherSlider label="Battery" unit="V" value={p.battery} min={-6} max={3} step={0.05} decimals={2} affects={["I"]} onChange={(v) => s.setParams({ battery: Math.round(v * 100) / 100 })} />
+          <div className="pe-tm-label">The metal</div>
+          {metalSelect}
+          <div className="pe-tm-label">The graph</div>
+          {graphSelect}
+        </>
+      );
+      picture = (
+        <div className="pe-tm pe-tm-photo">
+          <div className="pe-tm-box pe-tm-first">{cellCanvas}</div>
+          <div className="pe-tm-box pe-tm-second">{graphCanvas}</div>
+        </div>
+      );
+    } else if (s.mode === "hydrogen") {
+      readoutList = [
+        { id: "n", label: "The electron is on", value: <>n = {s.electron}</> },
+        { id: "fall", label: "Last fall", value: lastT ? <>{lastT.from} → {lastT.to}</> : "—" },
+        { id: "E", label: "Photon energy", value: !lastT ? "—" : q ? hidden : big(ev2(lastT.energyEv), "eV") },
+        { id: "lambda", label: "Wavelength λ", value: !lastT ? "—" : q ? hidden : big(sig3(lastT.wavelength), "nm") },
+      ];
+      line = lastT
+        ? `From n = ${lastT.from} to n = ${lastT.to}: the electron moves from a higher energy level to a lower one and gives out a photon of ${ev2(lastT.energyEv)} eV, ${sig3(lastT.wavelength)} nm (${colourName(lastT.wavelength)}).`
+        : "Tap a level in the diagram: above the electron to excite it, below to make it fall and give out a photon.";
+      bar = (
+        <>
+          <button className="primary" onClick={() => s.fall(from, Math.min(to, from - 1))}>
+            Fall from {from} to {Math.min(to, from - 1)}
+          </button>
+          {dischargeButtons}
+        </>
+      );
+      controls = (
+        <>
+          <div className="pe-tm-seg">{modePicker}</div>
+          {fallRow}
+          {levelChecks}
+        </>
+      );
+      picture = (
+        <div className="pe-tm pe-tm-hydrogen">
+          <div className="pe-tm-box pe-tm-first">{levelsCanvas}</div>
+          <div className="pe-tm-box pe-tm-second">{specCanvas}</div>
+        </div>
+      );
+    } else {
+      readoutList = [];
+      line = s.mystery ? mysteryNote : "Each element's own lines: its emission spectrum identifies it, as a fingerprint does.";
+      bar = mysteryButtons;
+      controls = (
+        <>
+          <div className="pe-tm-seg">{modePicker}</div>
+          {tubeChecks}
+        </>
+      );
+      picture = (
+        <div className="pe-tm pe-tm-elements">
+          <div className="pe-tm-box pe-tm-second">{specCanvas}</div>
+        </div>
+      );
+    }
+    return (
+      <TeacherMode
+        tool="photoelectric-effect"
+        title="Photoelectric Effect"
+        picture={picture}
+        readouts={readoutList}
+        now={q ? null : line}
+        onClose={closeClassView}
+        bar={
+          <>
+            {bar}
+            {questionButton}
+          </>
+        }
+        controls={
+          <>
+            {tabPicker(true)}
+            {controls}
+          </>
+        }
+      />
+    );
+  }
+
   return (
-    <div className={`sim-tool photoelectric ${classView ? "class-view" : ""}`}>
-      {!classView && <div className="sim-controls">{tab === "photoelectric" ? photoControls : spectraControls}</div>}
+    <div className="sim-tool photoelectric">
+      <div className="sim-controls">{tab === "photoelectric" ? photoControls : spectraControls}</div>
       <div className="sim-main">
         {tab === "photoelectric" ? photoBoard : spectraBoard}
-        {!classView && tab === "photoelectric" && (
+        {tab === "photoelectric" && (
           <div className="panel sim-notes">
             {q ? (
               <p className="muted sim-hidden">Question mode: the working is hidden. Switch it off to show the memo.</p>
@@ -773,7 +902,7 @@ export default function PhotoelectricView() {
             {examPoints}
           </div>
         )}
-        {!classView && tab === "spectra" && (
+        {tab === "spectra" && (
           <div className="panel sim-notes">
             {s.mode === "hydrogen" &&
               (q ? (

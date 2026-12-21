@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_PARAMS, G, SlopeParams, hangMax, hangStart, cutString, forces, slipAngle, startMotion, stateText, step, stopping } from "./slope";
+import { DEFAULT_PARAMS, G, SlopeParams, hangMax, hangStart, cutString, forces, shownForces, slipAngle, startMotion, stateText, step, stopping } from "./slope";
 
 // Every expected value worked by hand, the way the memo would, with g = 9,8 m·s⁻².
 
@@ -143,6 +143,34 @@ describe("a hanging mass over a pulley", () => {
     const later = run(p, 5);
     expect(later.ended).toMatch(/floor|pulley/);
     expect(later.hang).toBeLessThanOrEqual(hangMax(p) + 1e-9);
+  });
+
+  it("when it stops for good, it keeps the speed it hit with: v² = 2aΔx from rest", () => {
+    const end = run(p, 5);
+    expect(end.ended).toBe("The hanging mass reached the floor.");
+    expect(end.v).toBe(0);
+    const a = forces(p, { ...run(p, 0.1) }).a;
+    expect(end.impact?.what).toBe("hit the floor");
+    expect(end.impact?.speed).toBeCloseTo(Math.sqrt(2 * a * (end.x - 1)), 6);
+  });
+
+  it("once landed, all at rest: friction alone can't hold the block at 20° (tan 20° > 0,3), so it is at its most and the string takes the rest", () => {
+    const end = run(p, 5);
+    const f = shownForces(p, end);
+    // Fg∥ = 2(9,8) sin 20° = 6,70 N; μₛFN = 0,3 × 18,42 = 5,53 N; T = 1,18 N.
+    expect(f.state).toBe("rest");
+    expect(f.a).toBe(0);
+    expect(f.net).toBe(0);
+    expect(f.friction).toBeCloseTo(0.3 * 2 * G * Math.cos(deg(20)), 9);
+    expect(f.tension).toBeCloseTo(2 * G * Math.sin(deg(20)) - 0.3 * 2 * G * Math.cos(deg(20)), 9);
+    expect(f.tension + f.friction).toBeCloseTo(f.weightPar, 9);
+    expect((f.floorNormal ?? 0) + f.tension).toBeCloseTo(3 * G, 9);
+    // With more friction the block holds on its own: the string goes slack and the floor takes all of the hanging weight.
+    const q = { ...p, muS: 0.6 };
+    const g = shownForces(q, run(q, 5));
+    expect(g.tension).toBe(0);
+    expect(g.friction).toBeCloseTo(g.weightPar, 9);
+    expect(g.floorNormal).toBeCloseTo(3 * G, 9);
   });
 
   it("cut the string while it moves up: the block carries on up, slowing at g sin θ + μₖ g cos θ, and the mass falls freely", () => {

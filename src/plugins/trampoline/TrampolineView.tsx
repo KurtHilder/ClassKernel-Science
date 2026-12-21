@@ -8,6 +8,7 @@ import Icon from "../../components/Icon";
 import Segmented from "../../components/Segmented";
 import { printCanvas, sizeCanvas } from "../shared/canvas";
 import { Memo, NumberField, Sub } from "../shared/SimControls";
+import TeacherMode, { TeacherReadout, TeacherSlider } from "../shared/TeacherMode";
 import TimeControls, { useStepKeys } from "../shared/TimeControls";
 import { stepTime } from "../shared/timeSteps";
 import { HOLD_HEIGHT, Hold, Mat, Plan, RELEASES, Release, canLetGo, plan, releaseMode, stateAt } from "./trampoline";
@@ -150,14 +151,6 @@ export default function TrampolineView() {
     setClassView(false);
     void restoreWindow();
   }, []);
-  useEffect(() => {
-    if (!classView) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeClassView();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [classView, closeClassView]);
   useEffect(() => () => void (classViewRef.current && restoreWindow()), []);
 
   const save = async (what: "picture" | "graphs") => {
@@ -241,200 +234,254 @@ export default function TrampolineView() {
   const releases = RELEASES.filter((r) => !(r.springyOnly && p.mat === "instant"));
   const a = `${sg > 0 ? "−" : ""}9,8 m·s⁻²`;
 
+  const scene = (
+    <canvas
+      ref={sceneRef}
+      className="sim-canvas sim-picture"
+      role="img"
+      aria-label={`A child of ${formatNumber(p.childMass, 1)} kg bouncing ${formatNumber(p.bounceHeight, 2)} m high on a trampoline, holding a teddy ${p.hold === "head" ? "above the head" : "at the chest"}`}
+    />
+  );
+  const graphs = <canvas ref={graphRef} className="sim-canvas" role="img" aria-label="Position, velocity and acceleration of the child and the teddy against time" />;
+  const releasePicker = (
+    <select className="sim-select" aria-label="When the teddy is let go" value={mode} onChange={(e) => s.setParams({ release: e.target.value as Release })}>
+      {releases.map((r) => (
+        <option key={r.id} value={r.id}>
+          {r.label}
+        </option>
+      ))}
+    </select>
+  );
+  const holdPicker = (
+    <Segmented<Hold>
+      small
+      label="Where the teddy is held"
+      options={[
+        { value: "head", label: "Above the head" },
+        { value: "chest", label: "At the chest" },
+      ]}
+      value={p.hold}
+      onChange={(v) => s.setParams({ hold: v })}
+    />
+  );
+  const matPicker = (
+    <Segmented<Mat>
+      small
+      label="The mat"
+      options={[
+        { value: "springy", label: "Springy" },
+        { value: "instant", label: "Instant bounce" },
+      ]}
+      value={p.mat}
+      onChange={(v) => s.setParams({ mat: v })}
+    />
+  );
+  const graphChecks = (
+    <>
+      <label className="sim-check">
+        <input type="checkbox" checked={o.showX} onChange={(e) => s.setOptions({ showX: e.target.checked })} />
+        Position–time graph
+      </label>
+      <label className="sim-check">
+        <input type="checkbox" checked={o.showV} onChange={(e) => s.setOptions({ showV: e.target.checked })} />
+        Velocity–time graph
+      </label>
+      <label className="sim-check">
+        <input type="checkbox" checked={o.showA} onChange={(e) => s.setOptions({ showA: e.target.checked })} />
+        Acceleration–time graph
+      </label>
+    </>
+  );
+
+  if (classView) {
+    const hide = q && released;
+    // Big: the number, then its unit and the way it is going, smaller.
+    const bigSpeed = (v: number) => (Math.abs(v) < 0.005 ? "at rest" : <>{n2(Math.abs(v))} <small>m·s⁻¹ {v > 0 ? "↑" : "↓"}</small></>);
+    const readoutList: TeacherReadout[] = [
+      { id: "child", label: "Child's velocity", value: hide ? hidden : bigSpeed(now.child.v) },
+      { id: "teddy", label: "Teddy's velocity", value: hide ? hidden : bigSpeed(now.teddy.v) },
+      { id: "height", label: "Teddy above the mat", value: hide ? hidden : <>{n2(Math.max(0, now.teddy.y))} <small>m</small></> },
+      { id: "hit", label: "Teddy hit the mat at", value: !landed ? "—" : q ? hidden : <>{n2(landed.speedIn)} <small>m·s⁻¹</small></> },
+      { id: "time", label: "Time", value: <>{formatFixed(t, 3)} <small>s</small></> },
+    ];
+    const line = landed
+      ? `The teddy hit the mat at ${n2(landed.speedIn)} m·s⁻¹: it fell freely from the moment it was let go.`
+      : released
+        ? `In free fall: only its weight acts, so its acceleration is 9,8 m·s⁻² downwards (a = ${a}) whether it is going up, at the top, or coming down.`
+        : mode === "button"
+          ? "Held: the teddy moves with the child. Press Let go of the teddy at the moment you choose."
+          : "Held: the teddy moves with the child until it is let go.";
+    return (
+      <TeacherMode
+        tool="trampoline"
+        title="Trampoline"
+        picture={
+          <div className="tr-tm-row">
+            <div className="tr-tm-scene">{scene}</div>
+            <div className="tr-tm-graphs">{graphs}</div>
+          </div>
+        }
+        readouts={readoutList}
+        now={q ? null : line}
+        onClose={closeClassView}
+        under={timeStrip}
+        bar={
+          <>
+            {runButton}
+            {resetButton}
+            {letGoButton}
+            {questionButton}
+          </>
+        }
+        controls={
+          <>
+            {releasePicker}
+            {holdPicker}
+            <TeacherSlider label="How high the child bounces" unit="m" value={p.bounceHeight} min={0.2} max={3} step={0.05} decimals={2} affects={["child", "teddy", "height", "hit"]} onChange={(v) => s.setParams({ bounceHeight: v })} />
+            <TeacherSlider label="Mass of the child" unit="kg" value={p.childMass} min={15} max={90} step={1} affects={[]} onChange={(v) => s.setParams({ childMass: v })} />
+            {matPicker}
+            {graphChecks}
+          </>
+        }
+      />
+    );
+  }
+
   return (
-    <div className={`sim-tool trampoline ${classView ? "class-view" : ""}`}>
-      {!classView && (
-        <div className="sim-controls">
-          <div className="panel">
-            <div className="row sim-row">
-              {runButton}
-              {resetButton}
-            </div>
-            {letGoButton && <div className="row sim-row">{letGoButton}</div>}
-            <div className="row sim-row">
-              {questionButton}
-              <button onClick={openClassView} title="Fill the screen so the class can see it">
-                <Icon name="co_present" size={20} /> Show to class
-              </button>
-            </div>
-            <div className="row sim-row">
-              <button className="small" disabled={busy} onClick={() => void save("picture")}>
-                <Icon name="save" size={18} /> Save the picture…
-              </button>
-              <button className="small" disabled={busy} onClick={() => void save("graphs")}>
-                <Icon name="save" size={18} /> Save the graphs…
-              </button>
-            </div>
-            {status && <div className="sim-status muted">{status}</div>}
-            {pl.problem && <p className="sim-warn">{pl.problem}</p>}
+    <div className="sim-tool trampoline">
+      <div className="sim-controls">
+        <div className="panel">
+          <div className="row sim-row">
+            {runButton}
+            {resetButton}
           </div>
-
-          <div className="panel">
-            <h3>Letting go</h3>
-            <select className="sim-select" aria-label="When the teddy is let go" value={mode} onChange={(e) => s.setParams({ release: e.target.value as Release })}>
-              {releases.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.label}
-                </option>
-              ))}
-            </select>
-            <p className="muted sim-note">
-              {mode === "button"
-                ? "Press Let go of the teddy while it runs — or pause, step to the exact moment with − and + under the picture, then press it."
-                : "On the second bounce, so the first shows the two moving together."}
-            </p>
-            <div className="row sim-row">
-              <span className="sim-field-label">The teddy is held</span>
-              <Segmented<Hold>
-                small
-                label="Where the teddy is held"
-                options={[
-                  { value: "head", label: "Above the head" },
-                  { value: "chest", label: "At the chest" },
-                ]}
-                value={p.hold}
-                onChange={(v) => s.setParams({ hold: v })}
-              />
-            </div>
-            <p className="muted sim-note">
-              Out in front, its base {formatNumber(HOLD_HEIGHT[p.hold], 2)} m above the child's feet, so it falls beside the child onto the mat.
-            </p>
+          {letGoButton && <div className="row sim-row">{letGoButton}</div>}
+          <div className="row sim-row">
+            {questionButton}
+            <button onClick={openClassView} title="Teacher mode: the trampoline and its graphs big, with the readouts and sliders beside them">
+              <Icon name="co_present" size={20} /> Show to class
+            </button>
           </div>
-
-          <div className="panel">
-            <h3>The bounce</h3>
-            <NumberField label="How high the child bounces" unit="m" value={p.bounceHeight} min={0.2} max={3} step={0.05} slider decimals={2} onChange={(v) => s.setParams({ bounceHeight: v })} />
-            <p className="muted sim-note">The feet above the mat at the top of each bounce.</p>
-            <NumberField label="Mass of the child" unit="kg" value={p.childMass} min={15} max={90} step={1} slider onChange={(v) => s.setParams({ childMass: v })} />
-            <NumberField label="Mass of the teddy" unit="kg" value={p.teddyMass} min={0.1} max={5} step={0.1} onChange={(v) => s.setParams({ teddyMass: v })} />
-            <div className="row sim-row">
-              <span className="sim-field-label">The mat</span>
-              <Segmented<Mat>
-                small
-                label="The mat"
-                options={[
-                  { value: "springy", label: "Springy" },
-                  { value: "instant", label: "Instant bounce" },
-                ]}
-                value={p.mat}
-                onChange={(v) => s.setParams({ mat: v })}
-              />
-            </div>
-            <p className="muted sim-note">
-              {p.mat === "springy"
-                ? `The mat stretches and pushes back (k = 4 000 N·m⁻¹): ${n2(pl.cycle.contact)} s on the mat each bounce, sinking ${n2(pl.cycle.maxSqueeze)} m.`
-                : "The velocity reverses in an instant, as the papers' bouncing-ball graphs draw it."}
-            </p>
+          <div className="row sim-row">
+            <button className="small" disabled={busy} onClick={() => void save("picture")}>
+              <Icon name="save" size={18} /> Save the picture…
+            </button>
+            <button className="small" disabled={busy} onClick={() => void save("graphs")}>
+              <Icon name="save" size={18} /> Save the graphs…
+            </button>
           </div>
-
-          <div className="panel">
-            <h3>Display</h3>
-            <div className="row sim-row">
-              <span className="sim-field-label">Positive is</span>
-              <Segmented<Positive>
-                small
-                label="Sign convention"
-                options={[
-                  { value: "up", label: "Upwards" },
-                  { value: "down", label: "Downwards" },
-                ]}
-                value={o.positive}
-                onChange={(v) => s.setOptions({ positive: v })}
-              />
-            </div>
-            <div className="row sim-row">
-              <span className="sim-field-label">Speed</span>
-              <Segmented<number>
-                small
-                label="Playback speed"
-                options={[
-                  { value: 1, label: "Real time" },
-                  { value: 0.5, label: "½" },
-                  { value: 0.25, label: "¼" },
-                ]}
-                value={o.rate}
-                onChange={(v) => s.setOptions({ rate: v })}
-              />
-            </div>
-            <label className="sim-check">
-              <input type="checkbox" checked={o.showX} onChange={(e) => s.setOptions({ showX: e.target.checked })} />
-              Position–time graph
-            </label>
-            <label className="sim-check">
-              <input type="checkbox" checked={o.showV} onChange={(e) => s.setOptions({ showV: e.target.checked })} />
-              Velocity–time graph
-            </label>
-            <label className="sim-check">
-              <input type="checkbox" checked={o.showA} onChange={(e) => s.setOptions({ showA: e.target.checked })} />
-              Acceleration–time graph
-            </label>
-            <label className="sim-check">
-              <input type="checkbox" checked={o.values} onChange={(e) => s.setOptions({ values: e.target.checked })} />
-              Numbers on the axes
-            </label>
-          </div>
+          {status && <div className="sim-status muted">{status}</div>}
+          {pl.problem && <p className="sim-warn">{pl.problem}</p>}
         </div>
-      )}
 
-      <div className="sim-main">
-        <div className={`sim-board tr-board ${classView ? "class-view" : ""}`}>
-          <div className="sim-canvas-box">
-            <canvas
-              ref={sceneRef}
-              className="sim-canvas sim-picture"
-              role="img"
-              aria-label={`A child of ${formatNumber(p.childMass, 1)} kg bouncing ${formatNumber(p.bounceHeight, 2)} m high on a trampoline, holding a teddy ${p.hold === "head" ? "above the head" : "at the chest"}`}
+        <div className="panel">
+          <h3>Letting go</h3>
+          {releasePicker}
+          <p className="muted sim-note">
+            {mode === "button"
+              ? "Press Let go of the teddy while it runs — or pause, step to the exact moment with − and + under the picture, then press it."
+              : "On the second bounce, so the first shows the two moving together."}
+          </p>
+          <div className="row sim-row">
+            <span className="sim-field-label">The teddy is held</span>
+            {holdPicker}
+          </div>
+          <p className="muted sim-note">
+            Out in front, its base {formatNumber(HOLD_HEIGHT[p.hold], 2)} m above the child's feet, so it falls beside the child onto the mat.
+          </p>
+        </div>
+
+        <div className="panel">
+          <h3>The bounce</h3>
+          <NumberField label="How high the child bounces" unit="m" value={p.bounceHeight} min={0.2} max={3} step={0.05} slider decimals={2} onChange={(v) => s.setParams({ bounceHeight: v })} />
+          <p className="muted sim-note">The feet above the mat at the top of each bounce.</p>
+          <NumberField label="Mass of the child" unit="kg" value={p.childMass} min={15} max={90} step={1} slider onChange={(v) => s.setParams({ childMass: v })} />
+          <NumberField label="Mass of the teddy" unit="kg" value={p.teddyMass} min={0.1} max={5} step={0.1} onChange={(v) => s.setParams({ teddyMass: v })} />
+          <div className="row sim-row">
+            <span className="sim-field-label">The mat</span>
+            {matPicker}
+          </div>
+          <p className="muted sim-note">
+            {p.mat === "springy"
+              ? `The mat stretches and pushes back (k = 4 000 N·m⁻¹): ${n2(pl.cycle.contact)} s on the mat each bounce, sinking ${n2(pl.cycle.maxSqueeze)} m.`
+              : "The velocity reverses in an instant, as the papers' bouncing-ball graphs draw it."}
+          </p>
+        </div>
+
+        <div className="panel">
+          <h3>Display</h3>
+          <div className="row sim-row">
+            <span className="sim-field-label">Positive is</span>
+            <Segmented<Positive>
+              small
+              label="Sign convention"
+              options={[
+                { value: "up", label: "Upwards" },
+                { value: "down", label: "Downwards" },
+              ]}
+              value={o.positive}
+              onChange={(v) => s.setOptions({ positive: v })}
             />
           </div>
-          <div className="sim-canvas-box tr-graph-box">
-            <canvas ref={graphRef} className="sim-canvas" role="img" aria-label="Position, velocity and acceleration of the child and the teddy against time" />
+          <div className="row sim-row">
+            <span className="sim-field-label">Speed</span>
+            <Segmented<number>
+              small
+              label="Playback speed"
+              options={[
+                { value: 1, label: "Real time" },
+                { value: 0.5, label: "½" },
+                { value: 0.25, label: "¼" },
+              ]}
+              value={o.rate}
+              onChange={(v) => s.setOptions({ rate: v })}
+            />
           </div>
+          {graphChecks}
+          <label className="sim-check">
+            <input type="checkbox" checked={o.values} onChange={(e) => s.setOptions({ values: e.target.checked })} />
+            Numbers on the axes
+          </label>
+        </div>
+      </div>
+
+      <div className="sim-main">
+        <div className="sim-board tr-board">
+          <div className="sim-canvas-box">{scene}</div>
+          <div className="sim-canvas-box tr-graph-box">{graphs}</div>
           {timeStrip}
           {readouts}
-          {classView && (
-            <div className="sim-class-bar">
-              {runButton}
-              {resetButton}
-              {letGoButton}
-              {questionButton}
-              <button onClick={closeClassView} title="Back to the controls (Esc)" aria-label="Back to the controls">
-                <Icon name="close" size={20} /> Close
-              </button>
-            </div>
-          )}
         </div>
 
-        {!classView && (
-          <div className="panel sim-notes">
-            {q ? (
-              <p className="muted sim-hidden">Question mode: the working is hidden. Switch it off to show the memo.</p>
-            ) : (
-              <>
-                <h3>The memo</h3>
-                <Memo steps={steps} />
-              </>
-            )}
-            <h3 style={{ marginTop: 14 }}>Exam points</h3>
-            <dl className="sim-steps">
-              <dt>Free fall</dt>
-              <dd>Motion in which the only force acting is the gravitational force (the weight). Every object in free fall near the Earth has the same acceleration, g = 9,8 m·s⁻² downwards, whatever its mass — air resistance ignored.</dd>
-              <dt>Letting go</dt>
-              <dd>The teddy keeps the velocity it had in the child's hands: let go on the way up, it carries on rising before it falls. Only the force of the hands is taken away.</dd>
-              <dt>At the top</dt>
-              <dd>The velocity is zero for an instant, but the acceleration is still 9,8 m·s⁻² downwards: the v–t graph crosses the time axis without changing its gradient.</dd>
-              <dt>The graphs</dt>
-              <dd>
-                <Sub text={`In free fall the v–t graph is a straight line with gradient a = ${a}, going up and coming down; the area under it is the displacement. The position–time graph is a parabola whose gradient is the velocity. The a–t graph is a horizontal line at ${a}.`} />
-              </dd>
-              <dt>Together</dt>
-              <dd>While the child and the teddy are both in the air they have the same velocity and the same acceleration, so the gap between them stays the same and their v–t graphs lie on top of each other.</dd>
-              <dt>On the mat</dt>
-              <dd>The mat's upward force is greater than the weight, so the net force and the acceleration are upwards — even while the child is still moving down into it.</dd>
-              <dt>Signs</dt>
-              <dd>Choose a positive direction, say it, and keep it. With upwards positive, g and every downward velocity and displacement are negative.</dd>
-            </dl>
-          </div>
-        )}
+        <div className="panel sim-notes">
+          {q ? (
+            <p className="muted sim-hidden">Question mode: the working is hidden. Switch it off to show the memo.</p>
+          ) : (
+            <>
+              <h3>The memo</h3>
+              <Memo steps={steps} />
+            </>
+          )}
+          <h3 style={{ marginTop: 14 }}>Exam points</h3>
+          <dl className="sim-steps">
+            <dt>Free fall</dt>
+            <dd>Motion in which the only force acting is the gravitational force (the weight). Every object in free fall near the Earth has the same acceleration, g = 9,8 m·s⁻² downwards, whatever its mass — air resistance ignored.</dd>
+            <dt>Letting go</dt>
+            <dd>The teddy keeps the velocity it had in the child's hands: let go on the way up, it carries on rising before it falls. Only the force of the hands is taken away.</dd>
+            <dt>At the top</dt>
+            <dd>The velocity is zero for an instant, but the acceleration is still 9,8 m·s⁻² downwards: the v–t graph crosses the time axis without changing its gradient.</dd>
+            <dt>The graphs</dt>
+            <dd>
+              <Sub text={`In free fall the v–t graph is a straight line with gradient a = ${a}, going up and coming down; the area under it is the displacement. The position–time graph is a parabola whose gradient is the velocity. The a–t graph is a horizontal line at ${a}.`} />
+            </dd>
+            <dt>Together</dt>
+            <dd>While the child and the teddy are both in the air they have the same velocity and the same acceleration, so the gap between them stays the same and their v–t graphs lie on top of each other.</dd>
+            <dt>On the mat</dt>
+            <dd>The mat's upward force is greater than the weight, so the net force and the acceleration are upwards — even while the child is still moving down into it.</dd>
+            <dt>Signs</dt>
+            <dd>Choose a positive direction, say it, and keep it. With upwards positive, g and every downward velocity and displacement are negative.</dd>
+          </dl>
+        </div>
       </div>
     </div>
   );

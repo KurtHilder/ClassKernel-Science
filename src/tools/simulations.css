@@ -37,22 +37,31 @@
 .tools-site .plugin-body .sl-board:not(.class-view) > .sl-sketch-box { max-width: calc(var(--pic-room) / 0.56); }
 .tools-site .plugin-body .sl-board:not(.class-view) > .sl-fbd-box { max-width: calc(var(--pic-room) / 0.42); }
 .tools-site .plugin-body .collisions .sim-board:not(.class-view) > .sim-canvas-box:first-child { max-width: calc(var(--pic-room) / 0.33); }
-.tools-site .plugin-body .collisions .sim-board:not(.class-view) > .sim-canvas-box + .sim-canvas-box { max-width: calc(var(--pic-room) / 0.64); }
+.tools-site .plugin-body .collisions .sim-board:not(.class-view) > .sim-canvas-box ~ .sim-canvas-box { max-width: calc(var(--pic-room) / 0.64); }
 .tools-site .plugin-body .gen-board:not(.class-view) > .gen-app-box { max-width: calc(var(--pic-room) / 0.6); }
 /* The graphs are shorter with fewer of them shown: as wide as all three allow. */
 .tools-site .plugin-body .gen-board:not(.class-view) > .gen-graph-box { max-width: calc(var(--pic-room) / 0.69); }
 /* The apparatus and its graph, or the energy levels and the spectrum: the taller shape for both. */
 .tools-site .plugin-body .photoelectric .sim-board:not(.class-view) > .sim-canvas-box { max-width: calc(var(--pic-room) / 0.56); }
+/* The photocell, its readouts and its graph on the screen together; hydrogen's levels above their spectrum. */
+.tools-site .plugin-body .photoelectric .sim-board.pe-board-photo > .sim-canvas-box:first-child { max-width: calc(var(--pic-room) * 0.46 / 0.5); }
+.tools-site .plugin-body .photoelectric .sim-board.pe-board-photo > .sim-canvas-box ~ .sim-canvas-box { max-width: calc(var(--pic-room) * 0.42 / 0.56); }
+.tools-site .plugin-body .photoelectric .sim-board.pe-board-hydrogen > .sim-canvas-box:first-child { max-width: calc(var(--pic-room) * 0.58 / 0.56); }
 .tools-site .plugin-body .reaction-rates .sim-board:not(.class-view) > .sim-canvas-box { max-width: calc(var(--pic-room) / 0.48); }
 /* The syringe (or the beaker) above its two graphs. */
 .tools-site .plugin-body .chemical-equilibrium .sim-board:not(.class-view) > .sim-canvas-box:first-child { max-width: calc(var(--pic-room) / 0.4); }
 .tools-site .plugin-body .chemical-equilibrium .sim-board:not(.class-view) > .sim-canvas-box + .sim-canvas-box { max-width: calc(var(--pic-room) / 0.44); }
-/* The board of charges or masses above its two graphs. */
-.tools-site .plugin-body .fields .sim-board:not(.class-view) > .sim-canvas-box:first-child { max-width: calc(var(--pic-room) / 0.67); }
+/* The board of charges or masses, its readouts under it, above its two graphs. */
+.tools-site .plugin-body .fields .sim-board:not(.class-view) > .sim-canvas-box:first-child { max-width: calc(var(--pic-room) * 0.8 / 0.67); }
 .tools-site .plugin-body .fields .sim-board:not(.class-view) > .sim-canvas-box + .sim-canvas-box { max-width: calc(var(--pic-room) / 0.43); }
 /* The particles above their graph. */
 .tools-site .plugin-body .particle-model .sim-board:not(.class-view) > .sim-canvas-box:first-child { max-width: calc(var(--pic-room) / 0.46); }
 .tools-site .plugin-body .particle-model .sim-board:not(.class-view) > .sim-canvas-box + .sim-canvas-box { max-width: calc(var(--pic-room) / 0.4); }
+/* The magnet and coil (or the ring) above its trace, with the readouts between, all on the screen at once. */
+.tools-site .plugin-body .induction .sim-board.em-board-push > .sim-canvas-box:first-child { max-width: calc(var(--pic-room) * 0.45 / 0.38); }
+.tools-site .plugin-body .induction .sim-board.em-board-push > .sim-canvas-box ~ .sim-canvas-box { max-width: calc(var(--pic-room) * 0.36 / 0.26); }
+.tools-site .plugin-body .induction .sim-board.em-board-ring > .sim-canvas-box:first-child { max-width: calc(var(--pic-room) * 0.38 / 0.4); }
+.tools-site .plugin-body .induction .sim-board.em-board-ring > .sim-canvas-box ~ .sim-canvas-box { max-width: calc(var(--pic-room) * 0.42 / 0.48); }
 /* The reaction (or the motor) above its graph. */
 .tools-site .plugin-body .limiting-reactants .sim-board:not(.class-view) > .sim-canvas-box:first-child { max-width: calc(var(--pic-room) / 0.56); }
 .tools-site .plugin-body .limiting-reactants .sim-board:not(.class-view) > .sim-canvas-box + .sim-canvas-box { max-width: calc(var(--pic-room) / 0.46); }

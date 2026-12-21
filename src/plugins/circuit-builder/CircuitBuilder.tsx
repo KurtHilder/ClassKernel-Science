@@ -7,6 +7,7 @@ import { prefersReducedMotion } from "../../lib/motion";
 import { enterFullscreen, restoreWindow } from "../../lib/teachingWindow";
 import Icon from "../../components/Icon";
 import Segmented from "../../components/Segmented";
+import TeacherMode, { TeacherReadout, TeacherSlider } from "../shared/TeacherMode";
 import {
   COLS,
   Circuit,
@@ -45,9 +46,6 @@ import { LED_MAX, PartReading, RATED_TEMP, ROOM, SHORT_CURRENT, Solution, cellFi
 import { Mode, SPEEDS, Speed, Tool, useCircuit } from "./circuitStore";
 import { Moment, advance, switchOn } from "./heat";
 import "./circuit-builder.css";
-
-/** Shown to the class: the space below the bar of buttons, and between it and the circuit (px; see .cb-class-bar). */
-const CLASS_BAR_GAP = 14;
 
 /** Millimetres per grid step in the saved picture: a lamp comes out about 9 mm across, as on a printed paper. */
 const PRINT_GRID_MM = 9;
@@ -330,15 +328,11 @@ export default function CircuitBuilder() {
     };
   }, []);
 
-  // Size the canvas to its box, at the screen's pixel density. Shown to the
-  // class, the bar of buttons along the bottom can wrap onto a second row (on
-  // a phone, or a narrow window): the circuit keeps above it, however tall.
+  // Size the canvas to its box, at the screen's pixel density.
   const fit = useCallback(() => {
     const canvas = canvasRef.current;
     const stage = stageRef.current;
     if (!canvas || !stage) return;
-    const bar = stage.querySelector<HTMLElement>(".cb-class-bar");
-    stage.style.paddingBottom = bar ? `${bar.offsetHeight + 2 * CLASS_BAR_GAP}px` : "";
     const box = stage.getBoundingClientRect();
     const style = getComputedStyle(stage);
     const padX = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
@@ -360,8 +354,6 @@ export default function CircuitBuilder() {
     const observer = new ResizeObserver(fit);
     // The border box: fit changes the stage's padding, which must not set it off again.
     observer.observe(stage, { box: "border-box" });
-    const bar = stage.querySelector(".cb-class-bar");
-    if (bar) observer.observe(bar);
     return () => observer.disconnect();
   }, [fit, classView]);
 
@@ -642,7 +634,7 @@ export default function CircuitBuilder() {
     return () => window.removeEventListener("keydown", onKey);
   }, [deleteSelection, rotateSelection]);
 
-  // The class view owns the screen; Escape (or ✕) hands it back.
+  // Teacher mode owns the screen; Escape (or Close) hands it back.
   const openClassView = () => {
     setClassView(true);
     void enterFullscreen();
@@ -651,15 +643,18 @@ export default function CircuitBuilder() {
     setClassView(false);
     void restoreWindow();
   }, []);
-  useEffect(() => {
-    if (!classView) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeClassView();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [classView, closeClassView]);
   useEffect(() => () => void (classViewRef.current && restoreWindow()), []);
+
+  // A teacher-mode slider's top end, fixed when the part is first shown, so it doesn't run away while it is dragged.
+  const tops = useRef(new Map<string, number>());
+  const topFor = (key: string, value: number, least: number) => {
+    let top = tops.current.get(key);
+    if (top === undefined || value > top) {
+      top = niceTop(Math.max(least, value * 2));
+      tops.current.set(key, top);
+    }
+    return top;
+  };
 
   const savePng = async () => {
     setBusy(true);
@@ -817,408 +812,507 @@ export default function CircuitBuilder() {
     />
   );
 
+  const stage = (
+    <div className={`cb-stage ${classView ? "cb-tm-stage" : ""}`} ref={stageRef}>
+      <canvas
+        ref={canvasRef}
+        className="cb-canvas"
+        role="img"
+        aria-label={ariaSummary}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={() => setDrag(null)}
+        onPointerLeave={() => setHover(null)}
+      />
+    </div>
+  );
+  const timeParts = (
+    <>
+      {playButton(true)}
+      <button className="small" onClick={restart} title="Back to switch-on: no time gone, everything cold">
+        <Icon name="restart_alt" size={18} /> Start again
+      </button>
+      <span className="cb-clock cb-num">{clock}</span>
+      <Segmented<Speed> small label="Time speed" options={SPEED_OPTIONS} value={options.speed} onChange={(v) => s.setOptions({ speed: v })} />
+      {options.heatColours && heaters && (
+        <>
+          <span className="cb-spacer" />
+          <HeatKey />
+        </>
+      )}
+    </>
+  );
+
+  if (classView) {
+    // The meters are the readouts: the numbers the class has to predict. With none, each cell's current.
+    const meterIds = meters.map((p) => p.id);
+    const unknown = !running ? "—" : "?";
+    const shownValue = (v: string, unit: string) => (!running || hidden ? unknown : <>{v} <small>{unit}</small></>);
+    const readoutList: TeacherReadout[] = meters.length
+      ? meters.map((p) => ({ id: p.id, label: <>{p.type === "ammeter" ? "Ammeter" : "Voltmeter"} {p.label ? <Label text={p.label} /> : ""}</>, value: shownValue(fmt(meterValue(p, r(p))), p.type === "ammeter" ? "A" : "V") }))
+      : cells.map((p) => {
+          const f = cellFigures(p, r(p) ?? { I: 0, V: 0, P: 0, R: 0, T: ROOM, glow: 0, on: false, floating: false });
+          return { id: p.id, label: <>Current from {partName(circuit, p)}</>, value: shownValue(Math.abs(f.current) >= SHORT_CURRENT ? "∞" : fmt(Math.abs(f.current)), "A") };
+        });
+    const sel = selectedPart && selectedPart.type !== "ammeter" && selectedPart.type !== "voltmeter" ? selectedPart : null;
+    if (sel && sel.type !== "switch" && sel.type !== "cell") {
+      const pr = r(sel);
+      const name = sel.label ? <Label text={sel.label} /> : partName(circuit, sel);
+      readoutList.push(
+        { id: "sel-V", label: <>V across {name}</>, value: shownValue(fmt(Math.abs(pr?.V ?? 0)), "V") },
+        { id: "sel-I", label: <>I through {name}</>, value: shownValue(fmt(Math.abs(pr?.I ?? 0)), "A") },
+      );
+      if (hasPower(sel)) readoutList.push({ id: "sel-P", label: <>P in {name}</>, value: shownValue(fmt(Math.abs(pr?.P ?? 0)), "W") });
+    }
+    const affects = [...(meters.length ? meterIds : cells.map((p) => p.id)), "sel-V", "sel-I", "sel-P"];
+    const patch = (p: Part, change: Partial<Part>, key: string) => s.commit(updatePart(circuit, p.id, change), `${p.id}:${key}`);
+    const switches = circuit.parts.filter((p) => p.type === "switch");
+    const rheostats = circuit.parts.filter((p) => p.type === "rheostat");
+    const rheostatSlider = (p: Part) => (
+      <TeacherSlider key={p.id} label={`${p.label || "Rheostat"} setting`} unit="Ω" value={p.R} min={0} max={p.Rmax} step={p.Rmax / 100} decimals={p.Rmax >= 100 ? 0 : 1} affects={affects} onChange={(v) => patch(p, { R: v }, "R")} />
+    );
+    // What needs saying: a short circuit, a blown fuse… (the sheet says how to change a part).
+    const nowLine = warnings[0] ?? (running ? null : "Building: drag a part to move it, or from an end to draw a wire. Run shows the readings.");
+    return (
+      <TeacherMode
+        tool="circuits"
+        title="Circuits"
+        picture={stage}
+        readouts={readoutList}
+        now={hidden ? null : nowLine}
+        onClose={closeClassView}
+        under={running ? <div className="cb-time" role="group" aria-label="Time">{timeParts}</div> : undefined}
+        bar={
+          <>
+            {modeSwitch}
+            <button onClick={() => s.setOptions({ hideReadings: !hidden })}>
+              <Icon name={hidden ? "visibility" : "quiz"} size={20} /> {hidden ? "Show the readings" : "Question mode"}
+            </button>
+            <button onClick={() => s.setOptions({ flow: !options.flow })}>{options.flow ? "Hide the current" : "Show the current"}</button>
+            <button className="icon-only" onClick={s.undo} disabled={!s.past.length} aria-label="Undo" title="Undo">
+              <Icon name="undo" size={20} />
+            </button>
+          </>
+        }
+        controls={
+          <>
+            {switches.length > 0 && (
+              <div className="cb-tm-checks" role="group" aria-label="Switches">
+                {switches.map((p) => (
+                  <label key={p.id} className="sim-check">
+                    <input type="checkbox" checked={p.closed} onChange={(e) => patch(p, { closed: e.target.checked }, "closed")} />
+                    {partName(circuit, p)} closed
+                  </label>
+                ))}
+              </div>
+            )}
+            {rheostats.filter((p) => p !== sel).map(rheostatSlider)}
+            {sel ? (
+              <div className="cb-tm-part">
+                <h3>{partName(circuit, sel)}</h3>
+                {sel.type === "cell" && (
+                  <>
+                    <TeacherSlider label="emf" unit="V" value={sel.emf} min={0} max={topFor(`${sel.id}:emf`, sel.emf, 12)} step={0.5} decimals={1} affects={affects} onChange={(v) => patch(sel, { emf: v }, "emf")} />
+                    <TeacherSlider label="Internal resistance r" unit="Ω" value={sel.r} min={0} max={topFor(`${sel.id}:r`, sel.r, 5)} step={0.1} decimals={1} affects={affects} onChange={(v) => patch(sel, { r: v }, "r")} />
+                  </>
+                )}
+                {(sel.type === "resistor" || sel.type === "lamp") && (
+                  <TeacherSlider
+                    label={sel.type === "lamp" ? "Working resistance" : circuit.nonOhmic ? "Resistance at 20 °C" : "Resistance"}
+                    unit="Ω"
+                    value={sel.R}
+                    min={0}
+                    max={topFor(`${sel.id}:R`, sel.R, 20)}
+                    step={0.5}
+                    decimals={1}
+                    affects={affects}
+                    onChange={(v) => patch(sel, { R: v }, "R")}
+                  />
+                )}
+                {sel.type === "rheostat" && rheostatSlider(sel)}
+                {sel.type === "fuse" && (
+                  <TeacherSlider label="Rating" unit="A" value={sel.rating} min={0} max={topFor(`${sel.id}:rating`, sel.rating, 5)} step={0.1} decimals={1} affects={affects} onChange={(v) => patch(sel, { rating: v }, "rating")} />
+                )}
+                {(sel.type === "fuse" || sel.type === "led") && sel.blown && (
+                  <button className="small" onClick={() => patch(sel, { blown: false }, "blown")}>
+                    <Icon name="build" size={18} /> Replace it
+                  </button>
+                )}
+                {(sel.type === "diode" || sel.type === "led" || sel.type === "switch") && (
+                  <p className="muted cb-note">{sel.type === "switch" ? "Tap it in the circuit, or tick it above, to open or close it." : "Nothing to set here: tap a resistor, lamp, rheostat or cell."}</p>
+                )}
+              </div>
+            ) : (
+              <p className="muted cb-note">Tap a resistor, lamp, rheostat or cell in the circuit to change it here; its pd, current and power join the readouts.</p>
+            )}
+            <div className="cb-tm-checks">
+              <label className="sim-check">
+                <input type="checkbox" checked={options.electrons} disabled={!options.flow} onChange={(e) => s.setOptions({ electrons: e.target.checked })} />
+                Electron flow
+              </label>
+              <label className="sim-check">
+                <input type="checkbox" checked={circuit.nonOhmic} onChange={(e) => s.commit({ ...circuit, nonOhmic: e.target.checked })} />
+                Non-ohmic
+              </label>
+              <label className="sim-check">
+                <input type="checkbox" checked={options.heatColours} onChange={(e) => s.setOptions({ heatColours: e.target.checked })} />
+                Heat colours
+              </label>
+            </div>
+          </>
+        }
+      />
+    );
+  }
+
   return (
-    <div className={`circuit-builder ${classView ? "class-view" : ""}`}>
-      {!classView && (
-        <div className="cb-controls">
+    <div className="circuit-builder">
+      <div className="cb-controls">
+        <div className="panel">
+          <div className="row cb-mode-row">
+            {modeSwitch}
+            <span className="cb-spacer" />
+            <button className="small icon-only" onClick={s.undo} disabled={!s.past.length} title="Undo (Ctrl+Z)" aria-label="Undo">
+              <Icon name="undo" size={18} />
+            </button>
+            <button className="small icon-only" onClick={s.redo} disabled={!s.future.length} title="Redo (Ctrl+Y)" aria-label="Redo">
+              <Icon name="redo" size={18} />
+            </button>
+          </div>
+          <p className="muted cb-note">
+            {running
+              ? "Running from switch-on: the meters read, the lamps glow and the parts warm up. Tap a switch to open or close it; tap any part to change its value."
+              : "Building: pick a part, then tap the grid to place it. Drag from an end to draw a wire; drop a part on a wire to cut it in."}
+          </p>
+          <div className="row cb-row">
+            <button onClick={openClassView} title="Teacher mode: the circuit big, with its meters as big readouts and the parts' values on sliders">
+              <Icon name="co_present" size={20} /> Show to class
+            </button>
+            <button disabled={busy} onClick={() => void savePng()}>
+              <Icon name="save" size={20} /> {busy ? "Saving…" : "Save PNG…"}
+            </button>
+          </div>
+          <label className="cb-check">
+            <input type="checkbox" checked={withReadings} onChange={(e) => setWithReadings(e.target.checked)} />
+            Put the meter readings in the picture (for a memo)
+          </label>
+          <div className="row cb-row">
+            <button className="small" onClick={() => void saveCircuit()}>
+              <Icon name="download" size={18} /> Save circuit…
+            </button>
+            <button className="small" onClick={() => fileRef.current?.click()}>
+              <Icon name="folder_open" size={18} /> Open circuit…
+            </button>
+            <input
+              ref={fileRef}
+              type="file"
+              accept=".json,application/json"
+              hidden
+              aria-label="Open a saved circuit"
+              onChange={(e) => {
+                void openCircuit(e.target.files?.[0]);
+                e.target.value = "";
+              }}
+            />
+          </div>
+          {status && <div className="cb-status muted">{status}</div>}
+        </div>
+
+        {selectedPart && (
+          <PartPanel
+            key={selectedPart.id}
+            part={selectedPart}
+            circuit={circuit}
+            nonOhmic={circuit.nonOhmic}
+            reading={r(selectedPart)}
+            running={running}
+            hidden={hidden}
+            fmt={fmt}
+            onPatch={patchSelected}
+            onRotate={rotateSelection}
+            onDelete={deleteSelection}
+          />
+        )}
+        {selection?.kind === "wire" && !running && (
           <div className="panel">
-            <div className="row cb-mode-row">
-              {modeSwitch}
-              <span className="cb-spacer" />
-              <button className="small icon-only" onClick={s.undo} disabled={!s.past.length} title="Undo (Ctrl+Z)" aria-label="Undo">
-                <Icon name="undo" size={18} />
-              </button>
-              <button className="small icon-only" onClick={s.redo} disabled={!s.future.length} title="Redo (Ctrl+Y)" aria-label="Redo">
-                <Icon name="redo" size={18} />
-              </button>
+            <h3>Wire</h3>
+            <p className="muted cb-note">{selection.edges.length === 1 ? "One grid step" : `${selection.edges.length} grid steps`}, to the next junction or terminal.</p>
+            <button className="small danger" onClick={deleteSelection}>
+              <Icon name="delete" size={18} /> Delete the wire
+            </button>
+          </div>
+        )}
+
+        <div className="panel">
+          <h3>Example circuits</h3>
+          <label className="cb-field">
+            <select aria-label="Example circuit" value={presetId} onChange={(e) => loadPreset(e.target.value)}>
+              <option value="">Choose an example…</option>
+              {PRESETS.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          {presetId && <p className="muted cb-note">{presetById(presetId)?.note}</p>}
+          <p className="muted cb-note">Loading one replaces the circuit; Undo brings yours back.</p>
+        </div>
+
+        {!running && (
+          <div className="panel">
+            <h3>Parts</h3>
+            <div className="cb-tools" role="group" aria-label="Editing tool">
+              {(["select", "wire", "erase"] as Tool[]).map((t) => (
+                <button key={t} className={`small ${tool === t ? "on" : ""}`} aria-pressed={tool === t} onClick={() => s.setTool(t)}>
+                  {t === "wire" ? <PaletteIcon type="wire" /> : <Icon name={t === "select" ? "arrow_selector_tool" : "ink_eraser"} size={18} />}
+                  {t === "select" ? "Select" : t === "wire" ? "Wire" : "Erase"}
+                </button>
+              ))}
             </div>
-            <p className="muted cb-note">
-              {running
-                ? "Running from switch-on: the meters read, the lamps glow and the parts warm up. Tap a switch to open or close it; tap any part to change its value."
-                : "Building: pick a part, then tap the grid to place it. Drag from an end to draw a wire; drop a part on a wire to cut it in."}
-            </p>
-            <div className="row cb-row">
-              <button onClick={openClassView} title="Fill the screen so the class can see it">
-                <Icon name="co_present" size={20} /> Show to class
-              </button>
-              <button disabled={busy} onClick={() => void savePng()}>
-                <Icon name="save" size={20} /> {busy ? "Saving…" : "Save PNG…"}
-              </button>
+            <div className="cb-palette" role="group" aria-label="Add a part">
+              {PART_TYPES.map((t) => (
+                <button key={t} className={`cb-palette-btn ${tool === t ? "on" : ""}`} aria-pressed={tool === t} title={PART_INFO[t].hint} onClick={() => s.setTool(tool === t ? "select" : t)}>
+                  <PaletteIcon type={t} />
+                  <span>{PART_INFO[t].name}</span>
+                </button>
+              ))}
             </div>
-            <label className="cb-check">
-              <input type="checkbox" checked={withReadings} onChange={(e) => setWithReadings(e.target.checked)} />
-              Put the meter readings in the picture (for a memo)
-            </label>
             <div className="row cb-row">
-              <button className="small" onClick={() => void saveCircuit()}>
-                <Icon name="download" size={18} /> Save circuit…
-              </button>
-              <button className="small" onClick={() => fileRef.current?.click()}>
-                <Icon name="folder_open" size={18} /> Open circuit…
-              </button>
-              <input
-                ref={fileRef}
-                type="file"
-                accept=".json,application/json"
-                hidden
-                aria-label="Open a saved circuit"
-                onChange={(e) => {
-                  void openCircuit(e.target.files?.[0]);
-                  e.target.value = "";
-                }}
+              <span className="cb-field-label">New parts go</span>
+              <Segmented<Rot>
+                small
+                label="Direction for new parts"
+                options={[
+                  { value: 0, label: "Across" },
+                  { value: 1, label: "Down" },
+                ]}
+                value={placeRot === 1 ? 1 : 0}
+                onChange={s.setPlaceRot}
               />
             </div>
-            {status && <div className="cb-status muted">{status}</div>}
-          </div>
-
-          <div className="panel">
-            <h3>Example circuits</h3>
-            <label className="cb-field">
-              <select aria-label="Example circuit" value={presetId} onChange={(e) => loadPreset(e.target.value)}>
-                <option value="">Choose an example…</option>
-                {PRESETS.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {presetId && <p className="muted cb-note">{presetById(presetId)?.note}</p>}
-            <p className="muted cb-note">Loading one replaces the circuit; Undo brings yours back.</p>
-          </div>
-
-          <div className="panel">
-            <h3>Heat</h3>
-            <label className="cb-check">
-              <input type="checkbox" checked={circuit.nonOhmic} onChange={(e) => s.commit({ ...circuit, nonOhmic: e.target.checked })} />
-              Non-ohmic: resistance rises as the parts heat up
-            </label>
-            <p className="muted cb-note cb-under-check">
-              {circuit.nonOhmic
-                ? "Every lamp is a filament lamp: cold, it has about a fifth of its working resistance, which it reaches at its rated pd. A resistor's resistance rises about 5 % by 150 °C. Their V–I graphs curve."
-                : "Resistors and lamps keep their resistance however hot they get (ohmic), as the exam assumes. LEDs are never ohmic."}
-            </p>
-            <label className="cb-check">
-              <input type="checkbox" checked={options.heatColours} onChange={(e) => s.setOptions({ heatColours: e.target.checked })} />
-              Heat colours: resistors go from blue to red as they warm
-            </label>
-            {options.heatColours && <HeatKey />}
-            <p className="muted cb-note">
-              Time runs in Run, from switch-on with everything cold. A lamp's filament warms in a tenth of a second (slow time down to watch it); a resistor takes a
-              minute or two (speed it up). The more power a resistor converts, the hotter it settles: 150 °C at its power rating.
-            </p>
-          </div>
-
-          {!running && (
-            <div className="panel">
-              <h3>Parts</h3>
-              <div className="cb-tools" role="group" aria-label="Editing tool">
-                {(["select", "wire", "erase"] as Tool[]).map((t) => (
-                  <button key={t} className={`small ${tool === t ? "on" : ""}`} aria-pressed={tool === t} onClick={() => s.setTool(t)}>
-                    {t === "wire" ? <PaletteIcon type="wire" /> : <Icon name={t === "select" ? "arrow_selector_tool" : "ink_eraser"} size={18} />}
-                    {t === "select" ? "Select" : t === "wire" ? "Wire" : "Erase"}
-                  </button>
-                ))}
-              </div>
-              <div className="cb-palette" role="group" aria-label="Add a part">
-                {PART_TYPES.map((t) => (
-                  <button key={t} className={`cb-palette-btn ${tool === t ? "on" : ""}`} aria-pressed={tool === t} title={PART_INFO[t].hint} onClick={() => s.setTool(tool === t ? "select" : t)}>
-                    <PaletteIcon type={t} />
-                    <span>{PART_INFO[t].name}</span>
-                  </button>
-                ))}
-              </div>
-              <div className="row cb-row">
-                <span className="cb-field-label">New parts go</span>
-                <Segmented<Rot>
-                  small
-                  label="Direction for new parts"
-                  options={[
-                    { value: 0, label: "Across" },
-                    { value: 1, label: "Down" },
-                  ]}
-                  value={placeRot === 1 ? 1 : 0}
-                  onChange={s.setPlaceRot}
-                />
-              </div>
-              <div className="row cb-row">
-                <button className="small" onClick={() => s.commit(shift(circuit, 0, -1) ?? circuit)} title="Move the whole circuit up" aria-label="Move the whole circuit up">
-                  ↑
-                </button>
-                <button className="small" onClick={() => s.commit(shift(circuit, 0, 1) ?? circuit)} title="Move the whole circuit down" aria-label="Move the whole circuit down">
-                  ↓
-                </button>
-                <button className="small" onClick={() => s.commit(shift(circuit, -1, 0) ?? circuit)} title="Move the whole circuit left" aria-label="Move the whole circuit left">
-                  ←
-                </button>
-                <button className="small" onClick={() => s.commit(shift(circuit, 1, 0) ?? circuit)} title="Move the whole circuit right" aria-label="Move the whole circuit right">
-                  →
-                </button>
-                <span className="cb-spacer" />
-                <button
-                  className="small danger"
-                  disabled={!circuit.parts.length && !circuit.wires.length}
-                  onClick={() => {
-                    s.commit({ ...EMPTY, glowAt: circuit.glowAt });
-                    s.select(null);
-                    setPresetId("");
-                  }}
-                >
-                  <Icon name="delete" size={18} /> Clear
-                </button>
-              </div>
-              <p className="muted cb-note">Keys: R turns the selected part, Delete removes it, Ctrl+Z undoes, Esc goes back to Select.</p>
-            </div>
-          )}
-
-          {selectedPart && (
-            <PartPanel
-              key={selectedPart.id}
-              part={selectedPart}
-              circuit={circuit}
-              nonOhmic={circuit.nonOhmic}
-              reading={r(selectedPart)}
-              running={running}
-              hidden={hidden}
-              fmt={fmt}
-              onPatch={patchSelected}
-              onRotate={rotateSelection}
-              onDelete={deleteSelection}
-            />
-          )}
-          {selection?.kind === "wire" && !running && (
-            <div className="panel">
-              <h3>Wire</h3>
-              <p className="muted cb-note">{selection.edges.length === 1 ? "One grid step" : `${selection.edges.length} grid steps`}, to the next junction or terminal.</p>
-              <button className="small danger" onClick={deleteSelection}>
-                <Icon name="delete" size={18} /> Delete the wire
+            <div className="row cb-row">
+              <button className="small" onClick={() => s.commit(shift(circuit, 0, -1) ?? circuit)} title="Move the whole circuit up" aria-label="Move the whole circuit up">
+                ↑
+              </button>
+              <button className="small" onClick={() => s.commit(shift(circuit, 0, 1) ?? circuit)} title="Move the whole circuit down" aria-label="Move the whole circuit down">
+                ↓
+              </button>
+              <button className="small" onClick={() => s.commit(shift(circuit, -1, 0) ?? circuit)} title="Move the whole circuit left" aria-label="Move the whole circuit left">
+                ←
+              </button>
+              <button className="small" onClick={() => s.commit(shift(circuit, 1, 0) ?? circuit)} title="Move the whole circuit right" aria-label="Move the whole circuit right">
+                →
+              </button>
+              <span className="cb-spacer" />
+              <button
+                className="small danger"
+                disabled={!circuit.parts.length && !circuit.wires.length}
+                onClick={() => {
+                  s.commit({ ...EMPTY, glowAt: circuit.glowAt });
+                  s.select(null);
+                  setPresetId("");
+                }}
+              >
+                <Icon name="delete" size={18} /> Clear
               </button>
             </div>
-          )}
-
-          <div className="panel">
-            <h3>Display</h3>
-            <label className="cb-check">
-              <input type="checkbox" checked={options.flow} onChange={(e) => s.setOptions({ flow: e.target.checked })} />
-              Show the current moving while it runs
-            </label>
-            <label className="cb-check cb-indent">
-              <input type="checkbox" checked={options.electrons} disabled={!options.flow} onChange={(e) => s.setOptions({ electrons: e.target.checked })} />
-              As electron flow (− to +) instead of conventional current
-            </label>
-            <label className="cb-check">
-              <input type="checkbox" checked={options.hideReadings} onChange={(e) => s.setOptions({ hideReadings: e.target.checked })} />
-              Question mode: meters show “?” so the class predicts first
-            </label>
-            <label className="cb-check">
-              <input type="checkbox" checked={options.grid} onChange={(e) => s.setOptions({ grid: e.target.checked })} />
-              Grid dots while building
-            </label>
-            <label className="cb-check">
-              <input type="checkbox" checked={options.junctionDots} onChange={(e) => s.setOptions({ junctionDots: e.target.checked })} />
-              Dots where wires join
-            </label>
-            <div className="row cb-row">
-              <span className="cb-field-label">Readings to</span>
-              <Segmented<Precision> small label="Reading precision" options={PRECISIONS} value={options.precision} onChange={(v) => s.setOptions({ precision: v })} />
-            </div>
-            <NumberField
-              label="A lamp glows fully at"
-              unit="W"
-              value={circuit.glowAt}
-              min={0.001}
-              max={100000}
-              onChange={(v) => s.commit({ ...circuit, glowAt: v }, "glowAt")}
-            />
-            <button className="small" onClick={() => s.commit({ ...circuit, glowAt: brightestLamp(circuit) })}>
-              Set it to the brightest lamp now
-            </button>
-            <p className="muted cb-note">
-              A lamp's glow follows its power, P = I²R, against this. It stays fixed while you open and close switches, so a lamp that
-              dims really is using less power.
-            </p>
+            <p className="muted cb-note">Keys: R turns the selected part, Delete removes it, Ctrl+Z undoes, Esc goes back to Select.</p>
           </div>
+        )}
+
+        <div className="panel">
+          <h3>Heat</h3>
+          <label className="cb-check">
+            <input type="checkbox" checked={circuit.nonOhmic} onChange={(e) => s.commit({ ...circuit, nonOhmic: e.target.checked })} />
+            Non-ohmic: resistance rises as the parts heat up
+          </label>
+          <p className="muted cb-note cb-under-check">
+            {circuit.nonOhmic
+              ? "Every lamp is a filament lamp: cold, it has about a fifth of its working resistance, which it reaches at its rated pd. A resistor's resistance rises about 5 % by 150 °C. Their V–I graphs curve."
+              : "Resistors and lamps keep their resistance however hot they get (ohmic), as the exam assumes. LEDs are never ohmic."}
+          </p>
+          <label className="cb-check">
+            <input type="checkbox" checked={options.heatColours} onChange={(e) => s.setOptions({ heatColours: e.target.checked })} />
+            Heat colours: resistors go from blue to red as they warm
+          </label>
+          {options.heatColours && <HeatKey />}
+          <p className="muted cb-note">
+            Time runs in Run, from switch-on with everything cold. A lamp's filament warms in a tenth of a second (slow time down to watch it); a resistor takes a
+            minute or two (speed it up). The more power a resistor converts, the hotter it settles: 150 °C at its power rating.
+          </p>
         </div>
-      )}
+
+        <div className="panel">
+          <h3>Display</h3>
+          <label className="cb-check">
+            <input type="checkbox" checked={options.flow} onChange={(e) => s.setOptions({ flow: e.target.checked })} />
+            Show the current moving while it runs
+          </label>
+          <label className="cb-check cb-indent">
+            <input type="checkbox" checked={options.electrons} disabled={!options.flow} onChange={(e) => s.setOptions({ electrons: e.target.checked })} />
+            As electron flow (− to +) instead of conventional current
+          </label>
+          <label className="cb-check">
+            <input type="checkbox" checked={options.hideReadings} onChange={(e) => s.setOptions({ hideReadings: e.target.checked })} />
+            Question mode: meters show “?” so the class predicts first
+          </label>
+          <label className="cb-check">
+            <input type="checkbox" checked={options.grid} onChange={(e) => s.setOptions({ grid: e.target.checked })} />
+            Grid dots while building
+          </label>
+          <label className="cb-check">
+            <input type="checkbox" checked={options.junctionDots} onChange={(e) => s.setOptions({ junctionDots: e.target.checked })} />
+            Dots where wires join
+          </label>
+          <div className="row cb-row">
+            <span className="cb-field-label">Readings to</span>
+            <Segmented<Precision> small label="Reading precision" options={PRECISIONS} value={options.precision} onChange={(v) => s.setOptions({ precision: v })} />
+          </div>
+          <NumberField
+            label="A lamp glows fully at"
+            unit="W"
+            value={circuit.glowAt}
+            min={0.001}
+            max={100000}
+            onChange={(v) => s.commit({ ...circuit, glowAt: v }, "glowAt")}
+          />
+          <button className="small" onClick={() => s.commit({ ...circuit, glowAt: brightestLamp(circuit) })}>
+            Set it to the brightest lamp now
+          </button>
+          <p className="muted cb-note">
+            A lamp's glow follows its power, P = I²R, against this. It stays fixed while you open and close switches, so a lamp that
+            dims really is using less power.
+          </p>
+        </div>
+      </div>
 
       <div className="cb-main">
-        <div className={`cb-stage ${classView ? "class-view" : ""}`} ref={stageRef}>
-          <canvas
-            ref={canvasRef}
-            className="cb-canvas"
-            role="img"
-            aria-label={ariaSummary}
-            onPointerDown={onPointerDown}
-            onPointerMove={onPointerMove}
-            onPointerUp={onPointerUp}
-            onPointerCancel={() => setDrag(null)}
-            onPointerLeave={() => setHover(null)}
-          />
-          {classView && (
-            <div className="cb-class-bar">
-              {modeSwitch}
-              {running && (
-                <>
-                  {playButton(false)}
-                  <span className="cb-clock cb-num">{clock}</span>
-                  <select aria-label="Time speed" value={options.speed} onChange={(e) => s.setOptions({ speed: Number(e.target.value) as Speed })}>
-                    {SPEED_OPTIONS.map((o) => (
-                      <option key={o.value} value={o.value}>
-                        {o.label}
-                      </option>
-                    ))}
-                  </select>
-                </>
-              )}
-              <button onClick={() => s.setOptions({ hideReadings: !hidden })}>
-                <Icon name={hidden ? "visibility" : "quiz"} size={20} /> {hidden ? "Show the readings" : "Question mode"}
-              </button>
-              <button onClick={() => s.setOptions({ flow: !options.flow })}>{options.flow ? "Hide the current" : "Show the current"}</button>
-              <button className="icon-only" onClick={s.undo} disabled={!s.past.length} aria-label="Undo" title="Undo">
-                <Icon name="undo" size={20} />
-              </button>
-              <button onClick={closeClassView} title="Back to the controls (Esc)" aria-label="Back to the controls">
-                <Icon name="close" size={20} /> Close
-              </button>
-            </div>
-          )}
-        </div>
+        {stage}
 
-        {!classView && running && (
+        {running && (
           <div className="panel cb-time" role="group" aria-label="Time">
-            {playButton(true)}
-            <button className="small" onClick={restart} title="Back to switch-on: no time gone, everything cold">
-              <Icon name="restart_alt" size={18} /> Start again
-            </button>
-            <span className="cb-clock cb-num">{clock}</span>
-            <Segmented<Speed> small label="Time speed" options={SPEED_OPTIONS} value={options.speed} onChange={(v) => s.setOptions({ speed: v })} />
-            {options.heatColours && heaters && (
-              <>
-                <span className="cb-spacer" />
-                <HeatKey />
-              </>
-            )}
+            {timeParts}
           </div>
         )}
 
-        {!classView && (
-          <div className="panel cb-memo">
-            {warnings.length > 0 && (
-              <ul className="cb-warnings">
-                {warnings.map((w, i) => (
-                  <li key={i}>
-                    <Icon name="warning" size={18} /> <span>{w}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {!running ? (
-              <p className="muted cb-hidden">Switch to Run to see the readings, the glow and the current. Each change is checked as you build.</p>
-            ) : hidden ? (
-              <p className="muted cb-hidden">Question mode: the readings are hidden. Switch it off to show the memo.</p>
-            ) : (
-              <>
-                <h3>The memo</h3>
-                {meters.length > 0 && (
-                  <table className="data cb-table">
-                    <thead>
-                      <tr>
-                        <th>Meter</th>
-                        <th className="cb-right">Reading</th>
-                        <th>Note</th>
+        <div className="panel cb-memo">
+          {warnings.length > 0 && (
+            <ul className="cb-warnings">
+              {warnings.map((w, i) => (
+                <li key={i}>
+                  <Icon name="warning" size={18} /> <span>{w}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {!running ? (
+            <p className="muted cb-hidden">Switch to Run to see the readings, the glow and the current. Each change is checked as you build.</p>
+          ) : hidden ? (
+            <p className="muted cb-hidden">Question mode: the readings are hidden. Switch it off to show the memo.</p>
+          ) : (
+            <>
+              <h3>The memo</h3>
+              {meters.length > 0 && (
+                <table className="data cb-table">
+                  <thead>
+                    <tr>
+                      <th>Meter</th>
+                      <th className="cb-right">Reading</th>
+                      <th>Note</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {meters.map((p) => (
+                      <tr key={p.id}>
+                        <td>{partName(circuit, p)}</td>
+                        <td className="cb-right cb-num">
+                          {fmt(meterValue(p, r(p)))} {p.type === "ammeter" ? "A" : "V"}
+                        </td>
+                        <td className="muted">{meterNote(circuit, p, r(p))}</td>
                       </tr>
-                    </thead>
-                    <tbody>
-                      {meters.map((p) => (
+                    ))}
+                  </tbody>
+                </table>
+              )}
+              {cells.map((p) => {
+                const f = cellFigures(p, r(p) ?? { I: 0, V: 0, P: 0, R: 0, T: ROOM, glow: 0, on: false, floating: false });
+                const short = Math.abs(f.current) >= SHORT_CURRENT;
+                return (
+                  <dl className="cb-facts" key={p.id}>
+                    <dt>{partName(circuit, p)}</dt>
+                    <dd>
+                      emf ε = {formatNumber(p.emf, 3)} V, internal resistance r = {formatNumber(p.r, 3)} Ω
+                    </dd>
+                    <dt>Current</dt>
+                    <dd>I = {short ? "∞" : fmt(Math.abs(f.current))} A</dd>
+                    {!short && (
+                      <>
+                        <dt>Terminal voltage</dt>
+                        <dd>
+                          V = ε − Ir = {formatNumber(p.emf, 3)} − ({fmt(Math.abs(f.current))})({formatNumber(p.r, 3)}) = {fmt(f.terminal)} V
+                          {p.r > 0 && <> — {fmt(f.lost)} V are “lost” inside the cell</>}
+                        </dd>
+                        {Math.abs(f.current) > 1e-9 && cells.length === 1 && (
+                          <>
+                            <dt>External resistance</dt>
+                            <dd>
+                              R = V ÷ I = {fmt(f.terminal)} ÷ {fmt(Math.abs(f.current))} = {fmt(Math.abs(f.external))} Ω
+                            </dd>
+                          </>
+                        )}
+                        <dt>Power</dt>
+                        <dd>
+                          {fmt(Math.abs(f.total))} W made by the emf (εI); {fmt(Math.abs(r(p)?.P ?? 0))} W delivered to the circuit (VI)
+                        </dd>
+                      </>
+                    )}
+                  </dl>
+                );
+              })}
+              {others.length > 0 && (
+                <table className="data cb-table">
+                  <thead>
+                    <tr>
+                      <th>Part</th>
+                      <th className="cb-right">R (Ω)</th>
+                      <th className="cb-right">V (V)</th>
+                      <th className="cb-right">I (A)</th>
+                      <th className="cb-right">P (W)</th>
+                      {heaters && <th className="cb-right">T (°C)</th>}
+                      <th>State</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {others.map((p) => {
+                      const pr = r(p);
+                      const short = !!pr && Math.abs(pr.I) >= SHORT_CURRENT;
+                      return (
                         <tr key={p.id}>
                           <td>{partName(circuit, p)}</td>
-                          <td className="cb-right cb-num">
-                            {fmt(meterValue(p, r(p)))} {p.type === "ammeter" ? "A" : "V"}
-                          </td>
-                          <td className="muted">{meterNote(circuit, p, r(p))}</td>
+                          <td className="cb-right cb-num">{resistanceText(p, pr, circuit.nonOhmic)}</td>
+                          <td className="cb-right cb-num">{fmt(Math.abs(pr?.V ?? 0))}</td>
+                          <td className="cb-right cb-num">{short ? "∞" : fmt(Math.abs(pr?.I ?? 0))}</td>
+                          <td className="cb-right cb-num">{hasPower(p) ? fmt(Math.abs(pr?.P ?? 0)) : "—"}</td>
+                          {heaters && <td className="cb-right cb-num">{warms(p) ? formatFixed(pr?.T ?? ROOM, 1) : "—"}</td>}
+                          <td className="muted">{stateText(p, pr)}</td>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                )}
-                {cells.map((p) => {
-                  const f = cellFigures(p, r(p) ?? { I: 0, V: 0, P: 0, R: 0, T: ROOM, glow: 0, on: false, floating: false });
-                  const short = Math.abs(f.current) >= SHORT_CURRENT;
-                  return (
-                    <dl className="cb-facts" key={p.id}>
-                      <dt>{partName(circuit, p)}</dt>
-                      <dd>
-                        emf ε = {formatNumber(p.emf, 3)} V, internal resistance r = {formatNumber(p.r, 3)} Ω
-                      </dd>
-                      <dt>Current</dt>
-                      <dd>I = {short ? "∞" : fmt(Math.abs(f.current))} A</dd>
-                      {!short && (
-                        <>
-                          <dt>Terminal voltage</dt>
-                          <dd>
-                            V = ε − Ir = {formatNumber(p.emf, 3)} − ({fmt(Math.abs(f.current))})({formatNumber(p.r, 3)}) = {fmt(f.terminal)} V
-                            {p.r > 0 && <> — {fmt(f.lost)} V are “lost” inside the cell</>}
-                          </dd>
-                          {Math.abs(f.current) > 1e-9 && cells.length === 1 && (
-                            <>
-                              <dt>External resistance</dt>
-                              <dd>
-                                R = V ÷ I = {fmt(f.terminal)} ÷ {fmt(Math.abs(f.current))} = {fmt(Math.abs(f.external))} Ω
-                              </dd>
-                            </>
-                          )}
-                          <dt>Power</dt>
-                          <dd>
-                            {fmt(Math.abs(f.total))} W made by the emf (εI); {fmt(Math.abs(r(p)?.P ?? 0))} W delivered to the circuit (VI)
-                          </dd>
-                        </>
-                      )}
-                    </dl>
-                  );
-                })}
-                {others.length > 0 && (
-                  <table className="data cb-table">
-                    <thead>
-                      <tr>
-                        <th>Part</th>
-                        <th className="cb-right">R (Ω)</th>
-                        <th className="cb-right">V (V)</th>
-                        <th className="cb-right">I (A)</th>
-                        <th className="cb-right">P (W)</th>
-                        {heaters && <th className="cb-right">T (°C)</th>}
-                        <th>State</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {others.map((p) => {
-                        const pr = r(p);
-                        const short = !!pr && Math.abs(pr.I) >= SHORT_CURRENT;
-                        return (
-                          <tr key={p.id}>
-                            <td>{partName(circuit, p)}</td>
-                            <td className="cb-right cb-num">{resistanceText(p, pr, circuit.nonOhmic)}</td>
-                            <td className="cb-right cb-num">{fmt(Math.abs(pr?.V ?? 0))}</td>
-                            <td className="cb-right cb-num">{short ? "∞" : fmt(Math.abs(pr?.I ?? 0))}</td>
-                            <td className="cb-right cb-num">{hasPower(p) ? fmt(Math.abs(pr?.P ?? 0)) : "—"}</td>
-                            {heaters && <td className="cb-right cb-num">{warms(p) ? formatFixed(pr?.T ?? ROOM, 1) : "—"}</td>}
-                            <td className="muted">{stateText(p, pr)}</td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                )}
-                <p className="muted cb-note">
-                  Ideal meters (an ammeter has no resistance, a voltmeter infinite) and ideal diodes, as the exam assumes.{" "}
-                  {circuit.nonOhmic
-                    ? "Non-ohmic: each lamp's resistance rises as its filament heats, and each resistor's a little as it warms. "
-                    : "Ohmic resistors and lamps: their resistance stays the same however hot they get. "}
-                  LEDs are real ones. Readings are at the moment on the clock ({clock}). Meters show the size of the reading.
-                </p>
-              </>
-            )}
-          </div>
-        )}
+                      );
+                    })}
+                  </tbody>
+                </table>
+              )}
+              <p className="muted cb-note">
+                Ideal meters (an ammeter has no resistance, a voltmeter infinite) and ideal diodes, as the exam assumes.{" "}
+                {circuit.nonOhmic
+                  ? "Non-ohmic: each lamp's resistance rises as its filament heats, and each resistor's a little as it warms. "
+                  : "Ohmic resistors and lamps: their resistance stays the same however hot they get. "}
+                LEDs are real ones. Readings are at the moment on the clock ({clock}). Meters show the size of the reading.
+              </p>
+            </>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -1245,6 +1339,12 @@ const EMPTY_PART: Part = {
   showValue: false,
   flip: false,
 };
+
+/** A slider's top end: 1, 2 or 5 times a power of ten. */
+function niceTop(v: number): number {
+  const p = 10 ** Math.floor(Math.log10(v));
+  return [1, 2, 5, 10].map((k) => k * p).find((t) => t >= v - 1e-9) ?? 10 * p;
+}
 
 function hasPower(p: Part) {
   return p.type === "resistor" || p.type === "lamp" || p.type === "rheostat" || p.type === "led";

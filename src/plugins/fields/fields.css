@@ -13,15 +13,39 @@
 .fields .fi-xy > .sim-field-label { display: block; font-weight: 600; margin-bottom: 4px; }
 
 /* The board: a hand over what can be dragged. */
-.fields .fi-grab { cursor: grab; }
-.fields .fi-grabbing { cursor: grabbing; }
+.fi-grab { cursor: grab; }
+.fi-grabbing { cursor: grabbing; }
 
 /* The direction is words, not a number: smaller, so it fits beside the rest. */
 .fields .fi-direction .sim-readout-value { font-size: 15px; max-width: 260px; }
-.fields .sim-board.class-view .fi-direction .sim-readout-value { font-size: 22px; max-width: none; }
 
-/* Shown to the class: the set-up in one menu on the bar. */
-.fields .fi-class-menu { min-height: 40px; max-width: 40vw; }
-
-/* Shown to the class on a wide screen: the board, where the lesson is, gets more of the width than the graphs. */
-.fields .sim-board.class-view { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); }
+/* Teacher mode (shared/teacher-mode.css): the board, where the lesson is, beside its graphs and given more of the
+   width; above them where the stage is too narrow for that (a 4 : 3 projector with the side panel). */
+.fi-tm { width: 100%; height: 100%; min-height: 0; container-type: size; }
+.fi-tm-row { width: 100%; height: 100%; display: flex; gap: 12px; }
+.fi-tm-box { min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.fi-tm-box > canvas { display: block; background: #fff; border-radius: var(--md-shape-s); touch-action: none; }
+.fi-tm-board { flex: 1.45 1 0; }
+.fi-tm-graphs { flex: 0.75 1 0; }
+@container (aspect-ratio < 1.3) {
+  .fi-tm-row { flex-direction: column; }
+  .fi-tm-board { flex: 1.6 1 0; }
+  .fi-tm-graphs { flex: 1 1 0; }
+}
+/* Numbers like 1,90 × 10⁻⁶ N don't fit half the panel: one readout to a row, each on one line. */
+.tm-readouts:has(.fi-sci) { grid-template-columns: minmax(0, 1fr); }
+.fi-sci { white-space: nowrap; }
+.fi-tm-label { font-size: 13px; color: var(--md-on-surface-variant); margin: 4px 0 6px; }
+/* Narrow screens (a phone): the board above its graphs, each big enough to read, and the view scrolls. */
+@media (max-width: 899px) {
+  .tm-side .tm-stage:has(.fi-tm) { height: auto; min-height: auto; }
+  .tm-side .tm-stage:has(.fi-tm) > .tm-picture-box { flex: none; }
+  /* A phone held sideways: the board beside its graphs, as high as the board is at that width. */
+  .tm-side .fi-tm { height: calc(43vw + 8px); }
+}
+@media (max-width: 600px) {
+  .tm-side .fi-tm { height: auto; container-type: normal; }
+  .tm-side .fi-tm-row { flex-direction: column; }
+  .tm-side .fi-tm-board { flex: none; height: 68vw; }
+  .tm-side .fi-tm-graphs { flex: none; height: 130vw; }
+}

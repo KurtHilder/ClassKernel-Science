@@ -75,6 +75,8 @@ export interface Motion {
   hangV: number;
   /** Why it stopped for good, if it has: reached the bottom, the top, the floor. */
   ended: string | null;
+  /** When it stopped for good: how fast it was moving just before, m·s⁻¹, and what it hit, e.g. "hit the floor". */
+  impact?: { speed: number; what: string };
 }
 
 export type State = "rest" | "starting" | "up" | "down" | "lifted";
@@ -109,6 +111,8 @@ export interface Forces {
   net: number;
   a: number;
   state: State;
+  /** The floor's normal force on the hanging mass, once it has landed. */
+  floorNormal?: number;
 }
 
 const rad = (deg: number) => (deg * Math.PI) / 180;
@@ -173,6 +177,25 @@ export function forces(p: SlopeParams, m: Pick<Motion, "v" | "cut">): Forces {
   const tension = string ? p.hangingMass * (G - a) : 0;
   const net = isStatic ? 0 : p.mass * a;
   return { ...base, normal, staticMax, kinetic, friction, isStatic, tension, net, a, state };
+}
+
+/**
+ * The forces once the hanging mass has landed and everything is at rest: the floor holds the hanging mass up. The
+ * string pulls only if static friction can't hold the block on its own; then friction is at its most and the string
+ * takes the rest. (Strictly that split can't be known; this is the least the string must pull.)
+ */
+export function landedForces(p: SlopeParams): Forces {
+  const alone = forces(p, { v: 0, cut: true });
+  if (alone.state === "lifted" || alone.state === "rest") return { ...alone, floorNormal: alone.hangingWeight };
+  // Friction alone can't hold it. The string can only pull up the slope, so it holds a block that would slide down.
+  const tension = alone.drive < 0 ? Math.min(alone.hangingWeight, -alone.drive - alone.staticMax) : 0;
+  const friction = alone.drive < 0 ? alone.staticMax : -alone.staticMax;
+  return { ...alone, tension, friction, isStatic: true, drive: alone.drive + tension, net: 0, a: 0, state: "rest", floorNormal: alone.hangingWeight - tension };
+}
+
+/** The forces to draw and read out: after the hanging mass has landed, the forces at rest; otherwise as it moves. */
+export function shownForces(p: SlopeParams, m: Motion): Forces {
+  return m.ended && m.impact?.what === "hit the floor" ? landedForces(p) : forces(p, m);
 }
 
 export function startMotion(p: SlopeParams): Motion {
@@ -252,18 +275,23 @@ export function step(p: SlopeParams, m: Motion, dt: number): Motion {
     const lo = string ? Math.max(slopeLo, x0 - (hangStart(p) - HANG_MIN)) : slopeLo;
     const hi = string ? Math.min(slopeHi, x0 + (bottom - hangStart(p))) : slopeHi;
     let ended: string | null = null;
+    let impact: Motion["impact"];
     if (x <= lo && nv <= 0) {
       span = timeTo(out.x, v, a, lo, span);
       x = lo;
       nv = 0;
-      ended = lo > slopeLo ? "The hanging mass reached the pulley." : "The block reached the bottom of the slope.";
+      const pulleyStop = lo > slopeLo;
+      ended = pulleyStop ? "The hanging mass reached the pulley." : "The block reached the bottom of the slope.";
+      impact = { speed: Math.abs(v + a * span), what: pulleyStop ? "reached the pulley" : "reached the bottom" };
     } else if (x >= hi && nv >= 0) {
       span = timeTo(out.x, v, a, hi, span);
       x = hi;
       nv = 0;
-      ended = hi < slopeHi ? "The hanging mass reached the floor." : p.setup === "pulley" ? "The block reached the pulley." : "The block reached the top of the slope.";
+      const floor = hi < slopeHi;
+      ended = floor ? "The hanging mass reached the floor." : p.setup === "pulley" ? "The block reached the pulley." : "The block reached the top of the slope.";
+      impact = { speed: Math.abs(v + a * span), what: floor ? "hit the floor" : p.setup === "pulley" ? "reached the pulley" : "reached the top" };
     }
-    out = { ...out, x, v: nv, t: out.t + span, ended: ended ?? out.ended };
+    out = { ...out, x, v: nv, t: out.t + span, ended: ended ?? out.ended, ...(impact ? { impact } : {}) };
     if (string) out = { ...out, hang: hangStart(p) + (x - x0), hangV: nv };
     left -= span;
   }

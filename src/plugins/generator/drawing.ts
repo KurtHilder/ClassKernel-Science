@@ -31,6 +31,8 @@ export interface Look {
   current: boolean;
   /** Show the normal to the coil and the angle θ in the end-on view. */
   normal: boolean;
+  /** Teacher mode: the small labels bigger. */
+  big?: boolean;
 }
 
 // ---------- small helpers ----------
@@ -51,8 +53,11 @@ function arrowHead(ctx: CanvasRenderingContext2D, x: number, y: number, angle: n
   ctx.fill();
 }
 
+/** Teacher mode: the generator's small labels drawn bigger (set while it is drawn). */
+let labelScale = 1;
+
 function text(ctx: CanvasRenderingContext2D, s: string, x: number, y: number, align: CanvasTextAlign = "center", size = 18, colour = INK, weight = "400") {
-  ctx.font = `${weight} ${size}px ${FONT}`;
+  ctx.font = `${weight} ${size < 20 ? size * labelScale : size}px ${FONT}`;
   ctx.fillStyle = colour;
   ctx.textAlign = align;
   ctx.textBaseline = "middle";
@@ -163,6 +168,15 @@ function ring(ctx: CanvasRenderingContext2D, radius: number, z0: number, z1: num
 
 /** The generator in three dimensions, the circuit to the meter, and the view along the axis. */
 export function drawApparatus(ctx: CanvasRenderingContext2D, p: GenParams, theta: number, omega: number, output: number, scaleMax: number, look: Look) {
+  labelScale = look.big ? 1.25 : 1;
+  try {
+    drawApparatusAt(ctx, p, theta, omega, output, scaleMax, look);
+  } finally {
+    labelScale = 1;
+  }
+}
+
+function drawApparatusAt(ctx: CanvasRenderingContext2D, p: GenParams, theta: number, omega: number, output: number, scaleMax: number, look: Look) {
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
   const d = { x: -Math.sin(theta), y: Math.cos(theta) }; // from the axis towards side P, in the plane of the coil
@@ -316,11 +330,14 @@ export function drawApparatus(ctx: CanvasRenderingContext2D, p: GenParams, theta
   // Labels for the parts, clear of the drawing.
   const grey = look.screen ? "#455a64" : INK;
   // Each label sits out to the left, with a thin leader to its part.
-  const leader = (label: string[], from: { x: number; y: number }, at: { x: number; y: number }) => {
+  const leader = (label: string[], from: { x: number; y: number }, to: { x: number; y: number }) => {
+    // Written bigger (teacher mode), the label moves right far enough to stay on the picture.
+    ctx.font = `400 ${15 * labelScale}px ${FONT}`;
+    const at = { x: Math.max(to.x, 8 + Math.max(...label.map((l) => ctx.measureText(l).width))), y: to.y };
     ctx.strokeStyle = grey;
     ctx.lineWidth = 1;
     line(ctx, at.x + 4, at.y, from.x, from.y);
-    label.forEach((l, i) => text(ctx, l, at.x, at.y + (i - (label.length - 1) / 2) * 17, "right", 15, grey));
+    label.forEach((l, i) => text(ctx, l, at.x, at.y + (i - (label.length - 1) / 2) * 17 * labelScale, "right", 15, grey));
   };
   const ringFront = P3(-ringR * 0.7, ringR * 0.7, p.kind === "ac" ? ringZ[1] + 0.36 : ringZ[0] + 0.5);
   leader(p.kind === "ac" ? ["slip rings"] : ["split-ring", "commutator"], ringFront, { x: 70, y: ringFront.y + 64 });
@@ -470,6 +487,8 @@ export interface GraphLook {
   values: boolean;
   /** Mark where the coil's plane was perpendicular (⊥) and parallel (∥) to the field. */
   markers: boolean;
+  /** Teacher mode: bigger writing, and a gold dot where each graph is now. */
+  big?: boolean;
 }
 
 interface Trace {
@@ -510,7 +529,9 @@ export function drawGraphs(
   peaks: { flux: number; rate: number; emf: number },
   look: GraphLook,
   height = GRAPH_H,
+  width = GRAPH_W,
 ) {
+  const k = look.big ? 1.25 : 1;
   const sc = scales(across, [...samples, ...(held ?? [])], peaks.flux, peaks.rate, peaks.emf);
   const byAngle = across.kind === "angle";
   /** Where a sample goes along the x-axis: its time, or how far its trace had turned. */
@@ -521,29 +542,33 @@ export function drawGraphs(
     { key: "rate", label: ["ΔΦ/Δt", ""], unit: "Wb·s⁻¹", scale: sc.rate, colour: COLOURS.rate },
     { key: "emf", label: ["emf", ""], unit: "V", scale: sc.emf, colour: COLOURS.emf },
   ];
-  const left = 104;
-  const right = GRAPH_W - 34;
+  const left = Math.round(104 * k);
+  const right = width - 34;
   const rowH = height / 3;
   const marks = look.markers ? crossings(samples) : [];
   rows.forEach((row, i) => {
-    const top = i * rowH + 18;
-    const bottom = (i + 1) * rowH - 34;
+    const top = i * rowH + 18 * k;
+    const bottom = (i + 1) * rowH - 34 * k;
     const X = (t: number) => left + (t / sc.t.max) * (right - left);
     const Y = (v: number) => bottom - ((v - row.scale.min) / (row.scale.max - row.scale.min)) * (bottom - top);
     // Grid and numbers.
     ctx.lineWidth = 1;
     ctx.strokeStyle = look.screen ? "#e6eaee" : "#ddd";
-    ctx.font = `13px ${FONT}`;
+    ctx.font = `${13 * k}px ${FONT}`;
     ctx.fillStyle = "#5f6b76";
     if (look.values) {
       for (const t of tickValues(sc.t)) {
         line(ctx, X(t), top, X(t), bottom);
         ctx.textAlign = "center";
         ctx.textBaseline = "top";
-        ctx.fillText(formatTick(t, sc.t.step), X(t), Y(0) + 5 > bottom - 14 ? bottom + 4 : bottom + 4);
+        ctx.fillText(formatTick(t, sc.t.step), X(t), bottom + 4);
       }
-      for (const v of tickValues(row.scale)) {
+      // A short graph keeps its grid but numbers only its ends and zero, so they don't run into each other.
+      const ys = tickValues(row.scale);
+      const sparse = bottom - top < 150;
+      for (const v of ys) {
         line(ctx, left, Y(v), right, Y(v));
+        if (sparse && v !== ys[0] && v !== ys[ys.length - 1] && Math.abs(v) > 1e-12) continue;
         ctx.textAlign = "right";
         ctx.textBaseline = "middle";
         ctx.fillText(formatTick(v, row.scale.step).replace(/^-/, "−"), left - 8, Y(v));
@@ -557,7 +582,7 @@ export function drawGraphs(
       ctx.setLineDash([3, 4]);
       line(ctx, X(mx), top, X(mx), bottom);
       ctx.setLineDash([]);
-      if (i === 0) text(ctx, m.kind === "perpendicular" ? "⊥" : "∥", X(mx), top - 8, "center", 13, m.kind === "perpendicular" ? COLOURS.flux : COLOURS.emf, "700");
+      if (i === 0) text(ctx, m.kind === "perpendicular" ? "⊥" : "∥", X(mx), top - 8, "center", 13 * k, m.kind === "perpendicular" ? COLOURS.flux : COLOURS.emf, "700");
     }
     // Axes, with the time axis along zero.
     ctx.strokeStyle = INK;
@@ -567,9 +592,9 @@ export function drawGraphs(
     arrowHead(ctx, left, top - 8, -Math.PI / 2, 9);
     line(ctx, left, Y(0), right + 10, Y(0));
     arrowHead(ctx, right + 16, Y(0), 0, 9);
-    text(ctx, byAngle ? "angle of rotation (°)" : "t (s)", right + 4, Y(0) + 18, "right", 14, INK);
-    subText(ctx, row.label[0], row.label[1], 44, (top + bottom) / 2 - 10, 19, look.screen ? row.colour : INK);
-    text(ctx, `(${row.unit})`, 44, (top + bottom) / 2 + 13, "center", 13, look.screen ? "#5f6b76" : INK);
+    text(ctx, byAngle ? "angle of rotation (°)" : "t (s)", right + 4, Y(0) + 18 * k, "right", 14 * k, INK);
+    subText(ctx, row.label[0], row.label[1], 44 * k, (top + bottom) / 2 - 10 * k, 19 * k, look.screen ? row.colour : INK);
+    text(ctx, `(${row.unit})`, 44 * k, (top + bottom) / 2 + 13 * k, "center", 13 * k, look.screen ? "#5f6b76" : INK);
     // The traces: held (dashed), then this sweep.
     const traces: Trace[] = [];
     if (held?.length) traces.push({ samples: held, colour: look.screen ? COLOURS.held : "#777", dashed: true, clockwise: byAngle ? across.heldClockwise : true });
@@ -599,9 +624,20 @@ export function drawGraphs(
     }
     // Where we are now.
     if (look.screen && now > 0 && now <= sc.t.max) {
-      ctx.strokeStyle = "rgba(55,71,79,0.35)";
-      ctx.lineWidth = 1;
+      ctx.strokeStyle = look.big ? "rgba(209,173,83,0.7)" : "rgba(55,71,79,0.35)";
+      ctx.lineWidth = look.big ? 2 : 1;
       line(ctx, X(now), top, X(now), bottom);
+      // Teacher mode: a gold dot where the trace is now, so the class can match the coil to each graph.
+      const last = samples[samples.length - 1];
+      if (look.big && last) {
+        ctx.beginPath();
+        ctx.arc(X(now), Y(last[row.key]), 7, 0, Math.PI * 2);
+        ctx.fillStyle = "#d1ad53";
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#fff";
+        ctx.stroke();
+      }
     }
   });
 }
