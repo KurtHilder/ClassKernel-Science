@@ -978,6 +978,32 @@ test.describe("circuit builder", () => {
     await openTool(page, "Circuits");
   });
 
+  test("teacher mode: the meters are the readouts; a tapped resistor's slider changes them and they flash", async ({ page }) => {
+    await page.getByLabel("Example circuit").selectOption("parallel-ammeters");
+    await toBuild(page);
+    // Select R1 while the whole grid shows; it stays selected in Run.
+    await tap(page, 10, 7);
+    await page.getByRole("button", { name: "Run", exact: true }).click();
+    await page.getByRole("button", { name: "Show to class" }).click();
+    const tm = page.getByRole("dialog", { name: "Circuits: teacher mode" });
+    await expect(tm).toBeVisible();
+    const reading = (label: RegExp) => tm.locator(".tm-readout", { hasText: label }).locator(".tm-readout-value");
+    await expect(reading(/^Ammeter A1/)).toHaveText("5,00 A");
+    await expect(reading(/^Ammeter A2/)).toHaveText("3,00 A");
+    await expect(reading(/^I through R1/)).toHaveText("3,00 A");
+    // 4 Ω to 6 Ω: A2 drops to 2 A, and A1 to 4 A.
+    await tm.locator(".tm-slider", { hasText: "Resistance" }).locator("input").fill("6");
+    await expect(reading(/^Ammeter A2/)).toHaveText("2,00 A");
+    await expect(reading(/^Ammeter A1/)).toHaveText("4,00 A");
+    await expect(tm.locator(".tm-readout.tm-flash", { hasText: "Ammeter A1" })).toHaveCount(1);
+    await expect(tm.locator(".cb-time")).toContainText("t =");
+    await tm.getByRole("button", { name: "Question mode" }).click();
+    await expect(reading(/^Ammeter A1/)).toHaveText("?");
+    await page.keyboard.press("Escape");
+    await expect(tm).toHaveCount(0);
+    await expect(page.locator(".cb-memo")).toContainText("Question mode");
+  });
+
   test("build a circuit from parts and wire, run it and read the ammeter", async ({ page }) => {
     await toBuild(page);
     await page.getByRole("button", { name: "Clear" }).click();
