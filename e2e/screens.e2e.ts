@@ -32,7 +32,7 @@ const SIMULATIONS: [id: string, picture: string, settings: string, memo: string]
 ];
 
 /** The simulations whose Show to class opens teacher mode (src/plugins/shared/TeacherMode.tsx) in place of the class view. */
-const TEACHER_MODE = new Set(["inclined-plane", "circuits", "collisions", "trampoline", "limiting-reactants", "dc-motor", "gas-laws", "molecular-shape", "energy-track", "refraction", "wave-machine"]);
+const TEACHER_MODE = new Set(["inclined-plane", "circuits", "collisions", "trampoline", "ac-generator", "limiting-reactants", "dc-motor", "gas-laws", "molecular-shape", "energy-track", "refraction", "wave-machine"]);
 
 /** What Show to class opens for a simulation, and the button that closes it again. */
 function shownView(id: string) {
@@ -205,7 +205,7 @@ test.describe("on a 4 : 3 projector", () => {
   test.use({ viewport: { width: 1024, height: 768 } });
 
   test("shown to the class, two wide pictures go one above the other where that makes them bigger", async ({ page }) => {
-    for (const [id, stacked] of [["faradays-law", true], ["collisions", true], ["collision-theory", true], ["chemical-equilibrium", true], ["particle-model:Heating and cooling", true], ["ac-generator", false], ["photoelectric-effect", false], ["fields", false]] as const) {
+    for (const [id, stacked] of [["faradays-law", true], ["collisions", true], ["collision-theory", true], ["chemical-equilibrium", true], ["particle-model:Heating and cooling", true], ["ac-generator", true], ["photoelectric-effect", false], ["fields", false]] as const) {
       await open(page, id);
       const { view, close } = shownView(id);
       await page.getByRole("button", { name: "Show to class" }).first().click();

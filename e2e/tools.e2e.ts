@@ -222,6 +222,32 @@ test.describe("AC generator", () => {
     await page.getByRole("button", { name: "Save the graphs…" }).click();
     expect((await download).suggestedFilename()).toBe("dc_generator_graphs.png");
   });
+
+  test("teacher mode: the generator beside its graphs; B and N flash the peak emf, and Turn it runs a sweep", async ({ page }) => {
+    await page.getByRole("button", { name: "Show to class" }).click();
+    const tm = page.getByRole("dialog", { name: "AC Generator: teacher mode" });
+    await expect(tm).toBeVisible();
+    const reading = (id: string) => tm.locator(`[data-readout="${id}"] .tm-readout-value`);
+    await expect(reading("theta")).toHaveText("90°");
+    await expect(reading("peak")).toHaveText("6,28 V");
+    await expect(tm.locator(".tm-now")).toContainText("parallel to the field");
+    // Twice the field, twice the peak; half the turns, back again.
+    await tm.locator(".tm-slider", { hasText: "Field, B" }).locator("input").fill("1");
+    await expect(reading("peak")).toHaveText("12,6 V");
+    await expect(tm.locator('[data-readout="peak"].tm-flash')).toHaveCount(1);
+    await tm.locator(".tm-slider", { hasText: "Turns, N" }).locator("input").fill("50");
+    await expect(reading("peak")).toHaveText("6,28 V");
+    // Two turns in the two seconds across the graphs: back where it started.
+    await tm.getByRole("button", { name: "Turn it" }).click();
+    await expect(tm.getByRole("button", { name: "Stop" })).toBeVisible();
+    await expect(tm.getByRole("button", { name: "Turn it" })).toBeVisible({ timeout: 8_000 });
+    await expect(reading("theta")).toHaveText("90°");
+    await tm.getByRole("button", { name: "Question mode" }).click();
+    await expect(reading("emf")).toHaveText("?");
+    await expect(tm.locator(".tm-now")).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(tm).toHaveCount(0);
+  });
 });
 
 test.describe("electromagnetic induction", () => {
