@@ -51,8 +51,8 @@
 /* The syringe (or the beaker) above its two graphs. */
 .tools-site .plugin-body .chemical-equilibrium .sim-board:not(.class-view) > .sim-canvas-box:first-child { max-width: calc(var(--pic-room) / 0.4); }
 .tools-site .plugin-body .chemical-equilibrium .sim-board:not(.class-view) > .sim-canvas-box + .sim-canvas-box { max-width: calc(var(--pic-room) / 0.44); }
-/* The board of charges or masses above its two graphs. */
-.tools-site .plugin-body .fields .sim-board:not(.class-view) > .sim-canvas-box:first-child { max-width: calc(var(--pic-room) / 0.67); }
+/* The board of charges or masses, its readouts under it, above its two graphs. */
+.tools-site .plugin-body .fields .sim-board:not(.class-view) > .sim-canvas-box:first-child { max-width: calc(var(--pic-room) * 0.8 / 0.67); }
 .tools-site .plugin-body .fields .sim-board:not(.class-view) > .sim-canvas-box + .sim-canvas-box { max-width: calc(var(--pic-room) / 0.43); }
 /* The particles above their graph. */
 .tools-site .plugin-body .particle-model .sim-board:not(.class-view) > .sim-canvas-box:first-child { max-width: calc(var(--pic-room) / 0.46); }

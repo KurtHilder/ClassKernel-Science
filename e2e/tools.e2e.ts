@@ -933,6 +933,31 @@ test.describe("fields", () => {
     await expect(readout(page, "r = R + h")).toHaveText("2,00R");
     await expect(page.locator(".sim-notes")).toContainText("r = 2,00R: g is 1/4,00 of g at the surface");
   });
+
+  test("teacher mode: the board beside its graphs; a charge slider flashes the net force; g on the Moon in big numbers", async ({ page }) => {
+    await page.getByRole("button", { name: "Show to class" }).click();
+    const tm = page.getByRole("dialog", { name: "Fields: teacher mode" });
+    await expect(tm).toBeVisible();
+    const reading = (id: string) => tm.locator(`[data-readout="${id}"] .tm-readout-value`);
+    await expect(reading("net")).toHaveText("1,90 N");
+    await expect(tm.locator(".tm-now")).toContainText("71,6°");
+    // Twice Q1: twice F1 (1,20 N), and F2 stays 1,80 N, so √(1,20² + 1,80²) = 2,16 N.
+    await tm.locator(".tm-slider").first().locator("input").fill("6");
+    await expect(reading("net")).toHaveText("2,16 N");
+    await expect(reading("x")).toHaveText("1,20 N");
+    await expect(tm.locator('[data-readout="net"].tm-flash')).toHaveCount(1);
+    await tm.getByRole("button", { name: "Question mode" }).click();
+    await expect(reading("net")).toHaveText("?");
+    await expect(tm.locator(".tm-now")).toHaveCount(0);
+    await tm.getByRole("button", { name: "Show the answers" }).click();
+
+    await tm.getByRole("button", { name: "Gravitational", exact: true }).click();
+    await tm.getByLabel("The set-up").selectOption("planet");
+    await tm.getByLabel("The planet").selectOption("moon");
+    await expect(reading("g")).toHaveText("1,62 m·s⁻²");
+    await page.keyboard.press("Escape");
+    await expect(tm).toHaveCount(0);
+  });
 });
 
 test.describe("particle model", () => {
