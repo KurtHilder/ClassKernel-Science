@@ -1,6 +1,5 @@
 /* Galvanic cell animator: controls on the left, the cell and its memo on the right. */
 .galvanic-cell { display: grid; grid-template-columns: minmax(300px, 360px) 1fr; gap: 16px; height: 100%; }
-.galvanic-cell.class-view { display: block; }
 .gc-controls { overflow-y: auto; padding-right: 4px; }
 .gc-controls .panel { padding: 14px; }
 .gc-controls h3 { font-size: 14px; margin-bottom: 10px; }
@@ -35,9 +34,12 @@
 }
 .gc-canvas { display: block; max-width: 100%; max-height: 100%; background: #fff; border: 1px solid var(--border); box-shadow: 0 2px 10px rgba(29, 39, 51, 0.12); }
 
-/* Shown to the class: the picture takes the whole screen, with a small bar of buttons. */
-.gc-stage.class-view { position: fixed; inset: 0; z-index: var(--z-class-view); border-radius: 0; aspect-ratio: auto; padding: 24px 24px 72px; }
-.gc-class-bar { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 10px; }
+/* Teacher mode (shared/teacher-mode.css): the cell as big as the stage allows; the half-cells' concentrations in the panel. */
+.gc-tm { width: 100%; height: 100%; min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.gc-tm .gc-canvas { border: 0; border-radius: var(--md-shape-s); }
+.gc-tm-label { display: block; font-size: 13px; color: var(--md-on-surface-variant); margin-bottom: -6px; }
+.gc-tm-side { display: flex; flex-direction: column; gap: 10px; }
+.gc-tm-side .gc-tm-label { margin-bottom: -4px; }
 
 .gc-analysis { padding: 14px 18px; }
 .gc-analysis h3 { font-size: 14px; margin-bottom: 10px; }

@@ -41,7 +41,7 @@ the choice, for every simulation. On a phone it is the round **ⓘ** button, gol
 the top; the full periodic table slides sideways (or turn the phone: all 18 groups fit across), and **Simplified**
 fits the screen as it is. In a simulation, the settings come straight after the picture and the memo after them (on a
 tablet held upright too), each step of the memo above its working; every button, toggle and tick box is big enough to
-tap. **Show to class** on a phone puts the buttons under the pictures, and held upright, one picture above the other.
+tap. **Show to class** on a phone puts teacher mode's panel under the pictures.
 
 **The phone-sensor tools** (Tilt Meter, Motion Sensor, Magnetic Compass and Pitch Meter) use a phone's own
 accelerometer, compass and microphone for practicals. The first time, the phone asks whether the page may use them: tap
@@ -1025,8 +1025,10 @@ particles with Eₖ ≥ Eₐ now, the rate over the last 5 s and what is left of
 the activation energy is scaled down so the shaded tail is big enough to see; a real reaction is far more sensitive to
 temperature than this beaker. The notes say so too.
 
-**Question mode** hides the explanations and where the gas graph will level off; **Show to class** puts the beaker and
-the graphs side by side. **Save the particles…** and **Save the graphs…** save black-and-white 300 dpi PNGs. The
+**Question mode** hides the explanations and where the gas graph will level off; **Show to class** opens
+[teacher mode](#teacher-mode): the beaker above its graphs, with sliders for the temperature and the concentration,
+the surface area (or the catalyst) beside them, the collision counts as big readings, and a line on what the one change from the
+dashed run did (or a warning when more than one condition differs). **Save the particles…** and **Save the graphs…** save black-and-white 300 dpi PNGs. The
 conditions are remembered by this browser; nothing is uploaded.
 
 ## Chemical Equilibrium
@@ -1096,8 +1098,9 @@ chloride ones are illustrative. The activation energies are smaller than the rea
 on screen. The shapes of the graphs are right; the times are not. The notes say so too.
 
 **Question mode** hides the explanations, K<sub>c</sub>, Q<sub>c</sub>, the memo and what each numbered change was:
-the graphs are the question. **Show to class** puts the syringe and the graphs side by side, with a menu of changes on
-the bar. **Save the picture…** and **Save the graphs…** save black-and-white 300 dpi PNGs. On a phone the two graphs go
+the graphs are the question. **Show to class** opens [teacher mode](#teacher-mode): the syringe (or the beaker) above
+its graphs, with the changes as buttons and sliders for the volume and the temperature, each concentration, K<sub>c</sub>
+and Q<sub>c</sub> as big readings, and Le Chatelier's principle on the line after each change. **Save the picture…** and **Save the graphs…** save black-and-white 300 dpi PNGs. On a phone the two graphs go
 one above the other. The starting amounts, volume and temperature are remembered by this browser; nothing is
 uploaded.
 
@@ -1146,8 +1149,10 @@ the chosen half-cells back at standard conditions. The electrons and ions keep m
 show fewer animations: here the movement is what the class is watching.
 
 **Question mode** hides the reading (the voltmeter shows **?**), the anode / cathode labels, the electron and ion
-directions and the memo, for the class to predict first. **Show to class** fills the screen with the picture and a
-small bar of buttons (Run, Question mode, Close — or Esc).
+directions and the memo, for the class to predict first. **Show to class** opens [teacher mode](#teacher-mode): the
+cell as big as the screen allows, with the voltmeter's reading, E°cell, the anode and the cathode as big readings,
+sliders for the concentrations, the temperature and the load, and a line on which half-cell is the cathode and why
+(and, once it runs, which way the electrons go and why the reading falls).
 
 **The memo** under the picture gives the working the way it is marked: both E° values and which is reduced, the
 two half-reactions and the balanced net equation, E°cell = E°cathode − E°anode, the cell notation (anode on the
@@ -1207,8 +1212,9 @@ galvanic cell, everything moves even when the device is set to show fewer animat
 
 **Question mode** hides the anode and cathode labels, the half-reactions, which way the electrons and ions go, the
 gas names and the memo — but the bubbles and the plating still show, for the class to observe and explain.
-**Show to class** fills the screen with the picture and a small bar of buttons (Switch on, Question mode, Close — or
-Esc).
+**Show to class** opens [teacher mode](#teacher-mode): the cell as big as the screen allows, with the time, the
+current, the charge passed and what each electrode has made as big readings, the set-up, electrolyte, electrodes and
+supply in the panel, and a line on what is reduced and oxidised, and why.
 
 **The memo** under the picture: what is in the cell; at each electrode, every species that could react with its E°,
 which one does and why (the chloride exception explained when it applies), and the half-reaction; the net equation
@@ -1314,8 +1320,9 @@ more often and harder; in a smaller volume they hit them more often; more partic
   particles hit only the walls, not each other: an ideal gas.
 
 **Question mode** hides the names (the three boxes become A, B and C), what it is doing, the gauge's needle, the
-pressure and the ring's distance, the explanations and the answers; the questions stay. **Show to class** fills the
-screen, with the tab's main buttons on the bar. **Save the picture…** and **Save the graph…** save black-and-white
+pressure and the ring's distance, the explanations and the answers; the questions stay. **Show to class** opens
+[teacher mode](#teacher-mode): the particles above the tab's graph, with its readings big, its sliders in the panel and
+its main buttons on the bar. **Save the picture…** and **Save the graph…** save black-and-white
 300 dpi PNGs. The tab, the substance, the set-up and the options are remembered by this browser; nothing is uploaded.
 
 ## Limiting Reactants
@@ -1412,8 +1419,9 @@ estimates. The Chemistry tool judges its bonds by the same electronegativity rul
 ## Teacher mode
 
 **Show to class** in every Physics simulation (Inclined Plane, Collisions, Trampoline, Energy on a Track, AC Generator,
-DC Motor, Faraday's Law, Circuits, Photoelectric Effect, Fields, Refraction and TIR, Wave Machine), and in Limiting
-Reactants, Gas Laws and Molecular Shape, opens **teacher mode**: the animation as big as the screen allows,
+DC Motor, Faraday's Law, Circuits, Photoelectric Effect, Fields, Refraction and TIR, Wave Machine) and every Chemistry
+simulation (Particle Model, Limiting Reactants, Gas Laws, Molecular Shape, Collision Theory, Chemical Equilibrium,
+pH Curves, Galvanic Cells, Electrolytic Cells) opens **teacher mode**: the animation as big as the screen allows,
 beside one live graph, big readings, big sliders and one line on what is happening (hidden in Question mode). Two
 layouts, with a switch in the bar at the bottom:
 
@@ -1574,8 +1582,9 @@ underneath.
 - The **graph** of pH against volume added is drawn as a probe would trace it, up to the volume run in; **Show the
   whole curve** reveals it all. The indicator's range is a band across it and the equivalence points are dashed
   lines (unless Unknown is on).
-- **Refill & restart** empties the flask back to its sample and refills the burette. **Show to class** fills the
-  screen with the bench and the graph.
+- **Refill & restart** empties the flask back to its sample and refills the burette. **Show to class** opens
+  [teacher mode](#teacher-mode): the bench beside the graph, with the pH, [H₃O⁺] and [OH⁻] as big readings, the tap
+  and the add buttons on the bar, and a line on what is in excess and what the indicator shows.
 
 **Titres, as at the bench.** **Record the titre** writes the burette's initial and final readings (to the nearest
 0,05 cm³) into the titres table; **Next titration** gives a fresh flask and tops the burette up to a new starting

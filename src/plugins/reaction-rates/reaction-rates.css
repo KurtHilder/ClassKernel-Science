@@ -1,0 +1,20 @@
+/* Collision Theory's teacher mode (shared/teacher-mode.css): the beaker above its two graphs, each given its share of
+   the height. */
+.rr-tm { width: 100%; height: 100%; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.rr-tm-box { min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.rr-tm-box > canvas { display: block; background: #fff; border-radius: var(--md-shape-s); box-shadow: 0 2px 10px rgba(29, 39, 51, 0.12); }
+.rr-tm-scene { flex: 480 1 0; }
+.rr-tm-graphs { flex: 440 1 0; }
+/* What is left, acid and metal, on one line of its own. */
+.teacher-mode:has(.rr-tm) [data-readout="left"] { grid-column: 1 / -1; }
+.rr-tm-label { font-size: 13px; color: var(--md-on-surface-variant); margin-bottom: -6px; }
+.rr-tm-held { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; font-size: 14px; color: var(--md-on-surface-variant); }
+/* Narrow screens (a phone): the beaker, then the graphs, each at the panel's width; the view scrolls. */
+@media (max-width: 899px) {
+  .tm-side .tm-stage:has(.rr-tm) { height: auto; min-height: auto; }
+  .tm-side .tm-stage:has(.rr-tm) > .tm-picture-box { flex: none; }
+  .tm-side .rr-tm { height: auto; }
+  .tm-side .rr-tm-box { flex: none; }
+  .tm-side .rr-tm-scene { height: calc((100vw - 20px) * 0.48); }
+  .tm-side .rr-tm-graphs { height: calc((100vw - 20px) * 0.44); }
+}

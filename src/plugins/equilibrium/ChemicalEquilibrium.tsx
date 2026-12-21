@@ -8,6 +8,7 @@ import Icon from "../../components/Icon";
 import Segmented from "../../components/Segmented";
 import { printCanvas, sizeCanvas } from "../shared/canvas";
 import { NumberField, Sub } from "../shared/SimControls";
+import TeacherMode, { TeacherButton, TeacherReadout } from "../shared/TeacherMode";
 import { NARROW_BELOW, NARROW_GRAPHS, SCENE_H, SCENE_W, WIDE_GRAPHS, drawGraphs, drawScene, pressure, roomOf } from "./drawing";
 import { COBALT, Change, ChangeMark, REACTIONS, REACTION_IDS, ReactionData, ReactionId, canApply, kc, qc, stepSim } from "./equilibrium";
 import { describeChange, verdict } from "./explain";
@@ -24,26 +25,24 @@ const sig = (x: number) => (Number.isFinite(x) ? formatSigFigs(x, 3).replace(/^-
 /** "+57,2 kJ·mol⁻¹" */
 const enthalpy = (r: ReactionData) => `ΔH = ${r.dH > 0 ? "+" : "−"}${formatNumber(Math.abs(r.dH), 1)} kJ·mol⁻¹`;
 
-/** Every change this reaction offers, for the buttons and the class view's menu. */
-function changesFor(r: ReactionData): Array<{ change: Change; label: string }> {
-  const out: Array<{ change: Change; label: string }> = [];
-  r.species.forEach((sp, i) => {
-    if (!sp.portion) return;
-    const amount = `${formatNumber(sp.portion, 2)} mol ${sp.formula}`;
-    out.push({ change: { kind: "add", species: i }, label: `Add ${amount}` }, { change: { kind: "remove", species: i }, label: `Remove ${amount}` });
-  });
-  out.push({ change: { kind: "heat" }, label: `Heat by ${r.tStep} °C` }, { change: { kind: "cool" }, label: `Cool by ${r.tStep} °C` });
-  if (r.gas) {
-    out.push({ change: { kind: "compress" }, label: "Halve the volume" }, { change: { kind: "expand" }, label: "Double the volume" });
-    out.push({ change: { kind: "catalyst", on: true }, label: "Add a catalyst" }, { change: { kind: "catalyst", on: false }, label: "Remove the catalyst" });
-  } else {
-    out.push(
-      { change: { kind: "hcl" }, label: `Add ${formatNumber(COBALT.hcl.volume * 1000, 0)} cm³ concentrated HCl` },
-      { change: { kind: "water" }, label: `Add ${formatNumber(COBALT.water * 1000, 0)} cm³ water` },
-      { change: { kind: "agno3" }, label: "Add silver nitrate" },
-    );
+/** The readouts a change moves at once (the rest follow as the reaction runs). */
+function affectsOf(r: ReactionData, change: Change): string[] {
+  const all = r.species.map((_, i) => `c${i}`);
+  switch (change.kind) {
+    case "add":
+    case "remove":
+      return [`c${change.species}`, "qc"];
+    case "heat":
+    case "cool":
+      return ["T", "kc"];
+    case "compress":
+    case "expand":
+      return [...all, "qc", "p"];
+    case "catalyst":
+      return [];
+    default:
+      return [...all, "qc"];
   }
-  return out;
 }
 
 /** A fraction, numerator over denominator. */
@@ -256,7 +255,7 @@ export default function ChemicalEquilibrium() {
     const scene = sceneRef.current && sizeCanvas(sceneRef.current, SCENE_W, SCENE_H, fit);
     if (scene) drawScene(scene, st.sim, st.box, { screen: true });
     // On a narrow board (a phone), the two graphs go one above the other, big enough to read.
-    const board = graphRef.current?.closest(".sim-board")?.getBoundingClientRect().width ?? 1000;
+    const board = graphRef.current?.closest(".sim-board, .ce-tm")?.getBoundingClientRect().width ?? 1000;
     const layout = board < NARROW_BELOW ? NARROW_GRAPHS : WIDE_GRAPHS;
     const graph = graphRef.current && sizeCanvas(graphRef.current, layout.w, layout.h, fit);
     if (graph) drawGraphs(graph, st.sim, { screen: true, values: st.options.values, question: st.options.question }, layout);
@@ -272,14 +271,6 @@ export default function ChemicalEquilibrium() {
     setClassView(false);
     void restoreWindow();
   }, []);
-  useEffect(() => {
-    if (!classView) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeClassView();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [classView, closeClassView]);
   useEffect(() => () => void (classViewRef.current && restoreWindow()), []);
 
   const save = async (what: "picture" | "graphs") => {
@@ -309,7 +300,6 @@ export default function ChemicalEquilibrium() {
   const kNow = kc(r, st.T);
   const qNow = qc(r, st.n, st.V);
   const settled = sim.settledAt !== null;
-  const options = changesFor(r);
   const button = (c: { change: Change; label: string }, label = c.label) => (
     <button key={label} className="small" disabled={!canApply(sim, c.change)} onClick={() => s.change(c.change)}>
       {label}
@@ -370,25 +360,6 @@ export default function ChemicalEquilibrium() {
       <Icon name={q ? "visibility" : "quiz"} size={20} /> {q ? "Show the answers" : "Question mode"}
     </button>
   );
-  // The class view's changes: one menu, so the bar stays one row.
-  const changeMenu = (
-    <select
-      className="ce-class-menu"
-      aria-label="Make a change"
-      value=""
-      onChange={(e) => {
-        const c = options[Number(e.target.value)];
-        if (c) s.change(c.change);
-      }}
-    >
-      <option value="">Make a change…</option>
-      {options.map((c, i) => (
-        <option key={c.label} value={i} disabled={!canApply(sim, c.change)}>
-          {c.label}
-        </option>
-      ))}
-    </select>
-  );
 
   const nowText =
     sim.t === 0 && !sim.changes.length
@@ -399,83 +370,91 @@ export default function ChemicalEquilibrium() {
   const memo = settled ? kcMemo(r, sim.stretch.state, sim.target) : null;
   const memoFrom = sim.changes.length ? `straight after change ${sim.changes.length} (t = ${formatFixed(sim.stretch.t, 1)} s)` : "the start";
 
-  return (
-    <div className={`sim-tool chemical-equilibrium ${classView ? "class-view" : ""}`}>
-      {!classView && (
-        <div className="sim-controls">
-          <div className="panel">
-            <div className="row sim-row">
-              {runButton}
-              {resetButton}
-            </div>
-            <div className="row sim-row">{skipButton}</div>
-            <div className="row sim-row">
-              <span className="sim-field-label">Speed</span>
-              <Segmented<Speed>
-                small
-                label="Speed"
-                options={[1, 2, 4, 8].map((v) => ({ value: v as Speed, label: `×${v}` }))}
-                value={o.speed}
-                onChange={(v) => s.setOptions({ speed: v })}
+  if (classView) {
+    const big = (text: string, unit: string): ReactNode => (
+      <>
+        {text} <small>{unit}</small>
+      </>
+    );
+    const hidden = "?";
+    const readoutList: TeacherReadout[] = [
+      ...r.species.map((sp, i) => ({ id: `c${i}`, label: `[${sp.formula}] (mol·dm⁻³)`, value: sig(st.n[i] / st.V) })),
+      { id: "T", label: "Temperature", value: big(formatNumber(st.T, 0), "°C") },
+      ...(r.gas ? [{ id: "p", label: "Pressure", value: big(formatNumber(pressure(sim), 0), "kPa") }] : []),
+      { id: "kc", label: <Sub text={`K_c at ${formatNumber(st.T, 0)} °C`} />, value: q ? hidden : <span className="ce-tm-k">{sig(kNow)}</span> },
+      { id: "qc", label: <Sub text="Q_c now" />, value: q ? hidden : <span className="ce-tm-k">{sig(qNow)}</span> },
+    ];
+    // After a change, until it settles again: why the system shifts. Otherwise, where it stands.
+    const line = latest && !settled ? describeChange(r, latest.change, latest.before, latest.after).principle : nowText;
+    const change = (c: Change, label: string, name?: string) => (
+      <TeacherButton key={label} className="small" aria-label={name} title={name} affects={affectsOf(r, c)} disabled={!canApply(sim, c)} onClick={() => s.change(c)}>
+        {label}
+      </TeacherButton>
+    );
+    return (
+      <TeacherMode
+        tool="chemical-equilibrium"
+        title="Chemical Equilibrium"
+        picture={
+          <div className="ce-tm">
+            <div className="ce-tm-box ce-tm-scene">
+              <canvas
+                ref={sceneRef}
+                className="sim-canvas sim-picture"
+                role="img"
+                aria-label={r.gas ? `The gases in a closed syringe: ${r.equation}` : "Cobalt chloride solution in a beaker in a water bath"}
               />
             </div>
-            <div className="row sim-row">
-              {questionButton}
-              <button onClick={openClassView} title="Fill the screen so the class can see it">
-                <Icon name="co_present" size={20} /> Show to class
-              </button>
+            <div className="ce-tm-box ce-tm-graphs">
+              <canvas ref={graphRef} className="sim-canvas" role="img" aria-label="Concentration against time, and the forward and reverse rates against time" />
             </div>
-            <div className="row sim-row">
-              <button className="small" disabled={busy} onClick={() => void save("picture")}>
-                <Icon name="save" size={18} /> Save the picture…
-              </button>
-              <button className="small" disabled={busy} onClick={() => void save("graphs")}>
-                <Icon name="save" size={18} /> Save the graphs…
-              </button>
-            </div>
-            {status && <div className="sim-status muted">{status}</div>}
           </div>
-
-          <div className="panel">
-            <h3>Change it</h3>
+        }
+        readouts={readoutList}
+        now={q ? null : <Sub text={line} />}
+        onClose={closeClassView}
+        bar={
+          <>
+            {runButton}
+            {skipButton}
+            {resetButton}
+            {questionButton}
+          </>
+        }
+        controls={
+          <>
+            <div className="ce-tm-label">Change it</div>
             {r.species.map((sp, i) =>
               sp.portion ? (
-                <div className="row sim-row ce-change-row" key={sp.formula}>
+                <div className="row ce-tm-row" key={sp.formula}>
                   <span className="ce-species">{sp.formula}</span>
-                  {button({ change: { kind: "add", species: i }, label: "" }, `Add ${formatNumber(sp.portion, 2)} mol`)}
-                  {button({ change: { kind: "remove", species: i }, label: "" }, `Remove ${formatNumber(sp.portion, 2)} mol`)}
+                  {change({ kind: "add", species: i }, `+ ${formatNumber(sp.portion, 2)} mol`, `Add ${formatNumber(sp.portion, 2)} mol ${sp.formula}`)}
+                  {change({ kind: "remove", species: i }, `− ${formatNumber(sp.portion, 2)} mol`, `Remove ${formatNumber(sp.portion, 2)} mol ${sp.formula}`)}
                 </div>
               ) : null,
             )}
-            <div className="row sim-row">
-              {button({ change: { kind: "heat" }, label: `Heat by ${r.tStep} °C` })}
-              {button({ change: { kind: "cool" }, label: `Cool by ${r.tStep} °C` })}
+            <div className="row ce-tm-row">
+              {change({ kind: "heat" }, `Heat by ${r.tStep} °C`)}
+              {change({ kind: "cool" }, `Cool by ${r.tStep} °C`)}
             </div>
             {r.gas ? (
               <>
-                <div className="row sim-row">
-                  {button({ change: { kind: "compress" }, label: "Halve the volume" })}
-                  {button({ change: { kind: "expand" }, label: "Double the volume" })}
+                <div className="row ce-tm-row">
+                  {change({ kind: "compress" }, "Halve the volume")}
+                  {change({ kind: "expand" }, "Double the volume")}
                 </div>
-                <div className="row sim-row">
-                  {st.catalyst ? button({ change: { kind: "catalyst", on: false }, label: "Remove the catalyst" }) : button({ change: { kind: "catalyst", on: true }, label: "Add a catalyst" })}
+                <div className="row ce-tm-row">
+                  {st.catalyst ? change({ kind: "catalyst", on: false }, "Remove the catalyst") : change({ kind: "catalyst", on: true }, "Add a catalyst")}
                 </div>
               </>
             ) : (
               <div className="ce-cobalt-changes">
-                {button({ change: { kind: "hcl" }, label: `Add ${formatNumber(COBALT.hcl.volume * 1000, 0)} cm³ concentrated HCl` })}
-                {button({ change: { kind: "water" }, label: `Add ${formatNumber(COBALT.water * 1000, 0)} cm³ water` })}
-                {button({ change: { kind: "agno3" }, label: "Add silver nitrate (AgNO₃)" })}
+                {change({ kind: "hcl" }, `Add ${formatNumber(COBALT.hcl.volume * 1000, 0)} cm³ concentrated HCl`)}
+                {change({ kind: "water" }, `Add ${formatNumber(COBALT.water * 1000, 0)} cm³ water`)}
+                {change({ kind: "agno3" }, "Add silver nitrate (AgNO₃)")}
               </div>
             )}
-            <p className="muted sim-note">
-              Each change is marked on the graphs with a numbered dashed line. Let it reach equilibrium first (Skip to equilibrium does it at once), then change one thing
-              at a time.
-            </p>
-          </div>
-
-          <div className="panel">
-            <h3>The reaction</h3>
+            <div className="ce-tm-label">The reaction</div>
             <select className="sim-select" aria-label="The reaction" value={p.reaction} onChange={(e) => s.setReaction(e.target.value as ReactionId)}>
               {REACTION_IDS.map((id) => (
                 <option key={id} value={id}>
@@ -483,44 +462,144 @@ export default function ChemicalEquilibrium() {
                 </option>
               ))}
             </select>
-            <p className="ce-equation">
-              {r.equation} <span className="ce-dh">{enthalpy(r)}</span>
-            </p>
-            <div className="sim-field-label ce-start">Start with</div>
-            {r.species.map((sp, i) => (
-              <NumberField
-                key={sp.formula}
-                label={sp.formula}
-                unit="mol"
-                value={p.n[i]}
-                min={0}
-                max={sp.max}
-                step={sp.portion || 0.01}
-                decimals={4}
-                onChange={(v) => s.setStart({ n: p.n.map((x, j) => (j === i ? v : x)) })}
-              />
-            ))}
-            {r.gas ? (
-              <NumberField label="Volume" unit="dm³" value={p.V} min={r.vMin} max={r.vMax} step={0.5} decimals={2} onChange={(v) => s.setStart({ V: v })} />
-            ) : (
-              <NumberField label="Volume" unit="cm³" value={p.V * 1000} min={r.vMin * 1000} max={r.vMax * 1000} step={10} decimals={0} onChange={(v) => s.setStart({ V: v / 1000 })} />
-            )}
-            <NumberField label="Temperature" unit="°C" value={p.T} min={r.tMin} max={r.tMax} step={5} decimals={0} slider onChange={(v) => s.setStart({ T: Math.round(v) })} />
-            <p className="muted sim-note">A new reaction or starting condition starts a new run. Values: <Sub text={r.source} />.</p>
-          </div>
-
-          <div className="panel">
-            <h3>Display</h3>
+            <div className="ce-tm-label">Speed</div>
+            <Segmented<Speed>
+              small
+              label="Speed"
+              options={[1, 2, 4, 8].map((v) => ({ value: v as Speed, label: `×${v}` }))}
+              value={o.speed}
+              onChange={(v) => s.setOptions({ speed: v })}
+            />
             <label className="sim-check">
               <input type="checkbox" checked={o.values} onChange={(e) => s.setOptions({ values: e.target.checked })} />
               Numbers on the graphs' axes
             </label>
+          </>
+        }
+      />
+    );
+  }
+
+  return (
+    <div className="sim-tool chemical-equilibrium">
+      <div className="sim-controls">
+        <div className="panel">
+          <div className="row sim-row">
+            {runButton}
+            {resetButton}
           </div>
+          <div className="row sim-row">{skipButton}</div>
+          <div className="row sim-row">
+            <span className="sim-field-label">Speed</span>
+            <Segmented<Speed>
+              small
+              label="Speed"
+              options={[1, 2, 4, 8].map((v) => ({ value: v as Speed, label: `×${v}` }))}
+              value={o.speed}
+              onChange={(v) => s.setOptions({ speed: v })}
+            />
+          </div>
+          <div className="row sim-row">
+            {questionButton}
+            <button onClick={openClassView} title="Teacher mode: the particles and graphs fill the screen, with big readouts and the changes beside them">
+              <Icon name="co_present" size={20} /> Show to class
+            </button>
+          </div>
+          <div className="row sim-row">
+            <button className="small" disabled={busy} onClick={() => void save("picture")}>
+              <Icon name="save" size={18} /> Save the picture…
+            </button>
+            <button className="small" disabled={busy} onClick={() => void save("graphs")}>
+              <Icon name="save" size={18} /> Save the graphs…
+            </button>
+          </div>
+          {status && <div className="sim-status muted">{status}</div>}
         </div>
-      )}
+
+        <div className="panel">
+          <h3>Change it</h3>
+          {r.species.map((sp, i) =>
+            sp.portion ? (
+              <div className="row sim-row ce-change-row" key={sp.formula}>
+                <span className="ce-species">{sp.formula}</span>
+                {button({ change: { kind: "add", species: i }, label: "" }, `Add ${formatNumber(sp.portion, 2)} mol`)}
+                {button({ change: { kind: "remove", species: i }, label: "" }, `Remove ${formatNumber(sp.portion, 2)} mol`)}
+              </div>
+            ) : null,
+          )}
+          <div className="row sim-row">
+            {button({ change: { kind: "heat" }, label: `Heat by ${r.tStep} °C` })}
+            {button({ change: { kind: "cool" }, label: `Cool by ${r.tStep} °C` })}
+          </div>
+          {r.gas ? (
+            <>
+              <div className="row sim-row">
+                {button({ change: { kind: "compress" }, label: "Halve the volume" })}
+                {button({ change: { kind: "expand" }, label: "Double the volume" })}
+              </div>
+              <div className="row sim-row">
+                {st.catalyst ? button({ change: { kind: "catalyst", on: false }, label: "Remove the catalyst" }) : button({ change: { kind: "catalyst", on: true }, label: "Add a catalyst" })}
+              </div>
+            </>
+          ) : (
+            <div className="ce-cobalt-changes">
+              {button({ change: { kind: "hcl" }, label: `Add ${formatNumber(COBALT.hcl.volume * 1000, 0)} cm³ concentrated HCl` })}
+              {button({ change: { kind: "water" }, label: `Add ${formatNumber(COBALT.water * 1000, 0)} cm³ water` })}
+              {button({ change: { kind: "agno3" }, label: "Add silver nitrate (AgNO₃)" })}
+            </div>
+          )}
+          <p className="muted sim-note">
+            Each change is marked on the graphs with a numbered dashed line. Let it reach equilibrium first (Skip to equilibrium does it at once), then change one thing
+            at a time.
+          </p>
+        </div>
+
+        <div className="panel">
+          <h3>The reaction</h3>
+          <select className="sim-select" aria-label="The reaction" value={p.reaction} onChange={(e) => s.setReaction(e.target.value as ReactionId)}>
+            {REACTION_IDS.map((id) => (
+              <option key={id} value={id}>
+                {REACTIONS[id].short}
+              </option>
+            ))}
+          </select>
+          <p className="ce-equation">
+            {r.equation} <span className="ce-dh">{enthalpy(r)}</span>
+          </p>
+          <div className="sim-field-label ce-start">Start with</div>
+          {r.species.map((sp, i) => (
+            <NumberField
+              key={sp.formula}
+              label={sp.formula}
+              unit="mol"
+              value={p.n[i]}
+              min={0}
+              max={sp.max}
+              step={sp.portion || 0.01}
+              decimals={4}
+              onChange={(v) => s.setStart({ n: p.n.map((x, j) => (j === i ? v : x)) })}
+            />
+          ))}
+          {r.gas ? (
+            <NumberField label="Volume" unit="dm³" value={p.V} min={r.vMin} max={r.vMax} step={0.5} decimals={2} onChange={(v) => s.setStart({ V: v })} />
+          ) : (
+            <NumberField label="Volume" unit="cm³" value={p.V * 1000} min={r.vMin * 1000} max={r.vMax * 1000} step={10} decimals={0} onChange={(v) => s.setStart({ V: v / 1000 })} />
+          )}
+          <NumberField label="Temperature" unit="°C" value={p.T} min={r.tMin} max={r.tMax} step={5} decimals={0} slider onChange={(v) => s.setStart({ T: Math.round(v) })} />
+          <p className="muted sim-note">A new reaction or starting condition starts a new run. Values: <Sub text={r.source} />.</p>
+        </div>
+
+        <div className="panel">
+          <h3>Display</h3>
+          <label className="sim-check">
+            <input type="checkbox" checked={o.values} onChange={(e) => s.setOptions({ values: e.target.checked })} />
+            Numbers on the graphs' axes
+          </label>
+        </div>
+      </div>
 
       <div className="sim-main">
-        <div className={`sim-board ${classView ? "class-view" : ""}`}>
+        <div className="sim-board">
           <div className="sim-canvas-box">
             <canvas
               ref={sceneRef}
@@ -533,115 +612,104 @@ export default function ChemicalEquilibrium() {
             <canvas ref={graphRef} className="sim-canvas" role="img" aria-label="Concentration against time, and the forward and reverse rates against time" />
           </div>
           {readouts}
-          {classView && (
-            <div className="sim-class-bar">
-              {runButton}
-              {changeMenu}
-              <button onClick={closeClassView} title="Back to the controls (Esc)" aria-label="Back to the controls">
-                <Icon name="close" size={20} /> Close
-              </button>
-            </div>
-          )}
         </div>
 
-        {!classView && (
-          <div className="panel sim-notes">
-            {q ? (
-              <p className="muted sim-hidden">
-                <Sub text="Question mode: the explanations, K_c and Q_c, and what each change was are hidden. Switch it off to show them." />
+        <div className="panel sim-notes">
+          {q ? (
+            <p className="muted sim-hidden">
+              <Sub text="Question mode: the explanations, K_c and Q_c, and what each change was are hidden. Switch it off to show them." />
+            </p>
+          ) : (
+            <>
+              <h3>What is happening</h3>
+              <p className="sim-now">
+                <Sub text={nowText} />
               </p>
-            ) : (
-              <>
-                <h3>What is happening</h3>
-                <p className="sim-now">
-                  <Sub text={nowText} />
+              {latest && <ChangeNotes r={r} mark={latest} index={sim.changes.length - 1} />}
+              {earlier.length > 0 && (
+                <details className="ce-earlier">
+                  <summary>
+                    The earlier change{earlier.length > 1 ? "s" : ""} ({earlier.length})
+                  </summary>
+                  {earlier.map((m, i) => (
+                    <ChangeNotes key={i} r={r} mark={m} index={i} />
+                  ))}
+                </details>
+              )}
+              {memo ? (
+                <Memo r={r} memo={memo} from={memoFrom} />
+              ) : (
+                <p className="muted ce-memo-wait">
+                  <Sub text="The K_c calculation appears here once it reaches equilibrium." />
                 </p>
-                {latest && <ChangeNotes r={r} mark={latest} index={sim.changes.length - 1} />}
-                {earlier.length > 0 && (
-                  <details className="ce-earlier">
-                    <summary>
-                      The earlier change{earlier.length > 1 ? "s" : ""} ({earlier.length})
-                    </summary>
-                    {earlier.map((m, i) => (
-                      <ChangeNotes key={i} r={r} mark={m} index={i} />
-                    ))}
-                  </details>
-                )}
-                {memo ? (
-                  <Memo r={r} memo={memo} from={memoFrom} />
-                ) : (
-                  <p className="muted ce-memo-wait">
-                    <Sub text="The K_c calculation appears here once it reaches equilibrium." />
-                  </p>
-                )}
+              )}
+            </>
+          )}
+          <h3>Exam points</h3>
+          <dl className="sim-steps">
+            <dt>Dynamic equilibrium</dt>
+            <dd>
+              In a closed system, a reversible reaction is at equilibrium when the rate of the forward reaction equals the rate of the reverse reaction. Both reactions carry
+              on, so the concentrations stay constant: constant, not equal to each other.
+            </dd>
+            <dt>A closed system</dt>
+            <dd>Nothing enters or leaves it. A reaction that gives off a gas in an open beaker never reaches equilibrium.</dd>
+            <dt>Le Chatelier</dt>
+            <dd>
+              When a system at equilibrium is disturbed (a change in concentration, pressure or temperature), it changes in the way that opposes the disturbance, until a
+              new equilibrium is reached.
+            </dd>
+            <dt>
+              <Sub text="K_c" />
+            </dt>
+            <dd>
+              <Sub text="Products over reactants: each equilibrium concentration (mol·dm⁻³) to the power of its coefficient. Solids and pure liquids, such as water as the solvent, are left out. K_c changes only with temperature." />
+            </dd>
+            <dt>
+              <Sub text="The size of K_c" />
+            </dt>
+            <dd>
+              <Sub text="K_c > 1: the equilibrium lies to the right (a high yield). K_c < 1: it lies to the left (a low yield)." />
+            </dd>
+            <dt>Pressure</dt>
+            <dd>
+              A smaller volume (a higher pressure) favours the side with fewer moles of gas; with the same number of moles of gas on both sides, it has no effect. An inert
+              gas added at constant volume changes nothing.
+            </dd>
+            <dt>Temperature</dt>
+            <dd>
+              <Sub text="Heating favours the endothermic reaction, cooling the exothermic one. It is the only change that changes K_c. Both rates rise on heating, the endothermic one more." />
+            </dd>
+            <dt>A catalyst</dt>
+            <dd>
+              <Sub text="It increases the forward and reverse rates equally: equilibrium is reached sooner, but the position of equilibrium and K_c don't change." />
+            </dd>
+            <dt>Reading the graphs</dt>
+            <dd>
+              One concentration jumps: that substance was added or removed. Every concentration jumps at once: the volume (the pressure) changed. No jumps, but the
+              curves bend: the temperature changed. Both rates jump equally and stay equal: a catalyst, or a pressure change with the same moles of gas on both sides.
+            </dd>
+            {r.id === "haber" && (
+              <>
+                <dt>The Haber process</dt>
+                <dd>
+                  A high pressure and a low temperature favour ammonia, but at a low temperature it is too slow (try 350 °C). The compromise: about 450 °C and 200 atm with
+                  an iron catalyst, the ammonia removed as it forms.
+                </dd>
               </>
             )}
-            <h3>Exam points</h3>
-            <dl className="sim-steps">
-              <dt>Dynamic equilibrium</dt>
-              <dd>
-                In a closed system, a reversible reaction is at equilibrium when the rate of the forward reaction equals the rate of the reverse reaction. Both reactions carry
-                on, so the concentrations stay constant: constant, not equal to each other.
-              </dd>
-              <dt>A closed system</dt>
-              <dd>Nothing enters or leaves it. A reaction that gives off a gas in an open beaker never reaches equilibrium.</dd>
-              <dt>Le Chatelier</dt>
-              <dd>
-                When a system at equilibrium is disturbed (a change in concentration, pressure or temperature), it changes in the way that opposes the disturbance, until a
-                new equilibrium is reached.
-              </dd>
-              <dt>
-                <Sub text="K_c" />
-              </dt>
-              <dd>
-                <Sub text="Products over reactants: each equilibrium concentration (mol·dm⁻³) to the power of its coefficient. Solids and pure liquids, such as water as the solvent, are left out. K_c changes only with temperature." />
-              </dd>
-              <dt>
-                <Sub text="The size of K_c" />
-              </dt>
-              <dd>
-                <Sub text="K_c > 1: the equilibrium lies to the right (a high yield). K_c < 1: it lies to the left (a low yield)." />
-              </dd>
-              <dt>Pressure</dt>
-              <dd>
-                A smaller volume (a higher pressure) favours the side with fewer moles of gas; with the same number of moles of gas on both sides, it has no effect. An inert
-                gas added at constant volume changes nothing.
-              </dd>
-              <dt>Temperature</dt>
-              <dd>
-                <Sub text="Heating favours the endothermic reaction, cooling the exothermic one. It is the only change that changes K_c. Both rates rise on heating, the endothermic one more." />
-              </dd>
-              <dt>A catalyst</dt>
-              <dd>
-                <Sub text="It increases the forward and reverse rates equally: equilibrium is reached sooner, but the position of equilibrium and K_c don't change." />
-              </dd>
-              <dt>Reading the graphs</dt>
-              <dd>
-                One concentration jumps: that substance was added or removed. Every concentration jumps at once: the volume (the pressure) changed. No jumps, but the
-                curves bend: the temperature changed. Both rates jump equally and stay equal: a catalyst, or a pressure change with the same moles of gas on both sides.
-              </dd>
-              {r.id === "haber" && (
-                <>
-                  <dt>The Haber process</dt>
-                  <dd>
-                    A high pressure and a low temperature favour ammonia, but at a low temperature it is too slow (try 350 °C). The compromise: about 450 °C and 200 atm with
-                    an iron catalyst, the ammonia removed as it forms.
-                  </dd>
-                </>
-              )}
-            </dl>
-            <p className="muted sim-note">
-              <Sub
-                text={
-                  "The model: the reaction's own rate laws, with k_f/k_r = K_c. Heating speeds up both reactions, the endothermic one more (the Arrhenius equation, with " +
-                  "activation energies smaller than the real ones, so the rates stay on the graph). The time scale is illustrative: each run settles in seconds, while a real " +
-                  "reaction takes its own time. The rate axis has no numbers for that reason. Each particle stands for a fixed amount, and the particles react both ways at the " +
-                  "model's rates."
-                }
-              />
-            </p>
-          </div>
-        )}
+          </dl>
+          <p className="muted sim-note">
+            <Sub
+              text={
+                "The model: the reaction's own rate laws, with k_f/k_r = K_c. Heating speeds up both reactions, the endothermic one more (the Arrhenius equation, with " +
+                "activation energies smaller than the real ones, so the rates stay on the graph). The time scale is illustrative: each run settles in seconds, while a real " +
+                "reaction takes its own time. The rate axis has no numbers for that reason. Each particle stands for a fixed amount, and the particles react both ways at the " +
+                "model's rates."
+              }
+            />
+          </p>
+        </div>
       </div>
     </div>
   );

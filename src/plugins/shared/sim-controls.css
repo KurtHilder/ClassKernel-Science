@@ -14,7 +14,6 @@
 
 /* The layout the three simulations share: controls left, the board and the memo right. */
 .sim-tool { display: grid; grid-template-columns: minmax(300px, 360px) 1fr; gap: 16px; height: 100%; }
-.sim-tool.class-view { display: block; }
 .sim-controls { overflow-y: auto; padding-right: 4px; }
 .sim-controls .panel { padding: 14px; }
 .sim-controls h3, .sim-main h3 { font-size: 14px; margin-bottom: 10px; }
@@ -38,16 +37,6 @@
 .sim-readout-label { font-size: 12px; color: var(--text-dim); }
 .sim-readout-value { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
 
-/* Shown to the class: the board fills the screen, with a bar of buttons along the bottom. */
-.sim-board.class-view {
-  position: fixed; inset: 0; z-index: var(--z-class-view); border-radius: 0; padding: 20px 24px 76px;
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 14px;
-}
-.sim-board.class-view .sim-canvas-box { align-items: center; }
-.sim-board.class-view .sim-readouts { grid-column: 1 / -1; justify-content: center; }
-.sim-board.class-view .sim-readout-value { font-size: 26px; }
-.sim-class-bar { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; white-space: nowrap; z-index: calc(var(--z-class-view) + 1); }
-
 .sim-notes { padding: 14px 18px; }
 .sim-now { font-size: 14px; font-weight: 600; margin: 0 0 12px; }
 .sim-hidden { font-size: 13px; margin: 0; }
@@ -56,4 +45,3 @@
   .sim-tool { grid-template-columns: 1fr; overflow-y: auto; }
   .sim-controls, .sim-main { overflow: visible; }
 }
-.sim-board.class-view .sim-wide { grid-column: 1 / -1; }

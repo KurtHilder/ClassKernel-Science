@@ -814,6 +814,34 @@ test.describe("reaction rates", () => {
     await page.getByRole("button", { name: "Save the graphs…" }).click();
     expect((await download).suggestedFilename()).toBe("reaction_rate_graphs.png");
   });
+
+  test("teacher mode: keep a run, warm the next one, and the line explains the difference; two changes at once aren't a fair test", async ({ page }) => {
+    await page.getByRole("button", { name: "×8" }).click();
+    await page.getByRole("button", { name: "Run", exact: true }).click();
+    await page.waitForTimeout(600);
+    await page.getByRole("button", { name: "Pause" }).click();
+    await page.getByRole("button", { name: "Show to class" }).click();
+    const tm = page.getByRole("dialog", { name: "Collision Theory: teacher mode" });
+    await expect(tm.locator(".rr-tm canvas")).toHaveCount(2);
+    const now = tm.locator(".tm-now");
+    await tm.getByRole("button", { name: "Keep this run" }).click();
+    await expect(tm).toContainText(/Dashed: 25 °C, 1 mol·dm⁻³, one lump/);
+    await expect(now).toContainText("Press Run.");
+    // Warmer: the slider flashes what it changes, and once it runs the line says why it is faster.
+    await tm.getByRole("slider", { name: /Temperature/ }).fill("60");
+    await expect(tm.locator('[data-readout="hot"].tm-flash')).toHaveCount(1);
+    await tm.getByRole("button", { name: "Run", exact: true }).click();
+    await expect(now).toContainText("Higher temperature: the particles have more kinetic energy");
+    await tm.getByRole("button", { name: "Pause" }).click();
+    // A second condition changed as well: not a fair comparison.
+    await tm.getByRole("slider", { name: /Acid concentration/ }).fill("2");
+    await expect(now).toContainText("More than one condition differs from the dashed run");
+    await tm.getByRole("button", { name: "Question mode" }).click();
+    await expect(tm.locator('[data-readout="r0"] .tm-readout-value')).toHaveText("?");
+    await expect(now).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(tm).toHaveCount(0);
+  });
 });
 
 test.describe("chemical equilibrium", () => {
@@ -880,6 +908,43 @@ test.describe("chemical equilibrium", () => {
     await expect(page.locator(".sim-notes")).toContainText("at equilibrium. The forward and reverse rates are equal");
     await page.getByRole("button", { name: "Pause" }).click();
     await expect(page.getByRole("button", { name: "Carry on" })).toBeVisible();
+  });
+
+  test("teacher mode: the particles above the graphs; each change flashes what it moved, and the line gives Le Chatelier's reason", async ({ page }) => {
+    await page.getByRole("button", { name: "Skip to equilibrium" }).click();
+    await page.getByRole("button", { name: "Show to class" }).click();
+    const tm = page.getByRole("dialog", { name: "Chemical Equilibrium: teacher mode" });
+    await expect(tm.locator(".ce-tm canvas")).toHaveCount(2);
+    const value = (id: string) => tm.locator(`[data-readout="${id}"] .tm-readout-value`);
+    const now = tm.locator(".tm-now");
+    await expect(value("qc")).toHaveText(await value("kc").innerText());
+    await expect(now).toContainText("at equilibrium");
+    // Halving the volume: every concentration and the pressure jump at once.
+    await tm.getByRole("button", { name: "Halve the volume" }).click();
+    await expect(tm.locator('[data-readout="p"].tm-flash')).toHaveCount(1);
+    await expect(tm.locator('[data-readout="c0"].tm-flash')).toHaveCount(1);
+    await expect(now).toContainText("the reverse reaction is favoured (2 mol of gas → 1 mol)");
+    await expect(tm.getByRole("button", { name: "Halve the volume" })).toBeDisabled();
+    // Heating: K_c changes, and only it and the temperature flash.
+    await tm.getByRole("button", { name: "Skip to equilibrium" }).click();
+    await expect(now).toContainText("at equilibrium");
+    await tm.getByRole("button", { name: "Heat by 25 °C" }).click();
+    await expect(tm.locator('[data-readout="kc"].tm-flash')).toHaveCount(1);
+    await expect(value("T")).toHaveText("50 °C");
+    await expect(value("kc")).toHaveText("0,0276");
+    await expect(now).toContainText("favouring the endothermic reaction");
+    // A substance by name: one concentration and Q_c.
+    await tm.getByRole("button", { name: "Add 0,04 mol N₂O₄" }).click();
+    await expect(tm.locator('[data-readout="c0"].tm-flash')).toHaveCount(1);
+    await expect(now).toContainText("Adding N₂O₄ increases [N₂O₄]");
+    // Question mode hides K_c, Q_c and the line.
+    await tm.getByRole("button", { name: "Question mode" }).click();
+    await expect(value("kc")).toHaveText("?");
+    await expect(value("qc")).toHaveText("?");
+    await expect(now).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(tm).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Show the answers" })).toBeVisible();
   });
 });
 
@@ -1058,6 +1123,39 @@ test.describe("particle model", () => {
     const cm = Number((await readout(page, "The white ring").innerText()).match(/^\d+/)![0]);
     expect(cm).toBeGreaterThan(50);
     await expect(notes(page)).toContainText("That is nearer the HCl end: NH₃ particles are lighter");
+  });
+
+  test("teacher mode: each tab's picture, readouts and controls; a change flashes what it moves, and the line says why", async ({ page }) => {
+    await page.getByRole("button", { name: "Gas pressure" }).click();
+    await page.getByRole("button", { name: "Show to class" }).click();
+    const tm = page.getByRole("dialog", { name: "Particle Model: teacher mode" });
+    await expect(tm.locator(".pm-tm canvas")).toHaveCount(2);
+    const value = (id: string) => tm.locator(`[data-readout="${id}"] .tm-readout-value`);
+    const now = tm.locator(".tm-now");
+    // Gas pressure: half the volume, and more gas.
+    await tm.getByRole("slider", { name: /Volume/ }).fill("50");
+    await expect(tm.locator('[data-readout="p"].tm-flash')).toHaveCount(1);
+    await expect(value("V")).toHaveText("50 cm³");
+    await expect(now).toContainText("A smaller volume: the particles have less far to go");
+    await tm.getByRole("button", { name: "Add some gas" }).click();
+    await expect(tm.locator('[data-readout="n"].tm-flash')).toHaveCount(1);
+    await expect(value("n")).toHaveText("50");
+    await expect(now).toContainText("More gas: more particles to hit the walls");
+    // Heating and cooling: the temperature and the state; Question mode hides the state.
+    await tm.getByRole("button", { name: "Heating and cooling" }).click();
+    await expect(value("T")).toContainText("°C");
+    await expect(value("state")).not.toHaveText("?");
+    await tm.getByRole("button", { name: "Question mode" }).click();
+    await expect(value("state")).toHaveText("?");
+    await expect(now).toHaveCount(0);
+    await tm.getByRole("button", { name: "Show the answers" }).click();
+    // States: the one picture, with Squash on the bar.
+    await tm.getByRole("button", { name: "States" }).click();
+    await expect(tm.locator(".pm-tm canvas")).toHaveCount(1);
+    await tm.getByRole("button", { name: "Try to squash them" }).click();
+    await expect(now).toContainText("The gas squashes to about half its volume");
+    await page.keyboard.press("Escape");
+    await expect(tm).toHaveCount(0);
   });
 
   test("gas pressure: half the volume gives about twice the pressure; Question mode hides the reading; the picture saves", async ({ page }) => {
@@ -1358,6 +1456,34 @@ test("galvanic cell: the reading follows the half-cells and the salt bridge, que
   expect((await download).suggestedFilename()).toBe("galvanic_cell_zn_ag.png");
 });
 
+test("galvanic cell in teacher mode: the cell and its reading; a weaker solution lowers it, no salt bridge reads 0 V", async ({ page }) => {
+  await openTool(page, "Galvanic Cells");
+  await page.getByRole("button", { name: "Show to class" }).click();
+  const tm = page.getByRole("dialog", { name: "Galvanic Cells: teacher mode" });
+  await expect(tm.locator("canvas.gc-canvas")).toBeVisible();
+  const value = (id: string) => tm.locator(`[data-readout="${id}"] .tm-readout-value`);
+  await expect(value("reading")).toHaveText("1,10 V");
+  await expect(value("anode")).toHaveText("Zn");
+  await expect(value("cathode")).toHaveText("Cu");
+  await expect(tm.locator(".tm-now")).toContainText("Cu²⁺ / Cu has the higher E°");
+  // Silver for copper: E°cell = 0,80 − (−0,76).
+  await tm.getByLabel("Right beaker").selectOption("ag");
+  await expect(value("e0")).toHaveText("+1,56 V");
+  // A hundred times weaker Ag⁺: the reading drops by about 0,12 V (Nernst), and the slider flashes it.
+  await tm.getByRole("slider", { name: /\[Ag⁺\]/ }).fill("-2");
+  await expect(tm.locator('[data-readout="reading"].tm-flash')).toHaveCount(1);
+  await expect(value("reading")).toHaveText("1,44 V");
+  // No salt bridge, no circuit.
+  await tm.getByLabel("Salt bridge in place").uncheck();
+  await expect(value("reading")).toHaveText("0,00 V");
+  await expect(tm.locator(".tm-now")).toContainText("Without the salt bridge the circuit is not complete");
+  await tm.getByRole("button", { name: "Question mode" }).click();
+  await expect(value("anode")).toHaveText("?");
+  await expect(tm.locator(".tm-now")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(tm).toHaveCount(0);
+});
+
 test("galvanic cell: the electrons still move with Windows set to show fewer animations", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await openTool(page, "Galvanic Cells");
@@ -1413,6 +1539,38 @@ test("electrolytic cell: what forms at each electrode, Faraday's law for a set t
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Save PNG…" }).click();
   expect((await download).suggestedFilename()).toBe("electrolysis_cucl2_c_c.png");
+});
+
+test("electrolytic cell in teacher mode: Faraday's law in the readouts, the line names what is reduced and oxidised, and why", async ({ page }) => {
+  await openTool(page, "Electrolytic Cells");
+  await page.getByRole("button", { name: "Show to class" }).click();
+  const tm = page.getByRole("dialog", { name: "Electrolytic Cells: teacher mode" });
+  await expect(tm.locator("canvas.gc-canvas")).toBeVisible();
+  const value = (id: string) => tm.locator(`[data-readout="${id}"] .tm-readout-value`);
+  await expect(tm.locator(".tm-now")).toContainText("At the cathode (−) Cu²⁺ is reduced");
+  // 2,00 A for 30 minutes at ×600: 3 600 C, 1,18 g of copper and 0,418 dm³ of chlorine, as the memo works it out.
+  await tm.getByRole("button", { name: "×600" }).click();
+  await tm.getByRole("button", { name: "Switch on" }).click();
+  await expect(value("t")).toHaveText("30 min 00 s", { timeout: 15_000 });
+  await expect(value("Q")).toHaveText("3 600 C");
+  await expect(value("cathode")).toHaveText("1,18 g Cu");
+  await expect(value("anode")).toHaveText("0,418 dm³ Cl₂");
+  await tm.getByRole("button", { name: "Question mode" }).click();
+  await expect(value("cathode")).toHaveText("?");
+  await expect(tm.locator(".tm-now")).toHaveCount(0);
+  await tm.getByRole("button", { name: "Show the answers" }).click();
+  // Dilute brine: oxygen at the anode, and the line says why.
+  await tm.getByLabel("Set-up").selectOption("nacl-dilute");
+  await expect(tm.locator(".tm-now")).toContainText("the chloride solution is dilute, so oxygen forms");
+  // Raise the pd from 0 V: no current at first.
+  await tm.getByLabel("Set-up").selectOption("brine-indicator");
+  await expect(value("V")).toHaveText("0,00 V");
+  await expect(tm.locator(".tm-now")).toContainText("No current yet");
+  await tm.getByRole("slider", { name: /Supply pd/ }).fill("6");
+  await expect(tm.locator('[data-readout="I"].tm-flash')).toHaveCount(1);
+  await expect(value("I")).not.toHaveText("0,00 A");
+  await page.keyboard.press("Escape");
+  await expect(tm).toHaveCount(0);
 });
 
 test("chemistry reference: the periodic table, its views and highlights, and an element's pop-up", async ({ page }) => {
@@ -1565,6 +1723,41 @@ test("titration: a rough titre, then accurate ones until two agree, and their av
   await expect(page.getByText("Average of the concordant titres: 25,00 cm³")).toBeVisible();
   await page.getByRole("button", { name: "Clear the titres" }).click();
   await expect(page.locator(".ti-titres")).toHaveCount(0);
+});
+
+test("titration in teacher mode: the flask beside its curve; an addition flashes the readouts, the line says where we are, Question mode hides the pH", async ({ page }) => {
+  await openTool(page, "pH Curves");
+  await page.getByLabel("Indicator").selectOption("phenolphthalein");
+  await page.getByRole("button", { name: "Show to class" }).click();
+  const tm = page.getByRole("dialog", { name: "pH Curves: teacher mode" });
+  await expect(tm).toBeVisible();
+  await expect(tm.locator(".ti-tm svg")).toHaveCount(2);
+  const value = (id: string) => tm.locator(`[data-readout="${id}"] .tm-readout-value`);
+  await expect(value("ph")).toHaveText("1,00");
+  await expect(tm.locator(".tm-now")).toContainText("Only HCl in the flask so far");
+  // An addition flashes what it changed.
+  const five = tm.getByRole("button", { name: "+5,00" });
+  await five.click();
+  await expect(tm.locator('[data-readout="added"].tm-flash')).toHaveCount(1);
+  await expect(value("added")).toHaveText("5,00 cm³");
+  await expect(tm.locator(".tm-now")).toContainText("HCl is in excess");
+  await expect(tm.locator(".tm-now")).toContainText("Phenolphthalein is colourless.");
+  for (let i = 0; i < 4; i++) await five.click();
+  await expect(value("ph")).toHaveText("7,00");
+  await expect(tm.locator(".tm-now")).toContainText("The equivalence point");
+  await expect(tm.locator(".tm-now")).toContainText("does not hydrolyse, so the pH is 7");
+  // Question mode: the pH, the concentrations and the line are hidden.
+  await tm.getByRole("button", { name: "Question mode" }).click();
+  await expect(value("ph")).toHaveText("?");
+  await expect(value("h3o")).toHaveText("?");
+  await expect(tm.locator(".tm-now")).toHaveCount(0);
+  await tm.getByRole("button", { name: "Show the answers" }).click();
+  await expect(value("ph")).toHaveText("7,00");
+  // The flask's solution changes from the panel too, and starts the titration again.
+  await tm.getByLabel("Solution in the flask").selectOption("ch3cooh");
+  await expect(value("added")).toHaveText("0,00 cm³");
+  await page.keyboard.press("Escape");
+  await expect(tm).toHaveCount(0);
 });
 
 test("titration: no stirrer to work, and the numbers take the decimal comma", async ({ page }) => {

@@ -1,9 +1,15 @@
 /* Electrolytic cell: the galvanic cell's layout (galvanic-cell.css), with a few pieces of its own. */
 .ec-stage { aspect-ratio: 1000 / 660; }
-.ec-stage.class-view { aspect-ratio: auto; }
 .ec-stop { gap: 8px; }
 .ec-stop .gc-check { margin: 0; flex: 1; }
 .ec-stop input[type="number"] { width: 72px; text-align: right; }
 .ec-clock { display: flex; flex-direction: column; gap: 2px; margin-top: 10px; font-size: 14px; font-variant-numeric: tabular-nums; }
 .ec-clock .muted { font-size: 12px; }
 .ec-candidate td { background: color-mix(in srgb, var(--accent-soft) 45%, transparent); }
+
+/* Teacher mode: the galvanic cell's stage (.gc-tm); the anode and cathode pickers together. */
+.ec-tm-pair { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px 10px; }
+.ec-tm-pair .gc-tm-label { margin: 0; }
+.ec-tm-note { font-size: 14px; color: var(--md-on-surface-variant); }
+/* The time ("3 min 25 s") and what formed at each electrode ("0,0402 dm³ Cl₂"), each on a row of its own. */
+.teacher-mode:has(.ec-tm-pair) :is([data-readout="t"], [data-readout="cathode"], [data-readout="anode"]) { grid-column: 1 / -1; }
