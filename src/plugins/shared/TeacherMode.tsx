@@ -13,7 +13,7 @@
 // layout, the remembered panel places, the gold flash and Escape. Styles in
 // teacher-mode.css.
 
-import { ButtonHTMLAttributes, PointerEvent as ReactPointerEvent, ReactNode, createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { ButtonHTMLAttributes, PointerEvent as ReactPointerEvent, ReactNode, createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Icon from "../../components/Icon";
 import Segmented from "../../components/Segmented";
 import { formatNumber } from "../numbers";
@@ -213,6 +213,41 @@ function FloatPanel({
   );
 }
 
+/**
+ * The line's height, held steady while a run changes its words by itself (melting, then a liquid
+ * warming, then boiling): it keeps the tallest height it has reached, so the controls under it
+ * don't jump about under the teacher's finger. After anything the teacher does (a click, a key,
+ * a slider) and when the window changes size, it fits its words again.
+ */
+function useSteadyHeight() {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const held = useRef({ el: null as HTMLElement | null, h: 0 });
+  const fit = useCallback((fresh: boolean) => {
+    const el = ref.current;
+    if (!el) return;
+    if (fresh || held.current.el !== el) held.current = { el, h: 0 };
+    el.style.minHeight = "";
+    held.current.h = Math.max(held.current.h, el.getBoundingClientRect().height);
+    el.style.minHeight = `${held.current.h}px`;
+  }, []);
+  useLayoutEffect(() => fit(false));
+  useEffect(() => {
+    let frame = 0;
+    // A frame later, once the change has redrawn the line.
+    const free = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => fit(true));
+    };
+    const events = ["click", "keyup", "input", "change", "resize"];
+    for (const e of events) window.addEventListener(e, free);
+    return () => {
+      cancelAnimationFrame(frame);
+      for (const e of events) window.removeEventListener(e, free);
+    };
+  }, [fit]);
+  return ref;
+}
+
 export default function TeacherMode({
   tool,
   title,
@@ -252,6 +287,7 @@ export default function TeacherMode({
   const [flashing, setFlashing] = useState<{ ids: Set<string>; n: number }>({ ids: new Set(), n: 0 });
 
   const flash = useCallback((ids: string[]) => setFlashing((f) => ({ ids: new Set(ids), n: f.n + 1 })), []);
+  const nowRef = useSteadyHeight();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -301,7 +337,7 @@ export default function TeacherMode({
     </>
   );
   const nowLine = now ? (
-    <p className="tm-now" aria-live="polite">
+    <p ref={nowRef} className="tm-now" aria-live="polite">
       {now}
     </p>
   ) : null;

@@ -1,4 +1,4 @@
-import { Page, devices } from "@playwright/test";
+import { Locator, Page, devices } from "@playwright/test";
 import { expect, test } from "./fixtures";
 
 // The simulations on every screen (src/tools/simulations.css, and the trampoline's own
@@ -79,6 +79,19 @@ async function pictures(page: Page, within: string): Promise<Box[]> {
   return last;
 }
 
+/**
+ * Scroll a button into view and measure it in one step, in the page: a running simulation can
+ * change the text above it (Particle Model's line as the ice melts), and between two steps the
+ * button would have moved.
+ */
+async function scrolledTo(button: Locator) {
+  return button.evaluate((e) => {
+    e.scrollIntoView({ block: "nearest" });
+    const r = e.getBoundingClientRect();
+    return { x: r.x, y: r.y, width: r.width, height: r.height };
+  });
+}
+
 function overlap(a: Box, b: Box) {
   return a.x < b.x + b.w - 1 && b.x < a.x + a.w - 1 && a.y < b.y + b.h - 1 && b.y < a.y + a.h - 1;
 }
@@ -156,8 +169,7 @@ test.describe("on a phone", () => {
       for (const button of await view.getByRole("button").all()) {
         if (!(await button.isVisible())) continue;
         // Wholly on the screen: teacher mode scrolls on a phone, and a half-shown button counts as shown to Playwright.
-        await button.evaluate((e) => e.scrollIntoView({ block: "nearest" }));
-        const b = (await button.boundingBox())!;
+        const b = await scrolledTo(button);
         const name = `${id}: ${(await button.textContent())?.trim() || (await button.getAttribute("aria-label"))}`;
         expect(b.x, name).toBeGreaterThanOrEqual(0);
         expect(b.x + b.width, name).toBeLessThanOrEqual(390);
@@ -188,8 +200,7 @@ test.describe("on a phone held sideways", () => {
       for (const button of await view.getByRole("button").all()) {
         if (!(await button.isVisible())) continue;
         // Wholly on the screen: teacher mode scrolls on a phone, and a half-shown button counts as shown to Playwright.
-        await button.evaluate((e) => e.scrollIntoView({ block: "nearest" }));
-        const b = (await button.boundingBox())!;
+        const b = await scrolledTo(button);
         const name = `${id}: ${(await button.textContent())?.trim() || (await button.getAttribute("aria-label"))}`;
         expect(b.x >= 0 && b.x + b.width <= width && b.y >= -1 && b.y + b.height <= height + 1, name).toBe(true);
         for (const p of await pictures(page, within)) expect(overlap({ x: b.x, y: b.y, w: b.width, h: b.height }, p), name).toBe(false);
