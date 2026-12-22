@@ -25,6 +25,60 @@ test("test timer: start, pause, resume, the pop-up elsewhere, stop", async ({ pa
   await expect(page.locator(".timer-mini")).toHaveCount(0);
 });
 
+test("test timer: a phase ends on time however late the page looks, and a reload doesn't stop the timer", async ({ page }) => {
+  await page.addInitScript(() => {
+    const start = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (when) {
+      document.documentElement.dataset.beeps = String(beeps() + 1);
+      start.call(this, when);
+    };
+    const beeps = () => Number(document.documentElement.dataset.beeps ?? 0);
+  });
+  const beeps = () => page.evaluate(() => Number(document.documentElement.dataset.beeps ?? 0));
+  const phase = page.locator(".timer-phase");
+  const popUp = page.locator(".timer-mini");
+  await page.clock.install({ time: new Date("2026-11-02T07:59:00") });
+  await page.clock.pauseAt(new Date("2026-11-02T08:00:00"));
+  await page.reload();
+
+  // 10 minutes' reading and 40 minutes' writing from 08:00, on a laptop that sleeps until 08:30.
+  await openTool(page, "Test Timer");
+  await page.locator("main button.primary", { hasText: "Start" }).click();
+  await expect(phase).toHaveText("Reading time");
+  await page.clock.fastForward("30:00");
+  await expect(phase).toHaveText("Writing time");
+  await expect(page.locator(".timer-meta")).toContainText("ends at 08:50");
+  expect(await beeps()).toBe(2);
+
+  // Reloaded: still counting, on its own page and as the pop-up elsewhere; paused, it stays paused.
+  await page.reload();
+  await expect(phase).toHaveText("Writing time");
+  await expect(page.locator(".timer-meta")).toContainText("ends at 08:50");
+  await home(page);
+  await popUp.getByRole("button", { name: "Pause" }).click();
+  await page.reload();
+  await expect(popUp).toContainText("20:00");
+  await expect(popUp).toContainText("paused");
+  await popUp.getByRole("button", { name: "Resume" }).click();
+
+  // It ends while the page is away: no late chime, and "Time's up" is there until it is closed.
+  await page.goto("about:blank");
+  await page.clock.fastForward("25:00");
+  await page.goto("/");
+  await expect(popUp).toContainText("Time's up");
+  expect(await beeps()).toBe(0);
+  await popUp.getByRole("button", { name: "Close" }).click();
+  await page.reload();
+  await expect(page.locator(".site-tool").first()).toBeVisible();
+  await expect(popUp).toHaveCount(0);
+
+  // Stopped, it is gone after a reload too.
+  await page.goto("/#/test-timer");
+  await page.locator("main button", { hasText: "Stop" }).click();
+  await page.reload();
+  await expect(page.getByLabel("Writing time (min)")).toBeVisible();
+});
+
 test("clock and stopwatch", async ({ page }) => {
   await openTool(page, "Clock");
   await expect(page.locator(".clock-plugin")).toBeVisible();

@@ -142,6 +142,11 @@ The screen shows the phase (*Reading time*, *Writing time*, then *Time's up*), t
 pause button, and tapping it (or its open button) returns to the full timer. When time is
 up the pop-up turns red and stays until you close it.
 
+**It keeps to the clock.** If the tab is out of sight or the laptop goes to sleep, a phase still ends when it should,
+and the next one counts from that moment. A laptop that is asleep, or a phone showing another app, can't chime, though.
+After a reload the timer counts on as if nothing had happened, until you press **Stop** or close the tab. Tap the page
+once after a reload, though: a browser keeps a page silent until then, so the chime wouldn't sound.
+
 ![The test timer's pop-up](images/timer-mini.png)
 
 ## Clock

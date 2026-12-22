@@ -353,7 +353,7 @@ These need no work. They're listed so that nobody has to check them again.
   - **Check it:** Open the site in two tabs, publish a new version, press **Reload** in one, then open a tool in the
     other. It should reload and open the tool.
 
-- [ ] **HIGH-03: The Test Timer can end late, and a reload loses it** (Medium, tried except the chime, shared code)
+- [x] **HIGH-03: The Test Timer can end late, and a reload loses it** (Medium, tried except the chime, shared code)
   - **Where:** `src/plugins/test-timer/timer.ts:29-38` (line 35), `src/plugins/test-timer/timerStore.ts:36-84`,
     `src/lib/chime.ts:5-9`
   - **Problem:** Writing time starts when the timer *notices* that reading time is over, not when it was over. In a
@@ -378,6 +378,10 @@ These need no work. They're listed so that nobody has to check them again.
     without Safari.
   - **Check it:** Add a unit test: 60 minutes into 10 + 180 minutes, one `tick` gives 130 minutes left. In the
     browser, start a timer and reload: it's still counting. On an iPhone or iPad, listen for the chime.
+  - **Done:** as above, and measured in Chrome with the tab hidden for 7 minutes: the chime came 15, 35 and 55 s late
+    before, and less than 1 s late now. Chrome lets a repeating clock in a hidden tab run only once a minute, but a
+    single timer set by a tap still runs on time, so the end of each phase now has one of its own. The chime on an
+    iPhone or iPad still needs a listen.
 
 - [ ] **HIGH-04: Typed work is lost on Back or reload, without warning** (Medium, tried in Question Variants and Plot
   Data, shared code)
