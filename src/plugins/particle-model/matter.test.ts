@@ -61,6 +61,23 @@ describe("a run", () => {
     expect(stateAt(water, run.E).T).toBeCloseTo(120, 6);
   });
 
+  it("stops its clock once it is over, until the heater is set again", () => {
+    const run = createRun("water");
+    stepRun(run, stages(water).top / water.power + 5);
+    // Heating water is over after 10,3 minutes; a class reads the graph for a while after that.
+    const end = run.t;
+    expect(end / 60).toBeCloseTo(10.3, 1);
+    const points = run.history.length;
+    stepRun(run, 1800);
+    expect(run.t).toBe(end);
+    expect(run.history).toHaveLength(points);
+    // Cooling it again carries on from there.
+    setHeater(run, "cool");
+    stepRun(run, 60);
+    expect(run.t).toBeCloseTo(end + 60, 6);
+    expect(stateAt(water, run.E).T).toBeLessThan(120);
+  });
+
   it("cooling mirrors heating: condensing at 100 °C, then freezing at 0 °C", () => {
     const run = createRun("water", "top");
     expect(run.heater).toBe("cool");

@@ -178,9 +178,12 @@ export function createRun(substance: SubstanceId, from: "bottom" | "top" = "bott
   return { substance, E, heater, t: 0, history: [[0, st.T, phaseName(st.phase, heater)]], stopped: null };
 }
 
-/** Move the run on by dt seconds of model time. */
+/**
+ * Move the run on by dt seconds of model time. Once the heater has switched itself off the run is over: its clock stands
+ * still, so the graph keeps its shape, until the heater is set again.
+ */
 export function stepRun(run: HeatRun, dt: number): void {
-  if (dt <= 0) return;
+  if (dt <= 0 || run.stopped) return;
   const s = SUBSTANCES[run.substance];
   const top = stages(s).top;
   const sign = run.heater === "heat" ? 1 : run.heater === "cool" ? -1 : 0;

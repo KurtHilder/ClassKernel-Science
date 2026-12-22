@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_PARAMS,
   MotorParams,
+  STEP,
   current,
   direction,
   forceOnP,
@@ -16,6 +17,7 @@ import {
   sideForce,
   startState,
   stateAt,
+  step,
   thetaAt,
   torqueCurve,
   turnedDeg,
@@ -99,6 +101,26 @@ describe("the DC motor", () => {
     expect(i).toBeGreaterThan(0);
     // And turns more slowly than without it.
     expect(Math.abs(s.omega)).toBeLessThan(Math.abs(spin(P(), 0.5).omega));
+  });
+
+  it("stays steady at its strongest settings, with back emf on", () => {
+    const p = P({ backEmf: true, voltage: 6, resistance: 0.5, field: 0.5, turns: 100, side: 0.1 });
+    /** In steps of dt: the largest current in the first two turns, and the time they take. */
+    const twoTurns = (dt: number) => {
+      let s = startState();
+      let most = 0;
+      while (s.theta > startState().theta - 4 * Math.PI && s.t < 3) {
+        s = step(p, s, true, dt);
+        most = Math.max(most, Math.abs(current(p, s.theta, s.omega, true)));
+      }
+      return { most, time: s.t };
+    };
+    const { most, time } = twoTurns(STEP);
+    // Never more than V / R, 12 A: the back emf can only take away from it.
+    expect(most).toBeLessThanOrEqual(12);
+    // As fast as the same motor in steps ten times as fine.
+    expect(time).toBeLessThan(3);
+    expect(time / twoTurns(STEP / 10).time).toBeCloseTo(1, 2);
   });
 
   it("counts the angle turned from the plane along the field, clockwise", () => {
