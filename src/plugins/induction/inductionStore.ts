@@ -1,10 +1,12 @@
 // The induction tool's set-up and results, kept outside the view so leaving
 // the screen doesn't lose the observations or the trials. This computer
-// remembers the set-up (localStorage); the results last until the app closes.
+// remembers the set-up (localStorage); the results last until the browser tab
+// is closed.
 
 import { create } from "zustand";
 import { DROP_TURNS, Speed, Supply, Trial } from "./induction";
 import { knownStep } from "../shared/timeSteps";
+import { readKept, sameShape } from "../shared/useKept";
 
 export type Tab = "push" | "drop" | "ring";
 
@@ -93,13 +95,17 @@ export interface InductionState {
 /** Each coil gets at most this many trials in the table. */
 export const TRIALS_PER_COIL = 3;
 
+type Results = Pick<InductionState, "pushLog" | "ringLog" | "trials">;
+const NO_RESULTS: Results = { pushLog: [], ringLog: [], trials: [] };
+/** One result of each kind, to hold what the tab kept against. */
+const LOG: Observation[] = [{ action: "", peak: 0 }];
+const RESULTS: Results = { pushLog: LOG, ringLog: LOG, trials: [{ turns: 0, peak: 0, magnetId: "", height: 0 }] };
+
 export const useInduction = create<InductionState>((set, get) => ({
   tab: "push",
   params: loadParams(),
   question: false,
-  pushLog: [],
-  ringLog: [],
-  trials: [],
+  ...readKept("faradays-law", "results", NO_RESULTS, (kept) => sameShape(kept, RESULTS)),
 
   setTab: (tab) => set({ tab }),
   setParams: (patch) => set({ params: { ...get().params, ...patch } }),

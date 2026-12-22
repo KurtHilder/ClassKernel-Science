@@ -1,9 +1,10 @@
 // Refraction and TIR's settings: the set-up and each one's own settings,
 // remembered in localStorage, and the block practical's readings, which last
-// for the lesson.
+// until the browser tab is closed.
 
 import { create } from "zustand";
 import { BlockReading, BlockWay, COLOURS, MEDIA, Setup, blockAngles } from "./optics";
+import { readKept, sameShape } from "../shared/useKept";
 
 export type FlatGraph = "angles" | "sines";
 
@@ -116,10 +117,17 @@ interface RefractionStore {
   clear(): void;
 }
 
+/** The readings this tab kept, unless another tab has changed the block since: they are the old block's then. */
+function keptReadings(blockN: number): BlockReading[] {
+  const none: { blockN: number; readings: BlockReading[] } = { blockN, readings: [] };
+  const kept = readKept("refraction", "practical", none, (k) => sameShape(k, { blockN, readings: [{ air: 0, glass: 0 }] }));
+  return kept.blockN === blockN ? kept.readings : [];
+}
+
 export const useRefraction = create<RefractionStore>((set, get) => ({
   params: validParams(load(PARAMS_KEY)),
   options: validOptions(load(OPTIONS_KEY)),
-  readings: [],
+  readings: keptReadings(validParams(load(PARAMS_KEY)).blockN),
   setParams: (patch) => {
     const params = validParams({ ...get().params, ...patch });
     save(PARAMS_KEY, params);

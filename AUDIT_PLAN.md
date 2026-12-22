@@ -431,7 +431,8 @@ These need no work. They're listed so that nobody has to check them again.
     of these tools; the Tilt Meter got **Clear the trials**. A cell that was running comes back paused, as far as it had
     run, and the Motion Sensor keeps its last run too. If a tool can't show what was kept for it, it breaks once and
     lets that go, so a reload starts it afresh. A browser can reopen a closed tab with the work in it, so the guide says
-    to press **Reset** first on a shared computer.
+    to press **Reset** first on a shared computer. Not listed above, but kept as well, because HIGH-02 will reload the
+    page by itself: the Stopwatch, and the readings recorded in Refraction, Gas Laws and Faraday's Law.
 
 - [x] **HIGH-05: Number boxes can use a different number from the one typed** (Small, tried, shared code)
   - **Where:**

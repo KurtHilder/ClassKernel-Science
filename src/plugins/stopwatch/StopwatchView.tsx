@@ -4,6 +4,7 @@ import { useStopwatch } from "./stopwatchStore";
 import "./stopwatch.css";
 import Icon from "../../components/Icon";
 import { modalOpen } from "../../components/Modal";
+import { keep } from "../shared/useKept";
 
 // A lab stopwatch with a seven-segment display: start, pause, lap and restart.
 // The time lives in a store, so it keeps running if the teacher leaves this
@@ -158,6 +159,7 @@ export default function StopwatchView() {
   const rows = lapRows(sw.laps);
   const lastLap = sw.laps.length ? sw.laps[sw.laps.length - 1] : 0;
   const rootRef = useRef<HTMLDivElement>(null);
+  useEffect(() => keep("stopwatch", "watch", sw), [sw]);
 
   const toggle = sw.running ? pause : start;
   const startLabel = sw.running ? "Pause" : total > 0 ? "Resume" : "Start";

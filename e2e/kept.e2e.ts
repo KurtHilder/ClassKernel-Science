@@ -272,6 +272,79 @@ const TOOLS: Tool[] = [
       await expect(page.getByRole("heading", { name: "The graph" })).toBeVisible();
     },
   },
+  {
+    name: "Stopwatch",
+    type: async (page) => {
+      await click(page, "Start");
+      await click(page, "Lap");
+    },
+    typed: async (page) => {
+      await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+      await expect(page.locator(".sw-laps tbody tr:not(.current)")).toHaveCount(1);
+    },
+    fresh: async (page) => {
+      await expect(page.getByRole("button", { name: "Start", exact: true })).toBeVisible();
+      await expect(page.locator(".sw-laps")).toHaveCount(0);
+    },
+  },
+  {
+    name: "Refraction and TIR",
+    type: async (page) => {
+      for (const angle of ["20", "60"]) {
+        await page.getByLabel("Angle in the air in °").fill(angle);
+        await click(page, "Record a reading");
+      }
+    },
+    typed: async (page) => expect(page.locator(".rf-table tbody tr")).toHaveText([/^120°13°/, /^260°35°/]),
+    fresh: async (page) => {
+      await click(page, "Semicircular block");
+      await expect(page.getByText("No readings yet.")).toBeVisible();
+    },
+  },
+  {
+    name: "Gas Laws",
+    type: async (page) => {
+      await click(page, "Record a reading");
+      await page.getByLabel("Volume, V in cm³").fill("20");
+      await click(page, "Record a reading");
+      await click(page, "Charles' law");
+      await click(page, "Record a reading");
+    },
+    typed: async (page) => {
+      const rows = page.locator(".gl-table tbody tr");
+      await click(page, "Boyle's law");
+      await expect(rows).toHaveCount(2);
+      await expect(rows.last()).toContainText("198,1");
+      await click(page, "Charles' law");
+      await expect(rows).toHaveCount(1);
+    },
+    fresh: async (page) => expect(page.getByText("No readings yet.")).toBeVisible(),
+  },
+  {
+    name: "Faraday's Law",
+    type: async (page) => {
+      await click(page, "Fast");
+      await click(page, "Push it in");
+      await expect(page.locator(".em-log tbody tr")).toHaveCount(1);
+      await click(page, "Drop");
+      await page.getByLabel("Slow motion (a tenth of real speed)").uncheck();
+      await click(page, "Drop it");
+      await click(page, "Record the first peak");
+    },
+    typed: async (page) => {
+      await click(page, "Magnet & coil");
+      await expect(page.locator(".em-log tbody tr")).toContainText("N-pole pushed into the coil, fast");
+      await click(page, "Drop");
+      await expect(page.locator(".em-trials tbody tr").first()).toContainText(/0,\d\d/);
+    },
+    fresh: async (page) => {
+      await expect(page.getByRole("button", { name: "Push it in" })).toBeVisible();
+      await expect(page.locator(".em-log tbody tr")).toHaveCount(0);
+      await click(page, "Drop");
+      await expect(page.locator(".em-trials tbody tr").first()).not.toContainText(",");
+      await click(page, "Magnet & coil");
+    },
+  },
 ];
 
 for (const { name, type, typed, fresh } of TOOLS) {
@@ -318,6 +391,32 @@ test("Reset puts back the example in Question Variants, and the empty sheet in P
   await plot.fresh(page);
   await page.reload();
   await plot.fresh(page);
+});
+
+test("a running stopwatch goes on over a reload", async ({ page }) => {
+  await openTool(page, "Stopwatch");
+  await click(page, "Start");
+  const started = Date.now();
+  await click(page, "Lap");
+  await page.reload();
+  await page.getByRole("button", { name: "Pause" }).click();
+  const waited = Date.now() - started; // the whole reload counts, though nothing was there to count it
+  const [minutes, seconds, hundredths] = (await page.locator(".sw-laps .current td").last().innerText()).split(/[:,]/).map(Number);
+  expect((minutes * 60 + seconds) * 1000 + hundredths * 10).toBeGreaterThan(waited - 500);
+});
+
+test("Refraction's readings don't come back once another tab has changed the block", async ({ page, context }) => {
+  await openTool(page, "Refraction and TIR");
+  await click(page, "Semicircular block");
+  await click(page, "Record a reading");
+  await expect(page.locator(".rf-table tbody tr")).toHaveCount(1);
+  const other = await context.newPage();
+  await other.goto(page.url());
+  await other.getByLabel("The block's refractive index in").fill("1,6");
+  await other.getByLabel("The block's refractive index in").blur();
+  await page.reload();
+  await expect(page.getByLabel("The block's refractive index in")).toHaveValue("1,6");
+  await expect(page.getByText("No readings yet.")).toBeVisible();
 });
 
 test("a cell left running comes back paused, as far as it had run", async ({ page }) => {

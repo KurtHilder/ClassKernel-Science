@@ -14,6 +14,7 @@ import Segmented from "../../components/Segmented";
 import { printCanvas, sizeCanvas } from "../shared/canvas";
 import { Memo, MemoStep, NumberField, Sub } from "../shared/SimControls";
 import TeacherMode, { TeacherReadout, TeacherSlider } from "../shared/TeacherMode";
+import { keep } from "../shared/useKept";
 import { BlockWay, COLOURS, MEDIA, SETUPS, Setup, blockAngles, blockGradient, blockMemo, criticalAngle, fibreMemo, fibreOf, flatMemo, mediumById, prismMemo, reflectance, snell } from "./optics";
 import { APP_H, APP_W, BLOCK_O, FLAT_O, GRAPH_H, GRAPH_W, Look, SMALL_H, SMALL_W, angleFrom, drawGraph, drawScene, graphTitle, prismDeviations } from "./drawing";
 import { FlatGraph, LIMITS, MAX_READINGS, RefractionParams, useRefraction } from "./refractionStore";
@@ -72,6 +73,7 @@ export default function Refraction() {
   const st = useRefraction();
   const { params: p, options: o, readings } = st;
   const q = o.question;
+  useEffect(() => keep("refraction", "practical", { blockN: p.blockN, readings }), [p.blockN, readings]);
 
   const [classView, setClassView] = useState(false);
   const [status, setStatus] = useState("");

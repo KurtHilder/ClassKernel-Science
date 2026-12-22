@@ -1,9 +1,10 @@
 // Gas Laws' settings: the law, the gas and the bath, each law's readings, and
 // what the picture and graph show. Settings are remembered in localStorage;
-// the readings last for the lesson (until the page is closed).
+// the readings last for the lesson (until the browser tab is closed).
 
 import { create } from "zustand";
 import { DEFAULT_PARAMS, GasParams, GraphKind, LIMITS, Law, Reading, takeReading } from "./gasModel";
+import { readKept, sameShape } from "../shared/useKept";
 
 interface Options {
   /** Each law's graph: the raw one (p–V, V–θ, p–θ) or its straight-line form. */
@@ -83,10 +84,15 @@ interface GasStore {
   defaults(): void;
 }
 
+/** A table with a reading in it, to hold what the tab kept against. */
+const TABLE: Reading[] = [{ p: 0, V: 0, theta: 0, n: 0 }];
+
 export const useGas = create<GasStore>((set, get) => ({
   params: validParams(load(PARAMS_KEY)),
   options: validOptions(load(OPTIONS_KEY)),
-  readings: { boyle: [], charles: [], pressure: [] },
+  readings: readKept<Record<Law, Reading[]>>("gas-laws", "readings", { boyle: [], charles: [], pressure: [] }, (kept) =>
+    sameShape(kept, { boyle: TABLE, charles: TABLE, pressure: TABLE }),
+  ),
   setParams: (patch) => {
     const params = validParams({ ...get().params, ...patch });
     save(PARAMS_KEY, params);

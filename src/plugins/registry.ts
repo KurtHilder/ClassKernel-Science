@@ -392,7 +392,7 @@ export const PLUGINS: PluginManifest[] = [
     name: "Tilt Meter",
     tagline: "Ramp angle and μₛ",
     description:
-      "Turns a phone into an angle meter for the friction practical. Zero it on the bench, lay it on the ramp and raise the ramp slowly until the block starts to slide: it reads the angle to the horizontal and tan θ, with a bubble level, and keeps the largest angle. Keep this trial records it with μₛ = tan θ; repeat for an average. Uses the phone's accelerometer; on a laptop it shows a QR code to open it on a phone. Nothing is recorded or saved.",
+      "Turns a phone into an angle meter for the friction practical. Zero it on the bench, lay it on the ramp and raise the ramp slowly until the block starts to slide: it reads the angle to the horizontal and tan θ, with a bubble level, and keeps the largest angle. Keep this trial records it with μₛ = tan θ; repeat for an average. Uses the phone's accelerometer; on a laptop it shows a QR code to open it on a phone. The trials stay on the phone, until you close the tab.",
     icon: "square_foot",
     group: "sensors",
     load: () => import("./tilt-meter/TiltMeter").then((m) => m.default),

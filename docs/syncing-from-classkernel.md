@@ -100,8 +100,10 @@ here; `graph-paper/GraphPaper.tsx`, `motion-graph/MotionGraph.tsx`, `free-body/F
 `energy-profile/EnergyProfile.tsx`; `galvanic-cell/GalvanicCell.tsx`, with `fitsCell` in `cell.ts`, and
 `electrolytic-cell/ElectrolyticCell.tsx`; `tilt-meter/TiltMeter.tsx`, with **Clear the trials**, and
 `motion-sensor/MotionSensor.tsx`, with its own `stop`. pH Curves has them in `titration/titrationStore.ts` (`START`,
-`fitsTitration`, `readKept`) and one line in `Titration.tsx`. If a sync touches those lines, keep them, and run those
-tests.
+`fitsTitration`, `readKept`) and one line in `Titration.tsx`; so do the Stopwatch, Refraction and TIR, Gas Laws and
+Faraday's Law, in `stopwatchStore.ts`, `refractionStore.ts`, `gasStore.ts` and `inductionStore.ts` (`readKept`) and one
+line (`keep`) in each one's view. The end of the Tilt Meter's description in `registry.ts` is this site's too. If a sync
+touches those lines, keep them, and run those tests.
 
 Everything else in ClassKernel (`src-tauri/`, the class pages in `src/components/` and `src/lib/`, `src/App.tsx`,
 `src/hooks/`, the rest of the user guide) was deleted on purpose and should stay deleted.

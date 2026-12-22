@@ -11,6 +11,7 @@ import { NumberField } from "../shared/SimControls";
 import TeacherMode, { TeacherReadout, TeacherSlider } from "../shared/TeacherMode";
 import TimeControls, { useStepKeys } from "../shared/TimeControls";
 import { stepTime } from "../shared/timeSteps";
+import { keep } from "../shared/useKept";
 import {
   DROP_GRAPH_H,
   DROP_GRAPH_W,
@@ -99,7 +100,8 @@ interface Episode {
 export default function InductionView() {
   const { showToast } = useAppPick("showToast");
   const s = useInduction();
-  const { tab, params: p, question: q } = s;
+  const { tab, params: p, question: q, pushLog, ringLog, trials } = s;
+  useEffect(() => keep("faradays-law", "results", { pushLog, ringLog, trials }), [pushLog, ringLog, trials]);
   const [classView, setClassView] = useState(false);
   /** Teacher mode, the drop: beside the stand, this drop's emf or the results so far. */
   const [dropGraph, setDropGraph] = useState<"drop" | "results">("drop");
