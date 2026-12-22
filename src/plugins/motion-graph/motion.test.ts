@@ -1,14 +1,19 @@
 import { describe, expect, it } from "vitest";
+import { mm } from "../png";
+import { cutOff, onEachOther, written } from "../shared/writing.fixture";
 import {
+  DEFAULT_JOURNEY,
   DEFAULT_MOTION,
   Journey,
   MotionSettings,
+  PHONE_MM,
   accelerationAt,
   analyse,
   computeMotionLayout,
   describeStage,
   distanceTravelled,
   fileNameFor,
+  paintMotion,
   positionAt,
   project,
   rangeOf,
@@ -203,5 +208,47 @@ describe("words for the numbers", () => {
   it("names the file after the title", () => {
     expect(fileNameFor(motion({ title: "A trolley on a track" }))).toBe("a_trolley_on_a_track.png");
     expect(fileNameFor(motion())).toBe("motion_graphs.png");
+  });
+});
+
+describe("on a phone", () => {
+  /** What is written, in the drawing for the page on a phone. */
+  const onPhone = (j: Journey, patch: Partial<MotionSettings> = {}) => {
+    const states = analyse(j);
+    const layout = computeMotionLayout(states, motion(patch), true);
+    return { layout, labels: written((ctx) => paintMotion(ctx, states, motion(patch), layout)) };
+  };
+
+  it("writes every label whole, and none on another, from half a second to ten thousand", () => {
+    const wrong: string[] = [];
+    for (const seconds of [0.5, 1.7, 7, 37.5, 120, 999, 3600, 10000])
+      for (const [startVelocity, endVelocity] of [[0, 0.25], [19.6, -19.6], [0, 8], [-100, 10000]])
+        for (const panelMm of [25, 45]) {
+          const { layout, labels } = onPhone({ startVelocity, startPosition: -5, stages: [{ seconds, endVelocity }] }, { panelMm });
+          const trouble = [...cutOff(labels, layout.width, layout.height), ...onEachOther(labels)];
+          if (trouble.length) wrong.push(`${seconds} s, ${startVelocity} to ${endVelocity} m·s⁻¹, ${panelMm} mm: ${trouble.join("; ")}`);
+        }
+    expect(wrong).toEqual([]);
+  });
+
+  it("is narrower, so that its letters are at least 9 pixels high in a picture 330 pixels wide", () => {
+    const { layout, labels } = onPhone(DEFAULT_JOURNEY);
+    expect(layout.width).toBe(Math.round(mm(PHONE_MM)));
+    expect((Math.min(...labels.map((l) => l.size)) * 330) / layout.width).toBeGreaterThan(9);
+    expect(onPhone(DEFAULT_JOURNEY, { widthMm: 80 }).layout.width).toBe(Math.round(mm(80)));
+  });
+
+  it("writes a long title smaller, to be seen whole", () => {
+    for (const title of ["A trolley", "A trolley going down a slope, across the floor and up the next slope"]) {
+      const { layout, labels } = onPhone(DEFAULT_JOURNEY, { title });
+      expect(labels[0].words).toBe(title);
+      expect([...cutOff(labels, layout.width, layout.height), ...onEachOther(labels)]).toEqual([]);
+    }
+  });
+
+  it("leaves a saved picture as wide as it is set", () => {
+    const layout = computeMotionLayout(analyse(DEFAULT_JOURNEY), motion({ widthMm: 150 }));
+    expect(layout.width).toBe(Math.round(mm(150)));
+    expect(layout.timeEvery).toBe(1);
   });
 });
