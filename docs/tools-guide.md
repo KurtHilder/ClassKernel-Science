@@ -198,7 +198,7 @@ Type or paste a table of readings and get the plotted graph, a least-squares lin
 
 | Section | What to do |
 | --- | --- |
-| **Readings** | Type x and y values, or paste two columns straight from a spreadsheet. Decimal commas (`0,02`) are fine. A spare empty row is always kept at the bottom; **✕** removes a reading. With no readings yet, **Try an example** fills in an Ohm's law practical to see what it does. |
+| **Readings** | Type x and y values, or paste two columns straight from a spreadsheet. Decimal commas (`0,02`) and spaces between the thousands (`1 200`) are fine. A reading that isn't a number is outlined in red and isn't plotted; after a paste, the top panel says how many lines were read and how many were left out. A spare empty row is always kept at the bottom; **✕** removes a reading. With no readings yet, **Try an example** fills in an Ohm's law practical to see what it does. |
 | **The line** | **Draw the line of best fit**, **Force it through the origin**, and **Print the gradient under the graph**. The **gradient**, **y-intercept** and **R²** show here as you type. |
 | **Labels** | The title, each axis's name and its unit (e.g. *Extension*, `m`). The gradient's unit is built from them (`N/m`). |
 | **The sheet** | Start both axes at zero, gridlines, the printed width and height in mm, and the colours of the points and the line. |

@@ -245,7 +245,7 @@ These need no work. They're listed so that nobody has to check them again.
     recording light should go out at once.
   - **Done:** as above. The browser tests are *nothing stays on* in `e2e/sensors.e2e.ts`; they cover POL-15 too.
 
-- [ ] **CRIT-03: Plot Data drops readings without saying so** (Small, tried, shared code)
+- [x] **CRIT-03: Plot Data drops readings without saying so** (Small, tried, shared code)
   - **Where:** `src/plugins/practical-graph/PracticalGraph.tsx:42-44`, `:46-55`, `:134-142`, `:219` and `:222`;
     `src/plugins/practical-graph/plot.ts:474-477` and `:484-501`
   - **Problem:** A reading written "1 200", with our thousands space, isn't read as a number, so its point silently
@@ -262,7 +262,8 @@ These need no work. They're listed so that nobody has to check them again.
         .trim()
         .replace(/^[−–]\s?/, "-")
         .replace(/(e)[−–]/i, "$1-")
-        .replace(/(\d)\s(?=\d{3}(?!\d))/g, "$1") // only a thousands space: "1 200", but not "1 200 5"
+        // A space only where it sets off thousands: "1 200", but not "1 200 5" or "0,5 200".
+        .replace(/^[+-]?\d{1,3}(\s\d{3})+(?!\d)/, (thousands) => thousands.replace(/\s/g, ""))
         .replace(",", ".");
       if (!/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(s)) return null;
       const n = Number(s);
@@ -277,14 +278,17 @@ These need no work. They're listed so that nobody has to check them again.
     Then tell the user what happened:
     - Outline a box that can't be read (`aria-invalid`) and add a line with `role="alert"`: "A reading outlined in red
       isn't a number, so it isn't plotted."
-    - After a paste, say "Read 3 pairs from the clipboard; left out 1 line without two numbers".
+    - After a paste, say "Read 3 pairs from the clipboard; left out 1 line that isn't two numbers".
     - Write pasted values back with a decimal comma. Line 140 uses `String(p.x)`, which gives a decimal point.
   - **Watch out for:** Three columns separated only by spaces are now left out, with a message. Columns copied from
-    Excel or Google Sheets are separated by tabs, so they aren't affected. A line with only "1 200" on it is still
-    read as two columns, (1; 200), because nothing shows which is meant.
+    Excel or Google Sheets are separated by tabs, so they aren't affected. A line with only "1 200" on it is read as
+    (1; 200) only when another line shows that these are pairs.
   - **Check it:** Type and paste the four readings above: all four are plotted. Type `850x` and `1 200 5`: both boxes
     are outlined. Add unit tests for `parseReading` with "1 200" (ordinary, non-breaking and narrow spaces), "−1 150",
     "12 34" and "1 200 5", and for `parseReadings` with "0,5 1 200".
+  - **Done:** as above, with a worse fault found on the way. One cell copied from Excel, such as "0,55", was read as the
+    pair (0; 55), and that pair replaced the whole table; it now goes into its own box. A single column was read as
+    pairs too, and now nothing is pasted, with a message that says why. `hasPairs` in `plot.ts` tells them apart.
 
 ## High Impact (big wins for speed or reliability)
 

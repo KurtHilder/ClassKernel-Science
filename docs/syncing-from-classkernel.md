@@ -63,6 +63,13 @@ controls and the **Time** reading in `CollisionsView.tsx`, and the sketch's time
 **Time** reading in `InductionView.tsx`. Their tests are the collisions' *choosing the moment* and the drop's *step it
 a millisecond at a time* in `e2e/tools.e2e.ts`. If a sync touches those lines, keep them, and run those tests.
 
+Plot Data reads "1 200", a true minus sign and "1,2E-3", outlines a reading that isn't a number, and tells one cell or
+one column copied from a spreadsheet from pairs of readings. The lines that do it are this site's: `parseReading`,
+`parseReadings` and `hasPairs` in `src/plugins/practical-graph/plot.ts`, `unreadable` and `handlePaste` in
+`PracticalGraph.tsx`, and the outline in `practical-graph.css`. Their tests are *one reading* and *pasted readings* in
+`plot.test.ts`, and *no reading is dropped without a word* in `e2e/tools.e2e.ts`. If a sync touches those lines, keep
+them, and run those tests.
+
 Everything else in ClassKernel (`src-tauri/`, the class pages in `src/components/` and `src/lib/`, `src/App.tsx`,
 `src/hooks/`, the rest of the user guide) was deleted on purpose and should stay deleted.
 

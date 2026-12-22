@@ -1,10 +1,13 @@
 /* Practical graph. The shared two-pane layout is in ../shared/tool-layout.css. */
 .practical-graph { --tool-controls: minmax(300px, 350px); }
-.pg-status { font-size: 13px; margin-top: 8px; word-break: break-all; }
+.pg-status { font-size: 13px; margin-top: 8px; overflow-wrap: anywhere; }
 .pg-field input:not([type="color"]) { width: 170px; }
 
 .pg-table td { padding: 3px 6px; }
 .pg-table td input { text-align: right; font-variant-numeric: tabular-nums; }
+/* A reading that isn't a number, outlined as every tool's number boxes are. */
+.practical-graph .pg-table td input[aria-invalid="true"] { border-color: var(--md-error); box-shadow: inset 0 0 0 1px var(--md-error); }
+.pg-problem { margin: 10px 0 0; font-size: 13px; color: var(--danger); }
 
 /* The numbers the practical is actually after. */
 .pg-stats { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 10px 0 0; }

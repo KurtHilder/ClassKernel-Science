@@ -73,6 +73,62 @@ test("practical graph plotter: an example fills an empty sheet, and Clear emptie
   await expect(page.getByRole("button", { name: "Try an example" })).toBeVisible();
 });
 
+test.describe("practical graph plotter: no reading is dropped without a word", () => {
+  test.beforeEach(async ({ page }) => {
+    await openTool(page, "Plot Data");
+  });
+  const boxes = (page: Page) => page.locator("main tbody input");
+  const values = (page: Page) => boxes(page).evaluateAll((all) => all.map((box) => (box as HTMLInputElement).value).filter(Boolean));
+  const readings = (page: Page) => page.locator(".pg-note").first();
+
+  test("typed: a thousands space and a true minus sign are read, and what isn't a number is outlined in red", async ({ page }) => {
+    for (const [i, text] of ["0,5", "1 200", "1,0", "2 400", "1,5", "850", "2,0", "−1 150"].entries()) await boxes(page).nth(i).fill(text);
+    await expect(readings(page)).toContainText("4 readings");
+    await expect(page.getByRole("alert")).toHaveCount(0);
+
+    const last = boxes(page).nth(7);
+    await last.fill("1 150 V");
+    await expect(readings(page)).toContainText("3 readings");
+    await expect(page.getByRole("alert")).toHaveText("A reading outlined in red isn't a number, so it isn't plotted.");
+    await expect(last).toHaveCSS("border-top-color", "rgb(186, 26, 26)"); // --md-error
+    await expect(boxes(page).nth(6)).not.toHaveCSS("border-top-color", "rgb(186, 26, 26)");
+
+    await last.fill("1 150");
+    await expect(readings(page)).toContainText("4 readings");
+    await expect(page.getByRole("alert")).toHaveCount(0);
+  });
+
+  test("pasted: it says how many lines it read and left out; one cell goes into its box, and one column is turned away", async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    const paste = async (text: string) => {
+      await page.evaluate((text) => navigator.clipboard.writeText(text), text);
+      await boxes(page).nth(1).click();
+      await page.keyboard.press("ControlOrMeta+V");
+    };
+    const says = page.locator(".pg-status");
+
+    await paste("Current\tPotential difference\n0.5\t1 200\n1,0\t2 400\n1,5\t850\n2,0\t−1 150\n");
+    await expect(says).toHaveText("Read 4 pairs from the clipboard; left out 1 line that isn't two numbers");
+    expect(await values(page)).toEqual(["0,5", "1200", "1", "2400", "1,5", "850", "2", "−1150"]);
+    await expect(readings(page)).toContainText("4 readings");
+
+    // One column: as pairs it would be (0; 55), (0; 98), and run together in one box a single number.
+    for (const column of ["0,55\n0,98\n", "200\n400\n600\n"]) {
+      await paste("0,5\t1 200\n1,0\t2 400\n");
+      await expect(says).toHaveText("Read 2 pairs from the clipboard");
+      await paste(column);
+      await expect(says).toHaveText("Nothing pasted: each line needs two numbers, x then y, with a tab or ; between them");
+      expect(await values(page)).toEqual(["0,5", "1200", "1", "2400"]);
+    }
+
+    // One cell, which a spreadsheet ends with a new line, goes into its box; the rest stays.
+    await boxes(page).nth(1).fill("");
+    await paste("0,55\r\n");
+    await expect(boxes(page).nth(1)).toHaveValue(/^0,55\s?$/);
+    await expect(readings(page)).toContainText("2 readings");
+  });
+});
+
 test.describe("block on a slope", () => {
   test.beforeEach(async ({ page }) => {
     await openTool(page, "Inclined Plane");
