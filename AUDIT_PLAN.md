@@ -708,8 +708,9 @@ These need no work. They're listed so that nobody has to check them again.
     write only `= 0 ${unit}`, with no direction.
   - **Check it:** Set Q₁ to 0: the curve lies along the axis, and the memo says "= 0 N" and no direction.
   - **Done:** as above, and in the two other places where the memo gave a 0 a direction: the net force when it is the
-    only one, and the components when it acts at an angle. Fields was built for this site, not for ClassKernel, so I had
-    wrongly marked this as shared code.
+    only one, and the components when it acts at an angle. On the board, a force or field of 0 no longer has a label,
+    which used to land on another charge and cover its + or −. Fields was built for this site, not for ClassKernel, so I
+    had wrongly marked this as shared code.
 
 - [x] **POL-04: A reading at 0° in Refraction puts "= NaN" in the memo** (Small, tried)
   - **Where:** `src/plugins/refraction/optics.ts:244-250`; wording at `:234` and `:268`

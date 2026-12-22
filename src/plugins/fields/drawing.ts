@@ -297,10 +297,16 @@ function distances(ctx: CanvasRenderingContext2D, scene: Scene, cs: Contribution
   }
 }
 
+/** The contributions that aren't 0, each with its place in the list, which gives its number and its colour. */
+const nonZero = (cs: Contribution[]) => cs.map((c, i) => ({ c, i })).filter(({ c }) => c.magnitude > 0);
+
+/** The first contribution with a direction: one of 0 has none. */
+const lead = (cs: Contribution[]): Vec => (cs.find((c) => c.magnitude > 0) ?? cs[0]).vector;
+
 /** Are the contributions all along one line (two or more of them)? */
 function alongOneLine(cs: Contribution[]): boolean {
   if (cs.length < 2) return false;
-  const u = cs[0].vector;
+  const u = lead(cs);
   return cs.every((c) => Math.abs(c.vector.x * u.y - c.vector.y * u.x) <= 1e-9 * c.magnitude * Math.hypot(u.x, u.y));
 }
 
@@ -339,9 +345,13 @@ function vectorScale(at: Vec, cs: Contribution[]): number {
   return Math.max(scale, (0.9 * SQ) / biggest);
 }
 
-/** Each contribution from the point it acts on, the tail-to-head sum (dashed) and the net (black). */
+/**
+ * Each contribution from the point it acts on, the tail-to-head sum (dashed) and the net (black). One of 0 is left out,
+ * label and all: there is nothing to draw.
+ */
 function vectors(ctx: CanvasRenderingContext2D, scene: Scene, cs: Contribution[], look: Look) {
-  if (!cs.length) return;
+  const drawn = nonZero(cs);
+  if (!drawn.length) return;
   const at = toPx(scene.target === "P" ? scene.p : scene.bodies[scene.target]);
   const net = sum(cs);
   const netSize = Math.hypot(net.x, net.y);
@@ -354,25 +364,27 @@ function vectors(ctx: CanvasRenderingContext2D, scene: Scene, cs: Contribution[]
   const crowded = (x: number, y: number) =>
     scene.bodies.some((b, i) => Math.hypot(toPx(b).x - x, toPx(b).y - y) < dotRadius(scene, i) + 22 * U) ||
     (scene.target === "P" && Math.hypot(toPx(scene.p).x - x, toPx(scene.p).y - y) < 22 * U);
-  const tip = (x0: number, y0: number, dx: number, dy: number, s: string, c: string) => {
+  // `outer`: the row furthest from the line, whose label goes outwards, clear of the next arrow in and its label.
+  const tip = (x0: number, y0: number, dx: number, dy: number, s: string, c: string, outer = false) => {
     const len = Math.hypot(dx, dy) || 1;
     const x = x0 + dx + (dx / len) * 16 * U;
     const y = y0 + dy + (dy / len) * 14 * U;
+    const n = sideOf({ x: dx, y: -dy });
     if (!crowded(x, y)) {
-      label(ctx, s, x, y, Math.abs(dx) < len * 0.3 ? "center" : dx > 0 ? "left" : "right", 16, c, "700");
+      const upright = Math.abs(dx) < len * 0.3;
+      label(ctx, s, x, y, upright && !outer ? "center" : (upright ? n.x : dx) > 0 ? "left" : "right", 16, c, "700");
       return;
     }
     // Beside the middle of the arrow instead.
-    const n = sideOf({ x: dx, y: -dy });
-    const side = alongOneLine(cs) ? -1 : 1;
+    const side = alongOneLine(cs) && !outer ? -1 : 1;
     label(ctx, s, x0 + dx / 2 + n.x * 16 * U * side, y0 + dy / 2 + n.y * 16 * U * side, "center", 16, c, "700");
   };
 
   // All along one line: each on its own row beside the line, so they don't hide one another; the net on the line.
   if (alongOneLine(cs)) {
-    const n = sideOf(cs[0].vector);
-    cs.forEach((c, i) => {
-      const off = (i + 1) * 17 * U;
+    const n = sideOf(lead(cs));
+    drawn.forEach(({ c, i }, row) => {
+      const off = (row + 1) * 17 * U;
       const x0 = at.x + n.x * off;
       const y0 = at.y + n.y * off;
       const dx = c.vector.x * scale;
@@ -381,10 +393,10 @@ function vectors(ctx: CanvasRenderingContext2D, scene: Scene, cs: Contribution[]
       ctx.fillStyle = colour(i);
       ctx.lineWidth = 3 * U;
       arrow(ctx, x0, y0, x0 + dx, y0 + dy, 13 * U);
-      tip(x0, y0, dx, dy, name(i), colour(i));
+      tip(x0, y0, dx, dy, name(i), colour(i), row === drawn.length - 1);
     });
   } else {
-    cs.forEach((c, i) => {
+    drawn.forEach(({ c, i }) => {
       const dx = c.vector.x * scale;
       const dy = -c.vector.y * scale;
       ctx.strokeStyle = colour(i);
@@ -394,14 +406,14 @@ function vectors(ctx: CanvasRenderingContext2D, scene: Scene, cs: Contribution[]
       tip(at.x, at.y, dx, dy, name(i), colour(i));
     });
     // Tail to head: each next one from the head of the one before, dashed.
-    if (cs.length > 1) {
-      let x = at.x + cs[0].vector.x * scale;
-      let y = at.y - cs[0].vector.y * scale;
-      cs.slice(1).forEach((c, k) => {
+    if (drawn.length > 1) {
+      let x = at.x + drawn[0].c.vector.x * scale;
+      let y = at.y - drawn[0].c.vector.y * scale;
+      drawn.slice(1).forEach(({ c, i }) => {
         const dx = c.vector.x * scale;
         const dy = -c.vector.y * scale;
-        ctx.strokeStyle = colour(k + 1);
-        ctx.fillStyle = colour(k + 1);
+        ctx.strokeStyle = colour(i);
+        ctx.fillStyle = colour(i);
         ctx.lineWidth = 2 * U;
         ctx.setLineDash([7 * U, 5 * U]);
         arrow(ctx, x, y, x + dx, y + dy, 11 * U);
@@ -426,12 +438,12 @@ function vectors(ctx: CanvasRenderingContext2D, scene: Scene, cs: Contribution[]
 /** Which ways things leave the point (screen angles), so its label can go where nothing is. */
 function busyDirections(cs: Contribution[], look: BoardLook): number[] {
   const out: number[] = [];
-  if (look.vectors && !look.question && cs.length) {
-    for (const c of cs) out.push(Math.atan2(-c.vector.y, c.vector.x));
+  if (look.vectors && !look.question && nonZero(cs).length) {
+    for (const { c } of nonZero(cs)) out.push(Math.atan2(-c.vector.y, c.vector.x));
     const net = sum(cs);
     if (Math.hypot(net.x, net.y) > 0) out.push(Math.atan2(-net.y, net.x));
     if (alongOneLine(cs)) {
-      const n = sideOf(cs[0].vector);
+      const n = sideOf(lead(cs));
       out.push(Math.atan2(n.y, n.x));
     }
   }
