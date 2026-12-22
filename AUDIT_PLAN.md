@@ -585,6 +585,12 @@ These need no work. They're listed so that nobody has to check them again.
        }
        ```
 
+       **Done for the six tools open to every visitor:** Inclined Plane, Collisions, AC Generator, Collision Theory,
+       Kinematic Graphs and pH Curves. Not with the code above: letters that only grow run into each other, so each of
+       these has a narrower picture on a phone, laid out for it. The typical label is now 9,8 to 12,5 pixels high there,
+       in place of 4,4 to 6,8, and the browser test is `e2e/lettering.e2e.ts`. **Still to do:** the 15 locked tools
+       named above.
+
   - **Watch out for:** Step 3 makes labels collide in the busiest pictures: DC Motor, Gas Laws, Collision Theory,
     Molecular Shape, Photoelectric Effect, Energy on a Track and Wave Machine. There, move the side notes out of the
     picture and into the page on narrow screens. AC Generator, both cells and parts of Inclined Plane set their own

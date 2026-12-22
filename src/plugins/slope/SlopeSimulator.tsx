@@ -8,18 +8,21 @@ import { enterFullscreen, restoreWindow } from "../../lib/teachingWindow";
 import Icon from "../../components/Icon";
 import Segmented from "../../components/Segmented";
 import TeacherMode, { TeacherReadout, TeacherSlider } from "../shared/TeacherMode";
-import { sizeCanvas } from "../shared/canvas";
+import { isNarrow, sizeCanvas } from "../shared/canvas";
 import {
   FBD_PANEL_H,
   FBD_PANEL_W,
   GRAPH_H,
   GRAPH_W,
   LabelStyle,
+  LastPlaces,
   Layout,
   SKETCH_H,
   SKETCH_W,
   SMALL_GRAPH_H,
   SMALL_GRAPH_W,
+  SMALL_SKETCH_H,
+  SMALL_SKETCH_W,
   drawFbds,
   drawGraph,
   drawOneFbd,
@@ -175,6 +178,7 @@ export default function SlopeSimulator() {
   // ---------- the loop ----------
 
   const layout = useRef<Layout | null>(null);
+  const places = useRef<LastPlaces>(new Map());
   const classViewNow = useRef(false);
   classViewNow.current = classView;
   const dirty = useRef(true);
@@ -225,8 +229,11 @@ export default function SlopeSimulator() {
           st.setTilting(false);
         } else st.setParams({ angle: to });
       }
-      const target = layoutFor(st.params);
-      layout.current = layout.current ? easeLayout(layout.current, target, prefersReducedMotion() ? 1 : 1 - Math.exp(-dt * 8)) : target;
+      // On a phone: smaller scenes, with bigger writing, and the diagrams one above the other.
+      const small = isNarrow(sketchRef.current);
+      const target = layoutFor(st.params, small);
+      const from = layout.current?.w === target.w ? layout.current : target;
+      layout.current = easeLayout(from, target, prefersReducedMotion() ? 1 : 1 - Math.exp(-dt * 8));
       const settling = Math.abs(layout.current.scale - target.scale) > 0.01 || Math.abs(layout.current.ox - target.ox) > 0.1;
       if (!busyFrame && !settling && !dirty.current) return;
       dirty.current = false;
@@ -234,16 +241,17 @@ export default function SlopeSimulator() {
       const teacher = classViewNow.current;
       // As big as fits both ways: on a wide page the sketch's box is cut to leave the diagrams in view.
       const fit = teacher || !window.matchMedia(NARROW).matches;
-      const sketch = sketchRef.current && sizeCanvas(sketchRef.current, SKETCH_W, SKETCH_H, fit);
+      const sketch = sketchRef.current && (small ? sizeCanvas(sketchRef.current, SMALL_SKETCH_W, SMALL_SKETCH_H, fit) : sizeCanvas(sketchRef.current, SKETCH_W, SKETCH_H, fit));
       if (sketch) {
-        drawSketch(sketch, st.params, st.motion, fNow, layout.current, {
+        const look = {
           screen: true,
           angleValue: st.options.angleValue,
           forces: st.options.forcesInPicture,
           velocity: st.options.velocity,
           labels: st.options.labels,
           question: st.options.question,
-        });
+        };
+        drawSketch(sketch, st.params, st.motion, fNow, layout.current, look, places.current);
       }
       const fbdLook = { screen: true, labels: st.options.labels, sizes: st.options.sizes && !st.options.question };
       if (teacher) {
@@ -259,11 +267,12 @@ export default function SlopeSimulator() {
         }
         return;
       }
-      const scene = fbdScene(st.params, "row");
+      const arrangement = small ? "column" : "row";
+      const scene = fbdScene(st.params, arrangement);
       const fbd = fbdRef.current && sizeCanvas(fbdRef.current, scene.w, scene.h, false);
-      if (fbd) drawFbds(fbd, st.params, fNow, st.motion, fbdLook, "row");
-      const graph = graphRef.current && sizeCanvas(graphRef.current, GRAPH_W, GRAPH_H, false);
-      if (graph) drawGraph(graph, st.samples, true, st.options.question);
+      if (fbd) drawFbds(fbd, st.params, fNow, st.motion, fbdLook, arrangement);
+      const graph = graphRef.current && (small ? sizeCanvas(graphRef.current, SMALL_GRAPH_W, SMALL_GRAPH_H, false) : sizeCanvas(graphRef.current, GRAPH_W, GRAPH_H, false));
+      if (graph) drawGraph(graph, st.samples, true, st.options.question, small);
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);

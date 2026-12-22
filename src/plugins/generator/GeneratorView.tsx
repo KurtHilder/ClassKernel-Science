@@ -11,6 +11,8 @@ import { useTouchDrag } from "../shared/useTouchDrag";
 import { APP_H, APP_W, Across, END_VIEW, GRAPH_H, GRAPH_W, drawApparatus, drawGraphs } from "./drawing";
 import { GenParams, Kind, StartPlane, angleStep, degrees, drive, driveOmega, flux, fluxRate, outputEmf, peakEmf, position, sample, turned } from "./generator";
 import { GenOptions, GenState, GraphAxis, useGenerator } from "./generatorStore";
+import { SMALL_APP_H, SMALL_APP_W, SMALL_END_VIEW, SMALL_GRAPH_H, SMALL_GRAPH_W } from "./drawing";
+import { isNarrow } from "../shared/canvas";
 import "./generator.css";
 
 const WINDOWS = [1, 2, 4, 8].map((s) => ({ value: s, label: `${s} s` }));
@@ -245,16 +247,20 @@ export default function GeneratorView() {
     const fit = classViewNow.current;
     const peak = peakEmf(st.params);
     const scaleMax = Math.max(peak, ...st.samples.map((x) => Math.abs(x.emf)));
-    // The generator fits its box both ways: on the page the box is kept short enough for the readouts to show under it.
-    const app = appRef.current && sizeCanvas(appRef.current, APP_W, APP_H, true);
-    if (app) drawApparatus(app, st.params, st.theta, st.omega, outputEmf(st.params, st.theta, st.omega), scaleMax, { screen: true, current: st.options.current, normal: st.options.normal, big: fit });
+    // On a phone: narrower scenes, with bigger writing.
+    const small = isNarrow(appRef.current);
+    // The generator fits its box both ways: on a wide page the box is kept short enough for the readouts to show under
+    // it (generator.css). On a narrower one the box is as high as the picture, so only its width counts.
+    const both = fit || window.innerWidth > 900;
+    const app = appRef.current && (small ? sizeCanvas(appRef.current, SMALL_APP_W, SMALL_APP_H, fit) : sizeCanvas(appRef.current, APP_W, APP_H, both));
+    if (app) drawApparatus(app, st.params, st.theta, st.omega, outputEmf(st.params, st.theta, st.omega), scaleMax, { screen: true, current: st.options.current, normal: st.options.normal, big: fit && !small, small });
     // In teacher mode the graphs fill their box: narrower than on the page, so drawn on a narrower scene
     // (bigger writing for its width), and as tall as the box allows.
-    let graphW = GRAPH_W;
-    let graphH = GRAPH_H;
+    let graphW = small ? SMALL_GRAPH_W : GRAPH_W;
+    let graphH = small ? SMALL_GRAPH_H : GRAPH_H;
     const box = fit ? graphRef.current?.parentElement?.getBoundingClientRect() : null;
     if (box && box.width > 2 && box.height > 2) {
-      graphW = Math.round(Math.min(GRAPH_W, Math.max(640, box.width)));
+      if (!small) graphW = Math.round(Math.min(GRAPH_W, Math.max(640, box.width)));
       graphH = Math.round(Math.min(graphW * 2.2, Math.max(graphW * 0.6, (graphW * box.height) / box.width)));
     }
     const graph = graphRef.current && sizeCanvas(graphRef.current, graphW, graphH, fit);
@@ -267,7 +273,7 @@ export default function GeneratorView() {
         st.samples,
         st.held,
         { flux: st.params.field * st.params.area, rate: st.params.field * st.params.area * w, emf: peak },
-        { screen: true, values: st.options.values, markers: st.options.markers, big: fit },
+        { screen: true, values: st.options.values, markers: st.options.markers, big: fit, small },
         graphH,
         graphW,
       );
@@ -275,14 +281,17 @@ export default function GeneratorView() {
   };
 
   // The crank: grab it anywhere in the view along the axis and turn.
-  const toScene = (e: ReactPointerEvent<HTMLCanvasElement>) => {
+  const fromAxis = (e: ReactPointerEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
-    return { x: ((e.clientX - rect.left) / rect.width) * APP_W, y: ((e.clientY - rect.top) / rect.height) * APP_H };
+    const [w, h, view] = isNarrow(e.currentTarget) ? [SMALL_APP_W, SMALL_APP_H, SMALL_END_VIEW] : [APP_W, APP_H, END_VIEW];
+    const x = ((e.clientX - rect.left) / rect.width) * w - view.cx;
+    const y = ((e.clientY - rect.top) / rect.height) * h - view.cy;
+    return { x, y, near: Math.hypot(x, y) <= view.grab };
   };
-  const pointerAngle = (pt: { x: number; y: number }) => Math.atan2(-(pt.y - END_VIEW.cy), pt.x - END_VIEW.cx) - Math.PI / 2;
+  const pointerAngle = (pt: { x: number; y: number }) => Math.atan2(-pt.y, pt.x) - Math.PI / 2;
   const onPointerDown = (e: ReactPointerEvent<HTMLCanvasElement>) => {
-    const pt = toScene(e);
-    if (Math.hypot(pt.x - END_VIEW.cx, pt.y - END_VIEW.cy) > END_VIEW.reach + 60) return;
+    const pt = fromAxis(e);
+    if (!pt.near) return;
     e.preventDefault();
     e.currentTarget.setPointerCapture?.(e.pointerId);
     const st = useGenerator.getState();
@@ -291,9 +300,8 @@ export default function GeneratorView() {
     hand.current = { theta: st.theta, pointer: pointerAngle(pt) };
   };
   const onPointerMove = (e: ReactPointerEvent<HTMLCanvasElement>) => {
-    const pt = toScene(e);
-    const near = Math.hypot(pt.x - END_VIEW.cx, pt.y - END_VIEW.cy) <= END_VIEW.reach + 60;
-    e.currentTarget.style.cursor = hand.current ? "grabbing" : near ? "grab" : "default";
+    const pt = fromAxis(e);
+    e.currentTarget.style.cursor = hand.current ? "grabbing" : pt.near ? "grab" : "default";
     if (!hand.current) return;
     const a = pointerAngle(pt);
     hand.current = { theta: hand.current.theta + angleStep(hand.current.pointer, a), pointer: a };

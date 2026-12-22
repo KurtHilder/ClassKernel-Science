@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { formatFixed, formatNumber } from "../numbers";
 import { EquivalencePoint, Indicator, Setup, curve } from "./chemistry";
+import { Note, Place, placeNotes } from "./notes";
 import { BURETTE_CAPACITY, Reading } from "./titrationStore";
 
 /**
@@ -17,6 +18,7 @@ export default function PhGraph({
   indicator,
   readings,
   big = false,
+  phone = false,
 }: {
   setup: Setup;
   added: number;
@@ -27,14 +29,16 @@ export default function PhGraph({
   readings: Reading[];
   /** Teacher mode: bigger text, a thicker curve, and a gold dot where it is now. */
   big?: boolean;
+  /** A narrower picture, in which the writing comes out twice as big. */
+  phone?: boolean;
 }) {
-  const k = big ? 1.35 : 1;
-  const W = 640;
-  const H = 360;
-  const left = big ? 62 : 52;
-  const right = 16;
+  const k = phone ? 1.2 : big ? 1.35 : 1;
+  const W = phone ? 440 : 640;
+  const H = phone ? 340 : 360;
+  const left = phone ? 48 : big ? 62 : 52;
+  const right = phone ? 14 : 16;
   const top = 16;
-  const bottom = big ? 54 : 44;
+  const bottom = phone ? 50 : big ? 54 : 44;
   const plotW = W - left - right;
   const plotH = H - top - bottom;
   const x = (v: number) => left + (v / BURETTE_CAPACITY) * plotW;
@@ -42,6 +46,39 @@ export default function PhGraph({
 
   const points = useMemo(() => curve(setup, BURETTE_CAPACITY, 0.1), [setup]);
   const drawn = showWhole ? points : points.filter((p) => p.volume <= added + 1e-9);
+
+  // The notes: at the equivalence points and at the indicator's range.
+  const size = 11 * k;
+  const shown = (equivalence ?? []).filter((e) => e.volume <= BURETTE_CAPACITY);
+  const notes: Note[] = shown.map((e) => {
+    const after: Array<Omit<Place, "y">> = [{ x: x(e.volume) + 4, anchor: "start" }];
+    const before: typeof after = [{ x: x(e.volume) - 4, anchor: "end" }];
+    // Three rows at the top of the line, three at its foot.
+    const rows = [0, 1, 2].map((row) => top + 12 * k + row * 1.45 * size).concat([0, 1, 2].map((row) => top + plotH - 6 - row * 1.45 * size));
+    return {
+      text: `${equivalence!.length > 1 ? `Eq ${e.step}: ` : "Eq: "}${formatFixed(e.volume, 2)} cm³, pH ${formatFixed(e.pH, 1)}`,
+      places: (e.volume > BURETTE_CAPACITY * 0.7 ? [...before, ...after] : [...after, ...before]).flatMap((side) => rows.map((y) => ({ ...side, y }))),
+    };
+  });
+  if (indicator) {
+    const [above, below] = [y(indicator.high) - 4, y(indicator.low) + 4 + 0.8 * size];
+    const [end, start]: Array<Omit<Place, "y">> = [{ x: left + plotW - 6, anchor: "end" }, { x: left + 6, anchor: "start" }];
+    notes.push({
+      text: `${indicator.name} ${formatNumber(indicator.low, 1)}–${formatNumber(indicator.high, 1)}`,
+      places: [{ ...end, y: above }, { ...start, y: above }, { ...end, y: below }, { ...start, y: below }],
+    });
+  }
+  const places = placeNotes(notes, size, {
+    curve: points.map((p) => [x(p.volume), y(p.pH)]),
+    lines: shown.map((e) => x(e.volume)),
+    left,
+    right: left + plotW,
+  });
+  const note = (i: number, colour: string) => (
+    <text x={places[i].x} y={places[i].y} textAnchor={places[i].anchor} fontSize={size} fill={colour} stroke="#fff" strokeWidth={3} strokeLinejoin="round" paintOrder="stroke">
+      {notes[i].text}
+    </text>
+  );
   const path = drawn.map((p, i) => `${i === 0 ? "M" : "L"} ${x(p.volume).toFixed(1)} ${y(p.pH).toFixed(1)}`).join(" ");
 
   return (
@@ -78,23 +115,16 @@ export default function PhGraph({
       {indicator && (
         <g>
           <rect x={left} y={y(indicator.high)} width={plotW} height={y(indicator.low) - y(indicator.high)} fill={indicator.baseColour} opacity={0.18} />
-          <text x={left + plotW - 6} y={y(indicator.high) - 4} textAnchor="end" fontSize={11 * k} fill="#414942">
-            {indicator.name} {formatNumber(indicator.low, 1)}–{formatNumber(indicator.high, 1)}
-          </text>
+          {note(shown.length, "#414942")}
         </g>
       )}
-      {/* Equivalence points */}
-      {equivalence?.map((e) =>
-        e.volume <= BURETTE_CAPACITY ? (
-          <g key={e.step}>
-            <line x1={x(e.volume)} x2={x(e.volume)} y1={top} y2={top + plotH} stroke="#9c2f1f" strokeDasharray="5 4" strokeWidth={1.2} />
-            <text x={x(e.volume) + (e.volume > BURETTE_CAPACITY * 0.7 ? -4 : 4)} y={top + 12 * k} fontSize={11 * k} fill="#9c2f1f" textAnchor={e.volume > BURETTE_CAPACITY * 0.7 ? "end" : "start"}>
-              {equivalence.length > 1 ? `Eq ${e.step}: ` : "Eq: "}
-              {formatFixed(e.volume, 2)} cm³, pH {formatFixed(e.pH, 1)}
-            </text>
-          </g>
-        ) : null,
-      )}
+      {/* Equivalence points: all the lines, then the notes over them */}
+      {shown.map((e) => (
+        <line key={e.step} x1={x(e.volume)} x2={x(e.volume)} y1={top} y2={top + plotH} stroke="#9c2f1f" strokeDasharray="5 4" strokeWidth={1.2} />
+      ))}
+      {shown.map((e, i) => (
+        <g key={e.step}>{note(i, "#9c2f1f")}</g>
+      ))}
       {/* The curve */}
       {drawn.length > 1 && <path d={path} fill="none" stroke="#1f5fbf" strokeWidth={2.2 * k} />}
       {/* Recorded readings */}

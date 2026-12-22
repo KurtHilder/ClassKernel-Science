@@ -11,15 +11,26 @@
 // time — drawn as the coil turns, with an optional held trace to compare.
 
 import { Scale, formatTick, niceScale, tickValues } from "../scale";
+import { widest } from "../shared/canvas";
 import { GenParams, Sample, coilEmf, crossings, degrees, turned } from "./generator";
 
 export const APP_W = 1000;
 export const APP_H = 600;
 export const GRAPH_W = 1000;
 export const GRAPH_H = 690;
+/** On a phone: narrower scenes, so that the writing is big enough to read, with the view along the axis under the generator. */
+export const SMALL_APP_W = 490;
+export const SMALL_APP_H = 880;
+export const SMALL_GRAPH_W = 480;
+export const SMALL_GRAPH_H = 660;
 
-/** The end-on view's centre and the crank's reach, in scene units: what the view hit-tests against. */
-export const END_VIEW = { cx: 812, cy: 262, reach: 96 };
+/** The end-on view's centre, the crank's reach and how near a hand can grab it, in scene units: what the view hit-tests against. */
+export const END_VIEW = { cx: 812, cy: 262, reach: 96, grab: 156 };
+/** In the small scene the view is this much bigger, and grabbed nearer to the crank: beside it a finger scrolls the page. */
+const SMALL_VIEW = 1.3;
+export const SMALL_END_VIEW = { cx: SMALL_APP_W / 2, cy: 644, grab: 124 * SMALL_VIEW };
+/** Where the generator stands in the small scene, and how high its terminals are: closer under it than in the big one. */
+const SMALL_AT = { x: -60, y: -26, terminals: 360 };
 
 const INK = "#000";
 const FONT = "Arial, Helvetica, sans-serif";
@@ -33,6 +44,8 @@ export interface Look {
   normal: boolean;
   /** Teacher mode: the small labels bigger. */
   big?: boolean;
+  /** On a phone: drawn in the small scene. */
+  small?: boolean;
 }
 
 // ---------- small helpers ----------
@@ -181,6 +194,9 @@ function drawApparatusAt(ctx: CanvasRenderingContext2D, p: GenParams, theta: num
   ctx.lineCap = "round";
   const d = { x: -Math.sin(theta), y: Math.cos(theta) }; // from the axis towards side P, in the plane of the coil
   const emf = coilEmf(p, theta, omega);
+  const small = look.small;
+  ctx.save();
+  if (small) ctx.translate(SMALL_AT.x, SMALL_AT.y);
 
   // The poles, then the axis.
   block(ctx, -2.85, -1.6, -1.3, 1.3, -1.8, 1.8, look);
@@ -243,7 +259,7 @@ function drawApparatusAt(ctx: CanvasRenderingContext2D, p: GenParams, theta: num
   // Brushes and the leads to the terminals, then the meter between X and Y.
   ctx.strokeStyle = INK;
   ctx.lineWidth = 2;
-  const terminalY = 440;
+  const terminalY = small ? SMALL_AT.terminals : 440;
   const X = { x: 360, y: terminalY };
   const Y = { x: 170, y: terminalY };
   const brush = (c: { x: number; y: number }) => {
@@ -299,7 +315,7 @@ function drawApparatusAt(ctx: CanvasRenderingContext2D, p: GenParams, theta: num
     text(ctx, name, pt.x + (name === "X" ? 18 : -18), pt.y, "center", 20, INK, "700");
   }
   // The centre-zero meter across X and Y.
-  const mc = { x: 265, y: 515 };
+  const mc = { x: 265, y: terminalY + 75 };
   ctx.beginPath();
   ctx.moveTo(X.x, X.y + 5);
   ctx.lineTo(X.x, mc.y);
@@ -333,24 +349,41 @@ function drawApparatusAt(ctx: CanvasRenderingContext2D, p: GenParams, theta: num
   const leader = (label: string[], from: { x: number; y: number }, to: { x: number; y: number }) => {
     // Written bigger (teacher mode), the label moves right far enough to stay on the picture.
     ctx.font = `400 ${15 * labelScale}px ${FONT}`;
-    const at = { x: Math.max(to.x, 8 + Math.max(...label.map((l) => ctx.measureText(l).width))), y: to.y };
+    const edge = small ? -SMALL_AT.x : 0;
+    const at = { x: Math.max(to.x, edge + 8 + Math.max(...label.map((l) => ctx.measureText(l).width))), y: to.y };
     ctx.strokeStyle = grey;
     ctx.lineWidth = 1;
     line(ctx, at.x + 4, at.y, from.x, from.y);
     label.forEach((l, i) => text(ctx, l, at.x, at.y + (i - (label.length - 1) / 2) * 17 * labelScale, "right", 15, grey));
   };
   const ringFront = P3(-ringR * 0.7, ringR * 0.7, p.kind === "ac" ? ringZ[1] + 0.36 : ringZ[0] + 0.5);
-  leader(p.kind === "ac" ? ["slip rings"] : ["split-ring", "commutator"], ringFront, { x: 70, y: ringFront.y + 64 });
+  // In the small scene they stand further in: under the pole.
+  leader(p.kind === "ac" ? ["slip rings"] : ["split-ring", "commutator"], ringFront, { x: 70, y: ringFront.y + (!small ? 64 : p.kind === "ac" ? 80 : 94) });
   const brushPt = p.kind === "ac" ? P3(0, -ringR - 0.1, ringZ[1] + 0.18) : P3(-ringR - 0.12, 0, ringZ[0] + 0.25);
-  leader(["brushes"], { x: brushPt.x - 9, y: brushPt.y + 4 }, { x: 70, y: brushPt.y + 110 });
-  const coilAt = P3(2.85, 1.3, -1.8);
-  text(ctx, "coil", coilAt.x + 6, coilAt.y + 4, "left", 15, grey);
+  leader(["brushes"], { x: brushPt.x - 9, y: brushPt.y + 4 }, { x: 70, y: brushPt.y + (small && p.kind === "dc" ? 120 : 110) });
   ctx.strokeStyle = grey;
   ctx.lineWidth = 1;
-  const coilCorner = P3(R * d.x, R * d.y, -HALF_L);
-  line(ctx, coilAt.x + 2, coilAt.y + 6, coilCorner.x, coilCorner.y);
+  if (small) {
+    // Between the poles, over the middle of the coil's far end; where that end stands upright, to its top.
+    const far = P3(0, 0, -HALF_L);
+    text(ctx, "coil", far.x, 44, "center", 15, grey);
+    line(ctx, far.x, 54, far.x, far.y - (Math.abs(d.x) < 0.05 ? R * S3 : 0));
+  } else {
+    const coilAt = P3(2.85, 1.3, -1.8);
+    text(ctx, "coil", coilAt.x + 6, coilAt.y + 4, "left", 15, grey);
+    const coilCorner = P3(R * d.x, R * d.y, -HALF_L);
+    line(ctx, coilAt.x + 2, coilAt.y + 6, coilCorner.x, coilCorner.y);
+  }
+  ctx.restore();
 
+  ctx.save();
+  if (small) {
+    ctx.translate(SMALL_END_VIEW.cx, SMALL_END_VIEW.cy);
+    ctx.scale(SMALL_VIEW, SMALL_VIEW);
+    ctx.translate(-END_VIEW.cx, -END_VIEW.cy);
+  }
   drawEndView(ctx, p, theta, emf, peak, look);
+  ctx.restore();
 }
 
 /** The coil seen along its axis from the ring end, with the crank. */
@@ -361,9 +394,15 @@ function drawEndView(ctx: CanvasRenderingContext2D, p: GenParams, theta: number,
   // A frame round it, and its title.
   ctx.strokeStyle = "#cfd6dd";
   ctx.lineWidth = 1;
-  ctx.strokeRect(cx - 178, 36, 356, 520);
-  text(ctx, "Seen along the axis,", cx, 56, "center", 15, look.screen ? "#455a64" : INK);
-  text(ctx, `from the ${p.kind === "ac" ? "slip rings" : "commutator"}`, cx, 75, "center", 15, look.screen ? "#455a64" : INK);
+  const from = `from the ${p.kind === "ac" ? "slip rings" : "commutator"}`;
+  if (look.small) {
+    ctx.strokeRect(cx - 178, cy - 148, 356, 320);
+    text(ctx, `Seen along the axis, ${from}`, cx, cy - 130, "center", 15, look.screen ? "#455a64" : INK);
+  } else {
+    ctx.strokeRect(cx - 178, 36, 356, 520);
+    text(ctx, "Seen along the axis,", cx, 56, "center", 15, look.screen ? "#455a64" : INK);
+    text(ctx, from, cx, 75, "center", 15, look.screen ? "#455a64" : INK);
+  }
   // The poles, with curved faces.
   ctx.strokeStyle = INK;
   ctx.lineWidth = 2;
@@ -417,7 +456,19 @@ function drawEndView(ctx: CanvasRenderingContext2D, p: GenParams, theta: number,
     ctx.beginPath();
     ctx.arc(cx, cy, 30, Math.min(0, -tr), Math.max(0, -tr));
     ctx.stroke();
-    text(ctx, `θ = ${Math.round(Math.abs(t))}°`, cx + Math.cos(-tr / 2) * 48 + 4, cy + Math.sin(-tr / 2) * 48 - 2, "center", 15, ctx.fillStyle as string, "700");
+    const green = ctx.fillStyle as string;
+    const label = `θ = ${Math.round(Math.abs(t))}°`;
+    let at = { x: cx + Math.cos(-tr / 2) * 48 + 4, y: cy + Math.sin(-tr / 2) * 48 - 2 };
+    if (look.small) {
+      // Just beyond the arc, in the quarter between the normal and the coil: only the field runs there, and stops at it.
+      const way = tr - (Math.sign(t || 1) * Math.PI) / 4;
+      const half = widest(ctx, [label], 15) / 2;
+      const out = 36 + half * Math.abs(Math.cos(way)) + 6 * Math.abs(Math.sin(way));
+      at = { x: cx + Math.cos(way) * out, y: cy - Math.sin(way) * out };
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(at.x - half - 4, at.y - 8, 2 * half + 8, 16);
+    }
+    text(ctx, label, at.x, at.y, "center", 15, green, "700");
   }
   const sideMark = (c: { x: number; y: number }, out: boolean | null, name: string) => {
     ctx.strokeStyle = INK;
@@ -463,20 +514,25 @@ function drawEndView(ctx: CanvasRenderingContext2D, p: GenParams, theta: number,
   ctx.strokeStyle = INK;
   ctx.stroke();
 
-  // Which way it turns, under the view.
-  const arcY = cy + 178;
+  // Which way it turns, under the view: an arc and words, side by side in the small scene.
+  const turn = p.clockwise ? "Turned clockwise" : "Turned anticlockwise";
+  const arcR = look.small ? 18 : 26;
+  const arcY = cy + (look.small ? 144 : 178);
   ctx.strokeStyle = look.screen ? "#455a64" : INK;
   ctx.fillStyle = ctx.strokeStyle;
+  const arcInk = ctx.fillStyle as string;
   ctx.lineWidth = 2.2;
+  const arcX = look.small ? cx - widest(ctx, [turn], 15) / 2 - 8 : cx;
   ctx.beginPath();
-  ctx.arc(cx, arcY, 26, Math.PI * 1.15, Math.PI * 1.85);
+  ctx.arc(arcX, arcY, arcR, Math.PI * 1.15, Math.PI * 1.85);
   ctx.stroke();
   const endA = p.clockwise ? Math.PI * 1.85 : Math.PI * 1.15;
-  const ex = cx + Math.cos(endA) * 26;
-  const ey = arcY + Math.sin(endA) * 26;
+  const ex = arcX + Math.cos(endA) * arcR;
+  const ey = arcY + Math.sin(endA) * arcR;
   arrowHead(ctx, ex, ey, p.clockwise ? endA + Math.PI / 2 : endA - Math.PI / 2, 10);
-  text(ctx, p.clockwise ? "Turned clockwise" : "Turned anticlockwise", cx, arcY + 22, "center", 15, ctx.fillStyle as string);
-  if (look.screen) text(ctx, "Drag the crank to turn it by hand", cx, arcY + 50, "center", 14, "#78909c");
+  if (look.small) text(ctx, turn, arcX + arcR + 10, cy + 134, "left", 15, arcInk);
+  else text(ctx, turn, cx, arcY + 22, "center", 15, arcInk);
+  if (look.screen) text(ctx, "Drag the crank to turn it by hand", cx, look.small ? cy + 157 : arcY + 50, "center", 14, "#78909c");
 }
 
 // ---------- the graphs ----------
@@ -489,6 +545,8 @@ export interface GraphLook {
   markers: boolean;
   /** Teacher mode: bigger writing, and a gold dot where each graph is now. */
   big?: boolean;
+  /** On a phone: each graph's name above it, which leaves the axes the width. */
+  small?: boolean;
 }
 
 interface Trace {
@@ -531,7 +589,8 @@ export function drawGraphs(
   height = GRAPH_H,
   width = GRAPH_W,
 ) {
-  const k = look.big ? 1.25 : 1;
+  const small = look.small;
+  const k = look.big && !small ? 1.25 : 1;
   const sc = scales(across, [...samples, ...(held ?? [])], peaks.flux, peaks.rate, peaks.emf);
   const byAngle = across.kind === "angle";
   /** Where a sample goes along the x-axis: its time, or how far its trace had turned. */
@@ -542,13 +601,17 @@ export function drawGraphs(
     { key: "rate", label: ["ΔΦ/Δt", ""], unit: "Wb·s⁻¹", scale: sc.rate, colour: COLOURS.rate },
     { key: "emf", label: ["emf", ""], unit: "V", scale: sc.emf, colour: COLOURS.emf },
   ];
-  const left = Math.round(104 * k);
+  const number = (v: number, scale: Scale) => formatTick(v, scale.step).replace(/^-/, "−");
+  const longest = small ? widest(ctx, rows.flatMap((row) => tickValues(row.scale).map((v) => number(v, row.scale))), 13) : 0;
+  const left = small ? Math.max(58, longest + 12) : Math.round(104 * k);
   const right = width - 34;
-  const rowH = height / 3;
+  // On a phone the marks have a line of their own, between the first graph and its name.
+  const head = small && look.markers ? 16 : 0;
+  const rowH = (height - head) / 3;
   const marks = look.markers ? crossings(samples) : [];
   rows.forEach((row, i) => {
-    const top = i * rowH + 18 * k;
-    const bottom = (i + 1) * rowH - 34 * k;
+    const top = head + i * rowH + (small ? 28 : 18 * k);
+    const bottom = head + (i + 1) * rowH - (small ? 28 : 34 * k);
     const X = (t: number) => left + (t / sc.t.max) * (right - left);
     const Y = (v: number) => bottom - ((v - row.scale.min) / (row.scale.max - row.scale.min)) * (bottom - top);
     // Grid and numbers.
@@ -571,10 +634,11 @@ export function drawGraphs(
         if (sparse && v !== ys[0] && v !== ys[ys.length - 1] && Math.abs(v) > 1e-12) continue;
         ctx.textAlign = "right";
         ctx.textBaseline = "middle";
-        ctx.fillText(formatTick(v, row.scale.step).replace(/^-/, "−"), left - 8, Y(v));
+        ctx.fillText(number(v, row.scale), left - 8, Y(v));
       }
     }
     // Where the coil was perpendicular or parallel to the field.
+    let signed = -Infinity;
     for (const m of marks) {
       const mx = byAngle ? turned(current.clockwise, samples[0].theta, m.theta) : m.t;
       if (mx < -1e-9 || mx > sc.t.max + 1e-9) continue;
@@ -582,7 +646,10 @@ export function drawGraphs(
       ctx.setLineDash([3, 4]);
       line(ctx, X(mx), top, X(mx), bottom);
       ctx.setLineDash([]);
-      if (i === 0) text(ctx, m.kind === "perpendicular" ? "⊥" : "∥", X(mx), top - 8, "center", 13 * k, m.kind === "perpendicular" ? COLOURS.flux : COLOURS.emf, "700");
+      // On a phone, over a long time, only the signs that have room.
+      if (i > 0 || (small && X(mx) < signed + 15)) continue;
+      signed = X(mx);
+      text(ctx, m.kind === "perpendicular" ? "⊥" : "∥", X(mx), top - 8, "center", 13 * k, m.kind === "perpendicular" ? COLOURS.flux : COLOURS.emf, "700");
     }
     // Axes, with the time axis along zero.
     ctx.strokeStyle = INK;
@@ -593,8 +660,12 @@ export function drawGraphs(
     line(ctx, left, Y(0), right + 10, Y(0));
     arrowHead(ctx, right + 16, Y(0), 0, 9);
     text(ctx, byAngle ? "angle of rotation (°)" : "t (s)", right + 4, Y(0) + 18 * k, "right", 14 * k, INK);
-    subText(ctx, row.label[0], row.label[1], 44 * k, (top + bottom) / 2 - 10 * k, 19 * k, look.screen ? row.colour : INK);
-    text(ctx, `(${row.unit})`, 44 * k, (top + bottom) / 2 + 13 * k, "center", 13 * k, look.screen ? "#5f6b76" : INK);
+    if (small) {
+      text(ctx, `${row.label[0]} (${row.unit})`, left + 12, top - 14 - (i === 0 ? head : 0), "left", 16, look.screen ? row.colour : INK, "700");
+    } else {
+      subText(ctx, row.label[0], row.label[1], 44 * k, (top + bottom) / 2 - 10 * k, 19 * k, look.screen ? row.colour : INK);
+      text(ctx, `(${row.unit})`, 44 * k, (top + bottom) / 2 + 13 * k, "center", 13 * k, look.screen ? "#5f6b76" : INK);
+    }
     // The traces: held (dashed), then this sweep.
     const traces: Trace[] = [];
     if (held?.length) traces.push({ samples: held, colour: look.screen ? COLOURS.held : "#777", dashed: true, clockwise: byAngle ? across.heldClockwise : true });

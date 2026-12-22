@@ -93,6 +93,13 @@ message or a pull request.
 Both run in CI on every pull request, and again before the site is published (`.github/workflows/test.yml`). A branch
 without a pull request is tested only when you start them by hand: **Actions → Test → Run workflow**.
 
+**Lettering on a phone.** `e2e/lettering.e2e.ts` opens a list of tools at a phone's size and checks that the typical
+label in their pictures is at least 9 pixels high, and every label whole and clear of the others. The unit tests of the
+drawings check the last two over many more settings, with `src/plugins/shared/writing.fixture.ts`, a canvas that
+remembers what is written on it and where. These tools have a narrower picture for a phone, laid out for it (`isNarrow`
+in `src/plugins/shared/canvas.ts`, or `usePhone` where the page itself has to know); once another tool has one, add it
+to the list.
+
 ## The tools guide's pictures
 
 The pictures in [`docs/images/`](images/) come from `scripts/screenshots/tools.shots.ts`. It is a Playwright script

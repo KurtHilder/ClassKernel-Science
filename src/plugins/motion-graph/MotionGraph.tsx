@@ -5,12 +5,14 @@ import { canvasToPng } from "../png";
 import { formatNumber } from "../numbers";
 import DecimalInput from "../shared/DecimalInput";
 import { useKept } from "../shared/useKept";
+import { usePhone } from "../shared/usePhone";
 import {
   DEFAULT_JOURNEY,
   DEFAULT_MOTION,
   GraphMode,
   Journey,
   MotionSettings,
+  PHONE_MM,
   Quantity,
   analyse,
   computeMotionLayout,
@@ -86,6 +88,7 @@ export default function MotionGraph() {
   const [v, setV] = useKept<MotionSettings>("kinematic-graphs", "figure", DEFAULT_MOTION);
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
+  const phone = usePhone();
 
   const set = <K extends keyof MotionSettings>(key: K, value: MotionSettings[K]) =>
     setV((prev) => ({ ...prev, [key]: value }));
@@ -96,9 +99,9 @@ export default function MotionGraph() {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || layout.tooLarge || layout.empty) return;
-    const timer = setTimeout(() => drawMotion(canvas, states, v), 90);
+    const timer = setTimeout(() => drawMotion(canvas, states, v, phone), 90);
     return () => clearTimeout(timer);
-  }, [states, v, layout.tooLarge, layout.empty]);
+  }, [states, v, phone, layout.tooLarge, layout.empty]);
 
   const setStage = (i: number, patch: Partial<{ seconds: number; endVelocity: number }>) =>
     setJourney((prev) => ({
@@ -116,7 +119,8 @@ export default function MotionGraph() {
     setJourney((prev) => ({ ...prev, stages: prev.stages.filter((_, j) => j !== i) }));
 
   const save = async () => {
-    const canvas = canvasRef.current;
+    // On a phone the picture on the page is narrower than the one to save.
+    const canvas = phone ? document.createElement("canvas") : canvasRef.current;
     if (!canvas || layout.tooLarge || layout.empty) return;
     setBusy(true);
     setStatus("Saving…");
@@ -271,6 +275,7 @@ export default function MotionGraph() {
           </label>
           <p className="muted mg-note tail">
             Saved at 300 dpi, {formatNumber(v.widthMm)} mm wide on the page.
+            {phone && v.widthMm > PHONE_MM && " On this small screen it is drawn narrower, so that you can read it."}
           </p>
         </div>
       </div>

@@ -241,6 +241,8 @@ const TITLE_MM = 4.6;
 const LABEL_MM = 3.4;
 const TICK_MM = 2.9;
 const GAP_MM = 7;
+/** On a phone the figure on the page is drawn no wider than this, so that its writing is big enough to read. */
+export const PHONE_MM = 95;
 
 export interface PanelLayout {
   quantity: Quantity;
@@ -257,20 +259,27 @@ export interface MotionLayout {
   height: number;
   left: number;
   plotW: number;
+  /** The title's middle, in pixels, and its size, in mm. */
+  titleX: number;
+  titleMm: number;
   panels: PanelLayout[];
   timeScale: Scale;
   timeTicks: number[];
+  /** 1: every time on the axis has its number; 2: every second one… */
+  timeEvery: number;
   /** Clock time at every stage boundary, for the dashed guides. */
   stageTimes: number[];
   tooLarge: boolean;
   empty: boolean;
 }
 
-export function computeMotionLayout(states: StageState[], v: MotionSettings): MotionLayout {
+/** `onPhone`: for the page on a phone, not for a saved picture. */
+export function computeMotionLayout(states: StageState[], v: MotionSettings, onPhone = false): MotionLayout {
   const wanted: Quantity[] = (["position", "velocity", "acceleration"] as Quantity[]).filter(
     (q) => v[q] !== "off",
   );
-  const width = Math.round(mm(v.widthMm));
+  const widthMm = onPhone ? Math.min(v.widthMm, PHONE_MM) : v.widthMm;
+  const width = Math.round(mm(widthMm));
   const titleH = v.title ? mm(TITLE_MM + 4) : mm(2);
   const panelH = mm(v.panelMm);
   const timeAxisH = mm(TICK_MM + LABEL_MM + 6);
@@ -298,16 +307,22 @@ export function computeMotionLayout(states: StageState[], v: MotionSettings): Mo
     ...panels.flatMap((p) => p.ticks.map((t) => formatTick(t, p.scale.step).length)),
     1,
   );
-  const left = mm(LABEL_MM + 4 + widest * TICK_MM * 0.62);
+  const left = mm(LABEL_MM + (onPhone ? 5.5 : 4) + widest * TICK_MM * 0.62);
+  const plotW = Math.max(10, width - left - mm(6));
+  const longestTime = Math.max(...timeTicks.map((t) => formatTick(t, timeScale.step).length)) * mm(TICK_MM * 0.62);
 
   return {
     width,
     height,
     left,
-    plotW: Math.max(10, width - left - mm(6)),
+    plotW,
+    // A long title is written smaller on a phone, to be seen whole.
+    titleX: onPhone ? width / 2 : left + plotW / 2,
+    titleMm: onPhone ? Math.min(TITLE_MM, (widthMm - 6) / (0.58 * Math.max(1, v.title.length))) : TITLE_MM,
     panels,
     timeScale,
     timeTicks,
+    timeEvery: onPhone ? Math.max(1, Math.ceil((longestTime * (timeTicks.length - 1)) / plotW)) : 1,
     stageTimes: states.map((s) => s.end).filter((t) => t > 0),
     tooLarge: width > MAX_CANVAS_PX || height > MAX_CANVAS_PX,
     empty: states.length === 0 || panels.length === 0,
@@ -364,10 +379,10 @@ export function paintMotion(
 
   if (v.title) {
     ctx.fillStyle = "#1b2733";
-    ctx.font = font(TITLE_MM, "600");
+    ctx.font = font(layout.titleMm, "600");
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
-    ctx.fillText(v.title, layout.left + layout.plotW / 2, mm(2));
+    ctx.fillText(v.title, layout.titleX, mm(2));
   }
 
   for (const panel of layout.panels) {
@@ -482,7 +497,7 @@ export function paintMotion(
       ctx.lineTo(Math.round(x) + 0.5, bottom + tickLen);
     }
     ctx.stroke();
-    for (const t of layout.timeTicks) {
+    for (const t of layout.timeTicks.filter((_, i) => i % layout.timeEvery === 0)) {
       const { x } = project(layout, lastPanel, { t, y: 0 });
       ctx.fillText(formatTick(t, layout.timeScale.step), x, bottom + tickLen + mm(0.8));
     }
@@ -496,8 +511,9 @@ export function drawMotion(
   canvas: HTMLCanvasElement,
   states: StageState[],
   v: MotionSettings,
+  onPhone = false,
 ): MotionLayout {
-  const layout = computeMotionLayout(states, v);
+  const layout = computeMotionLayout(states, v, onPhone);
   if (layout.tooLarge) return layout;
   canvas.width = layout.width;
   canvas.height = layout.height;
