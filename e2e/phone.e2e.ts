@@ -93,6 +93,25 @@ async function onPicture(page: Page, selector: string, w = 1, h = 1) {
   return (x: number, y: number): Spot => ({ x: box.x + (x / w) * box.width, y: box.y + (y / h) * box.height });
 }
 
+/** Where on a picture something can be grabbed: the middle of the places where the mouse pointer turns into a hand, and
+ *  half their reach across and down, all as parts of the picture. */
+async function handle(page: Page, selector: string) {
+  await onPicture(page, selector);
+  return page.locator(selector).evaluate((picture: HTMLElement) => {
+    const box = picture.getBoundingClientRect();
+    const [xs, ys]: [number[], number[]] = [[], []];
+    for (let x = 0.01; x < 1; x += 0.02)
+      for (let y = 0.01; y < 1; y += 0.02) {
+        picture.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: box.x + x * box.width, clientY: box.y + y * box.height }));
+        if (picture.style.cursor !== "grab") continue;
+        xs.push(x);
+        ys.push(y);
+      }
+    const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    return { x: (left + right) / 2, y: (top + bottom) / 2, dx: (right - left) / 4, dy: (bottom - top) / 4 };
+  });
+}
+
 test.describe("on the narrowest phone (320 pixels)", () => {
   test.use(phone("iPhone SE"));
 
@@ -178,7 +197,8 @@ test.describe("fingers on the pictures", () => {
     await drags(() => page.getByLabel("The track", { exact: true }).inputValue(), ".et-scene", [1000, 600], [500, 515], [500, 376]);
     // The crank, a quarter turn.
     await openTool(page, "AC Generator");
-    await drags(() => page.locator(".gen-app").getAttribute("aria-label"), ".gen-app", [1000, 600], [812, 358], [908, 262]);
+    const { x, y, dx, dy } = await handle(page, ".gen-app");
+    await drags(() => page.locator(".gen-app").getAttribute("aria-label"), ".gen-app", [1, 1], [x, y + dy], [x + dx, y]);
     // The magnet, halfway to the coil.
     await openTool(page, "Faraday's Law");
     await drags(() => magnet(page), ".sim-picture", [1000, 380], [120, 150], [400, 170]);
