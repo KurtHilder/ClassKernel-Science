@@ -31,3 +31,7 @@
   .tm-side .em-tm-drop .em-tm-picture { flex: none; height: min(62svh, 480px); }
   .tm-side .em-tm-drop .em-tm-graph { flex: none; height: 80vw; }
 }
+
+/* The push tab's settings: the pole, the two sliders and the range picker, one column with a gap between each. */
+.em-push-settings { display: flex; flex-direction: column; gap: 13px; }
+.em-range { display: flex; flex-direction: column; gap: 4px; min-width: 0; }

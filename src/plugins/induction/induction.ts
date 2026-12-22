@@ -72,11 +72,19 @@ export function magnetById(id: string): Magnet {
   return MAGNETS.find((m) => m.id === id) ?? MAGNETS[1];
 }
 
-/** EM-04's solenoids: 150 turns, and one with more turns, the same size. */
-export const PUSH_COILS: Coil[] = [
-  { turns: 150, radius: 0.025, length: 0.08 },
-  { turns: 300, radius: 0.025, length: 0.08 },
-];
+/** EM-04's coil turns to choose from, evenly spaced on the slider. */
+export const PUSH_TURNS = [100, 200, 300, 400, 500, 1000];
+/** EM-04's coil: the same size whatever its turns, so only N changes. */
+export const PUSH_COIL = { radius: 0.025, length: 0.08 };
+
+export function pushCoil(turns: number): Coil {
+  return { turns, ...PUSH_COIL };
+}
+
+/** The galvanometer's full-scale ranges for EM-04, V: switched by hand. */
+export const PUSH_RANGES = [0.15, 1.5];
+/** Below this emf, V, there are no induced poles, arrows or moving charges. */
+export const SHOWN_EMF = 0.003;
 
 /** EM-05's coils: 200, 400 and 800 turns, the same size, so only N changes. */
 export const DROP_TURNS = [200, 400, 800];
@@ -96,7 +104,7 @@ export const PUSH_FAR = 0.3;
 /** Pushed fully in: the magnet's centre at the coil's centre. */
 export const PUSH_IN = 0;
 
-export type Move = "push" | "pull" | "hold";
+export type Move = "push" | "pull";
 export type Speed = "slow" | "fast";
 
 /** How long a push or a pull takes, s. */
@@ -108,7 +116,6 @@ export const MOVE_TIME: Record<Speed, number> = { slow: 1.2, fast: 0.4 };
  * axis, negative to the left of the coil's centre where the magnet waits.
  */
 export function movePosition(move: Move, speed: Speed, t: number, from: number): number {
-  if (move === "hold") return from;
   const T = MOVE_TIME[speed];
   const k = Math.min(1, Math.max(0, t / T));
   const s = (1 - Math.cos(Math.PI * k)) / 2;
@@ -117,8 +124,33 @@ export function movePosition(move: Move, speed: Speed, t: number, from: number):
 }
 
 /** A scripted move lasts this long, s: the move, and half a second after it to see the needle settle. */
-export function moveDuration(move: Move, speed: Speed): number {
-  return (move === "hold" ? 1.2 : MOVE_TIME[speed]) + 0.5;
+export function moveDuration(_move: Move, speed: Speed): number {
+  return MOVE_TIME[speed] + 0.5;
+}
+
+/**
+ * Where a magnet at x rests, relative to EM-04's coil: wholly inside it, wholly
+ * outside it, or part-way in. The 1e-9 allows for rounding at the edges.
+ */
+export function restingPlace(x: number): "inside the coil" | "part-way into the coil" | "outside the coil" {
+  const half = PUSH_COIL.length / 2;
+  const magnetHalf = MAGNET_LENGTH / 2;
+  const tol = 1e-9;
+  if (Math.abs(x) + magnetHalf <= half + tol) return "inside the coil";
+  if (Math.abs(x) - magnetHalf >= half - tol) return "outside the coil";
+  return "part-way into the coil";
+}
+
+/**
+ * How the (+) charges move round the loops, turns per second, signed: positive
+ * is up the front of the coil. The current is proportional to the emf (a fixed
+ * resistance), but the speed follows its square root, so a small current still
+ * visibly moves; it is capped at 4 turns a second from 1.5 V up. Zero below
+ * SHOWN_EMF, where nothing is shown.
+ */
+export function chargeRate(emf: number): number {
+  if (Math.abs(emf) < SHOWN_EMF) return 0;
+  return -Math.sign(emf) * 4 * Math.sqrt(Math.min(Math.abs(emf), 1.5) / 1.5);
 }
 
 /**

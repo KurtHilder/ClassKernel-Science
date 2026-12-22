@@ -520,14 +520,127 @@ test.describe("electromagnetic induction", () => {
     await expect(rows).toHaveCount(2, { timeout: 5000 });
     await expect(rows.nth(1)).toContainText("right");
     await expect(page.locator(".sim-notes")).toContainText("attracting the magnet");
-    await page.getByRole("button", { name: "Hold it still" }).click();
-    await expect(rows).toHaveCount(3, { timeout: 5000 });
-    await expect(rows.nth(2)).toContainText("Magnet and coil apart and still");
-    await expect(rows.nth(2)).toContainText("none");
+    // At rest there is nothing to stop: Stop the magnet is only enabled while a push or pull runs.
+    await expect(page.getByRole("button", { name: "Stop the magnet" })).toBeDisabled({ timeout: 5000 });
     // Question mode hides the deflections and the explanation.
     await page.getByRole("button", { name: "Question mode" }).click();
     await expect(rows.nth(0).locator("td").nth(1)).toHaveText("?");
     await expect(page.locator(".sim-notes")).not.toContainText("attracting the magnet");
+  });
+
+  test("magnet and coil: stop a slow push part-way; it is held still there and can be pulled out", async ({ page }) => {
+    const stop = page.getByRole("button", { name: "Stop the magnet" });
+    const position = page.getByRole("slider", { name: "Magnet's position" });
+    await expect(stop).toBeDisabled();
+    await page.getByRole("button", { name: "Slowly", exact: true }).click();
+    await page.getByRole("button", { name: "Push it in" }).click();
+    // Once the magnet has moved off its start, stop it there, before the slow push can finish.
+    await expect.poll(async () => Number(await position.inputValue()), { timeout: 10_000 }).toBeGreaterThan(-30);
+    await expect(stop).toBeEnabled();
+    await stop.click();
+    const rows = page.locator(".em-log tbody tr");
+    await expect(rows).toHaveCount(2, { timeout: 5000 });
+    await expect(rows.nth(0)).toContainText("stopped part-way");
+    await expect(rows.nth(1)).toContainText("Magnet held still");
+    await expect(rows.nth(1)).toContainText("none");
+    // The magnet stays where it was stopped: the slider is part-way and does not move.
+    const held = Number(await position.inputValue());
+    expect(held).toBeGreaterThan(-30);
+    expect(held).toBeLessThan(0);
+    await page.waitForTimeout(300);
+    expect(Number(await position.inputValue())).toBe(held);
+    await expect(page.getByRole("button", { name: "Pull it out" })).toBeEnabled();
+    await expect(stop).toBeDisabled({ timeout: 5000 });
+  });
+
+  test("magnet and coil: the strength and turns sliders only take their stops, and the choice survives a reload", async ({ page }) => {
+    const strength = page.getByRole("slider", { name: "Magnet strength" });
+    const turns = page.getByRole("slider", { name: "Turns on the coil" });
+    await expect(strength).toHaveAttribute("aria-valuetext", "Medium");
+    await strength.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(strength).toHaveAttribute("aria-valuetext", "Strong");
+    // Past the last stop, the slider stays on Strong.
+    await page.keyboard.press("ArrowRight");
+    await expect(strength).toHaveAttribute("aria-valuetext", "Strong");
+    await page.keyboard.press("ArrowLeft");
+    await expect(strength).toHaveAttribute("aria-valuetext", "Medium");
+    await page.keyboard.press("Home");
+    await expect(strength).toHaveAttribute("aria-valuetext", "Weak");
+    await page.keyboard.press("End");
+    await expect(strength).toHaveAttribute("aria-valuetext", "Strong");
+
+    await expect(turns).toHaveAttribute("aria-valuetext", /^200$/);
+    await turns.focus();
+    await page.keyboard.press("Home");
+    const stops = [/^100$/, /^200$/, /^300$/, /^400$/, /^500$/, /^1\s?000$/];
+    for (let i = 0; i < stops.length; i++) {
+      if (i > 0) await page.keyboard.press("ArrowRight");
+      await expect(turns).toHaveAttribute("aria-valuetext", stops[i]);
+    }
+    await page.keyboard.press("ArrowRight");
+    await expect(turns).toHaveAttribute("aria-valuetext", /^1\s?000$/);
+    await page.keyboard.press("ArrowLeft");
+    await expect(turns).toHaveAttribute("aria-valuetext", /^500$/);
+
+    // The choice is remembered by this browser.
+    await page.reload();
+    await openTool(page, "Faraday's Law");
+    await expect(page.getByRole("slider", { name: "Magnet strength" })).toHaveAttribute("aria-valuetext", "Strong");
+    await expect(page.getByRole("slider", { name: "Turns on the coil" })).toHaveAttribute("aria-valuetext", /^500$/);
+  });
+
+  test("magnet and coil: a fast push at Strong on 1 000 turns, on the 1 500 mV range, reads its true peak, 1 488 mV", async ({ page }) => {
+    await page.getByRole("slider", { name: "Magnet strength" }).focus();
+    await page.keyboard.press("End");
+    await page.getByRole("slider", { name: "Turns on the coil" }).focus();
+    await page.keyboard.press("End");
+    await page.getByRole("button", { name: /^1\s?500 mV$/ }).click();
+    await page.getByRole("button", { name: "Fast", exact: true }).click();
+    await page.getByRole("button", { name: "Push it in" }).click();
+    const rows = page.locator(".em-log tbody tr");
+    await expect(rows).toHaveCount(1, { timeout: 5000 });
+    // The largest emf is the last cell of the row; its digits, without the space or the unit, give the mV.
+    const largest = Number((await rows.nth(0).locator("td").last().textContent())!.replace(/\D/g, ""));
+    expect(largest).toBeGreaterThanOrEqual(1470);
+    expect(largest).toBeLessThanOrEqual(1490);
+    await expect(rows.nth(0)).toContainText(/1\s?500 mV range/);
+  });
+
+  test("magnet and coil: dragging the position slider moves the magnet and gives an emf; at rest it is 0 mV", async ({ page }) => {
+    const position = page.getByRole("slider", { name: "Magnet's position" });
+    const emf = page.locator(".sim-readout", { hasText: "Induced emf" }).locator(".sim-readout-value");
+    const before = Number(await position.inputValue());
+    const box = (await position.boundingBox())!;
+    const y = box.y + box.height / 2;
+    // Press near the left end, where the magnet starts, then drag right, up to the coil (far from it the emf rounds to 0), in small steps as a finger would.
+    const x0 = box.x + box.width * 0.02;
+    await page.mouse.move(x0, y);
+    await page.mouse.down();
+    let sawEmf = false;
+    for (let i = 1; i <= 20; i++) {
+      await page.mouse.move(x0 + (box.width * 0.9 * i) / 20, y);
+      await page.waitForTimeout(40);
+      if ((await emf.textContent()) !== "0 mV") sawEmf = true;
+    }
+    await page.mouse.up();
+    expect(sawEmf).toBe(true);
+    await expect.poll(async () => Number(await position.inputValue()), { timeout: 5000 }).toBeGreaterThan(before);
+    expect(Number(await position.inputValue())).toBeLessThanOrEqual(0);
+    await expect(emf).toHaveText("0 mV", { timeout: 5000 });
+  });
+
+  test("teacher mode: the strength and turns sliders, the range and the magnet's position", async ({ page }) => {
+    await page.getByRole("button", { name: "Show to class" }).click();
+    const tm = page.getByRole("dialog", { name: "Faraday's Law: teacher mode" });
+    await expect(tm).toBeVisible();
+    await expect(tm.getByRole("slider", { name: "Magnet strength" })).toBeVisible();
+    await expect(tm.getByRole("slider", { name: "Turns on the coil" })).toBeVisible();
+    await expect(tm.getByRole("button", { name: /^150 mV$/ })).toBeVisible();
+    await expect(tm.getByRole("button", { name: /^1\s?500 mV$/ })).toBeVisible();
+    await expect(tm.getByRole("slider", { name: "Magnet's position" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(tm).toHaveCount(0);
   });
 
   test("drop: three coils, recorded peaks averaged, and the graph against N", async ({ page }) => {

@@ -1,0 +1,84 @@
+/* The induction tool's sliders: SnapSlider (named stops) and PositionSlider (the magnet's strip).
+   Shaped like the teacher-mode slider (shared/teacher-mode.css .tm-slider), but written here so they
+   work outside teacher mode, where --tm-gold and --tm-sheet may not be set. The thumb is 28 px wide,
+   and the track is 8 px tall, centred on the thumb. */
+
+.em-snap, .em-position {
+  --em-track: var(--md-primary, #1d4f91);
+  --em-gold: var(--tm-gold, var(--nav-indicator, var(--md-secondary, #8a6d00)));
+  --em-sheet: var(--tm-sheet, var(--md-surface-container-lowest, #fff));
+  --em-rest: var(--md-surface-container-highest, #e2e2e8);
+  --em-ink: var(--md-on-surface, #1a1c1e);
+  --em-ink-soft: var(--md-on-surface-variant, #44474e);
+}
+
+/* SnapSlider -------------------------------------------------------------- */
+.em-snap { display: flex; flex-direction: column; gap: 2px; min-width: 0; color: var(--em-ink); }
+.em-snap-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.em-snap-label { font-size: 15px; }
+.em-snap-value { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.em-snap input[type="range"],
+.em-position input[type="range"] {
+  --fill: 50%; --track: var(--em-track);
+  -webkit-appearance: none; appearance: none; width: 100%; height: 32px; margin: 0; padding: 0;
+  background: transparent; cursor: pointer;
+}
+.em-snap.em-snap-changed input[type="range"],
+.em-snap input[type="range"]:active { --track: var(--em-gold); }
+.em-snap input[type="range"]:focus-visible,
+.em-position input[type="range"]:focus-visible { outline: 3px solid var(--md-primary, #1d4f91); outline-offset: 2px; border-radius: 16px; }
+
+.em-snap input[type="range"]::-webkit-slider-runnable-track,
+.em-position input[type="range"]::-webkit-slider-runnable-track {
+  height: 8px; border-radius: 4px;
+  background: linear-gradient(to right, var(--track) var(--fill), var(--em-rest) var(--fill));
+}
+.em-snap input[type="range"]::-webkit-slider-thumb,
+.em-position input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 28px; height: 28px; margin-top: -10px; border-radius: 50%;
+  background: var(--em-sheet); border: 3px solid var(--track); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+.em-snap input[type="range"]::-moz-range-track,
+.em-position input[type="range"]::-moz-range-track { height: 8px; border-radius: 4px; background: var(--em-rest); }
+.em-snap input[type="range"]::-moz-range-progress,
+.em-position input[type="range"]::-moz-range-progress { height: 8px; border-radius: 4px; background: var(--track); }
+.em-snap input[type="range"]::-moz-range-thumb,
+.em-position input[type="range"]::-moz-range-thumb {
+  width: 28px; height: 28px; box-sizing: border-box; border-radius: 50%;
+  background: var(--em-sheet); border: 3px solid var(--track); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+
+/* Tick labels sit under the track, each centred on its thumb position (left set inline). The row is
+   12 px tall and text-sized, so six labels such as "1 000" fit a 250 px panel without touching. */
+.em-snap-ticks { position: relative; height: 20px; font-size: 12px; line-height: 20px; color: var(--em-ink-soft); }
+.em-snap-tick {
+  position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap;
+  cursor: pointer; user-select: none; padding: 0 2px;
+}
+.em-snap-tick.em-snap-tick-on { font-weight: 700; color: var(--em-ink); }
+/* The end ticks hang off the track if centred on their thumb, so the first is set to the track's left edge
+   and the last to its right edge (the inline left is overridden). */
+.em-snap-tick:first-child { left: 0 !important; transform: none !important; padding-left: 0; }
+.em-snap-tick:last-child { left: auto !important; right: 0 !important; transform: none !important; padding-right: 0; }
+
+/* PositionSlider ---------------------------------------------------------- */
+.em-position { display: flex; flex-direction: column; gap: 2px; min-width: 0; color: var(--em-ink); }
+.em-position-head { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; flex-wrap: nowrap; }
+.em-position-label { font-size: 15px; white-space: nowrap; min-width: 0; }
+.em-position-value { font-size: 17px; font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; min-width: 0; text-align: right; }
+.em-position-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.em-position-end { font-size: 13px; color: var(--em-ink-soft); flex: none; }
+/* 44 px tall for a finger. pan-y: a sideways drag is the slider's, a vertical one still scrolls the page.
+   The track is plain: the parent writes the value every frame without an input event, so a fill
+   coloured up to the thumb could not follow it; the thumb alone shows where the magnet is. */
+.em-position input[type="range"] { flex: 1 1 auto; min-width: 0; height: 44px; touch-action: pan-y; }
+.em-position input[type="range"]::-webkit-slider-runnable-track { background: var(--em-rest); }
+.em-position input[type="range"]::-moz-range-progress { background: transparent; }
+.em-position input[type="range"]:disabled { opacity: 0.45; cursor: default; }
+
+/* A narrow phone: smaller, so the label and "30,0 cm from the centre" stay on one row. */
+@media (max-width: 400px) {
+  .em-position-label { font-size: 14px; }
+  .em-position-value { font-size: 13px; }
+}
