@@ -65,6 +65,13 @@ controls and the **Time** reading in `CollisionsView.tsx`, and the sketch's time
 **Time** reading in `InductionView.tsx`. Their tests are the collisions' *choosing the moment* and the drop's *step it
 a millisecond at a time* in `e2e/tools.e2e.ts`. If a sync touches those lines, keep them, and run those tests.
 
+The inclined plane goes up to 90°, where it is a wall, and an applied force can point straight into it. The lines that
+do it are this site's, in `src/plugins/slope/`: `MAX_ANGLE` and `slipAngle` in `slope.ts`; the limits and the tilting in
+`SlopeSimulator.tsx`; `pulleyAt`, `onOuterFace`, `side`, `clear`, `arc`, the wall and the mass written `along` the block
+in `drawing.ts`; and `sized` and the friction line for no normal force in `memo.ts`. Their tests are *a slope of 90°*
+and *looks all the way up to 90°* in `slope.test.ts`, *at 90°* in `examples.test.ts`, `drawing.test.ts`, and *at 90° the
+slope is a wall* in `e2e/tools.e2e.ts`. If a sync touches those lines, keep them, and run those tests.
+
 Plot Data reads "1 200", a true minus sign and "1,2E-3", outlines a reading that isn't a number, and tells one cell or
 one column copied from a spreadsheet from pairs of readings. The lines that do it are this site's: `parseReading`,
 `parseReadings` and `hasPairs` in `src/plugins/practical-graph/plot.ts`, `unreadable` and `handlePaste` in

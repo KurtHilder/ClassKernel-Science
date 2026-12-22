@@ -30,7 +30,7 @@ import {
 } from "./drawing";
 import { EXAMPLES, exampleById } from "./examples";
 import { memo, subscriptRuns } from "./memo";
-import { G, clampStart, cutString, forces, shownForces, slipAngle, stateText, step } from "./slope";
+import { G, MAX_ANGLE, clampStart, cutString, forces, shownForces, slipAngle, stateText, step } from "./slope";
 import { ClassGraph, Speed, useSlope } from "./slopeStore";
 import "./slope.css";
 
@@ -207,17 +207,18 @@ export default function SlopeSimulator() {
       } else if (st.tilting) {
         busyFrame = true;
         const from = st.params.angle;
-        const to = Math.min(80, from + TILT_RATE * dt * st.speed);
+        const to = Math.min(MAX_ANGLE, from + TILT_RATE * dt * st.speed);
         const slip = slipAngle({ ...st.params, angle: from }, from);
         if (slip !== null && slip <= to) {
-          // It slips: stop tilting just past the angle, and let it go.
-          const angle = Math.ceil(slip * 10 + 1e-9) / 10;
-          st.setParams({ angle });
+          // It slips: stop tilting just past the angle, and let it go. A slope already past it stays as it is.
+          if (slip > from) st.setParams({ angle: Math.min(MAX_ANGLE, Math.ceil(slip * 10 + 1e-9) / 10) });
           st.setTilting(false);
           st.setRunning(true);
-          setSlipped(slip);
-        } else if (to >= 80) {
-          st.setParams({ angle: 80 });
+          // The angle it slips at, unless the slope was steeper than that already.
+          const first = slip > from ? slip : slipAngle(st.params);
+          setSlipped(first !== null && from - first <= 0.1 + 1e-9 ? first : null);
+        } else if (to >= MAX_ANGLE) {
+          st.setParams({ angle: MAX_ANGLE });
           st.setTilting(false);
         } else st.setParams({ angle: to });
       }
@@ -484,7 +485,7 @@ export default function SlopeSimulator() {
               value={p.setup}
               onChange={(v) => s.setParams({ setup: v })}
             />
-            <TeacherSlider label="Angle θ" unit="°" value={p.angle} min={0} max={80} step={0.5} decimals={1} affects={along} onChange={(v) => !tilting && s.setParams({ angle: v })} />
+            <TeacherSlider label="Angle θ" unit="°" value={p.angle} min={0} max={MAX_ANGLE} step={0.5} decimals={1} affects={along} onChange={(v) => !tilting && s.setParams({ angle: v })} />
             <TeacherSlider label="Mass of the block" unit="kg" value={p.mass} min={0.5} max={Math.max(20, p.mass)} step={0.5} decimals={1} affects={along} onChange={(v) => s.setParams({ mass: v })} />
             {pulley && (
               <TeacherSlider label="Hanging mass" unit="kg" value={p.hangingMass} min={0.5} max={Math.max(20, p.hangingMass)} step={0.5} decimals={1} affects={along} onChange={(v) => s.setParams({ hangingMass: v })} />
@@ -585,7 +586,7 @@ export default function SlopeSimulator() {
               onChange={(v) => s.setParams({ setup: v })}
             />
           </div>
-          <NumberField label="Angle θ" unit="°" value={p.angle} min={0} max={80} step={0.5} slider disabled={tilting} onChange={(v) => s.setParams({ angle: v })} />
+          <NumberField label="Angle θ" unit="°" value={p.angle} min={0} max={MAX_ANGLE} step={0.5} slider disabled={tilting} onChange={(v) => s.setParams({ angle: v })} />
           <NumberField label="Mass of the block" unit="kg" value={p.mass} min={0.1} max={100} step={0.1} slider onChange={(v) => s.setParams({ mass: v })} />
           {pulley && (
             <NumberField label="Hanging mass" unit="kg" value={p.hangingMass} min={0.1} max={100} step={0.1} slider onChange={(v) => s.setParams({ hangingMass: v })} />
@@ -620,7 +621,7 @@ export default function SlopeSimulator() {
                 onChange={(v) => s.setParams({ forceDir: v })}
               />
             </div>
-            <NumberField label="Angle to the slope" unit="°" value={p.forceAngle} min={-80} max={80} step={1} slider onChange={(v) => s.setParams({ forceAngle: v })} />
+            <NumberField label="Angle to the slope" unit="°" value={p.forceAngle} min={-90} max={90} step={1} slider onChange={(v) => s.setParams({ forceAngle: v })} />
             <p className="muted sl-note">
               Positive tilts F away from the slope (a pull); negative into it (a push).
               {p.angle > 0 && (

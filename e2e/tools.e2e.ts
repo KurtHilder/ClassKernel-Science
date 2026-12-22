@@ -163,6 +163,45 @@ test.describe("block on a slope", () => {
     await page.getByRole("button", { name: "Tilt until it slips" }).click();
     await expect(page.locator(".sl-banner")).toContainText("It slipped at θ = 24,2°", { timeout: 15_000 });
     await expect(page.locator(".sl-banner")).toContainText("0,45 = μₛ");
+    // From there again: it slips at once, at the same angle.
+    const angle = page.getByLabel("Angle θ in °");
+    await expect(angle).toHaveValue("24,3");
+    await page.getByRole("button", { name: "Reset" }).click();
+    await page.getByRole("button", { name: "Tilt until it slips" }).click();
+    await expect(page.locator(".sl-banner")).toContainText("It slipped at θ = 24,2°");
+    await expect(angle).toHaveValue("24,3");
+    // Steeper than that already, it slides, but this isn't the angle at which it slips.
+    await angle.fill("40");
+    await page.getByRole("button", { name: "Tilt until it slips" }).click();
+    await expect(state(page)).toHaveText(/^(Sliding down the slope, speeding up|The block reached the bottom of the slope)$/);
+    await expect(page.locator(".sl-banner")).toHaveCount(0);
+    await expect(angle).toHaveValue("40");
+  });
+
+  test("at 90° the slope is a wall: friction holds the block only when it is pushed into it", async ({ page }) => {
+    const angle = page.getByLabel("Angle θ in °");
+    const a = page.locator(".sl-readout", { hasText: "a (up +)" });
+    await angle.fill("90");
+    await expect(a).toContainText("−9,80 m·s⁻²");
+    await expect(page.locator(".sl-memo")).toContainText("so there is no friction, whatever μₛ and μₖ are");
+    // Tilting goes no further, and doesn't claim that it slipped at this angle.
+    await page.getByRole("button", { name: "Tilt until it slips" }).click();
+    await expect(state(page)).toHaveText("The block reached the bottom of the slope");
+    await expect(angle).toHaveValue("90");
+    await expect(page.locator(".sl-banner")).toHaveCount(0);
+    await page.getByRole("button", { name: "Reset" }).click();
+    // A horizontal push is straight into the wall.
+    await page.getByRole("button", { name: "Make it horizontal" }).click();
+    await expect(page.getByLabel("Angle to the slope slider")).toHaveValue("-90");
+    await page.getByLabel("F in N", { exact: true }).fill("80");
+    await expect(a).toContainText("−3,40 m·s⁻²");
+    await page.getByLabel("F in N", { exact: true }).fill("120");
+    await expect(state(page)).toHaveText("At rest: static friction holds it");
+    await expect(page.locator(".sl-memo")).toContainText("static friction holds the block: Ff = 49,00 N up the slope");
+    await page.getByRole("button", { name: "Show to class" }).click();
+    const tm = page.getByRole("dialog", { name: "Inclined Plane: teacher mode" });
+    await expect(tm.locator('[data-readout="normal"] .tm-readout-value')).toHaveText("120,00 N");
+    await expect(tm.locator(".tm-slider", { hasText: "Angle θ" }).locator("input")).toHaveValue("90");
   });
 
   test("a hanging mass pulls the block up; cut the string and it falls freely", async ({ page }) => {

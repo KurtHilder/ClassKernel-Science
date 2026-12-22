@@ -13,7 +13,7 @@
 
 import { formatFixed } from "../numbers";
 import { Scale, formatTick, niceScale, tickValues } from "../scale";
-import { BLOCK_LENGTH, FLOOR, Forces, HANG_BOX, Motion, SlopeParams, hangDepth, hangStart } from "./slope";
+import { BLOCK_LENGTH, FLOOR, Forces, HANG_BOX, MAX_ANGLE, Motion, SlopeParams, hangDepth, hangStart } from "./slope";
 
 export const SKETCH_W = 1000;
 export const SKETCH_H = 560;
@@ -114,13 +114,16 @@ function text(ctx: CanvasRenderingContext2D, s: string, x: number, y: number, al
   }
 }
 
+/** Where a label's middle goes, given where it would go and its width. */
+type Clear = (x: number, y: number, width: number) => number;
+
 /** A label placed just beyond a point in a direction (dx, dy), clear of it whichever way it points. */
-function labelAt(ctx: CanvasRenderingContext2D, s: string, x: number, y: number, dx: number, dy: number, size: number, colour: string) {
+function labelAt(ctx: CanvasRenderingContext2D, s: string, x: number, y: number, dx: number, dy: number, size: number, colour: string, clear: Clear) {
   const w = textWidth(ctx, s, size);
   const gap = 10;
   const cx = x + dx * (gap + w / 2);
   const cy = y + dy * (gap + size * 0.6);
-  text(ctx, s, cx, cy, "center", size, colour);
+  text(ctx, s, clear(cx, cy, w), cy, "center", size, colour);
 }
 
 function arrow(ctx: CanvasRenderingContext2D, x1: number, y1: number, x2: number, y2: number, colour: string, opts: { width?: number; dashed?: boolean; head?: number } = {}) {
@@ -163,13 +166,24 @@ function axes(p: SlopeParams) {
 }
 
 const BLOCK_H = 0.3;
-const PULLEY_R = 0.12;
 
-/** The pulley's centre, in metres: at the top of the slope, its top level with the string. */
-function pulleyCentre(p: SlopeParams) {
+/**
+ * The pulley's centre and radius, in metres: at the top of the slope, its top level with the string. On a steep slope it
+ * is bigger, so that the hanging mass clears the slope's upright side.
+ */
+function pulleyAt(p: SlopeParams) {
   const { u, n } = axes(p);
   const top = { x: p.length * u.x, y: p.length * u.y };
-  return { x: top.x + u.x * 0.18 + n.x * (BLOCK_H / 2 - PULLEY_R), y: top.y + u.y * 0.18 + n.y * (BLOCK_H / 2 - PULLEY_R) };
+  const r = Math.max(0.12, (HANG_BOX / 2 + 0.04 + (BLOCK_H / 2) * u.y - 0.18 * u.x) / (1 + u.y));
+  return { x: top.x + u.x * 0.18 + n.x * (BLOCK_H / 2 - r), y: top.y + u.y * 0.18 + n.y * (BLOCK_H / 2 - r), r };
+}
+
+/**
+ * Is the applied force nearly straight into or out of the slope? Then it is drawn on the block's outer face: on an end
+ * it would run along the block's edge.
+ */
+function onOuterFace(p: SlopeParams): boolean {
+  return p.setup === "block" && p.force > 0 && Math.abs(p.forceAngle) > 70;
 }
 
 /** Fit the slope (and the hanging mass's travel) into the sketch. */
@@ -178,11 +192,11 @@ export function layoutFor(p: SlopeParams): Layout {
   const xs = [-0.5, p.length * u.x + 0.5];
   const ys = [-0.15, p.length * u.y + 0.55];
   if (p.setup === "pulley") {
-    const c = pulleyCentre(p);
-    xs.push(c.x + PULLEY_R + HANG_BOX / 2 + 0.35);
-    ys.push(-FLOOR - 0.1, c.y + PULLEY_R + 0.2);
+    const c = pulleyAt(p);
+    xs.push(c.x + c.r + HANG_BOX / 2 + 0.35);
+    ys.push(-FLOOR - 0.1, c.y + c.r + 0.2);
   }
-  if (p.setup === "block" && p.force > 0) ys.push(p.length * u.y + 0.9);
+  if (p.setup === "block" && p.force > 0) ys.push(p.length * u.y + (onOuterFace(p) ? 1.2 : 0.9));
   const w = Math.max(...xs) - Math.min(...xs);
   const h = Math.max(...ys) - Math.min(...ys);
   const margin = 40;
@@ -208,8 +222,10 @@ export function drawSketch(ctx: CanvasRenderingContext2D, p: SlopeParams, m: Mot
 
   // The bench, and under a pulley the floor the hanging mass falls to.
   const top = { x: p.length * u.x, y: p.length * u.y };
+  // The angle's arc, at the bottom of the slope: the bench goes on at least as far.
+  const arc = Math.min(70, p.length * L.scale * 0.22);
   const benchL = S(-0.5, 0);
-  const benchR = S(p.setup === "pulley" ? top.x : top.x + 0.5, 0);
+  const benchR = S(p.setup === "pulley" ? top.x : Math.max(top.x + 0.5, (arc + 12) / L.scale), 0);
   ctx.strokeStyle = ink;
   ctx.lineWidth = 2.5;
   ctx.beginPath();
@@ -257,19 +273,36 @@ export function drawSketch(ctx: CanvasRenderingContext2D, p: SlopeParams, m: Mot
   ctx.strokeStyle = ink;
   ctx.lineWidth = 2.5;
   ctx.stroke();
+  if (p.angle >= MAX_ANGLE && p.setup === "block") {
+    // Upright, it is a wall: hatched behind, as the bench is underneath.
+    ctx.lineWidth = 1.2;
+    for (let y = b2.y + 8; y < b0.y; y += 14) {
+      ctx.beginPath();
+      ctx.moveTo(b2.x, y);
+      ctx.lineTo(b2.x + 8, y - 8);
+      ctx.stroke();
+    }
+  }
   if (!look.question || look.angleValue) {
     // The angle, at the bottom.
-    const r = Math.min(70, p.length * L.scale * 0.22);
     ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.arc(b0.x, b0.y, r, -theta, 0);
+    ctx.arc(b0.x, b0.y, arc, -theta, 0);
     ctx.stroke();
+    if (p.setup === "pulley" && b0.x + arc > b1.x) {
+      // Past the bench's edge, the arc ends on a dashed line.
+      ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      ctx.moveTo(b1.x, b1.y);
+      ctx.lineTo(b0.x + arc + 12, b1.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
   }
   {
-    const r = Math.min(70, p.length * L.scale * 0.22);
     const mid = theta / 2;
     const label = look.angleValue ? `${trim(p.angle, 1)}°` : "θ";
-    text(ctx, label, b0.x + Math.cos(mid) * (r + 16) + 8, b0.y - Math.sin(mid) * (r + 16), "left", 18, ink);
+    text(ctx, label, b0.x + Math.cos(mid) * (arc + 16) + 8, b0.y - Math.sin(mid) * (arc + 16), "left", 18, ink);
   }
 
   // The block: a rectangle standing on the slope at m.x.
@@ -277,13 +310,18 @@ export function drawSketch(ctx: CanvasRenderingContext2D, p: SlopeParams, m: Mot
   const centre = { x: foot.x + n.x * (BLOCK_H / 2), y: foot.y + n.y * (BLOCK_H / 2) };
   const corner = (along: number, out: number) => S(foot.x + u.x * along + n.x * out, foot.y + u.y * along + n.y * out);
   const hb = BLOCK_LENGTH / 2;
+  // The side of the block on which the applied force's angle is marked: 1 up the slope, −1 down it.
+  const side = (p.forceDir === "up") === (p.forceAngle >= 0) ? 1 : -1;
+  // On a steep slope a label beside the block moves out, so that it doesn't run over the slope or the string.
+  const string = p.setup === "pulley" ? (BLOCK_H / 2) * L.scale : 0;
+  const clear: Clear = (x, y, width) => (p.angle > 60 ? Math.min(x, b0.x + (b0.y - y - 9) / Math.tan(theta) - string - 10 - width / 2) : x);
   const blockPts = [corner(-hb, 0), corner(hb, 0), corner(hb, BLOCK_H), corner(-hb, BLOCK_H)];
 
   // The string and the hanging mass.
   if (p.setup === "pulley") {
-    const c = pulleyCentre(p);
+    const c = pulleyAt(p);
     const pc = S(c.x, c.y);
-    const rPx = PULLEY_R * L.scale;
+    const rPx = c.r * L.scale;
     // The bracket holding the pulley to the top of the slope.
     ctx.strokeStyle = ink;
     ctx.lineWidth = 2;
@@ -291,11 +329,11 @@ export function drawSketch(ctx: CanvasRenderingContext2D, p: SlopeParams, m: Mot
     ctx.moveTo(b2.x, b2.y);
     ctx.lineTo(pc.x, pc.y);
     ctx.stroke();
-    const hangTop = S(c.x + PULLEY_R, c.y - hangDepth(p, m));
+    const hangTop = S(c.x + c.r, c.y - hangDepth(p, m));
     if (!m.cut) {
       // Block to the top of the pulley, round it, and down to the hanging mass.
       const anchor = S(centre.x + u.x * hb, centre.y + u.y * hb);
-      const tangent = S(c.x + n.x * PULLEY_R, c.y + n.y * PULLEY_R);
+      const tangent = S(c.x + n.x * c.r, c.y + n.y * c.r);
       ctx.lineWidth = 1.6;
       ctx.beginPath();
       ctx.moveTo(anchor.x, anchor.y);
@@ -341,17 +379,28 @@ export function drawSketch(ctx: CanvasRenderingContext2D, p: SlopeParams, m: Mot
   ctx.lineWidth = 2.5;
   ctx.stroke();
   const bc = S(centre.x, centre.y);
-  text(ctx, `${trim(p.mass)} kg`, bc.x, bc.y, "center", 16, ink, "700");
+  const mass = `${trim(p.mass)} kg`;
+  const width = textWidth(ctx, mass, 16, "700");
+  // On a steep slope the block is narrow: a mass too wide for it is written along it, smaller if it has to be.
+  const along = p.angle > 60 && (width / 2 + 3) * Math.sin(theta) + 6 * Math.cos(theta) > (BLOCK_H / 2) * L.scale;
+  ctx.save();
+  ctx.translate(bc.x, bc.y);
+  if (along) ctx.rotate(-theta);
+  text(ctx, mass, 0, 0, "center", along ? Math.min(16, Math.max(12, (16 * (BLOCK_LENGTH * L.scale - 8)) / width)) : 16, ink, "700");
+  ctx.restore();
 
   // The applied force: drawn as a pull from the leading face, or — tilted into
-  // the slope — as a push onto the trailing face.
+  // the slope — as a push onto the trailing face; nearly straight in or out, on
+  // the outer face.
   if (p.setup === "block" && p.force > 0) {
     const sign = p.forceDir === "up" ? 1 : -1;
     const a = rad(p.forceAngle);
     const d = { x: sign * u.x * Math.cos(a) + n.x * Math.sin(a), y: sign * u.y * Math.cos(a) + n.y * Math.sin(a) };
     const len = 0.75;
     const pulling = p.forceAngle >= 0;
-    const face = { x: centre.x + u.x * hb * sign * (pulling ? 1 : -1), y: centre.y + u.y * hb * sign * (pulling ? 1 : -1) };
+    // On the outer face it moves to one side when the normal force, which would lie on it, is drawn too.
+    const at = onOuterFace(p) ? { u: look.forces && screen ? side * 0.15 : 0, n: BLOCK_H / 2 } : { u: side * hb, n: 0 };
+    const face = { x: centre.x + u.x * at.u + n.x * at.n, y: centre.y + u.y * at.u + n.y * at.n };
     const from = pulling ? face : { x: face.x - d.x * len, y: face.y - d.y * len };
     const to = pulling ? { x: face.x + d.x * len, y: face.y + d.y * len } : face;
     const A = S(from.x, from.y);
@@ -361,8 +410,8 @@ export function drawSketch(ctx: CanvasRenderingContext2D, p: SlopeParams, m: Mot
     const label = look.question ? "F" : `F = ${trim(p.force)} N`;
     const ux = (B.x - A.x) / Math.hypot(B.x - A.x, B.y - A.y);
     const uy = (B.y - A.y) / Math.hypot(B.x - A.x, B.y - A.y);
-    if (pulling) labelAt(ctx, label, B.x, B.y, ux, uy, 18, colour);
-    else labelAt(ctx, label, A.x, A.y, -ux, -uy, 18, colour);
+    if (pulling) labelAt(ctx, label, B.x, B.y, ux, uy, 18, colour, clear);
+    else labelAt(ctx, label, A.x, A.y, -ux, -uy, 18, colour, clear);
     if (Math.abs(p.forceAngle) > 0.05) {
       // The angle to the slope, at the face: a dashed line along the slope and an arc.
       const O = S(face.x, face.y);
@@ -409,10 +458,17 @@ export function drawSketch(ctx: CanvasRenderingContext2D, p: SlopeParams, m: Mot
   // The velocity, above the block.
   if (look.velocity && screen && Math.abs(m.v) > 1e-6) {
     const lift = BLOCK_H + 0.22;
-    const start = S(foot.x + n.x * lift - u.x * 0.25 * Math.sign(m.v), foot.y + n.y * lift - u.y * 0.25 * Math.sign(m.v));
-    const end = S(foot.x + n.x * lift + u.x * 0.25 * Math.sign(m.v), foot.y + n.y * lift + u.y * 0.25 * Math.sign(m.v));
+    // Clear of a force on the outer face, and of its angle.
+    const aside = onOuterFace(p) ? -0.4 * side : 0;
+    const along = (d: number) => S((m.x + aside + d) * u.x + n.x * lift, (m.x + aside + d) * u.y + n.y * lift);
+    const start = along(-0.25 * Math.sign(m.v));
+    const end = along(0.25 * Math.sign(m.v));
     arrow(ctx, start.x, start.y, end.x, end.y, COLOURS.net, { width: 2.5, head: 11 });
-    if (!look.question) text(ctx, `v = ${n2(Math.abs(m.v))} m·s⁻¹`, (start.x + end.x) / 2 + n.x * 0 - 0, Math.min(start.y, end.y) - 18, "center", 15, COLOURS.net);
+    if (!look.question) {
+      const label = `v = ${n2(Math.abs(m.v))} m·s⁻¹`;
+      const y = Math.min(start.y, end.y) - 18;
+      text(ctx, label, clear((start.x + end.x) / 2, y, textWidth(ctx, label, 15)), y, "center", 15, COLOURS.net);
+    }
   }
 }
 

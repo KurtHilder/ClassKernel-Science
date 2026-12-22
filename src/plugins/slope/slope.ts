@@ -62,6 +62,9 @@ export const DEFAULT_PARAMS: SlopeParams = {
 /** The block's length along the slope, m, for keeping it on the slope. */
 export const BLOCK_LENGTH = 0.5;
 
+/** The steepest the slope goes, degrees: upright, a wall. */
+export const MAX_ANGLE = 90;
+
 export interface Motion {
   /** Distance of the block's middle from the bottom of the slope, m. */
   x: number;
@@ -311,17 +314,18 @@ function timeTo(x0: number, v: number, a: number, target: number, span: number):
 /**
  * The angle at which a block at rest starts to slip, tilting the slope up
  * from `from` degrees — tan θ = μₛ when nothing else acts. Null when it never
- * does before 89,9°.
+ * does, even upright (a push into the slope can hold it there).
  */
 export function slipAngle(p: SlopeParams, from = 0): number | null {
   const holds = (deg: number) => forces({ ...p, angle: deg }, { v: 0, cut: false }).state === "rest";
   let lo = Math.max(0, from);
   if (!holds(lo)) return lo;
   const stepDeg = 0.25;
-  for (let hi = lo + stepDeg; hi <= 89.9 + 1e-9; hi += stepDeg) {
+  while (lo < MAX_ANGLE) {
+    const hi = Math.min(MAX_ANGLE, lo + stepDeg);
     if (!holds(hi)) {
       // Bisect between the last angle that held and the first that didn't.
-      let a = hi - stepDeg;
+      let a = lo;
       let b = hi;
       for (let i = 0; i < 50; i++) {
         const mid = (a + b) / 2;

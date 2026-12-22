@@ -358,11 +358,15 @@ F<sub>net</sub> = ma says, with its free-body diagrams beside it.
 **Setting it up**
 
 - **Block on its own** or **With a hanging mass** (a light string over a frictionless pulley at the top of the slope).
-- The **angle** θ, the block's **mass** (and the hanging mass), **μₛ** and **μₖ**, or **Frictionless**. Numbers take a
-  comma or a point.
+- The **angle** θ (0° to 90°), the block's **mass** (and the hanging mass), **μₛ** and **μₖ**, or
+  **Frictionless**. Numbers take a comma or a point.
 - An **applied force F** (block on its own): its size, up or down the slope, and its **angle to the slope** —
   positive tilts it away from the surface (a pull, drawn from the front of the block), negative into it (a push,
-  drawn onto the back); **Make it horizontal** sets a horizontal push.
+  drawn onto the back, or onto the block's outer face when it is nearly straight into the slope); **Make it horizontal**
+  sets a horizontal push.
+- **At 90° the slope is a wall.** Nothing presses the block against it, so F<sub>N</sub> = 0 and there is no friction,
+  whatever μₛ and μₖ are: the block falls freely. To press it against the wall, use **Make it horizontal** and give F a
+  size. Then F<sub>N</sub> = F, and static friction holds the block if μₛF is at least mg.
 - **The start**: where the block starts on the slope, its **starting velocity** (up the slope positive — give it a
   push) and the slope's length.
 
