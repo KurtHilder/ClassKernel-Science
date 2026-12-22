@@ -1,0 +1,40 @@
+import { describe, expect, it } from "vitest";
+import { cutOff, onEachOther, written } from "../shared/writing.fixture";
+import { Across, SMALL_APP_H, SMALL_APP_W, SMALL_GRAPH_H, SMALL_GRAPH_W, drawApparatus, drawGraphs } from "./drawing";
+import { DEFAULT_PARAMS, GenParams, driveOmega, outputEmf, peakEmf, sample, startAngle } from "./generator";
+
+const KINDS = ["ac", "dc"] as const;
+
+/** A sweep of `seconds` at 60 samples a second. */
+function sweep(p: GenParams, seconds: number) {
+  const omega = driveOmega(p);
+  return Array.from({ length: Math.round(seconds * 60) + 1 }, (_, i) => sample(p, i / 60, startAngle(p) + (omega * i) / 60, omega));
+}
+
+describe("on a phone", () => {
+  it.each(KINDS)("the generator and the view along its axis write every label whole, and none on another: %s", (kind) => {
+    for (const clockwise of [true, false])
+      for (let turned = 0; turned < 360; turned += 7.5) {
+        const p = { ...DEFAULT_PARAMS, kind, clockwise };
+        const theta = (turned * Math.PI) / 180;
+        const omega = driveOmega(p);
+        const labels = written((ctx) => drawApparatus(ctx, p, theta, omega, outputEmf(p, theta, omega), peakEmf(p), { screen: true, current: true, normal: true, small: true }));
+        expect({ turned, cut: cutOff(labels, SMALL_APP_W, SMALL_APP_H), over: onEachOther(labels) }).toEqual({ turned, cut: [], over: [] });
+      }
+  });
+
+  it.each([
+    ["a second", { kind: "time", window: 1 }, 1, {}],
+    ["8 seconds, with more marks than there is room for", { kind: "time", window: 8 }, 8, { speed: 5 }],
+    ["two turns", { kind: "angle", span: 720, clockwise: true, heldClockwise: true }, 2, {}],
+    ["a field too weak to see", { kind: "time", window: 2 }, 2, { field: 0.0001, area: 0.01 }],
+    ["a strong one", { kind: "time", window: 2 }, 2, { field: 5, area: 1, turns: 5000 }],
+  ] as Array<[string, Across, number, Partial<GenParams>]>)("so do the three graphs: %s", (_, across, seconds, patch) => {
+    const p = { ...DEFAULT_PARAMS, ...patch };
+    const w = Math.abs(driveOmega(p));
+    const peaks = { flux: p.field * p.area, rate: p.field * p.area * w, emf: peakEmf(p) };
+    const labels = written((ctx) => drawGraphs(ctx, across, 0, sweep(p, seconds), null, peaks, { screen: true, values: true, markers: true, small: true }, SMALL_GRAPH_H, SMALL_GRAPH_W));
+    expect(labels.length).toBeGreaterThan(20);
+    expect({ cut: cutOff(labels, SMALL_GRAPH_W, SMALL_GRAPH_H), over: onEachOther(labels) }).toEqual({ cut: [], over: [] });
+  });
+});
