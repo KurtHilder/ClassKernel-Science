@@ -16,6 +16,8 @@ export const n2 = (v: number) => formatFixed(v, 2).replace(/^-/, "−");
 const n1 = (v: number) => formatFixed(v, 1).replace(/^-/, "−");
 const plain = (v: number) => formatFixed(v, 3).replace(/,?0+$/, "");
 const way = (v: number) => (v > 0 ? "up the slope" : "down the slope");
+/** A force's size and which way it acts; one of 0 N acts no way. */
+const sized = (size: number, where: string) => `${n2(size)} N${size > 1e-9 ? ` ${where}` : ""}`;
 
 /** "a − b + c = 1,23" with each term's sign. */
 function sum(terms: Array<[string, number]>, unit: string): string {
@@ -43,7 +45,7 @@ export function memo(p: SlopeParams, f: Forces, m: Motion): MemoStep[] {
     head: "Components of the weight",
     lines: [
       `F_{g∥} = F_g sin θ = (${n2(f.weight)})(sin ${theta}°) = ${n2(f.weightPar)} N down the slope`,
-      `F_{g⊥} = F_g cos θ = (${n2(f.weight)})(cos ${theta}°) = ${n2(f.weightPerp)} N into the slope`,
+      `F_{g⊥} = F_g cos θ = (${n2(f.weight)})(cos ${theta}°) = ${sized(f.weightPerp, "into the slope")}`,
     ],
   });
 
@@ -51,7 +53,7 @@ export function memo(p: SlopeParams, f: Forces, m: Motion): MemoStep[] {
     const lines =
       Math.abs(p.forceAngle) > 0.05
         ? [
-            `Along the slope: F cos ${plain(Math.abs(p.forceAngle))}° = (${plain(p.force)})(cos ${plain(Math.abs(p.forceAngle))}°) = ${n2(Math.abs(f.forcePar))} N ${way(f.forcePar)}`,
+            `Along the slope: F cos ${plain(Math.abs(p.forceAngle))}° = (${plain(p.force)})(cos ${plain(Math.abs(p.forceAngle))}°) = ${sized(Math.abs(f.forcePar), way(f.forcePar))}`,
             `Across the slope: F sin ${plain(Math.abs(p.forceAngle))}° = ${n2(Math.abs(f.forcePerp))} N ${f.forcePerp > 0 ? "away from the slope" : "into the slope"}`,
           ]
         : [`F = ${plain(p.force)} N ${way(f.forcePar)}, parallel to the slope`];
@@ -86,6 +88,8 @@ export function memo(p: SlopeParams, f: Forces, m: Motion): MemoStep[] {
   const frictionLines: string[] = [];
   if (muS(p) === 0 && muK(p) === 0) {
     frictionLines.push("The slope is frictionless: F_f = 0.");
+  } else if (f.normal < 1e-9) {
+    frictionLines.push("Nothing presses the block onto the slope (F_N = 0), so there is no friction, whatever μₛ and μₖ are: F_f = 0.");
   } else if (f.state === "rest") {
     frictionLines.push(`F_{fs}(max) = μₛF_N = (${plain(muS(p))})(${n2(f.normal)}) = ${n2(f.staticMax)} N`);
     frictionLines.push(

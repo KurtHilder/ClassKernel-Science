@@ -71,6 +71,36 @@ describe("forces on a block on a slope", () => {
   });
 });
 
+describe("a slope of 90°: a wall", () => {
+  it("nothing presses the block against it, so there is no friction and it falls at g, whatever μₛ and μₖ are", () => {
+    for (const mu of [0, 0.5, 1.5]) {
+      const f = forces(P({ mass: 5, angle: 90, muS: mu, muK: mu }), atRest);
+      expect(f.normal).toBeCloseTo(0, 9);
+      expect(f.friction).toBeCloseTo(0, 9);
+      expect(f.a).toBeCloseTo(-9.8, 9);
+    }
+  });
+
+  it("pushed straight into it, FN = F: 120 N holds 5 kg with μₛ = 0,5, and with 80 N it slides down at 3,40 m·s⁻²", () => {
+    const p = P({ mass: 5, angle: 90, muS: 0.5, muK: 0.4, force: 120, forceAngle: -90 });
+    const held = forces(p, atRest);
+    // μₛFN = 60 N, and it needs only Fg = 49 N.
+    expect(held.normal).toBeCloseTo(120, 9);
+    expect(held.state).toBe("rest");
+    expect(held.friction).toBeCloseTo(49, 9);
+    // μₛFN = 40 N isn't enough: a = (49 − 0,4 × 80) / 5.
+    const slides = forces({ ...p, force: 80 }, atRest);
+    expect(slides.state).toBe("starting");
+    expect(slides.a).toBeCloseTo(-3.4, 9);
+  });
+
+  it("with a hanging mass it is two masses over a pulley: a = (m₂ − m₁)g / (m₁ + m₂)", () => {
+    const f = forces(P({ setup: "pulley", mass: 2, hangingMass: 6, angle: 90 }), atRest);
+    expect(f.a).toBeCloseTo(4.9, 9);
+    expect(f.tension).toBeCloseTo(29.4, 9);
+  });
+});
+
 describe("motion", () => {
   it("a block pushed up a rough slope stops where v² = u² + 2aΔx says, then slides back if friction can't hold it", () => {
     // 30°, μₖ = 0,2, μₛ = 0,3, u = 4 m·s⁻¹ up: a = −(g sin 30° + μₖ g cos 30°) = −6,597 m·s⁻².
@@ -203,5 +233,12 @@ describe("tilting the slope", () => {
 
   it("starting already past it: it slips straight away", () => {
     expect(slipAngle(P({ muS: 0.2 }), 30)).toBe(30);
+  });
+
+  it("looks all the way up to 90°, where a push into the slope can still hold the block", () => {
+    const pushed = (force: number) => P({ mass: 5, muS: 0.5, force, forceAngle: -90 });
+    expect(slipAngle(pushed(120))).toBeNull();
+    // It slips when 0,5(49 cos θ + F) = 49 sin θ: at 89,95° for F = 97,957 N.
+    expect(slipAngle(pushed(98 * Math.sin(deg(89.95)) - 49 * Math.cos(deg(89.95))))).toBeCloseTo(89.95, 6);
   });
 });

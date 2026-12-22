@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EXAMPLES, exampleById } from "./examples";
 import { memo, subscriptRuns } from "./memo";
-import { G, cutString, forces, slipAngle, startMotion, step, stopping } from "./slope";
+import { DEFAULT_PARAMS, G, cutString, forces, slipAngle, startMotion, step, stopping } from "./slope";
 
 // Every example against its hand-worked answer (g = 9,8 m·s⁻², up the slope positive).
 
@@ -115,6 +115,21 @@ describe("the memo", () => {
 
   it("says where a block pushed up the slope comes to rest", () => {
     expect(memoText("pushed-up")).toContain("comes to rest after Δx = v² / 2a = (4,00)² / (2 × 6,60) = 1,21 m");
+  });
+
+  it("at 90°, says that there is no friction and why, and gives a component of 0 N no direction", () => {
+    const text = (patch: object) => {
+      const p = { ...DEFAULT_PARAMS, mass: 5, angle: 90, ...patch };
+      const m = startMotion(p);
+      return memo(p, forces(p, m), m).flatMap((s) => s.lines);
+    };
+    const falls = text({});
+    expect(falls).toContain("F_{g⊥} = F_g cos θ = (49,00)(cos 90°) = 0,00 N");
+    expect(falls).toContain("Nothing presses the block onto the slope (F_N = 0), so there is no friction, whatever μₛ and μₖ are: F_f = 0.");
+    const pushed = text({ force: 120, forceAngle: -90 });
+    expect(pushed).toContain("Along the slope: F cos 90° = (120)(cos 90°) = 0,00 N");
+    expect(pushed).toContain("Across the slope: F sin 90° = 120,00 N into the slope");
+    expect(pushed.join()).toContain("static friction holds the block: F_f = 49,00 N up the slope");
   });
 
   it("prints subscripts from _x and _{…}", () => {
