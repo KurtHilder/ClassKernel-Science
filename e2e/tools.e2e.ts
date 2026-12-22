@@ -591,8 +591,8 @@ test.describe("electromagnetic induction", () => {
     await expect(stop).toBeDisabled();
     await page.getByRole("button", { name: "Slowly", exact: true }).click();
     await page.getByRole("button", { name: "Push it in" }).click();
-    // Once the magnet has moved off its start, stop it there, before the slow push can finish.
-    await expect.poll(async () => Number(await position.inputValue()), { timeout: 10_000 }).toBeGreaterThan(-30);
+    // Once the magnet is well off its start (within 1 cm it still counts as out), stop it, before the slow push can finish.
+    await expect.poll(async () => Number(await position.inputValue()), { timeout: 10_000 }).toBeGreaterThan(-28);
     await expect(stop).toBeEnabled();
     await stop.click();
     const rows = page.locator(".em-log tbody tr");
