@@ -129,7 +129,9 @@ export function keepScreenOn(): () => void {
   const ask = async () => {
     if (!wanted || document.visibilityState !== "visible" || !("wakeLock" in navigator)) return;
     try {
-      lock = await navigator.wakeLock.request("screen");
+      const got = await navigator.wakeLock.request("screen");
+      if (wanted) lock = got;
+      else await got.release(); // stopped while the browser was asked
     } catch {
       // Not offered (an old browser, low battery): the screen may sleep, nothing worse.
     }

@@ -203,7 +203,7 @@ These need no work. They're listed so that nobody has to check them again.
     version should appear. The pull request should include this as a browser test. On the live site, DevTools →
     Application → Cache storage should show an `index.html` that names an `assets/index-….js` in the same cache.
 
-- [ ] **CRIT-02: The microphone can stay on after you leave the tool** (Small, tried, shared code)
+- [x] **CRIT-02: The microphone can stay on after you leave the tool** (Small, tried, shared code)
   - **Where:** `src/plugins/pitch-meter/PitchMeter.tsx:69-80` and `:82-129`;
     `src/plugins/noise-meter/noiseStore.ts:119-128` and `:170-171`
   - **Problem:** Tap **Start** in the Pitch Meter, open another tool while the browser is still asking for permission,
@@ -241,6 +241,7 @@ These need no work. They're listed so that nobody has to check them again.
     That stays as it is.
   - **Check it:** With the permission question open, go to the Clock and then allow the microphone. The browser's
     recording light should go out at once.
+  - **Done:** as above. The browser tests are *nothing stays on* in `e2e/sensors.e2e.ts`; they cover POL-15 too.
 
 - [ ] **CRIT-03: Plot Data drops readings without saying so** (Small, tried, shared code)
   - **Where:** `src/plugins/practical-graph/PracticalGraph.tsx:42-44`, `:46-55`, `:134-142`, `:219` and `:222`;
@@ -963,7 +964,7 @@ These need no work. They're listed so that nobody has to check them again.
 
   - **Check it:** A unit test: 2 001 points become 1 001, with the first and last kept.
 
-- [ ] **POL-15: Phone sensors can stay on after you leave the tool** (Small, tried with simulated sensors, shared
+- [x] **POL-15: Phone sensors can stay on after you leave the tool** (Small, tried with simulated sensors, shared
   code)
   - **Where:** `src/plugins/shared/SensorKit.tsx:45-76`; `src/plugins/shared/sensors.ts:132`
   - **Problem:** As with the microphone in CRIT-02: press **Start**, leave while the phone is asking, then allow it.
