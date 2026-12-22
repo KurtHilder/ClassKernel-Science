@@ -103,6 +103,26 @@ test.describe("question variants", () => {
     expect(bytes.toString("latin1")).toContain("word/document.xml");
   });
 
+  test("a soft return pasted from Word or PowerPoint still makes a file that opens", async ({ page }) => {
+    // Shift+Enter comes across as the hidden character U+000B, which a Word file may not hold.
+    const question = page.getByLabel("The question");
+    await question.fill((await question.inputValue()).replace(" is pulled along", "\u000Bis pulled along"));
+    const lines = page.locator(".qv-paper .qv-para");
+    await expect(lines.nth(1)).toHaveText(/^A trolley of mass [\d,]+ kg$/);
+    await expect(lines.nth(2)).toHaveText(/^is pulled along a horizontal, frictionless surface/);
+
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download Word document…" }).click();
+    // The document isn't squeezed inside the file, so its text can be read as it stands.
+    const file = readFileSync((await (await download).path())!, "utf8");
+    const end = "</w:document>";
+    const xml = file.slice(file.indexOf("<w:document "), file.indexOf(end) + end.length);
+    expect(xml).toContain("is pulled along a horizontal, frictionless surface");
+    // The browser reads XML as strictly as Word does: one character that isn't allowed, and it gives up.
+    const problem = await page.evaluate((text) => new DOMParser().parseFromString(text, "application/xml").querySelector("parsererror")?.textContent ?? "", xml);
+    expect(problem).toBe("");
+  });
+
   test("New numbers draws other numbers; more versions add more", async ({ page }) => {
     const firstQuestion = page.locator(".qv-paper .qv-para").nth(1);
     const before = await firstQuestion.textContent();

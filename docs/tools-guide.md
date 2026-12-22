@@ -322,6 +322,7 @@ or *Concentration of a solution*. Choosing one replaces the question.
 **The question**
 
 - A **title** (e.g. *Question 3*) and the question's text, one line per paragraph. Put `{m}` wherever a number goes.
+  A line break (Shift+Enter) in text pasted from Word or PowerPoint starts a new paragraph too.
 - A line starting `3.1` keeps its number at the margin, and `(3)` at the end of a line puts the marks on the right.
   `CO_2` gives a subscript and `10^3` a power.
 

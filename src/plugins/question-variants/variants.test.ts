@@ -15,6 +15,7 @@ import {
   makeVersions,
   scriptRuns,
   showAnswer,
+  textToBlocks,
 } from "./variants";
 
 const newton = fromExample("newton");
@@ -125,6 +126,17 @@ describe("the document", () => {
   it("keeps a sub-question's number at the margin and its marks at the right", () => {
     expect(lineToBlock("3.1 Calculate the acceleration. (3)")).toEqual({ kind: "para", text: "Calculate the acceleration.", number: "3.1", marks: "(3)" });
     expect(lineToBlock("A trolley of mass 4 kg")).toEqual({ kind: "para", text: "A trolley of mass 4 kg", number: undefined, marks: undefined });
+  });
+
+  it("starts a new paragraph at a soft return or a page break copied from Word", () => {
+    const text = "A trolley of mass 4 kg\u000Bis pulled along.\r\n3.1 Calculate its acceleration. (3)\u000C3.2 Calculate its speed. (2)\u2028\u2029Show your working.";
+    expect(textToBlocks(text)).toEqual([
+      { kind: "para", text: "A trolley of mass 4 kg" },
+      { kind: "para", text: "is pulled along." },
+      { kind: "para", text: "Calculate its acceleration.", number: "3.1", marks: "(3)" },
+      { kind: "para", text: "Calculate its speed.", number: "3.2", marks: "(2)" },
+      { kind: "para", text: "Show your working." },
+    ]);
   });
 
   it("has each version, then a memo with a table of every version's numbers and answers", () => {
