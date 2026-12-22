@@ -163,7 +163,7 @@ These need no work. They're listed so that nobody has to check them again.
 
 ## Critical (fix immediately)
 
-- [ ] **CRIT-01: A deploy can leave a visitor on a blank page that stays blank** (Small, tried)
+- [x] **CRIT-01: A deploy can leave a visitor on a blank page that stays blank** (Small, tried)
   - **Where:** `src/tools/sw.js:19-21`
   - **Problem:** When a new version goes live, the service worker saves all 121 files for offline use. It takes them
     through the browser's ordinary cache, and GitHub Pages lets browsers keep files for 10 minutes. If you opened the
@@ -202,6 +202,8 @@ These need no work. They're listed so that nobody has to check them again.
     the second within 10 minutes and press **Reload**. Wait until the 10 minutes are over, then refresh: the second
     version should appear. The pull request should include this as a browser test. On the live site, DevTools →
     Application → Cache storage should show an `index.html` that names an `assets/index-….js` in the same cache.
+  - **Done:** in a safer form than the one above. The page is checked *before* anything else is downloaded, so a wrong
+    page costs almost nothing and no offline copy ever has to be deleted. The browser test is `e2e/deploy.e2e.ts`.
 
 - [ ] **CRIT-02: The microphone can stay on after you leave the tool** (Small, tried, shared code)
   - **Where:** `src/plugins/pitch-meter/PitchMeter.tsx:69-80` and `:82-129`;
