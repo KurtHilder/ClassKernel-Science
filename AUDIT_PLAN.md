@@ -428,7 +428,7 @@ These need no work. They're listed so that nobody has to check them again.
   - **Check it:** In each tool: type something, press Back and then Forward, and reload. The work is still there. A
     new tab starts empty.
 
-- [ ] **HIGH-05: Number boxes can use a different number from the one typed** (Small, tried, shared code)
+- [x] **HIGH-05: Number boxes can use a different number from the one typed** (Small, tried, shared code)
   - **Where:**
     - Boxes that correct every keystroke: `src/plugins/galvanic-cell/GalvanicCell.tsx:482-494`,
       `src/plugins/electrolytic-cell/ElectrolyticCell.tsx:554-567`, `src/plugins/test-timer/TestTimer.tsx:200-205` and
@@ -462,6 +462,9 @@ These need no work. They're listed so that nobody has to check them again.
     to 80°", that's a small addition.
   - **Check it:** In Galvanic Cells, type 310, 298,5 and 500: the box keeps 310 and 298,5, and turns 500 into 373.
     Type 2,5 in the Test Timer and 85 on the Inclined Plane: 2,5 and 80.
+  - **Done:** as above, with three additions. The temperature takes two decimals, so that 298,15 K can be typed, and the
+    picture, the readouts and the memo show the same number as the box. Clearing a time in the Test Timer still leaves
+    that phase out (`empty` in `DecimalInput.tsx`). The timer shows 2,5 minutes as `2,5m`, not `3m`.
 
 - [ ] **HIGH-06: The DC Motor breaks down at its strongest settings** (Small, tried, shared code)
   - **Where:** `src/plugins/motor/motor.ts:155-171` (lines 165-166)

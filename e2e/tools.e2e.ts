@@ -1,7 +1,15 @@
-import { Page } from "@playwright/test";
+import { Locator, Page } from "@playwright/test";
 import { expect, home, openTool, test } from "./fixtures";
 
 // The tools: each one opened from the front page and used.
+
+/** Types in a number box as a person does: the old number selected, then key by key, then on to something else. */
+async function typeIn(box: Locator, text: string) {
+  await box.selectText();
+  await box.press("Delete");
+  await box.pressSequentially(text);
+  await box.blur();
+}
 
 test("test timer: start, pause, resume, the pop-up elsewhere, stop", async ({ page }) => {
   await openTool(page, "Test Timer");
@@ -126,6 +134,79 @@ test.describe("practical graph plotter: no reading is dropped without a word", (
     await paste("0,55\r\n");
     await expect(boxes(page).nth(1)).toHaveValue(/^0,55\s?$/);
     await expect(readings(page)).toContainText("2 readings");
+  });
+});
+
+test.describe("number boxes: the number typed is the number used", () => {
+  test("a number of several digits, or with a decimal comma, stays as it was typed", async ({ page }) => {
+    await openTool(page, "Galvanic Cells");
+    const kelvin = page.getByLabel("Temperature in kelvin");
+    await typeIn(kelvin, "310");
+    await expect(kelvin).toHaveValue("310");
+    await expect(page.locator(".gc-memo")).toContainText("T = 310 K");
+    // The memo works with the same number.
+    await typeIn(kelvin, "298,5");
+    await expect(kelvin).toHaveValue("298,5");
+    await expect(page.locator(".gc-memo")).toContainText("T = 298,5 K");
+    await typeIn(kelvin, "500");
+    await expect(kelvin).toHaveValue("373");
+
+    await openTool(page, "Electrolytic Cells");
+    await page.getByLabel("Switch off after", { exact: true }).check();
+    const minutes = page.getByLabel("Switch off after, in minutes");
+    await typeIn(minutes, "45");
+    await expect(minutes).toHaveValue("45");
+    await typeIn(minutes, "0,5");
+    await expect(minutes).toHaveValue("1");
+
+    await openTool(page, "Plot Data");
+    const width = page.getByLabel("Width (mm)");
+    await typeIn(width, "120");
+    await expect(width).toHaveValue("120");
+    await typeIn(page.getByLabel("Height (mm)"), "40");
+    await expect(page.getByLabel("Height (mm)")).toHaveValue("50");
+  });
+
+  test("Test Timer: 2,5 minutes is two and a half, and an emptied box leaves its phase out", async ({ page }) => {
+    await openTool(page, "Test Timer");
+    const reading = page.getByLabel("Reading time (min)");
+    const writing = page.getByLabel("Writing time (min)");
+    await typeIn(reading, "2,5");
+    await expect(reading).toHaveValue("2,5");
+    await typeIn(writing, "120");
+    await expect(writing).toHaveValue("120");
+    await page.locator("main button.primary", { hasText: "Start" }).click();
+    await expect(page.locator(".timer-meta")).toContainText("2,5m reading + 120m writing");
+    await page.locator("main button", { hasText: "Stop" }).click();
+    await typeIn(reading, "");
+    await expect(reading).toHaveValue("0");
+    await page.locator("main button.primary", { hasText: "Start" }).click();
+    await expect(page.locator(".timer-phase")).toHaveText("Writing time");
+    await page.locator("main button", { hasText: "Stop" }).click();
+  });
+
+  test("a number over the limit is outlined, then becomes the nearest one allowed", async ({ page }) => {
+    // One box of each kind the simulations have, and what it shows once it is left.
+    for (const [tool, label, typed, kept] of [
+      ["Inclined Plane", "Angle θ in °", "85", "80"],
+      ["AC Generator", "Speed in rev·s⁻¹", "30", "10"],
+      ["Photoelectric Effect", "Wavelength, λ in nm", "1200", "1\u00a0000"],
+      ["Photoelectric Effect", "Wavelength, λ in nm", "50", "100"],
+      ["DC Motor", "Voltage in V", "30", "12"],
+    ] as const) {
+      await openTool(page, tool);
+      const box = page.getByLabel(label, { exact: true });
+      await box.selectText();
+      await box.pressSequentially(typed);
+      await expect(box, tool).toHaveAttribute("aria-invalid", "true");
+      await box.blur();
+      await expect(box, tool).toHaveValue(kept);
+    }
+    // A number that can't be read leaves the box as it was.
+    const volts = page.getByLabel("Voltage in V", { exact: true });
+    await typeIn(volts, "6");
+    await typeIn(volts, "6 volts");
+    await expect(volts).toHaveValue("6");
   });
 });
 
@@ -1284,6 +1365,17 @@ test.describe("circuit builder", () => {
 
   test.beforeEach(async ({ page }) => {
     await openTool(page, "Circuits");
+  });
+
+  test("a part's number over the limit becomes the nearest one allowed", async ({ page }) => {
+    await page.getByLabel("Example circuit").selectOption("parallel-ammeters");
+    await toBuild(page);
+    await tap(page, 10, 7);
+    const ohms = page.getByLabel("Resistance in Ω");
+    await typeIn(ohms, "250");
+    await expect(ohms).toHaveValue("250");
+    await typeIn(ohms, "25000000");
+    await expect(ohms).toHaveValue("10\u00a0000\u00a0000");
   });
 
   test("teacher mode: the meters are the readouts; a tapped resistor's slider changes them and they flash", async ({ page }) => {

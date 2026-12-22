@@ -524,7 +524,7 @@ export default function ElectrolyticCell() {
               Switch off by itself
             </label>
             {stopOn && (
-              <TeacherSlider label="Switch off after" unit="min" value={stopMinutes} min={1} max={Math.max(120, stopMinutes)} step={1} affects={[]} onChange={(v) => setStopMinutes(Math.round(v))} />
+              <TeacherSlider label="Switch off after" unit="min" value={stopMinutes} min={1} max={Math.max(120, stopMinutes)} step={1} decimals={2} affects={[]} onChange={(v) => setStopMinutes(Math.round(v))} />
             )}
             <div className="gc-tm-label">Speed</div>
             <Segmented small label="Running speed" options={SPEEDS} value={speed} onChange={setSpeed} />
@@ -551,20 +551,7 @@ export default function ElectrolyticCell() {
               <input type="checkbox" checked={stopOn} onChange={(e) => setStopOn(e.target.checked)} />
               Switch off after
             </label>
-            <input
-              type="number"
-              inputMode="numeric"
-              aria-label="Switch off after, in minutes"
-              value={stopMinutes}
-              min={1}
-              max={600}
-              step={1}
-              disabled={!stopOn}
-              onChange={(e) => {
-                const n = parseFloat(e.target.value);
-                if (Number.isFinite(n) && n > 0) setStopMinutes(Math.min(600, n));
-              }}
-            />
+            <DecimalInput label="Switch off after, in minutes" min={1} max={600} decimals={2} value={stopMinutes} disabled={!stopOn} onChange={setStopMinutes} />
             <span className="muted">min</span>
           </div>
           <div className="ec-clock">

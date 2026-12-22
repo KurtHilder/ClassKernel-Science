@@ -138,7 +138,7 @@ export function buildScene(
     electrolyte: el.formula,
     cation: el.cation,
     anion: el.anion,
-    temperatureLabel: `T = ${formatNumber(state.temperature, 0)} K (${formatNumber(state.temperature - 273, 0)} °C)`,
+    temperatureLabel: `T = ${formatNumber(state.temperature, 2)} K (${formatNumber(state.temperature - 273, 2)} °C)`,
     anodeSide: a.anodeSide,
     flow: options.showAnswers ? a.flow : 0,
     showAnswers: options.showAnswers,

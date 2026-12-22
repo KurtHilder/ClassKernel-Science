@@ -72,6 +72,15 @@ one column copied from a spreadsheet from pairs of readings. The lines that do i
 `plot.test.ts`, and *no reading is dropped without a word* in `e2e/tools.e2e.ts`. If a sync touches those lines, keep
 them, and run those tests.
 
+A number box keeps the number typed, and one over its limit becomes the nearest number allowed when the box is left. The
+lines that do it are this site's: `onBlur` in the `NumberField` of `src/plugins/shared/SimControls.tsx`,
+`slope/SlopeSimulator.tsx`, `generator/GeneratorView.tsx` and `circuit-builder/CircuitBuilder.tsx`; the `DecimalInput`
+boxes for the temperature in `galvanic-cell/GalvanicCell.tsx`, the switch-off time in
+`electrolytic-cell/ElectrolyticCell.tsx`, the two times in `test-timer/TestTimer.tsx` and the sheet's size in
+`practical-graph/PracticalGraph.tsx`; and `empty` in `shared/DecimalInput.tsx`. Galvanic Cells shows a temperature's
+decimals too, and the timer shows its minutes with a decimal comma. Their tests are *number boxes* and *a part's number
+over the limit* in `e2e/tools.e2e.ts`. If a sync touches those lines, keep them, and run those tests.
+
 Everything else in ClassKernel (`src-tauri/`, the class pages in `src/components/` and `src/lib/`, `src/App.tsx`,
 `src/hooks/`, the rest of the user guide) was deleted on purpose and should stay deleted.
 
