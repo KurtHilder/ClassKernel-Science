@@ -115,8 +115,9 @@ export const useNoiseMeter = create<NoiseStore>((set, get) => ({
       return;
     }
     set({ starting: true });
+    let stream: MediaStream | null = null;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
+      stream = await navigator.mediaDevices.getUserMedia({
         audio: {
           // Raw input: these filters would flatten exactly what we measure.
           echoCancellation: false,
@@ -168,6 +169,7 @@ export const useNoiseMeter = create<NoiseStore>((set, get) => ({
       set({ running: true });
       void get().refreshDevices(); // names only appear once permission is granted
     } catch (e) {
+      stream?.getTracks().forEach((t) => t.stop());
       set({ error: micError(e) });
     } finally {
       set({ starting: false });

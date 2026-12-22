@@ -66,7 +66,11 @@ export default function PitchMeter() {
   rangeRef.current = range;
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
+  /** Counts the Starts and Stops: a Start that is no longer the latest gives the microphone back. */
+  const turn = useRef(0);
+
   const stop = () => {
+    turn.current++;
     const a = audio.current;
     audio.current = null;
     if (a) {
@@ -87,14 +91,18 @@ export default function PitchMeter() {
       return;
     }
     setState("starting");
+    const mine = turn.current;
+    let stream: MediaStream | null = null;
     // Made inside the tap, so an iPhone lets it play.
     const ctx = new AudioContext();
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
+      stream = await navigator.mediaDevices.getUserMedia({
         // Raw sound: these filters would bend the very pitch being measured.
         audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
       });
       await ctx.resume().catch(() => undefined);
+      // Left the tool, or pressed Stop, while the browser was still asking.
+      if (mine !== turn.current) throw new Error("stopped");
       const analyser = ctx.createAnalyser();
       analyser.fftSize = FFT_SIZE;
       analyser.smoothingTimeConstant = 0;
@@ -122,7 +130,9 @@ export default function PitchMeter() {
       audio.current = { stream, ctx, frame: requestAnimationFrame(tick), release: keepScreenOn() };
       setState("running");
     } catch (e) {
+      stream?.getTracks().forEach((t) => t.stop());
       void ctx.close().catch(() => undefined);
+      if (mine !== turn.current) return;
       setError(micError(e));
       setState("idle");
     }

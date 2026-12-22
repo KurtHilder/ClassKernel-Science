@@ -44,8 +44,13 @@ export function useSensor<K extends SensorKind>(kind: K, onReading: (r: ReadingO
 
   const start = useCallback(async () => {
     halt();
+    let left = false;
+    stopRef.current = () => {
+      left = true;
+    };
     setState("asking");
     const answer = await askForSensors(kind);
+    if (left) return; // stopped, or gone to another tool, while the phone was asking
     if (answer !== "granted") {
       setState(answer);
       return;

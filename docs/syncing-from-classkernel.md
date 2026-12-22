@@ -39,6 +39,12 @@ browser tests in `phone.e2e.ts`, `screens.e2e.ts` and `tools-site.e2e.ts` are th
 The noise meter's messages (`src/plugins/noise-meter/noiseStore.ts`, `NoiseMeter.tsx`) were reworded for a browser
 rather than the desktop app; keep this version if a sync touches those lines.
 
+The microphone, the phone's sensors and the lock that keeps the screen on go off again when the browser allows them only
+after the tool was stopped or left, or when the sound can't be read. The lines that do it are this site's: `turn` and
+the `catch` in `src/plugins/pitch-meter/PitchMeter.tsx`, the `catch` in `src/plugins/noise-meter/noiseStore.ts`, `left`
+in `src/plugins/shared/SensorKit.tsx`, and `keepScreenOn` in `src/plugins/shared/sensors.ts`. Their tests are *nothing
+stays on* in `e2e/sensors.e2e.ts`. If a sync touches those lines, keep them, and run those tests.
+
 The tools have the site's own names and addresses (December 2026): `name` and `id` in `registry.ts`, such as
 **Circuits** at `#/circuits` for ClassKernel's **Circuit builder** at `#/circuit-builder`. `RENAMED_TOOLS` in
 `src/tools/routing.ts` forwards the old addresses. Their folders and code keep ClassKernel's names. If a sync touches

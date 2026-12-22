@@ -64,6 +64,71 @@ export async function fakeTone(page: Page) {
   });
 }
 
+type Asked = "microphone" | "sensors" | "screen";
+
+/**
+ * A browser that asks before it switches anything on, as an iPhone does: the microphone, the motion sensors and compass,
+ * and the lock that keeps the screen on all wait until the test calls `allow`. `stillOn` lists what the page has on.
+ * Takes effect from the next page load.
+ */
+export async function askFirst(page: Page) {
+  await page.addInitScript(() => {
+    const answers: Record<string, () => void> = {};
+    const answer = (asked: string) => new Promise<void>((resolve) => (answers[asked] = resolve));
+    const [microphone, sensors, screen] = [answer("microphone"), answer("sensors"), answer("screen")];
+
+    const tracks: MediaStreamTrack[] = [];
+    navigator.mediaDevices.getUserMedia = async () => {
+      await microphone;
+      const { stream } = new AudioContext().createMediaStreamDestination();
+      tracks.push(...stream.getTracks());
+      return stream;
+    };
+
+    for (const event of [DeviceMotionEvent, DeviceOrientationEvent]) {
+      Object.assign(event, { requestPermission: () => sensors.then(() => "granted") });
+    }
+    let listeners: Array<{ type: string; listener: unknown }> = [];
+    const add = window.addEventListener.bind(window) as (type: string, listener: unknown, ...rest: unknown[]) => void;
+    const remove = window.removeEventListener.bind(window) as typeof add;
+    window.addEventListener = (type: string, listener: unknown, ...rest: unknown[]) => {
+      if (type.startsWith("device")) listeners.push({ type, listener });
+      add(type, listener, ...rest);
+    };
+    window.removeEventListener = (type: string, listener: unknown, ...rest: unknown[]) => {
+      listeners = listeners.filter((l) => l.type !== type || l.listener !== listener);
+      remove(type, listener, ...rest);
+    };
+
+    let locks = 0;
+    navigator.wakeLock.request = async () => {
+      await screen;
+      locks++;
+      return { release: async () => void locks-- } as unknown as WakeLockSentinel;
+    };
+
+    Object.assign(window, {
+      allow: (asked: string) => answers[asked](),
+      stillOn: () => [
+        ...tracks.filter((t) => t.readyState === "live").map(() => "microphone"),
+        ...listeners.map((l) => l.type),
+        ...Array<string>(locks).fill("screen"),
+      ],
+    });
+  });
+}
+
+/** The answer `askFirst` waits for: yes. Then half a second for the page to act on it. */
+export async function allow(page: Page, ...asked: Asked[]) {
+  await page.evaluate((asked) => asked.forEach((window as unknown as { allow: (asked: string) => void }).allow), asked);
+  await page.waitForTimeout(500);
+}
+
+/** What the page has on, after `askFirst`: each open microphone, each listener for a sensor, and "screen" (kept on). */
+export async function stillOn(page: Page): Promise<string[]> {
+  return page.evaluate(() => (window as unknown as { stillOn: () => string[] }).stillOn());
+}
+
 export async function pitchTo(page: Page, hz: number) {
   await page.evaluate((hz) => ((window as unknown as { tone: OscillatorNode }).tone.frequency.value = hz), hz);
 }

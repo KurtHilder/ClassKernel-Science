@@ -1,7 +1,7 @@
 import { Page, devices } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { expect, openTool, test } from "./fixtures";
-import { fakeTone, feel, headTo, pitchTo, tiltTo } from "./sensorFeeds";
+import { expect, home, openTool, test } from "./fixtures";
+import { allow, askFirst, fakeTone, feel, headTo, pitchTo, stillOn, tiltTo } from "./sensorFeeds";
 
 // The phone-sensor tools, fed made-up readings (sensorFeeds.ts): a laptop has no
 // accelerometer or compass. The browser's permission is granted in playwright.config.ts.
@@ -122,6 +122,62 @@ test.describe("the Pitch Meter", () => {
     await page.getByRole("button", { name: "Save PNG…" }).click();
     expect((await download).suggestedFilename()).toBe("pitch-meter.png");
   });
+});
+
+// The browser asks before it switches a microphone or a sensor on, and the answer can come late:
+// whatever it then gives must go off again if nobody is using it.
+test.describe("nothing stays on", () => {
+  test.beforeEach(async ({ page }) => {
+    await askFirst(page);
+    await page.reload();
+  });
+
+  for (const tool of ["Pitch Meter", "Tilt Meter", "Magnetic Compass"]) {
+    test(`the ${tool}, left while the browser is asking, stays off once it's allowed`, async ({ page }) => {
+      await openTool(page, tool);
+      await start(page);
+      await home(page);
+      await allow(page, "microphone", "sensors", "screen");
+      await expect.poll(() => stillOn(page)).toEqual([]);
+    });
+  }
+
+  test("the Pitch Meter, stopped while the browser is asking and started again, opens one microphone and closes it", async ({ page }) => {
+    await openTool(page, "Pitch Meter");
+    await start(page);
+    await page.getByRole("button", { name: "Stop" }).click();
+    await start(page);
+    await allow(page, "microphone", "screen");
+    await expect.poll(() => stillOn(page)).toEqual(["microphone", "screen"]);
+    await home(page);
+    await expect.poll(() => stillOn(page)).toEqual([]);
+  });
+
+  test("the Tilt Meter, left before the screen is kept on, lets the screen go dark again", async ({ page }) => {
+    await openTool(page, "Tilt Meter");
+    await start(page);
+    await allow(page, "sensors");
+    await expect.poll(() => stillOn(page)).toEqual(["devicemotion"]);
+    await home(page);
+    await allow(page, "screen");
+    await expect.poll(() => stillOn(page)).toEqual([]);
+  });
+
+  // Firefox does this when the microphone's sample rate isn't the speakers'.
+  for (const [tool, problem] of [["Pitch Meter", ".sensor-problem"], ["Noise Meter", ".nm-error"]]) {
+    test(`the ${tool} closes the microphone when its sound can't be read, and says so`, async ({ page }) => {
+      await openTool(page, tool);
+      await page.evaluate(() => {
+        AudioContext.prototype.createMediaStreamSource = () => {
+          throw new DOMException("different sample-rate", "NotSupportedError");
+        };
+      });
+      await page.locator("main button.primary", { hasText: "Start" }).click();
+      await allow(page, "microphone", "screen");
+      await expect(page.locator(problem)).toContainText("The microphone couldn't be opened");
+      await expect.poll(() => stillOn(page)).toEqual([]);
+    });
+  }
 });
 
 test.describe("on a phone", () => {
