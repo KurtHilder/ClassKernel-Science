@@ -1,4 +1,5 @@
 import { ReactElement, useEffect, useRef, useState } from "react";
+import { canFullscreen, toggleFullscreen } from "../../lib/fullscreen";
 import { elapsed, formatStopwatch, lapRows } from "./stopwatch";
 import { useStopwatch } from "./stopwatchStore";
 import "./stopwatch.css";
@@ -192,13 +193,6 @@ export default function StopwatchView() {
     };
   }, [toggle, lap, restart]);
 
-  const toggleFullscreen = () => {
-    const el = rootRef.current;
-    if (!el) return;
-    if (document.fullscreenElement) void document.exitFullscreen();
-    else void el.requestFullscreen?.();
-  };
-
   return (
     <div className="stopwatch-plugin" ref={rootRef}>
       <div className="sw-panel">
@@ -216,9 +210,11 @@ export default function StopwatchView() {
           <Icon name={sw.running ? "pause" : "play_arrow"} size={20} /> {startLabel}
         </button>
         <div className="spacer" />
-        <button className="no-print" onClick={toggleFullscreen}>
-          <Icon name="fullscreen" size={20} /> Fullscreen
-        </button>
+        {canFullscreen() && (
+          <button className="no-print" onClick={() => void toggleFullscreen(rootRef.current)}>
+            <Icon name="fullscreen" size={20} /> Fullscreen
+          </button>
+        )}
       </div>
       <div className="muted small sw-keys">
         Keys: <kbd>Space</kbd> start / pause · <kbd>L</kbd> lap · <kbd>R</kbd> restart

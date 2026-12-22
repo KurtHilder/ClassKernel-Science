@@ -146,7 +146,7 @@ The screen shows the phase (*Reading time*, *Writing time*, then *Time's up*), t
 | **Pause** / **Resume** | Stops and restarts the countdown. |
 | **+1 min** | Adds a minute to the current phase. |
 | **Skip phase** / **End** | Jumps to the next phase, or ends the last. |
-| **Fullscreen** | Fills the screen. |
+| **Fullscreen** | Fills the screen. An iPhone's browser can't, so the button isn't shown there. |
 | **Stop** | Stops the timer and goes back to the setup. |
 
 **On the front page or in another tool** the timer keeps running as a small pop-up in the bottom-right corner. It has a
@@ -172,7 +172,7 @@ A full-screen classroom clock.
 | **Time zone** | This device's time zone or any other — handy for a field trip or an overseas exam centre. |
 | **24-hour** / **12-hour** | Hour format. |
 | **Seconds**, **Date** | Show or hide them. |
-| **Fullscreen** | Fills the screen. |
+| **Fullscreen** | Fills the screen. An iPhone's browser can't, so the button isn't shown there. |
 
 ![The clock, digital face](images/clock-digital.png)
 
@@ -189,7 +189,7 @@ A seven-segment LED-style stopwatch to hundredths of a second, for practicals an
 | **Start** / **Pause** / **Resume** | **Space** | Starts and pauses. |
 | **Lap** | **L** | Records a lap while running. |
 | **Restart** | **R** | Clears the time and laps. |
-| **Fullscreen** | | Fills the screen. |
+| **Fullscreen** | | Fills the screen. An iPhone's browser can't, so the button isn't shown there. |
 
 Laps are listed newest first, with each lap's time and the running total; the **fastest** and **slowest** laps are
 marked. The stopwatch keeps running if you leave the screen or reload the page. Close the tab, and the time and the laps

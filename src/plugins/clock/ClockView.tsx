@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { canFullscreen, toggleFullscreen } from "../../lib/fullscreen";
 import { currentTimeZone, listTimeZones } from "../../lib/time";
 import { FlipDisplay } from "../shared/FlipDigits";
 import { clockParts, digitalText, handAngles, offsetLabel, zoneCity } from "./clock";
@@ -135,13 +136,6 @@ export default function ClockView() {
   const rootRef = useRef<HTMLDivElement>(null);
   const [zones] = useState(listTimeZones);
 
-  const toggleFullscreen = () => {
-    const el = rootRef.current;
-    if (!el) return;
-    if (document.fullscreenElement) void document.exitFullscreen();
-    else void el.requestFullscreen?.();
-  };
-
   return (
     <div className="clock-plugin" ref={rootRef}>
       <div className="row clock-toolbar no-print">
@@ -183,9 +177,11 @@ export default function ClockView() {
         </label>
 
         <div className="spacer" />
-        <button onClick={toggleFullscreen}>
-          <Icon name="fullscreen" size={20} /> Fullscreen
-        </button>
+        {canFullscreen() && (
+          <button onClick={() => void toggleFullscreen(rootRef.current)}>
+            <Icon name="fullscreen" size={20} /> Fullscreen
+          </button>
+        )}
       </div>
 
       <div className="clock-stage">

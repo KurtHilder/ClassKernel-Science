@@ -83,6 +83,7 @@ message or a pull request.
   and that the work and a running timer are still there;
   `access.e2e.ts` the locked tools, **Log in**, **Request access** and the
   privacy notice; `kept.e2e.ts` types in a tool, goes back, reloads, and checks that the work is still there;
+  `older-browsers.e2e.ts` takes away what the browser of an iPhone or an older iPad lacks;
   `screens.e2e.ts` checks the simulations on a big screen, a laptop, a projector, a tablet and a phone
   either way up, as `simulations.css` lays them out; `redraw.e2e.ts` checks that six simulations draw nothing while
   nothing moves, and that their pictures follow every change; `sensors.e2e.ts` feeds the phone-sensor tools made-up

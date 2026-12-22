@@ -82,6 +82,12 @@ The test timer counts each phase from the end of the one before, carries on afte
 them), and `readyChime` in `src/lib/chime.ts`. Their tests are in `timer.test.ts`, and *a phase ends on time however
 late the page looks* in `e2e/tools.e2e.ts`. If a sync touches those lines, keep them, and run those tests.
 
+The **Fullscreen** buttons use `src/lib/fullscreen.ts`, and `main.tsx` imports `src/lib/roundRect.ts`, for browsers that
+lack a command: an iPhone's, where the button isn't shown, and an older iPad's. Both files are this site's own, with
+`e2e/older-browsers.e2e.ts`; the lines that use the first are in `ClockView.tsx`, `StopwatchView.tsx` and
+`TestTimer.tsx`, in place of a `toggleFullscreen` of their own. If a sync touches those lines, keep them, and run those
+tests.
+
 The inclined plane goes up to 90°, where it is a wall, and an applied force can point straight into it. The lines that
 do it are this site's, in `src/plugins/slope/`: `MAX_ANGLE` and `slipAngle` in `slope.ts`; the limits and the tilting in
 `SlopeSimulator.tsx`; `pulleyAt`, `onOuterFace`, `side`, `clear`, `arc`, the wall and the mass written `along` the block
