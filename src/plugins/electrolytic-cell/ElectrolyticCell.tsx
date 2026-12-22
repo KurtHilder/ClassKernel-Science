@@ -169,8 +169,9 @@ export default function ElectrolyticCell() {
 
   // The animation loop reads these, so it never restarts on a change. It
   // moves the progress on itself and shows React a copy now and then, so the
-  // progress is only ever changed through commit().
-  const live = useRef({ setup, progress, amperes, running, speed, stopAt, questionMode, supplyMode, volts });
+  // progress is only ever changed through commit(). typedAt is when a
+  // switch-off time was last typed, until its box is left.
+  const live = useRef({ setup, progress, amperes, running, speed, stopAt, questionMode, supplyMode, volts, typedAt: -Infinity });
   live.current = { ...live.current, setup, amperes, running, speed, stopAt, questionMode, supplyMode, volts };
   /** The current the loop runs the cell at, from the supply as it is set. */
   const ampsNow = (cur: typeof live.current, p: Progress) =>
@@ -209,6 +210,13 @@ export default function ElectrolyticCell() {
     if (live.current.progress.time > 0 && next !== volts) commit({ ...live.current.progress, currentChanged: true });
   };
   const reset = () => startAgain(setup);
+  const typeStopMinutes = (value: number) => {
+    live.current.typedAt = performance.now();
+    setStopMinutes(value);
+  };
+  const stopMinutesTyped = () => {
+    live.current.typedAt = -Infinity;
+  };
   const changeCurrent = (value: number) => {
     const next = Math.min(MAX_AMPS, Math.max(0.1, value));
     setAmperes(next);
@@ -254,13 +262,16 @@ export default function ElectrolyticCell() {
       let p = current.progress;
       let on = current.running;
       if (on) {
-        const seconds = Math.min(dt * current.speed, current.stopAt - p.time);
+        // A half-typed switch-off time doesn't stop the cell: one that the clock has already passed, such as the 4 of
+        // 45, waits until the box is left, and when the clock reaches one it stands still for 2 s, for another digit.
+        const stopAt = current.typedAt > 0 && p.time > current.stopAt + 1e-6 ? Infinity : current.stopAt;
+        const seconds = Math.min(dt * current.speed, stopAt - p.time);
         if (seconds > 0) {
           const flowing = ampsNow(current, p);
           // Below the decomposition voltage the clock runs but nothing happens.
           p = flowing > 0 ? advance(current.setup, p, flowing, seconds) : { ...p, time: p.time + seconds };
         }
-        const done = p.stopped !== "" || p.time >= current.stopAt - 1e-6;
+        const done = p.stopped !== "" || (p.time >= stopAt - 1e-6 && now - current.typedAt > 2000);
         if (done) on = false;
         if (p !== current.progress) live.current.progress = p;
         if (now - lastPublished > 100 || done) {
@@ -546,12 +557,12 @@ export default function ElectrolyticCell() {
             <span className="gc-field-label">Speed</span>
             <Segmented small label="Running speed" options={SPEEDS} value={speed} onChange={setSpeed} />
           </div>
-          <div className="row gc-row ec-stop">
+          <div className="row gc-row ec-stop" onBlur={stopMinutesTyped} onKeyDown={(e) => e.key === "Enter" && stopMinutesTyped()}>
             <label className="gc-check">
               <input type="checkbox" checked={stopOn} onChange={(e) => setStopOn(e.target.checked)} />
               Switch off after
             </label>
-            <DecimalInput label="Switch off after, in minutes" min={1} max={600} decimals={2} value={stopMinutes} disabled={!stopOn} onChange={setStopMinutes} />
+            <DecimalInput label="Switch off after, in minutes" min={1} max={600} decimals={2} value={stopMinutes} disabled={!stopOn} onChange={typeStopMinutes} />
             <span className="muted">min</span>
           </div>
           <div className="ec-clock">

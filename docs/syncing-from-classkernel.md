@@ -78,8 +78,9 @@ lines that do it are this site's: `onBlur` in the `NumberField` of `src/plugins/
 boxes for the temperature in `galvanic-cell/GalvanicCell.tsx`, the switch-off time in
 `electrolytic-cell/ElectrolyticCell.tsx`, the two times in `test-timer/TestTimer.tsx` and the sheet's size in
 `practical-graph/PracticalGraph.tsx`; and `empty` in `shared/DecimalInput.tsx`. Galvanic Cells shows a temperature's
-decimals too, and the timer shows its minutes with a decimal comma. Their tests are *number boxes* and *a part's number
-over the limit* in `e2e/tools.e2e.ts`. If a sync touches those lines, keep them, and run those tests.
+decimals too, the timer shows its minutes with a decimal comma, and `typedAt` in `ElectrolyticCell.tsx` keeps a
+half-typed switch-off time from stopping the cell. Their tests are *number boxes* and *a part's number over the limit*
+in `e2e/tools.e2e.ts`. If a sync touches those lines, keep them, and run those tests.
 
 Everything else in ClassKernel (`src-tauri/`, the class pages in `src/components/` and `src/lib/`, `src/App.tsx`,
 `src/hooks/`, the rest of the user guide) was deleted on purpose and should stay deleted.

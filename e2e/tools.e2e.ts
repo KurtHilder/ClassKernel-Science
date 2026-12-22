@@ -188,7 +188,7 @@ test.describe("number boxes: the number typed is the number used", () => {
   test("a number over the limit is outlined, then becomes the nearest one allowed", async ({ page }) => {
     // One box of each kind the simulations have, and what it shows once it is left.
     for (const [tool, label, typed, kept] of [
-      ["Inclined Plane", "Angle θ in °", "85", "80"],
+      ["Inclined Plane", "Mass of the block in kg", "150", "100"],
       ["AC Generator", "Speed in rev·s⁻¹", "30", "10"],
       ["Photoelectric Effect", "Wavelength, λ in nm", "1200", "1\u00a0000"],
       ["Photoelectric Effect", "Wavelength, λ in nm", "50", "100"],
@@ -207,6 +207,58 @@ test.describe("number boxes: the number typed is the number used", () => {
     await typeIn(volts, "6");
     await typeIn(volts, "6 volts");
     await expect(volts).toHaveValue("6");
+    // Too steep an angle becomes the steepest slope there is.
+    await openTool(page, "Inclined Plane");
+    const angle = page.getByLabel("Angle θ in °", { exact: true });
+    await typeIn(angle, "95");
+    await expect(angle).toHaveValue((await page.getByLabel("Angle θ slider").getAttribute("max")) ?? "");
+  });
+
+  test("Electrolytic Cells: a half-typed switch-off time doesn't switch the cell off", async ({ page }) => {
+    // The cell runs 10 minutes a second, on a clock that moves only when the test moves it (stopped before the tool
+    // opens: stopping it while a picture is moving can put it back).
+    await page.clock.install();
+    await page.clock.pauseAt(Date.now() + 60_000);
+    await openTool(page, "Electrolytic Cells");
+    await page.getByLabel("Running speed").getByText("×600", { exact: true }).click();
+    const minutes = page.getByLabel("Switch off after, in minutes");
+    const clock = page.locator(".ec-clock");
+    const off = page.getByRole("button", { name: "Switch off", exact: true });
+    const on = page.getByRole("button", { name: "Switch on", exact: true });
+
+    // The clock is past 4 minutes when the 4 of 45 is typed, and switches off at 45 without the box being left.
+    await on.click();
+    await page.clock.runFor(1000);
+    await minutes.selectText();
+    await minutes.press("4");
+    await page.clock.runFor(1000);
+    await expect(off).toBeVisible();
+    await minutes.press("5");
+    await page.clock.runFor(4000);
+    await expect(clock).toContainText("t = 45 min 00 s");
+    await expect(on).toBeVisible();
+
+    // It reaches 4 minutes between the 4 and the 5: it waits there, then goes on.
+    await page.getByRole("button", { name: "Reset" }).click();
+    await on.click();
+    await page.clock.runFor(200);
+    await minutes.selectText();
+    await minutes.press("4");
+    await page.clock.runFor(1000);
+    await expect(clock).toContainText("t = 4 min 00 s");
+    await expect(off).toBeVisible();
+    await minutes.press("5");
+    await page.clock.runFor(1000);
+    await expect(off).toBeVisible();
+
+    // A 4 on its own does switch it off, once the box is left.
+    await minutes.selectText();
+    await minutes.press("4");
+    await page.clock.runFor(200);
+    await expect(off).toBeVisible();
+    await minutes.blur();
+    await page.clock.runFor(200);
+    await expect(on).toBeVisible();
   });
 });
 
