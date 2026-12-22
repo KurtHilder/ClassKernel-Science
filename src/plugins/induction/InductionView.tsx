@@ -945,7 +945,7 @@ export default function InductionView() {
         </button>
       </>
     ) : (
-      <p className="muted sim-hidden">Each push, pull or hold is logged here, as in the practical book's table.</p>
+      <p className="muted sim-hidden">Each action is logged here, as in the practical book's table.</p>
     );
 
   const lastPush = s.pushLog[s.pushLog.length - 1];
