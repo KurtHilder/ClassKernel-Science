@@ -319,7 +319,7 @@ These need no work. They're listed so that nobody has to check them again.
   - **Done:** as above, with browser tests for the addresses and for the last-resort screen in
     `e2e/tools-site.e2e.ts`.
 
-- [ ] **HIGH-02: Tools won't open in a page left open across an update** (Small, tried; do HIGH-03 and HIGH-04 first)
+- [x] **HIGH-02: Tools won't open in a page left open across an update** (Small, tried; do HIGH-03 and HIGH-04 first)
   - **Where:** `src/tools/pwa.ts:108-120`; the message comes from `src/components/PluginView.tsx:20-30`
   - **Problem:** With the site open in two tabs, pressing **Reload** in one replaces the files the other still needs.
     Opening a tool there gives "Circuits stopped working: Failed to fetch dynamically imported module", and its own
@@ -352,6 +352,8 @@ These need no work. They're listed so that nobody has to check them again.
     a moment. This fix reloads the page by itself, so typed work and a running timer must survive a reload first.
   - **Check it:** Open the site in two tabs, publish a new version, press **Reload** in one, then open a tool in the
     other. It should reload and open the tool.
+  - **Done:** as above. The screen says that the tool is loading until the new version opens it, so the error doesn't
+    show for a moment first.
 
 - [x] **HIGH-03: The Test Timer can end late, and a reload loses it** (Medium, tried except the chime, shared code)
   - **Where:** `src/plugins/test-timer/timer.ts:29-38` (line 35), `src/plugins/test-timer/timerStore.ts:36-84`,
@@ -775,7 +777,7 @@ These need no work. They're listed so that nobody has to check them again.
     `devicePixelRatio` and draw at that scale, as `sizeCanvas` in `src/plugins/shared/canvas.ts:15` does.
   - **Check it:** Half-cell beakers and circles keep their shape on a phone.
 
-- [ ] **POL-06: The update notice is easy to miss** (Small, tried)
+- [x] **POL-06: The update notice is easy to miss** (Small, tried)
   - **Where:** `src/store/appStore.ts:92-93`, `src/components/Overlays.tsx:16-26`, `src/tools/pwa.ts:122-137`
   - **Problem:** "A new version of ClassKernel Science is ready" shows for 6 seconds and is gone. A page left open all
     week, such as the installed app or a classroom computer, doesn't look for a new version until someone reloads it.
@@ -794,6 +796,8 @@ These need no work. They're listed so that nobody has to check them again.
   - **Watch out for:** Do HIGH-03 and HIGH-04 first, so that **Reload** doesn't cost anyone their work.
   - **Check it:** Publish a new version with the site open, and come back to it after an hour: the notice appears and
     stays.
+  - **Done:** as above. Because it stays, another message only covers it for a moment, it sits above a running timer on
+    a small screen instead of over it, and it isn't shown over something that is being shown to the class.
 
 - [ ] **POL-07: Addresses without the `#` don't open the tool** (Small, tried)
   - **Where:** no `public/404.html` yet; `src/tools/sw.js:39-40`

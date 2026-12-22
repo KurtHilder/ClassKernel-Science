@@ -1,6 +1,9 @@
 import { Component, ReactNode, Suspense, lazy, useMemo } from "react";
 import { PluginManifest } from "../plugins/registry";
 import { forgetIfOpening } from "../plugins/shared/useKept";
+import { isUpdating } from "../tools/pwa";
+
+const Loading = ({ name }: { name: string }) => <div className="plugin-loading muted">Loading {name}…</div>;
 
 /**
  * Keeps a broken tool to itself. Without this, one bad render would blank the
@@ -20,6 +23,8 @@ class PluginBoundary extends Component<{ id: string; name: string; children: Rea
   }
 
   render() {
+    // Its code is gone, and the page is on its way to the new version, which opens it.
+    if (this.state.error && isUpdating()) return <Loading name={this.props.name} />;
     if (this.state.error) {
       return (
         <div className="panel muted">
@@ -41,7 +46,7 @@ export function PluginPane({ plugin }: { plugin: PluginManifest }) {
     <div className="plugin-view">
       <div className="plugin-body">
         <PluginBoundary id={plugin.id} name={plugin.name}>
-          <Suspense fallback={<div className="plugin-loading muted">Loading {plugin.name}…</div>}>
+          <Suspense fallback={<Loading name={plugin.name} />}>
             <View />
           </Suspense>
         </PluginBoundary>

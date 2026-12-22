@@ -66,9 +66,13 @@ coil, for example) go one above the other where that makes them bigger.
 **Installing it.** At the bottom of the front page, after the tools, **Install** (Android, and Chrome or Edge on a
 computer) puts ClassKernel Science on the home screen as an app. On an iPhone or iPad, tap **Share** in Safari, then
 **Add to Home Screen**. It opens full-screen and works with no signal: everything it needs is kept on the device after
-the first visit (the site does this even when it isn't installed). When a new version is published, a message offers
-**Reload**; otherwise the new version starts the next time the app is opened afresh. Not wanted? The bar's **×** hides
-it for good on that device, and **Install the app** in the footer brings it back.
+the first visit (the site does this even when it isn't installed). Not wanted? The bar's **×** hides it for good on that
+device, and **Install the app** in the footer brings it back.
+
+**New versions.** When a new version is published, a message offers **Reload**. It stays until you press that or **Not
+now**, but it isn't shown over something you are showing to the class. After **Not now**, the new version starts the
+next time the site is opened afresh. A page left open looks for a new version when you come back to it, once an hour at
+most. After a reload, a running timer and the work listed under **Saving** above are still there; the noise meter stops.
 
 **Which version is this?** In the footer, next to **Source code on GitHub**, **Version** names the pull request that the
 page you are looking at was published from, and its date. A page left open keeps its old number until it is reloaded.

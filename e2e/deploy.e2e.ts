@@ -1,8 +1,9 @@
-import { Page, expect, test } from "@playwright/test";
+import { BrowserContext, Page, expect, test } from "@playwright/test";
 import { readFileSync, readdirSync } from "node:fs";
 import { Server, createServer } from "node:http";
 import { AddressInfo } from "node:net";
 import { fileURLToPath } from "node:url";
+import { home, openTool } from "./fixtures";
 
 // What a visitor gets when the site is updated (src/tools/sw.js). A small stand-in for GitHub Pages serves the
 // built site, then "deploys" the next version: the same site with every script and stylesheet under a new
@@ -82,7 +83,32 @@ async function firstVisit(page: Page) {
   await expect(page.locator(".site-tool").first()).toBeVisible();
 }
 
-test("an update minutes after a visit: Reload brings the new version, and it goes on opening", async ({ page, context }) => {
+/** The ten minutes are over: the browser's own copies of the files are gone. */
+async function tenMinutesLater(page: Page) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Network.clearBrowserCache");
+}
+
+/** Another tab, which switches this browser to the version published by then. */
+async function updateInAnotherTab(context: BrowserContext) {
+  const other = await context.newPage();
+  await other.goto(address);
+  const before = await running(other);
+  await notice(other).getByRole("button", { name: "Reload" }).click({ timeout: 15_000 });
+  await expect.poll(() => running(other).catch(() => "")).toBe(nextName(before));
+  await other.close();
+}
+
+/** Notes in the tab, over a reload, whether a tool ever says that it stopped working. */
+const watchForBroken = (page: Page) =>
+  page.addInitScript(() =>
+    new MutationObserver(() => {
+      if (document.body?.textContent?.includes("stopped working")) sessionStorage.setItem("broken", "yes");
+    }).observe(document, { subtree: true, childList: true, characterData: true }),
+  );
+const saidBroken = (page: Page) => page.evaluate(() => sessionStorage.getItem("broken"));
+
+test("an update minutes after a visit: Reload brings the new version, and it goes on opening", async ({ page }) => {
   const now = builtSite();
   deploy(now);
   await firstVisit(page);
@@ -95,9 +121,7 @@ test("an update minutes after a visit: Reload brings the new version, and it goe
   await expect.poll(() => running(page).catch(() => "")).toBe(nextName(before));
   await expect(page.locator(".site-tool").first()).toBeVisible();
 
-  // Once the ten minutes are over, the browser's own copies of the old files are gone as well.
-  const cdp = await context.newCDPSession(page);
-  await cdp.send("Network.clearBrowserCache");
+  await tenMinutesLater(page);
   await page.reload();
   await expect(page.locator(".site-tool").first()).toBeVisible();
   expect(await running(page)).toBe(nextName(before));
@@ -129,4 +153,111 @@ test("an update whose page isn't out yet: the version here stays, and the new on
   await notice(page).getByRole("button", { name: "Reload" }).click();
   await expect.poll(() => running(page).catch(() => "")).toBe(nextName(before));
   await expect(page.locator(".site-tool").first()).toBeVisible();
+});
+
+test("a tab left open while another one updates: a tool opens in the new version, and the work and the timer are still there", async ({ page, context }) => {
+  await watchForBroken(page);
+  const now = builtSite();
+  deploy(now);
+  await firstVisit(page);
+  const before = await running(page);
+  await openTool(page, "Test Timer");
+  await page.locator("main button.primary", { hasText: "Start" }).click();
+  await openTool(page, "Plot Data");
+  await page.getByLabel("Title").fill("Force against extension");
+  await home(page);
+
+  deploy(nextVersion(now));
+  await updateInAnotherTab(context);
+  await tenMinutesLater(page);
+  expect(await running(page)).toBe(before);
+  await openTool(page, "Clock");
+  await expect.poll(() => running(page).catch(() => "")).toBe(nextName(before));
+  await expect(page.locator(".top-bar-title")).toHaveText("Clock");
+  await expect(page.locator(".timer-mini")).toContainText("Reading time");
+  await openTool(page, "Plot Data");
+  await expect(page.getByLabel("Title")).toHaveValue("Force against extension");
+  expect(await saidBroken(page)).toBeNull();
+});
+
+test("a tab left open while another one updates: its own Reload works too", async ({ page, context }) => {
+  const now = builtSite();
+  deploy(now);
+  await firstVisit(page);
+  const before = await running(page);
+  deploy(nextVersion(now));
+  await updateInAnotherTab(context);
+  await notice(page).getByRole("button", { name: "Reload" }).click();
+  await expect.poll(() => running(page).catch(() => "")).toBe(nextName(before));
+  await expect(notice(page)).toHaveCount(0);
+});
+
+test("the notice stays until it is answered, and out of the way", async ({ page }) => {
+  await page.clock.install();
+  const now = builtSite();
+  deploy(now);
+  await firstVisit(page);
+  deploy(nextVersion(now));
+
+  // Left open. Someone comes back to it, within the hour and then after it.
+  const comeBack = () => page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await page.clock.fastForward("50:00");
+  await comeBack();
+  await page.waitForTimeout(300);
+  expect(asked, "it doesn't look more than once an hour").toEqual([]);
+  await page.clock.fastForward("15:00");
+  await comeBack();
+  await expect(notice(page)).toBeVisible({ timeout: 15_000 });
+  await page.clock.fastForward("30:00");
+  await expect(notice(page)).toBeVisible();
+
+  // A short message only covers it for a moment, and the class doesn't see it.
+  await openTool(page, "Inclined Plane");
+  await page.getByRole("switch", { name: "Explanations" }).click();
+  await expect(page.locator(".toast")).toHaveText("Explanations hidden");
+  await page.clock.fastForward("00:05");
+  await expect(notice(page)).toBeVisible();
+  await page.getByRole("button", { name: "Show to class" }).click();
+  await expect(notice(page)).toBeHidden();
+  await page.getByRole("button", { name: "Close" }).click();
+  await expect(notice(page)).toBeVisible();
+
+  // On a phone it is above a running timer, not over it.
+  await openTool(page, "Test Timer");
+  await page.locator("main button.primary", { hasText: "Start" }).click();
+  await home(page);
+  await page.setViewportSize({ width: 390, height: 800 });
+  const [message, timer] = [await notice(page).boundingBox(), await page.locator(".timer-mini").boundingBox()];
+  expect(message!.y + message!.height).toBeLessThan(timer!.y);
+
+  await notice(page).getByRole("button", { name: "Not now" }).click();
+  await expect(notice(page)).toHaveCount(0);
+});
+
+test.describe("with no offline copy, such as in a private window", () => {
+  test.use({ serviceWorkers: "block" });
+
+  test("a page left open over an update: a tool opens in the new version", async ({ page }) => {
+    await watchForBroken(page);
+    const now = builtSite();
+    deploy(now);
+    await page.goto(address);
+    const before = await running(page);
+    deploy(nextVersion(now));
+    await openTool(page, "Clock");
+    await expect.poll(() => running(page).catch(() => "")).toBe(nextName(before));
+    await expect(page.locator(".top-bar-title")).toHaveText("Clock");
+    expect(await saidBroken(page)).toBeNull();
+  });
+
+  test("a tool whose code is missing for another reason says so after one reload", async ({ page }) => {
+    const now = builtSite();
+    deploy(new Map(Array.from(now).filter(([file]) => !file.startsWith("assets/ClockView"))));
+    await page.goto(address);
+    await openTool(page, "Clock");
+    await expect(page.getByText("Clock stopped working")).toBeVisible();
+    expect(asked.filter((file) => file === "index.html")).toHaveLength(2);
+    await openTool(page, "Stopwatch");
+    await expect(page.locator(".sw-panel")).toBeVisible();
+  });
 });
