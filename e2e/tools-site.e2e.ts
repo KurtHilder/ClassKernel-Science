@@ -239,6 +239,41 @@ test("an address that names no tool, or one of ClassKernel's class-record tools,
   await expect(tools(page)).toHaveCount(WEB_TOOLS.length);
 });
 
+test("a damaged address shows the list, and an untidy one opens its tool at its proper address", async ({ page }) => {
+  // By way of an empty page: otherwise only the end of the address changes, and the site isn't loaded again.
+  const open = async (address: string) => {
+    await page.goto("about:blank");
+    await page.goto(SITE + address);
+  };
+  for (const damaged of ["#/100%", "#/circuits%"]) {
+    await open(damaged);
+    await expect(tools(page)).toHaveCount(WEB_TOOLS.length);
+  }
+  for (const untidy of ["#/CIRCUITS", "#/circuits/", "#/circuits?x=1"]) {
+    await open(untidy);
+    await expect(title(page)).toHaveText("Circuits");
+    expect(await hash(page)).toBe("#/circuits");
+  }
+  // The same when the address is changed in the open page.
+  await page.evaluate(() => (location.hash = "#/100%"));
+  await expect(tools(page)).toHaveCount(WEB_TOOLS.length);
+});
+
+// Without the check for errors in the console: this one is meant to be there.
+base("if the site itself stops, it says so and leads back to the tools", async ({ page }) => {
+  await page.addInitScript(() => {
+    // What Safari does to a page that changes its address too often.
+    history.pushState = () => {
+      throw new DOMException("Attempt to use history.pushState() more than 100 times per 30 seconds", "SecurityError");
+    };
+  });
+  await page.goto(`${SITE}#/clock`);
+  await page.getByRole("button", { name: "Back to all tools" }).click();
+  await expect(page.getByRole("alert")).toContainText("Something went wrong");
+  await page.getByRole("button", { name: "Back to all the tools" }).click();
+  await expect(tools(page)).toHaveCount(WEB_TOOLS.length);
+});
+
 test("the test timer's presets are remembered by the browser", async ({ page }) => {
   await page.goto(`${SITE}#/test-timer`);
   await page.getByRole("button", { name: "Save current settings" }).click();

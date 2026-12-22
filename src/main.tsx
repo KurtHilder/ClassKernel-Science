@@ -1,6 +1,7 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import ToolsApp from "./tools/ToolsApp";
+import RootBoundary from "./components/RootBoundary";
 import { initTheme } from "./store/theme";
 import { startPwa } from "./tools/pwa";
 import { startPhoneHelpers } from "./tools/phone";
@@ -28,6 +29,8 @@ startAnalytics();
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <ToolsApp />
+    <RootBoundary>
+      <ToolsApp />
+    </RootBoundary>
   </React.StrictMode>,
 );

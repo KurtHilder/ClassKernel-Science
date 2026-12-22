@@ -292,7 +292,7 @@ These need no work. They're listed so that nobody has to check them again.
 
 ## High Impact (big wins for speed or reliability)
 
-- [ ] **HIGH-01: A damaged address gives a blank page** (Small, tried)
+- [x] **HIGH-01: A damaged address gives a blank page** (Small, tried)
   - **Where:** `src/tools/routing.ts:33`, called from `src/tools/ToolsApp.tsx:81` and `:115`; `src/main.tsx:29-33`
   - **Problem:** A stray `%` in the address, such as `#/100%` or a link cut short by an app, makes
     `decodeURIComponent` fail. Nothing at the top of the site catches errors, so the visitor sees a blank page. Also,
@@ -316,6 +316,8 @@ These need no work. They're listed so that nobody has to check them again.
     first.
   - **Check it:** Add these addresses to `src/tools/routing.test.ts`. Then open `#/100%` (front page) and
     `#/CIRCUITS/` (Circuits).
+  - **Done:** as above, with browser tests for the addresses and for the last-resort screen in
+    `e2e/tools-site.e2e.ts`.
 
 - [ ] **HIGH-02: Tools won't open in a page left open across an update** (Small, tried; do HIGH-03 and HIGH-04 first)
   - **Where:** `src/tools/pwa.ts:108-120`; the message comes from `src/components/PluginView.tsx:20-30`

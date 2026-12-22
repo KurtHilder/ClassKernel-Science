@@ -34,6 +34,18 @@ describe("the site", () => {
     expect(toolFromHash("#/constructor", tools)).toBeNull();
   });
 
+  it("opens a tool from an untidy address, and shows the list for a damaged one", () => {
+    const tools = webTools();
+    for (const untidy of ["#/CIRCUITS", "#/circuits/", "#/circuits?x=1", "#/circuits%20", "#/Circuit-Builder/"]) {
+      expect([untidy, toolFromHash(untidy, tools)]).toEqual([untidy, "circuits"]);
+    }
+    for (const damaged of ["#/100%", "#/circuits%", "#/%E0%A4%A"]) {
+      expect([damaged, toolFromHash(damaged, tools)]).toEqual([damaged, null]);
+    }
+    // Every tool's own address still opens it.
+    for (const { id } of tools) expect(toolFromHash(toolHash(id), tools)).toBe(id);
+  });
+
   it("shows the list for an empty, unknown or desktop-only address", () => {
     const tools = webTools();
     expect(toolFromHash("", tools)).toBeNull();

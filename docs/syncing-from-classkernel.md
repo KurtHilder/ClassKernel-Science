@@ -27,7 +27,8 @@ them, keep **this** version:
 `index.html`, `vite.config.ts`, `package.json`, `playwright.config.ts`, `README.md`, `docs/development.md`,
 `.github/workflows/`.
 
-These are ClassKernel Science's own and don't exist in ClassKernel: `src/tools/phone.css`, `src/tools/phone.ts`,
+These are ClassKernel Science's own and don't exist in ClassKernel: `src/components/RootBoundary.tsx` (which `main.tsx`
+puts around the site), `src/tools/phone.css`, `src/tools/phone.ts`,
 `src/tools/simulations.css`, `src/tools/explanations.tsx`, `src/tools/explanations.css`, `src/tools/pwa.ts`,
 `src/tools/sw.js`, `src/tools/precache.ts`, `src/tools/analytics.ts`, `public/manifest.webmanifest`, `public/icons/`,
 `e2e/phone.e2e.ts`, `e2e/analytics.e2e.ts`, `e2e/deploy.e2e.ts`, `e2e/screens.e2e.ts`, the step controls the simulations
@@ -50,7 +51,8 @@ The tools have the site's own names and addresses (December 2026): `name` and `i
 `src/tools/routing.ts` forwards the old addresses. Their folders and code keep ClassKernel's names. If a sync touches
 a tool's entry in `registry.ts`, keep this version's `id` and `name`; the free tools (`src/tools/access.ts`), the
 explanations (`src/tools/explanations.tsx`) and the browser tests go by these. A new tool from ClassKernel keeps its own
-name and id until it is given one here.
+name and id until it is given one here. `toolFromHash` in `src/tools/routing.ts` also takes damaged and untidy addresses
+(`#/100%`, `#/CIRCUITS/`); keep this version of it.
 
 `src/tools/ToolsApp.tsx` sends a view to the visit counts (`countView`, from `src/tools/analytics.ts`) whenever the
 open tool changes; keep that line if a sync touches it. Its three effects that read, follow and write the address are
