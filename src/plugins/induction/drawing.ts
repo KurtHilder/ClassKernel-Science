@@ -166,6 +166,41 @@ export interface PushScene {
   charge: number;
 }
 
+/**
+ * The motion arrow and its word sit on one fixed row above the coil, whatever
+ * the magnet's place, so they never print over the pole letters, the coil's
+ * label or the charges' arrows. x still follows the magnet.
+ */
+export const MOTION_ARROW_Y = 54;
+export const MOTION_WORD_Y = 38;
+/** Half the height of the motion arrow and of its word, scene units: a little more than the ink. */
+const MOTION_HALF = 7;
+/** Half the height of the pole letters (22 px) and of the coil's label (15 px), scene units. */
+const POLE_HALF = 11;
+const COIL_LABEL_HALF = 8;
+
+/** The rows of the labels above the coil, scene y. drawPush and the tests both use these. */
+export function pushRows() {
+  const rad = PUSH_COIL.radius * PUSH_SCALE;
+  return {
+    coilLabelY: PUSH_COIL_Y - rad - 22,
+    poleY: PUSH_COIL_Y - rad - 4,
+    motionArrowY: MOTION_ARROW_Y,
+    motionWordY: MOTION_WORD_Y,
+  };
+}
+
+/** The vertical bands, scene y as [top, bottom], that those labels take up. */
+export function pushBands() {
+  const r = pushRows();
+  return {
+    motion: [r.motionArrowY - MOTION_HALF, r.motionArrowY + MOTION_HALF] as const,
+    motionWord: [r.motionWordY - MOTION_HALF, r.motionWordY + MOTION_HALF] as const,
+    coilLabel: [r.coilLabelY - COIL_LABEL_HALF, r.coilLabelY + COIL_LABEL_HALF] as const,
+    poles: [r.poleY - POLE_HALF, r.poleY + POLE_HALF] as const,
+  };
+}
+
 /** Magnet size by strength: length scale and thickness. The stronger magnet is a little longer and thicker. */
 function magnetSize(strength: string): { lengthScale: number; thick: number; label: string } {
   if (strength === "weak") return { lengthScale: 0.88, thick: MAGNET_THICK - 4, label: "weak magnet" };
@@ -276,6 +311,10 @@ function drawCharge(ctx: CanvasRenderingContext2D, x: number, y: number, look: L
  * and is 24 units long. `up` is +1 for up (canvas y falls) and −1 for down. On
  * screen a white halo keeps it readable over the copper.
  */
+export function chargeArrowReach(): number {
+  return CHARGE_R + 2 + 24;
+}
+
 function chargeArrow(ctx: CanvasRenderingContext2D, x: number, y: number, up: number, look: Look) {
   const from = CHARGE_R + 2;
   const to = from + 24;
@@ -363,22 +402,22 @@ export function drawPush(ctx: CanvasRenderingContext2D, s: PushScene, look: Look
     // On the 150 mV range, say where to go; the text is right-aligned so it stays clear of the left lead.
     if (Math.abs(s.needle) > 1.04) text(ctx, s.fullScale < 1 ? "off the scale: try 1 500 mV" : "off the scale", left - 16, g.y + 22, "right", 13, look.screen ? "#c62828" : INK);
   }
-  text(ctx, `coil: ${formatNumber(s.turns, 0)} turns`, PUSH_COIL_X, PUSH_COIL_Y - rad - 22, "center", 15, label);
+  const rows = pushRows();
+  text(ctx, `coil: ${formatNumber(s.turns, 0)} turns`, PUSH_COIL_X, rows.coilLabelY, "center", 15, label);
 
   // The magnet's name, under the coil, kept clear of the leads (see magnetLabelX).
   ctx.font = `400 14px ${FONT}`;
   const half = ctx.measureText(magnet.label).width / 2;
   text(ctx, magnet.label, magnetLabelX(mx, half), PUSH_COIL_Y + rad + 24, "center", 14, label);
 
-  // Its motion.
+  // Its motion: on the fixed row above the coil, following the magnet's x.
   if (Math.abs(s.v) > 0.02) {
     ctx.strokeStyle = ctx.fillStyle = look.screen ? "#2e7d32" : INK;
     ctx.lineWidth = 2.5;
-    const y = PUSH_COIL_Y - magnet.thick / 2 - 24;
     const dir = Math.sign(s.v);
     const reach = Math.min(70, 26 + Math.abs(s.v) * 80);
-    arrow(ctx, mx - (dir * reach) / 2, y, mx + (dir * reach) / 2, y, 11);
-    text(ctx, dir > 0 ? "in" : "out", mx, y - 15, "center", 13, look.screen ? "#2e7d32" : INK, "700");
+    arrow(ctx, mx - (dir * reach) / 2, rows.motionArrowY, mx + (dir * reach) / 2, rows.motionArrowY, 11);
+    text(ctx, dir > 0 ? "in" : "out", mx, rows.motionWordY, "center", 13, look.screen ? "#2e7d32" : INK, "700");
   }
 
   // Lenz: the pole the induced current makes at each end of the coil, while it flows.
@@ -387,9 +426,9 @@ export function drawPush(ctx: CanvasRenderingContext2D, s: PushScene, look: Look
     const near = -s.emf > 0 ? "N" : "S";
     const far = near === "N" ? "S" : "N";
     const colour = look.screen ? INDUCED : INK;
-    text(ctx, near, left - 16, PUSH_COIL_Y - rad - 4, "center", 22, colour, "700");
-    text(ctx, far, right + 16, PUSH_COIL_Y - rad - 4, "center", 22, colour, "700");
-    text(ctx, "induced poles", right + 30, PUSH_COIL_Y - rad - 4, "left", 13, colour);
+    text(ctx, near, left - 16, rows.poleY, "center", 22, colour, "700");
+    text(ctx, far, right + 16, rows.poleY, "center", 22, colour, "700");
+    text(ctx, "induced poles", right + 30, rows.poleY, "left", 13, colour);
   }
   // The key to the (+) charges: they show conventional current, so the direction of flow.
   if (!look.question) {

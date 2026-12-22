@@ -1203,8 +1203,16 @@ export default function InductionView() {
         { id: "linkage", label: "Flux linkage NΦ", value: q ? hidden : <>{formatFixed(linkage(P.x, pushMoment(), currentCoil()) * 1000, 2)} <small>mWb</small></> },
         { id: "emf", label: "Induced emf", value: q ? hidden : big(mV(P.emf)) },
       ];
-      // A hand movement explains itself; otherwise the last logged move does.
-      line = pushExplain(handMove.current ?? lastPush) ?? "Push the magnet in, pull it out, or slide it yourself, and watch the needle.";
+      // A scripted move that is running explains itself from its first frame (its real peak is still 0 then,
+      // so the peak is floored at PUSH_NONE to avoid the "not moving" text). Then a hand movement, then the last logged move.
+      const running: Observation | null =
+        script.current && pushEpisode.current
+          ? {
+              action: pushEpisode.current.action,
+              peak: Math.abs(pushEpisode.current.peak) < PUSH_NONE ? PUSH_NONE : pushEpisode.current.peak,
+            }
+          : null;
+      line = pushExplain(running ?? handMove.current ?? lastPush) ?? "Push the magnet in, pull it out, or slide it yourself, and watch the needle.";
       bar = <>{pushButtons}</>;
       controls = (
         <>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PUSH_COIL, PUSH_TURNS, SHOWN_EMF, chargeCount, chargeRate, emfAt } from "./induction";
-import { PUSH_COIL_X, chargeAlpha, chargeShowsArrow, chargeSlot, chargeSpot, loopsFor, magnetLabelX, pushMagnetX } from "./drawing";
+import { PUSH_COIL_X, chargeAlpha, chargeArrowReach, chargeShowsArrow, chargeSlot, chargeSpot, loopsFor, magnetLabelX, pushBands, pushMagnetX } from "./drawing";
 
 // The coil's leads sit at its two ends, as drawPush places them.
 const HALF_COIL = (PUSH_COIL.length * 2000) / 2;
@@ -177,5 +177,42 @@ describe("magnetLabelX", () => {
   it("follows the magnet exactly while the magnet is clear of the coil", () => {
     const mx = pushMagnetX(-0.2);
     expect(magnetLabelX(mx, NAME_HALF.medium)).toBe(mx);
+  });
+});
+
+describe("motion label clearance", () => {
+  // The motion arrow and its word sit on a fixed row, so their place does not depend on the magnet's x:
+  // the vertical clearance below holds for every magnet position, strength and direction.
+  const bands = pushBands();
+  const clear = (a: readonly [number, number], b: readonly [number, number]) => a[1] < b[0] || b[1] < a[0];
+
+  it("keeps the motion arrow and its word clear of the coil label and the pole letters", () => {
+    for (const other of [bands.coilLabel, bands.poles]) {
+      expect(clear(bands.motion, other)).toBe(true);
+      expect(clear(bands.motionWord, other)).toBe(true);
+    }
+  });
+
+  it("keeps the motion arrow clear of its word", () => {
+    expect(clear(bands.motion, bands.motionWord)).toBe(true);
+  });
+
+  it("keeps every charge's up-arrow tip no higher than y 86, for each turns setting over 200 phases", () => {
+    for (const turns of PUSH_TURNS) {
+      const n = chargeCount(turns);
+      const loops = loopsFor(turns);
+      for (let i = 0; i < 200; i++) {
+        for (let k = 0; k < n; k++) {
+          const spot = chargeSpot(i / 200, k, n, loops);
+          if (!chargeShowsArrow(i / 200, k, n, 1)) continue;
+          expect(spot.y - chargeArrowReach()).toBeGreaterThanOrEqual(86);
+        }
+      }
+    }
+  });
+
+  it("keeps the motion word and arrow above the charges' arrows, which start at y 86", () => {
+    expect(bands.motionWord[1]).toBeLessThan(86);
+    expect(bands.motion[1]).toBeLessThan(86);
   });
 });

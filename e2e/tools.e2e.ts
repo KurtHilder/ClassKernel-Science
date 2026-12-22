@@ -553,6 +553,25 @@ test.describe("electromagnetic induction", () => {
     await expect(stop).toBeDisabled({ timeout: 5000 });
   });
 
+  test("teacher mode: a running pull is explained while it runs, and a stopped one is not", async ({ page }) => {
+    await page.getByRole("button", { name: "Show to class" }).click();
+    const tm = page.getByRole("dialog", { name: "Faraday's Law: teacher mode" });
+    await expect(tm).toBeVisible();
+    const line = tm.locator(".tm-now");
+    // A slow push, run to its end, so the magnet is inside the coil and Pull it out can be pressed.
+    await tm.getByRole("button", { name: "Slowly", exact: true }).click();
+    await tm.getByRole("button", { name: "Push it in" }).click();
+    await expect(tm.getByRole("button", { name: "Pull it out" })).toBeEnabled({ timeout: 15_000 });
+    await tm.getByRole("button", { name: "Pull it out" }).click();
+    // While it runs, the line explains the running pull from its first frame, not the last logged move.
+    await expect(tm.getByRole("button", { name: "Stop the magnet" })).toBeEnabled({ timeout: 5000 });
+    await expect(line).toContainText("moves away");
+    await expect(line).not.toContainText("approaches");
+    await tm.getByRole("button", { name: "Stop the magnet" }).click();
+    await expect(line).toContainText("not moving relative to the coil", { timeout: 5000 });
+    await page.keyboard.press("Escape");
+  });
+
   test("magnet and coil: the strength and turns sliders only take their stops, and the choice survives a reload", async ({ page }) => {
     const strength = page.getByRole("slider", { name: "Magnet strength" });
     const turns = page.getByRole("slider", { name: "Turns on the coil" });
