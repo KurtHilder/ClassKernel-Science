@@ -9,6 +9,7 @@ import Segmented from "../../components/Segmented";
 import { printCanvas, sizeCanvas } from "../shared/canvas";
 import { Memo, NumberField, Sub } from "../shared/SimControls";
 import TeacherMode, { TeacherReadout, TeacherSlider } from "../shared/TeacherMode";
+import { useTouchDrag } from "../shared/useTouchDrag";
 import { NARROW_BELOW, NARROW_GRAPHS, SCENE_H, SCENE_W, WIDE_GRAPHS, drawBoard, drawGraphs, hit, symbolOf, toSquares, unitOf } from "./drawing";
 import {
   BOARD_H,
@@ -181,6 +182,7 @@ export default function Fields() {
     drag.current = null;
     setGrabbing(false);
   };
+  useTouchDrag(boardRef, () => drag.current !== null, onUp, classView);
 
   // ---------- actions ----------
 

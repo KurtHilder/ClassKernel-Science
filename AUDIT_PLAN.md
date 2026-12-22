@@ -591,6 +591,12 @@ These need no work. They're listed so that nobody has to check them again.
     lettering, so each needs its own change.
   - **Check it:** On a real phone, two fingers zoom every picture and dragging still works. In a browser test at
     390 × 844, the typical label is at least 9 pixels high.
+  - **Done, steps 1 and 2:** One finger scrolls the page from all 17 pictures, and two zoom in, in teacher mode on a
+    phone too. `pinch-zoom` alone would still have kept one finger from scrolling, so a small shared hook
+    (`src/plugins/shared/useTouchDrag.ts`) keeps the page still only while something is being dragged; Molecular Shape's
+    model still turns under a finger anywhere on it. The seven graphs take their compact shape in a box narrower than
+    560 pixels, and their axis titles and words now keep clear of the numbers and bars. Tried with touches in
+    Chromium's phone screen, not yet on a real phone. Step 3 is still to do, so this box stays open.
 
 - [ ] **HIGH-10: Six simulations keep redrawing when nothing moves** (Medium, tried in five, shared code)
   - **Where:** The `draw()` in each loop: `src/plugins/energy-track/EnergyTrack.tsx:128`,

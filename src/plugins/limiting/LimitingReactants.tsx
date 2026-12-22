@@ -11,7 +11,7 @@ import { formatNumber } from "../numbers";
 import { enterFullscreen, restoreWindow } from "../../lib/teachingWindow";
 import Icon from "../../components/Icon";
 import Segmented from "../../components/Segmented";
-import { printCanvas, sizeCanvas } from "../shared/canvas";
+import { isNarrow, printCanvas, sizeCanvas } from "../shared/canvas";
 import { Memo, NumberField, Sub } from "../shared/SimControls";
 import TeacherMode, { TeacherReadout, TeacherSlider } from "../shared/TeacherMode";
 import { Mode, Outcome, REACTIONS, Reaction, SPECIES, drawnFor, drawnParticles, equationText, memo, molarMass, num, percentYield, react } from "./limiting";
@@ -168,11 +168,12 @@ export default function LimitingReactants() {
     const look = { screen: true, question: st.options.question, clock: clock.current };
     const scene = sceneRef.current && sizeCanvas(sceneRef.current, PIC_W, PIC_H, fit);
     if (scene) drawScene(scene, rr, d, fr, oo, st.settings.mode, st.reactT !== null, look);
-    const graph = graphRef.current && (fit ? sizeCanvas(graphRef.current, SMALL_W, SMALL_H, true) : sizeCanvas(graphRef.current, GRAPH_W, GRAPH_H, false));
+    const small = fit || isNarrow(graphRef.current);
+    const graph = graphRef.current && (small ? sizeCanvas(graphRef.current, SMALL_W, SMALL_H, fit) : sizeCanvas(graphRef.current, GRAPH_W, GRAPH_H, false));
     if (graph) {
       const done = st.reactT !== null && st.reactT >= duration(d);
       const progress = st.reactT === null ? null : done ? 1 : d.sets ? fr.done / d.sets : 1;
-      drawBars(graph, barsFor(rr, w, am, oo, progress), { ...look, values: st.options.values }, fit);
+      drawBars(graph, barsFor(rr, w, am, oo, progress), { ...look, values: st.options.values }, small);
     }
   };
 

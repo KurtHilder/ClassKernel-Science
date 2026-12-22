@@ -31,7 +31,7 @@
 .sim-board { display: flex; flex-direction: column; gap: 10px; padding: 14px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); flex: none; }
 .sim-canvas-box { min-width: 0; min-height: 0; display: flex; justify-content: center; }
 .sim-canvas { display: block; background: #fff; border: 1px solid var(--border); border-radius: 6px; }
-.sim-canvas.sim-picture { box-shadow: 0 2px 10px rgba(29, 39, 51, 0.12); touch-action: none; user-select: none; }
+.sim-canvas.sim-picture { box-shadow: 0 2px 10px rgba(29, 39, 51, 0.12); user-select: none; }
 .sim-readouts { display: flex; flex-wrap: wrap; gap: 6px 26px; }
 .sim-readout { display: flex; flex-direction: column; min-width: 96px; }
 .sim-readout-label { font-size: 12px; color: var(--text-dim); }

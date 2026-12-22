@@ -1,7 +1,7 @@
 /* Molecular Shape (MolecularShape.tsx). */
 .molecular-shape .seg { flex-wrap: wrap; }
 /* The model turns under a drag, so the page mustn't scroll instead. */
-.ms-model { touch-action: none; cursor: grab; }
+.ms-model { touch-action: pinch-zoom; cursor: grab; }
 .ms-model:active { cursor: grabbing; }
 .ms-working { margin: 12px 0; }
 .ms-working summary { cursor: pointer; font-weight: 600; font-size: 14px; margin-bottom: 8px; }

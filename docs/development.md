@@ -77,9 +77,10 @@ message or a pull request.
 - **Browser tests**: `e2e/*.e2e.ts`, run by Playwright against the built site with a fake microphone for the noise
   meter. `tools.e2e.ts` opens and uses every tool; `tools-site.e2e.ts` covers the front page, the search, the
   addresses, Back and Forward, the theme and the pop-ups; `phone.e2e.ts` runs at a phone's size (every tool fits 320
-  pixels, Periodic Table and the simulations as `phone.css` lays them out) and checks that the site is installable and
-  works offline; `deploy.e2e.ts` updates the site minutes after a visit, and under a page left open, on a stand-in for
-  GitHub Pages, and checks that the visitor gets the new version and that the work and a running timer are still there;
+  pixels, Periodic Table and the simulations as `phone.css` lays them out, and fingers scroll, zoom and drag on the
+  pictures) and checks that the site is installable and works offline; `deploy.e2e.ts` updates the site minutes after a
+  visit, and under a page left open, on a stand-in for GitHub Pages, and checks that the visitor gets the new version
+  and that the work and a running timer are still there;
   `access.e2e.ts` the locked tools, **Log in**, **Request access** and the
   privacy notice; `kept.e2e.ts` types in a tool, goes back, reloads, and checks that the work is still there;
   `screens.e2e.ts` checks the simulations on a big screen, a laptop, a projector, a tablet and a phone

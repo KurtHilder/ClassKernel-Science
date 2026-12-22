@@ -19,7 +19,11 @@
 .tm-under { flex: none; }
 .tm-under .sim-time { justify-content: center; }
 .tm-under .sim-time-scrub { flex-basis: 160px; max-width: 640px; }
-.tm-picture-box > canvas { display: block; background: #fff; border-radius: var(--md-shape-s); box-shadow: 0 2px 10px rgba(29, 39, 51, 0.12); touch-action: none; user-select: none; }
+.tm-picture-box > canvas { display: block; background: #fff; border-radius: var(--md-shape-s); box-shadow: 0 2px 10px rgba(29, 39, 51, 0.12); user-select: none; }
+/* On a wide screen nothing here scrolls, so a finger on a picture mustn't pull the page down to reload it. */
+@media (min-width: 900px) {
+  .tm-picture-box canvas { touch-action: pinch-zoom; }
+}
 
 /* The side sheet: one surface, divided only where the content changes. */
 .tm-sheet {

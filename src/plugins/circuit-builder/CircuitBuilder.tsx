@@ -8,6 +8,7 @@ import { enterFullscreen, restoreWindow } from "../../lib/teachingWindow";
 import Icon from "../../components/Icon";
 import Segmented from "../../components/Segmented";
 import TeacherMode, { TeacherReadout, TeacherSlider } from "../shared/TeacherMode";
+import { useTouchDrag } from "../shared/useTouchDrag";
 import {
   COLS,
   Circuit,
@@ -544,6 +545,8 @@ export default function CircuitBuilder() {
       s.select({ kind: "part", id: p.id });
     }
   };
+
+  useTouchDrag(canvasRef, () => dragRef.current !== null && dragRef.current.kind !== "tap", () => setDrag(null), classView);
 
   const cursorFor = (g: { x: number; y: number }) => {
     if (running) {

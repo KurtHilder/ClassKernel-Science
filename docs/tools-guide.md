@@ -45,11 +45,13 @@ notes under the settings that say what each one does, once you know them. The se
 stay, and so does a note that reports something you did (such as the mystery tube's answer). This browser remembers
 the choice, for every simulation. On a phone it is the round **ⓘ** button, gold while the explanations are shown.
 
-**On a phone.** Every tool fits a phone's screen. **Periodic Table** scrolls as one page with its tabs held along
-the top; the full periodic table slides sideways (or turn the phone: all 18 groups fit across), and **Simplified**
-fits the screen as it is. In a simulation, the settings come straight after the picture and the memo after them (on a
-tablet held upright too), each step of the memo above its working; every button, toggle and tick box is big enough to
-tap. **Show to class** on a phone puts teacher mode's panel under the pictures.
+**On a phone.** Every tool fits a phone's screen. **Periodic Table** scrolls as one page with its tabs held along the
+top; the full periodic table slides sideways (or turn the phone: all 18 groups fit across), and **Simplified** fits the
+screen as it is. In a simulation, the settings come straight after the picture and the memo after them (on a tablet held
+upright too), each step of the memo above its working; every button, toggle and tick box is big enough to tap. **Show to
+class** on a phone puts teacher mode's panel under the pictures. One finger scrolls the page, also from a picture,
+unless it starts on something you can drag (a magnet, a charge, the crank, the light ray, the molecule); two fingers
+zoom in on a picture (on Android not in teacher mode, which fills the whole screen).
 
 **The phone-sensor tools** (Tilt Meter, Motion Sensor, Magnetic Compass and Pitch Meter) use a phone's own
 accelerometer, compass and microphone for practicals. The first time, the phone asks whether the page may use them: tap
