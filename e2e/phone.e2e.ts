@@ -39,13 +39,27 @@ function pastTheEdge(page: Page): Promise<string[]> {
 
 type Spot = { x: number; y: number };
 
+/** Waits until nothing has scrolled for 10 frames: after a flick the page glides on, and a tap would only stop it. */
+function stillness(page: Page) {
+  return page.evaluate(async () => {
+    const places = () => [...document.querySelectorAll("*")].map((e) => e.scrollTop).join();
+    let last = places();
+    for (let still = 0; still < 10; ) {
+      await new Promise((next) => requestAnimationFrame(next));
+      const now = places();
+      still = now === last ? still + 1 : 0;
+      last = now;
+    }
+  });
+}
+
 /** Fingers that drag, scroll and zoom: Playwright's own can only tap. */
 async function fingers(page: Page) {
   const browser = await page.context().newCDPSession(page);
   const touch = (type: "touchStart" | "touchMove" | "touchEnd", spots: Spot[]) =>
     browser.send("Input.dispatchTouchEvent", { type, touchPoints: spots.map((spot, id) => ({ ...spot, id })) });
   return {
-    /** One finger, put down at one spot, moved to another and lifted. */
+    /** One finger, put down at one spot, moved to another and lifted; then waits for the page to lie still. */
     async drag(from: Spot, to: Spot) {
       await touch("touchStart", [from]);
       for (let i = 1; i <= 8; i++) {
@@ -53,6 +67,7 @@ async function fingers(page: Page) {
         await page.waitForTimeout(16);
       }
       await touch("touchEnd", []);
+      await stillness(page);
     },
     /** Two fingers, one after the other, on either side of a spot, then moved apart: zooms in. */
     async spread(at: Spot) {
