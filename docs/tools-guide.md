@@ -251,7 +251,8 @@ Describe a journey a stage at a time and get the **position–time**, **velocity
 **The sheet** — dashed lines at each stage boundary, gridlines, a title, the width, the height of each graph, and
 the curve colour.
 
-**Save PNG…** saves a 300 dpi image; **Reset** goes back to the example journey.
+**Save PNG…** saves a 300 dpi image; **Reset** goes back to the example journey. On a phone the picture on the page is
+drawn narrower, so that you can read it; the saved image keeps the width you set.
 
 ## Free-Body Diagrams
 
