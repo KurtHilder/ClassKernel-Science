@@ -118,6 +118,11 @@ jobs**. It needs Pages switched on once: repository **Settings → Pages → Sou
 workflow that publishes to Pages: another one (such as GitHub's sample Jekyll workflow) would publish the unbuilt files
 over it, and the site would open on a blank page.
 
+To see whether a merge is live, look at **Version** in the front page's footer: it names the pull request that the page
+you are looking at was published from. As the site is built, `vite.config.ts` reads the pull request's number from the
+last commit and writes it into `index.html` (`src/tools/version.ts`); a commit without one shows its own id instead. The
+number makes every publish a new version, so an open page offers **Reload** even after a change to the docs alone.
+
 The site's address follows the repository's name: `https://<owner>.github.io/<repository>/`. The site uses relative
 addresses, so it works under any name. If the repository is renamed, update the link in the README.
 

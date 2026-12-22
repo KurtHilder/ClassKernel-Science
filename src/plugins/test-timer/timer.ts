@@ -25,16 +25,40 @@ export function startTimer(phases: TimerPhase[], now: number): TimerState {
   return { phases, phase: 0, remaining: phases[0].seconds, deadline: now + phases[0].seconds * 1000, running: true, finished: false };
 }
 
-/** Advance to the time `now`, moving to the next phase or finishing when one runs out. */
+/**
+ * Advance to the time `now`, moving to the next phase or finishing when one
+ * runs out. A phase counts from the end of the one before it, not from when
+ * this looked: in a tab out of sight, or on a laptop that was asleep, that can
+ * be much later.
+ */
 export function tick(s: TimerState, now: number): { state: TimerState; event: TimerEvent } {
   if (!s.running) return { state: s, event: "none" };
-  const rem = (s.deadline - now) / 1000;
-  if (rem > 0) return { state: { ...s, remaining: rem }, event: "none" };
-  if (s.phase < s.phases.length - 1) {
-    const next = s.phases[s.phase + 1].seconds;
-    return { state: { ...s, phase: s.phase + 1, remaining: next, deadline: now + next * 1000 }, event: "phase" };
-  }
-  return { state: { ...s, remaining: 0, running: false, finished: true }, event: "finish" };
+  let { phase, deadline } = s;
+  while (now >= deadline && phase < s.phases.length - 1) deadline += s.phases[++phase].seconds * 1000;
+  if (now >= deadline) return { state: { ...s, phase, deadline, remaining: 0, running: false, finished: true }, event: "finish" };
+  return { state: { ...s, phase, deadline, remaining: (deadline - now) / 1000 }, event: phase === s.phase ? "none" : "phase" };
+}
+
+/** When this phase and those after it end (ms since epoch), if the timer runs on. */
+export function phaseEnds(s: TimerState): number[] {
+  let end = s.deadline;
+  return s.phases.slice(s.phase).map((p, i) => (i === 0 ? end : (end += p.seconds * 1000)));
+}
+
+/** Is this a timer? What the tab kept over a reload may be damaged, or from another version of the site. */
+export function isTimer(v: unknown): v is TimerState {
+  const s = v as TimerState | null;
+  return (
+    !!s &&
+    Array.isArray(s.phases) &&
+    s.phases.every((p) => typeof p?.label === "string" && Number.isFinite(p.seconds)) &&
+    Number.isInteger(s.phase) &&
+    !!s.phases[s.phase] &&
+    Number.isFinite(s.remaining) &&
+    Number.isFinite(s.deadline) &&
+    typeof s.running === "boolean" &&
+    typeof s.finished === "boolean"
+  );
 }
 
 export function pauseTimer(s: TimerState, now: number): TimerState {

@@ -28,14 +28,15 @@ them, keep **this** version:
 `.github/workflows/`.
 
 These are ClassKernel Science's own and don't exist in ClassKernel: `src/components/RootBoundary.tsx` (which `main.tsx`
-puts around the site), `src/tools/phone.css`, `src/tools/phone.ts`,
-`src/tools/simulations.css`, `src/tools/explanations.tsx`, `src/tools/explanations.css`, `src/tools/pwa.ts`,
-`src/tools/sw.js`, `src/tools/precache.ts`, `src/tools/analytics.ts`, `public/manifest.webmanifest`, `public/icons/`,
-`e2e/phone.e2e.ts`, `e2e/analytics.e2e.ts`, `e2e/deploy.e2e.ts`, `e2e/screens.e2e.ts`, the step controls the simulations
-share (`src/plugins/shared/TimeControls.tsx`, `timeSteps.ts`, `time-controls.css` and `timeSteps.test.ts`), and the
-trampoline (`src/plugins/trampoline/`, its entry in `registry.ts` and its tests in `e2e/tools.e2e.ts`). `phone.css`,
-`simulations.css` and `explanations.css` work from the tools' class names: if a sync renames a class they use, the
-browser tests in `phone.e2e.ts`, `screens.e2e.ts` and `tools-site.e2e.ts` are the ones that notice.
+puts around the site), `src/tools/phone.css`, `src/tools/phone.ts`, `src/tools/simulations.css`,
+`src/tools/explanations.tsx`, `src/tools/explanations.css`, `src/tools/pwa.ts`, `src/tools/sw.js`,
+`src/tools/precache.ts`, `src/tools/analytics.ts`, `src/tools/version.ts`, `public/manifest.webmanifest`,
+`public/icons/`, `e2e/phone.e2e.ts`, `e2e/analytics.e2e.ts`, `e2e/deploy.e2e.ts`, `e2e/screens.e2e.ts`, the step
+controls the simulations share (`src/plugins/shared/TimeControls.tsx`, `timeSteps.ts`, `time-controls.css` and
+`timeSteps.test.ts`), and the trampoline (`src/plugins/trampoline/`, its entry in `registry.ts` and its tests in
+`e2e/tools.e2e.ts`). `phone.css`, `simulations.css` and `explanations.css` work from the tools' class names: if a sync
+renames a class they use, the browser tests in `phone.e2e.ts`, `screens.e2e.ts` and `tools-site.e2e.ts` are the ones
+that notice.
 
 The noise meter's messages (`src/plugins/noise-meter/noiseStore.ts`, `NoiseMeter.tsx`) were reworded for a browser
 rather than the desktop app; keep this version if a sync touches those lines.
@@ -68,6 +69,12 @@ controls and the **Time** reading in `CollisionsView.tsx`, and the sketch's time
 `src/plugins/induction/` the step size in `inductionStore.ts`, and **Pause**, **Carry on**, the controls and the
 **Time** reading in `InductionView.tsx`. Their tests are the collisions' *choosing the moment* and the drop's *step it
 a millisecond at a time* in `e2e/tools.e2e.ts`. If a sync touches those lines, keep them, and run those tests.
+
+The test timer counts each phase from the end of the one before, carries on after a reload, and sets its chime up in the
+**Start** tap. The lines that do it are this site's: `tick`, `phaseEnds` and `isTimer` in
+`src/plugins/test-timer/timer.ts`, everything outside the actions in `timerStore.ts` (with `changed` and `keep` in
+them), and `readyChime` in `src/lib/chime.ts`. Their tests are in `timer.test.ts`, and *a phase ends on time however
+late the page looks* in `e2e/tools.e2e.ts`. If a sync touches those lines, keep them, and run those tests.
 
 The inclined plane goes up to 90°, where it is a wall, and an applied force can point straight into it. The lines that
 do it are this site's, in `src/plugins/slope/`: `MAX_ANGLE` and `slipAngle` in `slope.ts`; the limits and the tilting in
