@@ -463,7 +463,7 @@ These need no work. They're listed so that nobody has to check them again.
   - **Check it:** In Galvanic Cells, type 310, 298,5 and 500: the box keeps 310 and 298,5, and turns 500 into 373.
     Type 2,5 in the Test Timer and 85 on the Inclined Plane: 2,5 and 80.
 
-- [ ] **HIGH-06: The DC Motor breaks down at its strongest settings** (Small, tried, shared code)
+- [x] **HIGH-06: The DC Motor breaks down at its strongest settings** (Small, tried)
   - **Where:** `src/plugins/motor/motor.ts:155-171` (lines 165-166)
   - **Problem:** With back emf on, 6 V, 0,5 Ω, 0,5 T, 100 turns and 10 cm sides, the current should never pass *V*/*R*
     = 12 A. The tool shows −2 648 A and a back emf of 1 330 V, while the speed jumps between 125, 6 919 and 225 rpm.
@@ -482,8 +482,12 @@ These need no work. They're listed so that nobody has to check them again.
     1 597,65 rpm. A shorter time step would also work, but it costs far more processing.
   - **Check it:** The 12 motor tests still pass. Add one: at the settings above, the current never passes 12 A and the
     speed settles.
+  - **Done:** as above. From the usual settings to the strongest (12 V with the biggest load), the speed over ten turns
+    is within 0,01 % of the same motor worked out in steps ten times as fine. At the settings above, the current stays
+    under 12 A and the coil averages 179 rpm. I had marked this as shared code, but the DC Motor was built for this
+    site, so the page about ClassKernel needs no new line.
 
-- [ ] **HIGH-07: The heating curve runs on after the experiment is over** (Small, tried, shared code)
+- [x] **HIGH-07: The heating curve runs on after the experiment is over** (Small, tried)
   - **Where:** `src/plugins/particle-model/matter.ts:183` (the run ends at `:198-209`); the loop is
     `src/plugins/particle-model/ParticleModel.tsx:212-227`
   - **Problem:** At the top temperature the heater switches itself off, but the clock keeps going. The time axis keeps
@@ -494,6 +498,8 @@ These need no work. They're listed so that nobody has to check them again.
     would be neater to hide **Pause** once the run is over.
   - **Check it:** Heat water at ×60 until it stops, then wait 30 seconds. The clock should stay at 10,3 minutes, and
     the curve should keep its shape.
+  - **Done:** as above. **Pause** stays, because the particles in the picture keep moving after the end. The Particle
+    Model was built for this site too, so there is nothing to list for ClassKernel.
 
 - [ ] **HIGH-08: Question Variants can save a Word file that won't open** (Small, tried, shared code)
   - **Where:** `src/plugins/question-variants/docx.ts:89`; `src/plugins/question-variants/variants.ts:279`

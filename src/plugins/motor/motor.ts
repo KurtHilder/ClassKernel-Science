@@ -152,7 +152,11 @@ export function startState(): MotorState {
   return { t: 0, theta: Math.PI / 2, omega: 0 };
 }
 
-/** One step of dt (real) seconds: J dω/dt = torque − load − friction − drag·ω, the load and friction holding it still if they can. */
+/**
+ * One step of dt (real) seconds: J dω/dt = torque − load − friction − drag·ω, the load and friction holding it still if
+ * they can. The back emf and the drag grow with the speed, so they are taken at the end of the step: taken at its start,
+ * a strong motor's would overshoot, and by more at every step.
+ */
 export function step(p: MotorParams, s: MotorState, on: boolean, dt = STEP): MotorState {
   const i = current(p, s.theta, s.omega, on);
   const tm = motorTorque(p, s.theta, i);
@@ -162,8 +166,11 @@ export function step(p: MotorParams, s: MotorState, on: boolean, dt = STEP): Mot
     omega = 0;
   } else {
     const dir = s.omega !== 0 ? Math.sign(s.omega) : Math.sign(tm);
-    const net = tm - dir * hold - DRAG * s.omega;
-    omega = s.omega + (net / INERTIA) * dt;
+    const push = motorTorque(p, s.theta, current(p, s.theta, 0, on)) - dir * hold;
+    // What the back emf takes off the torque for each rad·s⁻¹: k²/R.
+    const brake = p.backEmf && on && p.resistance > 0 ? torquePerAmp(p, s.theta) ** 2 / p.resistance : 0;
+    const h = dt / INERTIA;
+    omega = (s.omega + h * push) / (1 + h * (brake + DRAG));
     // Load and friction can stop it, but not turn it back.
     if (Math.sign(omega) !== dir && Math.abs(tm) <= hold) omega = 0;
   }
