@@ -4,6 +4,7 @@ import { savePluginFile } from "../host";
 import { canvasToPng } from "../png";
 import { formatNumber } from "../numbers";
 import DecimalInput from "../shared/DecimalInput";
+import { useKept } from "../shared/useKept";
 import { subscriptRuns } from "../shared/canvas";
 import Segmented from "../../components/Segmented";
 import { DEFAULT_ENERGY, EnergySettings, describeReaction, fileNameFor, isExothermic, problems } from "./energy";
@@ -56,7 +57,7 @@ function NumberField({ label, value, onChange, min, max, step, suffix, decimals 
 export default function EnergyProfile() {
   const { showToast } = useAppPick("showToast");
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [s, setS] = useState<EnergySettings>(DEFAULT_ENERGY);
+  const [s, setS] = useKept<EnergySettings>("energy-profiles", "figure", DEFAULT_ENERGY);
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
 

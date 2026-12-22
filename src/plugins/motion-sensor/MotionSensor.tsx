@@ -5,6 +5,7 @@ import { savePluginFile } from "../host";
 import { PX_PER_MM, canvasToPng } from "../png";
 import { formatFixed } from "../numbers";
 import DecimalInput from "../shared/DecimalInput";
+import { sameShape, useKept } from "../shared/useKept";
 import { printCanvas, sizeCanvas } from "../shared/canvas";
 import { SensorLayout, SensorMessage, StartStop, useSensor } from "../shared/SensorKit";
 import { lowPass } from "../shared/sensors";
@@ -55,11 +56,13 @@ const freshRun = (): Run => ({ t0: null, zeroing: [], zero: null, smooth: null, 
  */
 export default function MotionSensor() {
   const { showToast } = useAppPick("showToast");
-  const [mode, setMode] = useState<MotionMode>("lift");
-  const [mass, setMass] = useState(60);
-  const [flip, setFlip] = useState(false);
+  // Kept by the tab, over a reload too: the settings, and a run from when it is stopped until the next one.
+  const [mode, setMode] = useKept<MotionMode>("motion-sensor", "mode", "lift");
+  const [mass, setMass] = useKept("motion-sensor", "mass", 60);
+  const [flip, setFlip] = useKept("motion-sensor", "flip", false);
+  const [kept, setKept] = useKept<Sample[]>("motion-sensor", "run", [], (r) => sameShape(r, [{ t: 0, a: 0 }]));
   const [, setTick] = useState(0);
-  const run = useRef<Run>(freshRun());
+  const run = useRef<Run>({ ...freshRun(), samples: kept });
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const settings = useRef({ mode, flip });
   settings.current = { mode, flip };
@@ -125,8 +128,13 @@ export default function MotionSensor() {
 
   const start = () => {
     run.current = freshRun();
+    setKept([]);
     setTick((n) => n + 1);
     void sensor.start();
+  };
+  const stop = () => {
+    sensor.stop();
+    setKept(run.current.samples);
   };
   const restartIfOn = () => {
     if (sensor.on) run.current = freshRun();
@@ -203,7 +211,7 @@ export default function MotionSensor() {
           </div>
         )}
         {mode === "lift" && <div className="sensor-caption">A person of {formatFixed(mass, 0)} kg; at rest, mg = {formatFixed(mass * G, 0)} N.</div>}
-        <StartStop on={sensor.on} busy={sensor.state === "asking"} onStart={start} onStop={sensor.stop} />
+        <StartStop on={sensor.on} busy={sensor.state === "asking"} onStart={start} onStop={stop} />
         <SensorMessage state={sensor.state} kind="motion" />
       </div>
 

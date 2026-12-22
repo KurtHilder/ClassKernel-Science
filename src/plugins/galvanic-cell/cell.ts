@@ -10,6 +10,7 @@
 // R = 8,31 J·K⁻¹·mol⁻¹ and F = 96 500 C·mol⁻¹.
 
 import { formatFixed, formatSigFigs, superscript } from "../numbers";
+import { sameShape } from "../shared/useKept";
 
 export const R = 8.31;
 export const F = 96500;
@@ -162,6 +163,12 @@ export const DEFAULT_STATE: CellState = {
   load: false,
   loadOhms: 10,
 };
+
+/** Can this version show the cell that the browser tab kept (shared/useKept.ts)? It throws at a half-cell it doesn't know. */
+export function fitsCell(kept: unknown): boolean {
+  const { left, right } = kept as CellState;
+  return sameShape(kept, { ...DEFAULT_STATE, left: sideFor(left.cell), right: sideFor(right.cell) });
+}
 
 /**
  * Below this a concentration is treated as zero. It is far below anything a

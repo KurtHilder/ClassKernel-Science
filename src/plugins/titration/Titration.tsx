@@ -5,6 +5,7 @@ import { prefersReducedMotion } from "../../lib/motion";
 import { enterFullscreen, restoreWindow } from "../../lib/teachingWindow";
 import { formatFixed, formatNumber } from "../numbers";
 import DecimalInput from "../shared/DecimalInput";
+import { keep } from "../shared/useKept";
 import TeacherMode, { TeacherButton, TeacherReadout, TeacherSlider } from "../shared/TeacherMode";
 import Apparatus from "./Apparatus";
 import PhGraph from "./PhGraph";
@@ -70,6 +71,7 @@ function NumberInput({ value, onChange, min, max, label, width = 90 }: { value: 
  */
 export default function Titration() {
   const t = useTitration();
+  useEffect(() => keep("ph-curves", "titration", { ...t, tapOpen: false, drops: 0 }), [t]);
   const [customVolume, setCustomVolume] = useState(0.5);
   const [classView, setClassView] = useState(false);
   // Teacher mode's Question mode: the pH, the concentrations, the equivalence and the line are hidden.

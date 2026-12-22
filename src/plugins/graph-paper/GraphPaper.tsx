@@ -4,6 +4,7 @@ import { savePluginFile } from "../host";
 import { MAX_CANVAS_PX, canvasToPng } from "../png";
 import { formatNumber } from "../numbers";
 import DecimalInput from "../shared/DecimalInput";
+import { useKept } from "../shared/useKept";
 import {
   DEFAULT_GRAPH_PAPER,
   GraphPaperSettings,
@@ -100,7 +101,7 @@ function ColorField({ label, value, onChange }: { label: string; value: string; 
 export default function GraphPaper() {
   const { showToast } = useAppPick("showToast");
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [v, setV] = useState<GraphPaperSettings>(DEFAULT_GRAPH_PAPER);
+  const [v, setV] = useKept<GraphPaperSettings>("graph-paper", "sheet", DEFAULT_GRAPH_PAPER);
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
 

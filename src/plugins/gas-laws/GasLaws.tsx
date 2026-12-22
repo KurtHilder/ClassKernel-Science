@@ -16,6 +16,7 @@ import Segmented from "../../components/Segmented";
 import { printCanvas, seededRandom, sizeCanvas } from "../shared/canvas";
 import { Memo, NumberField } from "../shared/SimControls";
 import TeacherMode, { TeacherReadout, TeacherSlider } from "../shared/TeacherMode";
+import { keep } from "../shared/useKept";
 import { CONSTANT_NAME, GraphKind, KELVIN, LAWS, LIMITS, Law, constantOf, graphAxes, heldSame, memo, stateOf, unfair } from "./gasModel";
 import { APP_H, APP_W, GRAPH_H, GRAPH_W, GraphData, Look, Particle, SMALL_H, SMALL_W, drawApparatus, drawGraph, stepParticles } from "./drawing";
 import { MAX_READINGS, useGas } from "./gasStore";
@@ -67,6 +68,7 @@ export default function GasLaws() {
   const q = o.question;
   const law = g.law;
   const readings = st.readings[law];
+  useEffect(() => keep("gas-laws", "readings", st.readings), [st.readings]);
 
   const [classView, setClassView] = useState(false);
   const [status, setStatus] = useState("");

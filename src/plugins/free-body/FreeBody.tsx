@@ -4,6 +4,7 @@ import { savePluginFile } from "../host";
 import { canvasToPng } from "../png";
 import { formatNumber } from "../numbers";
 import DecimalInput from "../shared/DecimalInput";
+import { useKept } from "../shared/useKept";
 import { subscriptRuns } from "../shared/canvas";
 import Icon from "../../components/Icon";
 import Segmented from "../../components/Segmented";
@@ -133,8 +134,8 @@ function ForceCard({ force, where, onChange, onRemove }: { force: Force; where: 
 export default function FreeBody() {
   const { showToast } = useAppPick("showToast");
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [s, setS] = useState<FreeBodySettings>(DEFAULT_SETTINGS);
-  const [preset, setPreset] = useState(DEFAULT_PRESET);
+  const [s, setS] = useKept<FreeBodySettings>("free-body-diagrams", "diagram", DEFAULT_SETTINGS);
+  const [preset, setPreset] = useKept("free-body-diagrams", "preset", DEFAULT_PRESET, (id) => !!presetById(String(id)));
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
 

@@ -30,10 +30,12 @@ site keeps and what happens to an email you send (the same as [PRIVACY.md](../PR
 **Saving.** Nothing you make is uploaded or stored online. A **Save…** button downloads the file to this device (usually
 the Downloads folder). Pictures are 300 dpi PNGs that Word inserts at their true size. Set-ups, the circuit you were
 working on and the test timer's saved timers are remembered by this browser, so they are there next time on the same
-computer, but not on another one. What you type into **Question Variants** and **Plot Data** stays while the tab is
-open: go back, open another tool or reload the page, and it is still there. Close the tab, and the next person who opens
-the site doesn't find it. A browser can bring back a tab that was closed, though (**Ctrl + Shift + T**), and the work
-with it: on a shared computer, press **Reset** before you close the tab.
+computer, but not on another one. What you type into an assessment tool, **pH Curves** or one of the two cells stays
+while the tab is open: go back, open another tool or reload the page, and it is still there. So do the readings you
+record in **Refraction and TIR**, **Gas Laws** and **Faraday's Law**, what you measure with the **Tilt Meter** and the
+**Motion Sensor**, and the **Stopwatch**. Close the tab, and the next person who opens the site doesn't find any of it.
+A browser can bring back a tab that was closed, though (**Ctrl + Shift + T**), and the work with it: on a shared
+computer, press **Reset** before you close the tab.
 
 **Number boxes.** Type the decimal with a comma or a point (`2,5` or `2.5`). A number outside the tool's limits is
 outlined in red, and becomes the nearest one allowed when you leave the box: 95° on the Inclined Plane becomes 90°.
@@ -51,7 +53,7 @@ tap. **Show to class** on a phone puts teacher mode's panel under the pictures.
 
 **The phone-sensor tools** (Tilt Meter, Motion Sensor, Magnetic Compass and Pitch Meter) use a phone's own
 accelerometer, compass and microphone for practicals. The first time, the phone asks whether the page may use them: tap
-**Allow**. Nothing is recorded or sent anywhere, and the screen stays awake while a tool runs. On a laptop, which has no
+**Allow**. Nothing is sent anywhere, and the screen stays awake while a tool runs. On a laptop, which has no
 accelerometer or compass, each shows a **QR code** of its own address: point a phone's camera at it and tap the link.
 These are full-toolbox tools, so the phone asks for the access password the first time. The Pitch Meter also works with
 a laptop's microphone. (The pictures below were taken on a test copy of the site, so their QR codes read *localhost*; on
@@ -184,7 +186,8 @@ A seven-segment LED-style stopwatch to hundredths of a second, for practicals an
 | **Fullscreen** | | Fills the screen. |
 
 Laps are listed newest first, with each lap's time and the running total; the **fastest** and **slowest** laps are
-marked. The stopwatch keeps running if you leave the screen. Nothing is saved.
+marked. The stopwatch keeps running if you leave the screen or reload the page. Close the tab, and the time and the laps
+are gone.
 
 ## Graph Paper
 
@@ -703,7 +706,7 @@ memo explains each observation with Faraday's and Lenz's laws in the SAG's words
 **Question mode** hides the numbers, the induced poles and the explanations but leaves the needle and the traces, for
 the class to observe and explain. **Show to class** opens [teacher mode](#teacher-mode) on each practical: the picture beside its
 trace, big readings, and the buttons that matter in the bar. **Save the picture…**, **Save the graph…** and, for the drop, **Save the results graph…** save black-and-white
-300 dpi PNGs. The set-up is remembered by this browser; the logs and trials last until the page is closed or reloaded; nothing is
+300 dpi PNGs. The set-up is remembered by this browser; the logs and trials last until you close the tab; nothing is
 uploaded.
 
 ## Circuits
@@ -1617,7 +1620,7 @@ equivalence volume with the pH there and which indicators would show it, and the
 The pH is worked out from the full charge balance of everything in the flask, so strong, weak, polyprotic and
 mixed cases all behave, including the two end points of sodium carbonate and the buffer region of a weak acid.
 Ka and Kb values are the CRC Handbook's at 25 °C; they sit in one editable file, `src/plugins/titration/chemistry.ts`.
-The titration keeps going if you leave the screen; nothing is saved.
+If you leave the screen or reload the page, the titration is still there with the tap closed, until you close the tab.
 
 ## Noise Meter
 
@@ -1677,7 +1680,7 @@ The phone as a clinometer, for measuring the coefficient of static friction: rai
 - **Keep this trial** adds it to the table, with μ<sub>s</sub> = tan θ, and starts the next trial. **Redo this trial**
   clears it without keeping it. **✕** removes a kept trial.
 - With two or more trials, the **Average** row gives the mean angle and the mean of the trials' μ<sub>s</sub> (up to
-  10 trials).
+  10 trials). **Clear the trials** empties the table for the next group.
 
 **Why tan θ.** Just before the block slips, static friction is at its maximum, μ<sub>s</sub>F<sub>N</sub>, and balances
 mg sin θ, while F<sub>N</sub> = mg cos θ. So μ<sub>s</sub> = sin θ / cos θ = tan θ, whatever the block's mass.
@@ -1704,7 +1707,8 @@ trolley.
 
 - **Start** zeroes the sensor over the first half-second: keep the phone still until *Zeroing* goes.
 - While it runs, the graph shows the last 10 seconds. **Stop** shows the whole run (up to the last minute), with the
-  largest and smallest acceleration, the run's length and how many readings a second the phone gave (about 60).
+  largest and smallest acceleration, the run's length and how many readings a second the phone gave (about 60). The run
+  stays until the next **Start**, or until you close the tab.
 - **Save PNG…** saves the graph as a 300 dpi picture. **Save CSV…** saves the readings (t, a, and in a lift the apparent
   weight) with semicolons and decimal commas, ready for a South African spreadsheet or **Plot Data**.
 
