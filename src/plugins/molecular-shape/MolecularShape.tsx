@@ -13,6 +13,7 @@ import Icon from "../../components/Icon";
 import Segmented from "../../components/Segmented";
 import { printCanvas, sizeCanvas } from "../shared/canvas";
 import { Memo, NumberField } from "../shared/SimControls";
+import { useRedraw } from "../shared/useRedraw";
 import TeacherMode, { TeacherReadout, TeacherSlider } from "../shared/TeacherMode";
 import { MOLECULES, Model, maxLone, memo, modelOf, modelOfBuilt, moleculeById, plainFormula, shapeWords } from "./vsepr";
 import { APP_H, APP_W, GRAPH_H, GRAPH_W, Look, ModelView, SMALL_H, SMALL_W, START_VIEW, drawChart, drawModel } from "./drawing";
@@ -53,6 +54,7 @@ export default function MolecularShape() {
   const [busy, setBusy] = useState(false);
   const sceneRef = useRef<HTMLCanvasElement | null>(null);
   const chartRef = useRef<HTMLCanvasElement | null>(null);
+  const redraw = useRedraw(sceneRef, chartRef);
   const classViewRef = useRef(classView);
   classViewRef.current = classView;
   const view = useRef<ModelView>({ ...START_VIEW });
@@ -80,7 +82,13 @@ export default function MolecularShape() {
     if (chart) drawChart(chart, mm2, look, fit);
   };
 
-  // The model turns while Spin is on (and isn't being dragged); redrawn each frame.
+  /** The model without the chart, which stays the same while the model turns. */
+  const drawPicture = () => {
+    const scene = sceneRef.current && sizeCanvas(sceneRef.current, APP_W, APP_H, classViewRef.current);
+    if (scene) drawModel(scene, modelNow(), view.current, lookOf(true));
+  };
+
+  // The model turns while Spin is on (and isn't being dragged).
   useEffect(() => {
     let frame = 0;
     let last = performance.now();
@@ -88,8 +96,10 @@ export default function MolecularShape() {
       frame = requestAnimationFrame(tick);
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      if (useShape.getState().options.spin && !drag.current) view.current.yaw += SPIN * dt;
-      draw();
+      const spinning = useShape.getState().options.spin && !drag.current;
+      if (spinning) view.current.yaw += SPIN * dt;
+      if (redraw.due()) draw();
+      else if (spinning) drawPicture();
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
@@ -108,12 +118,14 @@ export default function MolecularShape() {
     const k = (Math.PI * 2) / w;
     view.current.yaw = d.yaw + (e.clientX - d.x) * k;
     view.current.pitch = Math.max(-1.5, Math.min(1.5, d.pitch + (e.clientY - d.y) * k));
+    redraw.mark();
   };
   const onUp = () => {
     drag.current = null;
   };
   const resetView = () => {
     view.current = { ...START_VIEW };
+    redraw.mark();
   };
 
   // ---------- actions ----------

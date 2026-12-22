@@ -592,7 +592,7 @@ These need no work. They're listed so that nobody has to check them again.
   - **Check it:** On a real phone, two fingers zoom every picture and dragging still works. In a browser test at
     390 × 844, the typical label is at least 9 pixels high.
 
-- [ ] **HIGH-10: Six simulations keep redrawing when nothing moves** (Medium, tried in five, shared code)
+- [x] **HIGH-10: Six simulations keep redrawing when nothing moves** (Medium, tried in five, shared code)
   - **Where:** The `draw()` in each loop: `src/plugins/energy-track/EnergyTrack.tsx:128`,
     `src/plugins/motor/MotorView.tsx:144`, `src/plugins/wave-machine/WaveMachine.tsx:197`,
     `src/plugins/molecular-shape/MolecularShape.tsx:92`, `src/plugins/gas-laws/GasLaws.tsx:110` and
@@ -637,6 +637,13 @@ These need no work. They're listed so that nobody has to check them again.
     nothing reads. I haven't tried that one.
   - **Check it:** Open each tool and leave it. In DevTools → Performance, a recording shows no drawing. Then run it,
     drag things, narrow the window and open teacher mode: the picture must follow every time.
+  - **Done:** in all six, with a hook that looks at the size of each picture's box itself. The one above listens for the
+    window changing size, so it would miss a scrollbar appearing, the explanations being switched off, or the window
+    moving to a projector. Gas Laws' and Molecular Shape's graphs also rest while the particles move or the model turns.
+    At rest none of the six draws anything, and they use 18 to 23 % of a core, measured as above, in place of 60 to
+    98 %. To look for pictures left behind, I used each tool at random, some 2 000 times in all, and compared every
+    line of what was on the screen with a fresh drawing: they never differed. The browser tests are in
+    `e2e/redraw.e2e.ts`.
 
 - [ ] **HIGH-11: The site goes live before its browser tests finish** (Small, not tried)
   - **Where:** `.github/workflows/tools-site.yml:10-13`, `:20-22` and `:24-45`; `.github/workflows/test.yml:3-6`

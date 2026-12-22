@@ -13,6 +13,7 @@ import Icon from "../../components/Icon";
 import Segmented from "../../components/Segmented";
 import { printCanvas, sizeCanvas } from "../shared/canvas";
 import { Memo, NumberField, Sub } from "../shared/SimControls";
+import { useRedraw } from "../shared/useRedraw";
 import TeacherMode, { TeacherReadout, TeacherSlider } from "../shared/TeacherMode";
 import { Grade, LENGTH, LIMITS, PRESETS, PresetId, Run, Track, energiesOf, frictionOf, makeTrack, memo, signed, startRun, step } from "./trackModel";
 import { APP_H, APP_W, GRAPH_H, GRAPH_W, Look, SMALL_H, SMALL_W, drawGraph, drawScene, fromScene, graphName, handleAt, sx, sy } from "./drawing";
@@ -65,6 +66,7 @@ export default function EnergyTrack() {
   const [, setFrame] = useState(0);
   const sceneRef = useRef<HTMLCanvasElement | null>(null);
   const graphRef = useRef<HTMLCanvasElement | null>(null);
+  const redraw = useRedraw(sceneRef, graphRef);
   const classViewRef = useRef(classView);
   classViewRef.current = classView;
   const runningRef = useRef(running);
@@ -124,8 +126,9 @@ export default function EnergyTrack() {
           setRunning(false);
           setFrame((f) => f + 1);
         }
+        redraw.mark();
       }
-      draw();
+      if (redraw.due()) draw();
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
@@ -148,6 +151,7 @@ export default function EnergyTrack() {
       drag.current = { kind: "cart" };
       setRunning(false);
     } else return;
+    redraw.mark();
     e.currentTarget.setPointerCapture(e.pointerId);
   };
   const onMove = (e: PointerEvent<HTMLCanvasElement>) => {
@@ -155,13 +159,16 @@ export default function EnergyTrack() {
     const d = drag.current;
     const at = fromScene(pt.x, pt.y);
     if (!d) {
-      hover.current = runningRef.current ? null : handleAt(useTrack.getState().params.heights, pt.x, pt.y);
+      const over = runningRef.current ? null : handleAt(useTrack.getState().params.heights, pt.x, pt.y);
+      if (over !== hover.current) redraw.mark();
+      hover.current = over;
       return;
     }
     if (d.kind === "point") st.setHeight(d.i, at.h);
     else st.setParams({ release: Math.round(Math.max(0, Math.min(LENGTH, at.x)) * 10) / 10 });
   };
   const onUp = () => {
+    redraw.mark();
     drag.current = null;
   };
 

@@ -15,6 +15,7 @@ import Icon from "../../components/Icon";
 import Segmented from "../../components/Segmented";
 import { printCanvas, sizeCanvas } from "../shared/canvas";
 import { Memo, NumberField } from "../shared/SimControls";
+import { useRedraw } from "../shared/useRedraw";
 import TeacherMode, { TeacherReadout, TeacherSlider } from "../shared/TeacherMode";
 import TimeControls, { useStepKeys } from "../shared/TimeControls";
 import { stepTime } from "../shared/timeSteps";
@@ -70,6 +71,7 @@ export default function MotorView() {
   const [snap, setSnap] = useState<Snap>({ t: 0, theta: startState().theta, omega: 0, start: 0, end: 0 });
   const sceneRef = useRef<HTMLCanvasElement | null>(null);
   const graphRef = useRef<HTMLCanvasElement | null>(null);
+  const redraw = useRedraw(sceneRef, graphRef);
   const classViewRef = useRef(classView);
   classViewRef.current = classView;
   const sim = useRef<MotorState>(startState());
@@ -140,8 +142,9 @@ export default function MotorView() {
         const all = samples.current;
         if (all.length && all[all.length - 1].t > sim.current.t + 1e-9) all.splice(sampleIndex(all, sim.current.t + 1e-9));
         advance(dt / st.options.slow);
+        redraw.mark();
       }
-      draw();
+      if (redraw.due()) draw();
       if (now - lastSnap > 120) {
         lastSnap = now;
         snapNow();

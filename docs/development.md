@@ -83,9 +83,10 @@ message or a pull request.
   `access.e2e.ts` the locked tools, **Log in**, **Request access** and the
   privacy notice; `kept.e2e.ts` types in a tool, goes back, reloads, and checks that the work is still there;
   `screens.e2e.ts` checks the simulations on a big screen, a laptop, a projector, a tablet and a phone
-  either way up, as `simulations.css` lays them out; `sensors.e2e.ts` feeds the phone-sensor tools made-up motion and
-  compass readings and a tone in place of the microphone (`sensorFeeds.ts`; the browser's permission for the sensors
-  is granted in `playwright.config.ts`). Every test fails if anything reaches the browser console as an error.
+  either way up, as `simulations.css` lays them out; `redraw.e2e.ts` checks that six simulations draw nothing while
+  nothing moves, and that their pictures follow every change; `sensors.e2e.ts` feeds the phone-sensor tools made-up
+  motion and compass readings and a tone in place of the microphone (`sensorFeeds.ts`; the browser's permission for the
+  sensors is granted in `playwright.config.ts`). Every test fails if anything reaches the browser console as an error.
 
 Both run in CI on every pull request, and again before the site is published (`.github/workflows/test.yml`). A branch
 without a pull request is tested only when you start them by hand: **Actions → Test → Run workflow**.
