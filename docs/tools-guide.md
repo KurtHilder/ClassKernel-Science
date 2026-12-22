@@ -33,7 +33,7 @@ working on and the test timer's saved timers are remembered by this browser, so 
 computer, but not on another one.
 
 **Number boxes.** Type the decimal with a comma or a point (`2,5` or `2.5`). A number outside the tool's limits is
-outlined in red, and becomes the nearest one allowed when you leave the box: 85° on the Inclined Plane becomes 80°.
+outlined in red, and becomes the nearest one allowed when you leave the box: 95° on the Inclined Plane becomes 90°.
 
 **Explanations.** In each simulation, **Explanations** at the right of the header shows or hides the short grey
 notes under the settings that say what each one does, once you know them. The settings, the readings and the memo
