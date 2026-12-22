@@ -11,6 +11,9 @@ async function typeIn(box: Locator, text: string) {
   await box.blur();
 }
 
+/** A number painted by a running picture catches up with its last frame a moment after the click that stops it. */
+const settle = (page: Page) => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+
 test("test timer: start, pause, resume, the pop-up elsewhere, stop", async ({ page }) => {
   await openTool(page, "Test Timer");
   await page.locator("main button.primary", { hasText: "Start" }).click();
@@ -588,8 +591,8 @@ test.describe("electromagnetic induction", () => {
     await expect(stop).toBeDisabled();
     await page.getByRole("button", { name: "Slowly", exact: true }).click();
     await page.getByRole("button", { name: "Push it in" }).click();
-    // Once the magnet has moved off its start, stop it there, before the slow push can finish.
-    await expect.poll(async () => Number(await position.inputValue()), { timeout: 10_000 }).toBeGreaterThan(-30);
+    // Once the magnet is well off its start (within 1 cm it still counts as out), stop it, before the slow push can finish.
+    await expect.poll(async () => Number(await position.inputValue()), { timeout: 10_000 }).toBeGreaterThan(-28);
     await expect(stop).toBeEnabled();
     await stop.click();
     const rows = page.locator(".em-log tbody tr");
@@ -806,8 +809,7 @@ test.describe("electromagnetic induction", () => {
     await page.getByRole("button", { name: "Drop it" }).click();
     await page.waitForTimeout(300);
     await page.getByRole("button", { name: "Pause" }).click();
-    // The number catches up with the last frame a moment after the click.
-    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    await settle(page);
     const paused = await time.textContent();
     expect(paused).not.toBe("0,000 s");
     await page.waitForTimeout(300);
@@ -1811,6 +1813,7 @@ test.describe("circuit builder", () => {
     const clock = page.locator(".cb-time .cb-clock");
     await expect(clock).not.toHaveText("t = 0,0 s");
     await page.getByRole("button", { name: "Pause", exact: true }).click();
+    await settle(page);
     const stopped = await clock.innerText();
     await page.waitForTimeout(400);
     await expect(clock).toHaveText(stopped);
