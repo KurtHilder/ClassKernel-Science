@@ -6,13 +6,13 @@ import { formatFixed, formatNumber } from "../numbers";
 import { enterFullscreen, restoreWindow } from "../../lib/teachingWindow";
 import Icon from "../../components/Icon";
 import Segmented from "../../components/Segmented";
-import { printCanvas, sizeCanvas } from "../shared/canvas";
+import { isNarrow, printCanvas, sizeCanvas } from "../shared/canvas";
 import { Memo, NumberField, Sub } from "../shared/SimControls";
 import TeacherMode, { TeacherReadout, TeacherSlider } from "../shared/TeacherMode";
 import TimeControls, { useStepKeys } from "../shared/TimeControls";
 import { stepTime } from "../shared/timeSteps";
 import { EXAMPLES, Kind, Plan, impulseOf, plan, stateAt } from "./collisions";
-import { GRAPH_H, GRAPH_W, SKETCH_H, SKETCH_W, drawGraphs, drawSketch } from "./drawing";
+import { GRAPH_H, GRAPH_W, SKETCH_H, SKETCH_W, SMALL_GRAPH_H, SMALL_GRAPH_W, SMALL_SKETCH_H, SMALL_SKETCH_W, drawGraphs, drawSketch } from "./drawing";
 import { Positive, direction, memo, n2 } from "./memo";
 import { useCollisions } from "./collisionStore";
 import "../shared/sim-controls.css";
@@ -85,10 +85,12 @@ export default function CollisionsView() {
     const plan = planRef.current;
     const fit = classViewRef.current;
     const sign = st.options.positive === "right" ? 1 : -1;
-    const sketch = sketchRef.current && sizeCanvas(sketchRef.current, SKETCH_W, SKETCH_H, fit);
-    if (sketch) drawSketch(sketch, st.params, plan, stateAt(plan, st.t), { screen: true, question: st.options.question, sign, big: fit });
-    const graph = graphRef.current && sizeCanvas(graphRef.current, GRAPH_W, GRAPH_H, fit);
-    if (graph) drawGraphs(graph, st.params, plan, st.t, st.held, { screen: true, values: st.options.values && !st.options.question, sign, average: st.options.average && !st.options.question });
+    // On a phone: narrower scenes, with bigger writing.
+    const small = isNarrow(sketchRef.current);
+    const sketch = sketchRef.current && (small ? sizeCanvas(sketchRef.current, SMALL_SKETCH_W, SMALL_SKETCH_H, fit) : sizeCanvas(sketchRef.current, SKETCH_W, SKETCH_H, fit));
+    if (sketch) drawSketch(sketch, st.params, plan, stateAt(plan, st.t), { screen: true, question: st.options.question, sign, big: fit && !small, small });
+    const graph = graphRef.current && (small ? sizeCanvas(graphRef.current, SMALL_GRAPH_W, SMALL_GRAPH_H, fit) : sizeCanvas(graphRef.current, GRAPH_W, GRAPH_H, fit));
+    if (graph) drawGraphs(graph, st.params, plan, st.t, st.held, { screen: true, values: st.options.values && !st.options.question, sign, average: st.options.average && !st.options.question, small });
   };
 
   // ---------- choosing a moment ----------

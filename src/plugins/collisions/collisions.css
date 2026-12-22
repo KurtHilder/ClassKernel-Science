@@ -4,3 +4,17 @@
 .co-tm-sketch { flex: 330 1 0; }
 .co-tm-graphs { flex: 640 1 0; }
 .co-tm-box > canvas { display: block; background: #fff; border-radius: var(--md-shape-s); }
+/* On a phone the stage is short: the track and the graphs go across the whole screen, at their own shapes, and the
+   view scrolls. Upright, those are the shapes of the small scenes (drawing.ts). */
+@media (max-width: 899px) {
+  .tm-side .tm-stage:has(.co-tm-stack) { height: auto; min-height: auto; }
+  .tm-side .tm-stage:has(.co-tm-stack) > .tm-picture-box { flex: none; }
+  .tm-side .co-tm-stack { height: auto; }
+  .tm-side .co-tm-box { flex: none; }
+  .tm-side .co-tm-sketch { aspect-ratio: 1000 / 330; }
+  .tm-side .co-tm-graphs { aspect-ratio: 1000 / 640; }
+}
+@media (max-width: 579px) {
+  .tm-side .co-tm-sketch { aspect-ratio: 480 / 316; }
+  .tm-side .co-tm-graphs { aspect-ratio: 480 / 676; }
+}
