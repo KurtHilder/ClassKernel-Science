@@ -83,7 +83,8 @@ to an email you send, is in [PRIVACY.md](PRIVACY.md).
 | | 🔒 **Pitch Meter** | The loudest steady pitch in Hz and its f–t graph; swing a buzzer for the Doppler effect, and the highest and lowest pitch give its speed. Works with a laptop's microphone too. |
 
 Every tool has its own address to bookmark or share (for example `…/#/galvanic-cells`). Pictures are downloaded to
-your device; set-ups are remembered by your browser. Light and dark themes; printing is always light.
+your device; set-ups are remembered by your browser, and what you type is kept until you close the tab. Light and dark
+themes; printing is always light.
 
 ## Where it comes from
 

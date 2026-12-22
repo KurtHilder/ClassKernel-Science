@@ -4,6 +4,7 @@ import { savePluginFile } from "../host";
 import { canvasToPng } from "../png";
 import { formatFixed, formatNumber, formatSigFigs } from "../numbers";
 import DecimalInput from "../shared/DecimalInput";
+import { useKept } from "../shared/useKept";
 import { enterFullscreen, restoreWindow } from "../../lib/teachingWindow";
 import Icon from "../../components/Icon";
 import Segmented from "../../components/Segmented";
@@ -25,6 +26,7 @@ import {
   analyse,
   cellNotation,
   fileNameFor,
+  fitsCell,
   halfCellById,
   logCoefficient,
   overallText,
@@ -141,14 +143,15 @@ export default function GalvanicCell() {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const animator = useRef(new CellAnimator());
 
-  const [state, setState] = useState<CellState>(DEFAULT_STATE);
+  // Kept by the tab, over a reload too; a cell that was running comes back paused.
+  const [state, setState] = useKept<CellState>("galvanic-cells", "cell", DEFAULT_STATE, fitsCell);
+  const [discharged, setDischarged] = useKept("galvanic-cells", "discharged", 0);
+  const [speed, setSpeed] = useKept<Speed>("galvanic-cells", "speed", 1);
   const [running, setRunning] = useState(false);
-  const [speed, setSpeed] = useState<Speed>(1);
   const [questionMode, setQuestionMode] = useState(false);
   const [classView, setClassView] = useState(false);
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
-  const [discharged, setDischarged] = useState(0);
 
   const analysis = useMemo(() => analyse(state), [state]);
 

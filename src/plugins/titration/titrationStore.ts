@@ -1,7 +1,10 @@
 // The titration in progress, kept outside the view so leaving the screen
-// mid-titration doesn't empty the burette.
+// mid-titration doesn't empty the burette. Titration.tsx has the browser tab
+// keep it too, so a reload doesn't either.
 
 import { create } from "zustand";
+import { readKept, sameShape } from "../shared/useKept";
+import { indicatorById, soluteById } from "./chemistry";
 import { Titre, readBurette } from "./titres";
 
 /** A class burette. */
@@ -59,18 +62,31 @@ const FRESH = {
   drops: 0,
 };
 
-export const useTitration = create<TitrationState>((set, get) => ({
+export const START = {
   buretteSolute: "naoh",
   buretteConcentration: 0.1,
   flaskSolute: "hcl",
   flaskConcentration: 0.1,
   flaskVolume: 25,
-  indicator: "phenolphthalein",
+  indicator: "phenolphthalein" as string | null,
   tapRate: 1,
   hideFlaskConcentration: false,
   showWholeCurve: false,
-  titres: [],
+  titres: [] as Titre[],
   ...FRESH,
+};
+
+/** Can this version show the titration that the browser tab kept? It throws at a solution it doesn't know. */
+export function fitsTitration(kept: unknown): boolean {
+  const { buretteSolute, flaskSolute, indicator } = kept as typeof START;
+  soluteById(buretteSolute);
+  soluteById(flaskSolute);
+  if (indicator !== null && indicator !== "universal" && !indicatorById(indicator)) return false;
+  return sameShape(kept, { ...START, indicator, titres: [{ initial: 0, final: 0 }], readings: [{ volume: 0, pH: 0 }] });
+}
+
+export const useTitration = create<TitrationState>((set, get) => ({
+  ...readKept("ph-curves", "titration", START, fitsTitration),
 
   set: (patch) => set(patch),
   add: (volume) => {

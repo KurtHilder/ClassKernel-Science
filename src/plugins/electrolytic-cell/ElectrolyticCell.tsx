@@ -4,6 +4,7 @@ import { savePluginFile } from "../host";
 import { canvasToPng } from "../png";
 import { formatFixed, formatNumber, formatSigFigs } from "../numbers";
 import DecimalInput from "../shared/DecimalInput";
+import { useKept } from "../shared/useKept";
 import { enterFullscreen, restoreWindow } from "../../lib/teachingWindow";
 import Icon from "../../components/Icon";
 import Segmented from "../../components/Segmented";
@@ -146,16 +147,17 @@ export default function ElectrolyticCell() {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const animator = useRef(new CellAnimator());
 
-  const [setup, setSetup] = useState<Setup>(DEFAULT_SETUP);
-  const [progress, setProgress] = useState<Progress>(() => freshProgress(DEFAULT_SETUP));
-  const [amperes, setAmperes] = useState(2);
+  // Kept by the tab, over a reload too; a cell that was on comes back switched off.
+  const [setup, setSetup] = useKept<Setup>("electrolytic-cells", "setup", DEFAULT_SETUP);
+  const [progress, setProgress] = useKept<Progress>("electrolytic-cells", "progress", freshProgress(setup));
+  const [amperes, setAmperes] = useKept("electrolytic-cells", "amperes", 2);
   // The supply: a steady current, or a pd you raise from 0 V to find where electrolysis begins.
-  const [supplyMode, setSupplyMode] = useState<SupplyMode>("current");
-  const [volts, setVolts] = useState(0);
+  const [supplyMode, setSupplyMode] = useKept<SupplyMode>("electrolytic-cells", "supply", "current");
+  const [volts, setVolts] = useKept("electrolytic-cells", "volts", 0);
   const [running, setRunning] = useState(false);
-  const [speed, setSpeed] = useState<Speed>(60);
-  const [stopOn, setStopOn] = useState(true);
-  const [stopMinutes, setStopMinutes] = useState(30);
+  const [speed, setSpeed] = useKept<Speed>("electrolytic-cells", "speed", 60);
+  const [stopOn, setStopOn] = useKept("electrolytic-cells", "stop", true);
+  const [stopMinutes, setStopMinutes] = useKept("electrolytic-cells", "minutes", 30);
   const [questionMode, setQuestionMode] = useState(false);
   const [classView, setClassView] = useState(false);
   const [status, setStatus] = useState("");

@@ -379,7 +379,7 @@ These need no work. They're listed so that nobody has to check them again.
   - **Check it:** Add a unit test: 60 minutes into 10 + 180 minutes, one `tick` gives 130 minutes left. In the
     browser, start a timer and reload: it's still counting. On an iPhone or iPad, listen for the chime.
 
-- [ ] **HIGH-04: Typed work is lost on Back or reload, without warning** (Medium, tried in Question Variants and Plot
+- [x] **HIGH-04: Typed work is lost on Back or reload, without warning** (Medium, tried in Question Variants and Plot
   Data, shared code)
   - **Where:** The state that isn't kept:
     - `src/plugins/question-variants/QuestionVariants.tsx:116-117`
@@ -427,10 +427,11 @@ These need no work. They're listed so that nobody has to check them again.
     yours.
   - **Check it:** In each tool: type something, press Back and then Forward, and reload. The work is still there. A
     new tab starts empty.
-  - **Part 1 done** (step 11): the hook, Question Variants, Plot Data and the privacy notice. The button is called
-    **Reset**, as in the other tools. If a tool can't show what was kept for it, it breaks once and lets that go, so a
-    reload starts it afresh. A browser can reopen a closed tab with the work in it, so the guide says to press **Reset**
-    first on a shared computer. The other tools are step 12.
+  - **Done:** as above, in all of them, with `sessionStorage`. The button is called **Reset**, as it was already in six
+    of these tools; the Tilt Meter got **Clear the trials**. A cell that was running comes back paused, as far as it had
+    run, and the Motion Sensor keeps its last run too. If a tool can't show what was kept for it, it breaks once and
+    lets that go, so a reload starts it afresh. A browser can reopen a closed tab with the work in it, so the guide says
+    to press **Reset** first on a shared computer.
 
 - [x] **HIGH-05: Number boxes can use a different number from the one typed** (Small, tried, shared code)
   - **Where:**

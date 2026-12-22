@@ -3,6 +3,7 @@ import Icon from "../../components/Icon";
 import { formatFixed } from "../numbers";
 import { SensorLayout, SensorMessage, StartStop, useSensor } from "../shared/SensorKit";
 import { Vec3, lowPassVec } from "../shared/sensors";
+import { sameShape, useKept } from "../shared/useKept";
 import { MAX_TRIALS, SMOOTHING, Trial, average, bubble, muFor, rampAngle, trialFor } from "./tilt";
 import "./tilt-meter.css";
 
@@ -33,10 +34,11 @@ function Level({ x, y, live }: { x: number; y: number; live: boolean }) {
 export default function TiltMeter() {
   const g = useRef<Vec3 | null>(null);
   const largestRef = useRef<number | null>(null);
-  const [zero, setZero] = useState<Vec3 | null>(null);
+  // The zero and the trials are kept by the tab, over a reload too: a phone may drop a page while another app is open.
+  const [zero, setZero] = useKept<Vec3 | null>("tilt-meter", "zero", null, (v) => v === null || sameShape(v, { x: 0, y: 0, z: 0 }));
   const [shown, setShown] = useState<{ angle: number; x: number; y: number } | null>(null);
-  const [largest, setLargest] = useState<number | null>(null);
-  const [trials, setTrials] = useState<Trial[]>([]);
+  const [largest, setLargest] = useKept<number | null>("tilt-meter", "largest", null, (n) => n === null || typeof n === "number");
+  const [trials, setTrials] = useKept<Trial[]>("tilt-meter", "trials", [], (ts) => sameShape(ts, [trialFor(0)]));
   const zeroRef = useRef(zero);
   zeroRef.current = zero;
 
@@ -171,7 +173,12 @@ export default function TiltMeter() {
           </table>
         )}
         {trials.length > 1 && (
-          <p className="muted sensor-note">The average μₛ is the mean of each trial's tan θ.</p>
+          <>
+            <p className="muted sensor-note">The average μₛ is the mean of each trial's tan θ.</p>
+            <div className="sensor-row tm-trial-buttons">
+              <button onClick={() => setTrials([])}>Clear the trials</button>
+            </div>
+          </>
         )}
       </div>
 

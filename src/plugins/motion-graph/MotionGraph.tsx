@@ -4,6 +4,7 @@ import { savePluginFile } from "../host";
 import { canvasToPng } from "../png";
 import { formatNumber } from "../numbers";
 import DecimalInput from "../shared/DecimalInput";
+import { useKept } from "../shared/useKept";
 import {
   DEFAULT_JOURNEY,
   DEFAULT_MOTION,
@@ -81,8 +82,8 @@ function NumberField({
 export default function MotionGraph() {
   const { showToast } = useAppPick("showToast");
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [journey, setJourney] = useState<Journey>(DEFAULT_JOURNEY);
-  const [v, setV] = useState<MotionSettings>(DEFAULT_MOTION);
+  const [journey, setJourney] = useKept<Journey>("kinematic-graphs", "journey", DEFAULT_JOURNEY);
+  const [v, setV] = useKept<MotionSettings>("kinematic-graphs", "figure", DEFAULT_MOTION);
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
 

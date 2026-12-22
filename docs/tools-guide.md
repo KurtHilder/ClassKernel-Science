@@ -30,10 +30,11 @@ site keeps and what happens to an email you send (the same as [PRIVACY.md](../PR
 **Saving.** Nothing you make is uploaded or stored online. A **Save…** button downloads the file to this device (usually
 the Downloads folder). Pictures are 300 dpi PNGs that Word inserts at their true size. Set-ups, the circuit you were
 working on and the test timer's saved timers are remembered by this browser, so they are there next time on the same
-computer, but not on another one. What you type into **Question Variants** and **Plot Data** stays while the tab is
-open: go back, open another tool or reload the page, and it is still there. Close the tab, and the next person who opens
-the site doesn't find it. A browser can bring back a tab that was closed, though (**Ctrl + Shift + T**), and the work
-with it: on a shared computer, press **Reset** before you close the tab.
+computer, but not on another one. What you type into an assessment tool, **pH Curves** or one of the two cells, and what
+you measure with the **Tilt Meter** or the **Motion Sensor**, stays while the tab is open: go back, open another tool or
+reload the page, and it is still there. Close the tab, and the next person who opens the site doesn't find it. A browser
+can bring back a tab that was closed, though (**Ctrl + Shift + T**), and the work with it: on a shared computer, press
+**Reset** before you close the tab.
 
 **Number boxes.** Type the decimal with a comma or a point (`2,5` or `2.5`). A number outside the tool's limits is
 outlined in red, and becomes the nearest one allowed when you leave the box: 85° on the Inclined Plane becomes 80°.
@@ -1609,7 +1610,7 @@ equivalence volume with the pH there and which indicators would show it, and the
 The pH is worked out from the full charge balance of everything in the flask, so strong, weak, polyprotic and
 mixed cases all behave, including the two end points of sodium carbonate and the buffer region of a weak acid.
 Ka and Kb values are the CRC Handbook's at 25 °C; they sit in one editable file, `src/plugins/titration/chemistry.ts`.
-The titration keeps going if you leave the screen; nothing is saved.
+If you leave the screen or reload the page, the titration is still there with the tap closed, until you close the tab.
 
 ## Noise Meter
 
@@ -1669,7 +1670,7 @@ The phone as a clinometer, for measuring the coefficient of static friction: rai
 - **Keep this trial** adds it to the table, with μ<sub>s</sub> = tan θ, and starts the next trial. **Redo this trial**
   clears it without keeping it. **✕** removes a kept trial.
 - With two or more trials, the **Average** row gives the mean angle and the mean of the trials' μ<sub>s</sub> (up to
-  10 trials).
+  10 trials). **Clear the trials** empties the table for the next group.
 
 **Why tan θ.** Just before the block slips, static friction is at its maximum, μ<sub>s</sub>F<sub>N</sub>, and balances
 mg sin θ, while F<sub>N</sub> = mg cos θ. So μ<sub>s</sub> = sin θ / cos θ = tan θ, whatever the block's mass.
@@ -1696,7 +1697,8 @@ trolley.
 
 - **Start** zeroes the sensor over the first half-second: keep the phone still until *Zeroing* goes.
 - While it runs, the graph shows the last 10 seconds. **Stop** shows the whole run (up to the last minute), with the
-  largest and smallest acceleration, the run's length and how many readings a second the phone gave (about 60).
+  largest and smallest acceleration, the run's length and how many readings a second the phone gave (about 60). The run
+  stays until the next **Start**, or until you close the tab.
 - **Save PNG…** saves the graph as a 300 dpi picture. **Save CSV…** saves the readings (t, a, and in a lift the apparent
   weight) with semicolons and decimal commas, ready for a South African spreadsheet or **Plot Data**.
 
