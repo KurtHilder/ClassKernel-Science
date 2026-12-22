@@ -28,14 +28,15 @@ them, keep **this** version:
 `.github/workflows/`.
 
 These are ClassKernel Science's own and don't exist in ClassKernel: `src/components/RootBoundary.tsx` (which `main.tsx`
-puts around the site), `src/tools/phone.css`, `src/tools/phone.ts`,
-`src/tools/simulations.css`, `src/tools/explanations.tsx`, `src/tools/explanations.css`, `src/tools/pwa.ts`,
-`src/tools/sw.js`, `src/tools/precache.ts`, `src/tools/analytics.ts`, `public/manifest.webmanifest`, `public/icons/`,
-`e2e/phone.e2e.ts`, `e2e/analytics.e2e.ts`, `e2e/deploy.e2e.ts`, `e2e/screens.e2e.ts`, the step controls the simulations
-share (`src/plugins/shared/TimeControls.tsx`, `timeSteps.ts`, `time-controls.css` and `timeSteps.test.ts`), and the
-trampoline (`src/plugins/trampoline/`, its entry in `registry.ts` and its tests in `e2e/tools.e2e.ts`). `phone.css`,
-`simulations.css` and `explanations.css` work from the tools' class names: if a sync renames a class they use, the
-browser tests in `phone.e2e.ts`, `screens.e2e.ts` and `tools-site.e2e.ts` are the ones that notice.
+puts around the site), `src/tools/phone.css`, `src/tools/phone.ts`, `src/tools/simulations.css`,
+`src/tools/explanations.tsx`, `src/tools/explanations.css`, `src/tools/pwa.ts`, `src/tools/sw.js`,
+`src/tools/precache.ts`, `src/tools/analytics.ts`, `src/tools/version.ts`, `public/manifest.webmanifest`,
+`public/icons/`, `e2e/phone.e2e.ts`, `e2e/analytics.e2e.ts`, `e2e/deploy.e2e.ts`, `e2e/screens.e2e.ts`, the step
+controls the simulations share (`src/plugins/shared/TimeControls.tsx`, `timeSteps.ts`, `time-controls.css` and
+`timeSteps.test.ts`), and the trampoline (`src/plugins/trampoline/`, its entry in `registry.ts` and its tests in
+`e2e/tools.e2e.ts`). `phone.css`, `simulations.css` and `explanations.css` work from the tools' class names: if a sync
+renames a class they use, the browser tests in `phone.e2e.ts`, `screens.e2e.ts` and `tools-site.e2e.ts` are the ones
+that notice.
 
 The noise meter's messages (`src/plugins/noise-meter/noiseStore.ts`, `NoiseMeter.tsx`) were reworded for a browser
 rather than the desktop app; keep this version if a sync touches those lines.

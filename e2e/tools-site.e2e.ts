@@ -70,6 +70,19 @@ test("the footer says the code is open source under the MIT licence, with links 
   );
 });
 
+test("the footer says which pull request the site was published from, and when, with a link to it", async ({ page }) => {
+  // As it is built from a merge on GitHub, whatever this build is from.
+  await page.route("**/", async (route) => {
+    const response = await route.fetch();
+    const body = (await response.text()).replace(/(<meta name="site-version" content=")[^"]*/, "$1#32 2026-12-22");
+    await route.fulfill({ response, body });
+  });
+  await page.goto(SITE);
+  const foot = page.locator(".site-foot");
+  await expect(foot).toContainText("Source code on GitHub · Version: PR #32, 22 Dec 2026");
+  await expect(foot.getByRole("link", { name: "PR #32" })).toHaveAttribute("href", "https://github.com/KurtHilder/ClassKernel-Science/pull/32");
+});
+
 test("the front page groups the tools: Classroom, Assessment Tools, Physics, Chemistry, Phone Sensors", async ({ page }) => {
   await page.goto(SITE);
   await expect(page.getByRole("heading", { level: 2 })).toHaveText(["Classroom", "Assessment Tools", "Physics", "Chemistry", "Phone Sensors"]);

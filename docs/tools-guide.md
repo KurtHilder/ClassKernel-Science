@@ -33,7 +33,7 @@ working on and the test timer's saved timers are remembered by this browser, so 
 computer, but not on another one.
 
 **Number boxes.** Type the decimal with a comma or a point (`2,5` or `2.5`). A number outside the tool's limits is
-outlined in red, and becomes the nearest one allowed when you leave the box: 85° on the Inclined Plane becomes 80°.
+outlined in red, and becomes the nearest one allowed when you leave the box: 95° on the Inclined Plane becomes 90°.
 
 **Explanations.** In each simulation, **Explanations** at the right of the header shows or hides the short grey
 notes under the settings that say what each one does, once you know them. The settings, the readings and the memo
@@ -64,6 +64,9 @@ computer) puts ClassKernel Science on the home screen as an app. On an iPhone or
 the first visit (the site does this even when it isn't installed). When a new version is published, a message offers
 **Reload**; otherwise the new version starts the next time the app is opened afresh. Not wanted? The bar's **×** hides
 it for good on that device, and **Install the app** in the footer brings it back.
+
+**Which version is this?** In the footer, next to **Source code on GitHub**, **Version** names the pull request that the
+page you are looking at was published from, and its date. A page left open keeps its old number until it is reloaded.
 
 | Tool | In one line |
 | --- | --- |
