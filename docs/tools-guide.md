@@ -661,15 +661,23 @@ memo explains each observation with Faraday's and Lenz's laws in the SAG's words
 
 **Magnet & coil** (EM-04)
 
-- A bar magnet and a 150-turn coil joined to a **centre-zero galvanometer**. **Drag the magnet** in and out of the coil,
-  or let the buttons move it at a steady speed: **Push it in**, **Pull it out**, **Hold it still** — **slowly** or
-  **fast**.
-- Change one thing at a time: the **N-pole** or the **S-pole facing the coil**, **the stronger magnet**, or **the coil
-  with more turns** (300).
+- A bar magnet and a coil joined to a **centre-zero galvanometer**. **Drag the magnet** in and out of the coil,
+  or let the buttons move it the same way each time: **Push it in** or **Pull it out**, **slowly** or **fast**. **Stop the
+  magnet** freezes it where it is, and is only enabled while a push or pull runs.
+- The **position slider** under the picture moves the magnet from 30 cm to the left of the coil to its centre. Slide
+  it faster for a bigger emf; stop it and the emf is 0.
+- Change one thing at a time: the **N-pole** or the **S-pole facing the coil**, **Magnet strength** (Weak, Medium or
+  Strong; Medium at the start), or **Turns on the coil** (100, 200, 300, 400, 500 or 1 000; 200 at the start).
+- The **galvanometer range** is **150 mV** or **1 500 mV**, switched by hand.
 - Each button press is logged in a table like the book's: the action, which way the needle went (left or right) and
-  how far (small, medium, large), and the largest emf. While a current flows, the **induced poles** appear at the
-  coil's ends — the end facing the magnet repels it as it comes in and attracts it as it leaves — and the notes say
-  why, for the last action.
+  how far (small, medium, large), and the largest emf. A push or pull stopped part-way says so, and the log then says
+  where the magnet was held still: inside, part-way into, or outside the coil. While a current flows, the **induced
+  poles** appear at the coil's ends — the end facing the magnet repels it as it comes in and attracts it as it leaves
+  — and the notes say why, for the last action.
+- The **⊕ charges** go up or down the front of the coil, showing the conventional current (the way positive charge
+  would move, not electrons). There are 2 for 100 turns, rising to 7 for 1 000. More charges means more turns, not a
+  bigger current; a bigger current moves them faster (not to scale). They are hidden in Question mode.
+- The current is taken as proportional to the emf: the coil's resistance is fixed in the model.
 - Under the picture, the emf against time over the last 5 s, and the magnet's speed, the flux linkage NΦ and the emf.
 
 **Drop** (EM-05)

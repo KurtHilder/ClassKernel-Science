@@ -4,16 +4,17 @@
 // is closed.
 
 import { create } from "zustand";
-import { DROP_TURNS, Speed, Supply, Trial } from "./induction";
+import { DROP_TURNS, MAGNETS, PUSH_RANGES, PUSH_TURNS, Speed, Supply, Trial } from "./induction";
 import { knownStep } from "../shared/timeSteps";
 import { readKept, sameShape } from "../shared/useKept";
 
 export type Tab = "push" | "drop" | "ring";
 
 export interface InductionParams {
-  /** EM-04: the magnet ("standard" or "strong"), the coil (150 or 300 turns), the pole facing the coil, how fast. */
+  /** EM-04: the magnet's strength (a MAGNETS id), the coil's turns (a PUSH_TURNS value), the galvanometer's range (a PUSH_RANGES value, V), the pole facing the coil, how fast. */
   pushMagnet: string;
   pushTurns: number;
+  pushRange: number;
   pole: "N" | "S";
   speed: Speed;
   /** EM-05: the coil, the magnet and the drop height (m, from the magnet's lower end to the coil's top). */
@@ -33,11 +34,14 @@ export interface Observation {
   action: string;
   /** The largest emf during it, V, with its sign (0 for none). */
   peak: number;
+  /** The range the galvanometer was on when it was read, V (EM-04 only). */
+  fullScale?: number;
 }
 
 export const DEFAULT_PARAMS: InductionParams = {
   pushMagnet: "standard",
-  pushTurns: 150,
+  pushTurns: 200,
+  pushRange: PUSH_RANGES[0],
   pole: "N",
   speed: "slow",
   dropTurns: DROP_TURNS[0],
@@ -60,7 +64,10 @@ function loadParams(): InductionParams {
       if (typeof v === typeof DEFAULT_PARAMS[k] && (typeof v !== "number" || Number.isFinite(v))) (out as Record<string, unknown>)[k] = v;
     }
     if (!DROP_TURNS.includes(out.dropTurns)) out.dropTurns = DROP_TURNS[0];
-    if (out.pushTurns !== 150 && out.pushTurns !== 300) out.pushTurns = 150;
+    // A saved value that is no longer on a slider stop (e.g. the old 150 turns) falls back to the default.
+    if (!PUSH_TURNS.includes(out.pushTurns)) out.pushTurns = DEFAULT_PARAMS.pushTurns;
+    if (!MAGNETS.some((m) => m.id === out.pushMagnet)) out.pushMagnet = DEFAULT_PARAMS.pushMagnet;
+    if (!PUSH_RANGES.includes(out.pushRange)) out.pushRange = DEFAULT_PARAMS.pushRange;
     out.height = Math.min(0.3, Math.max(0, out.height));
     out.frequency = Math.min(2, Math.max(0.2, out.frequency));
     out.step = knownStep(out.step);

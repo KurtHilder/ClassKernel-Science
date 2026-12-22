@@ -42,13 +42,17 @@ import {
   DROP_TURNS,
   DropRun,
   MAGNETS,
+  MOVE_TIME,
   Move,
-  PUSH_COILS,
   PUSH_FAR,
+  PUSH_RANGES,
+  PUSH_TURNS,
   RING,
+  SHOWN_EMF,
   Speed,
   acCurrent,
   acCurrentRate,
+  chargeRate,
   dcCurrent,
   dcCurrentRate,
   dropRun,
@@ -60,17 +64,28 @@ import {
   magnetById,
   moveDuration,
   movePosition,
+  pushCoil,
+  restingPlace,
   secondaryEmf,
   trialSetup,
   trialTable,
 } from "./induction";
 import { Observation, TRIALS_PER_COIL, Tab, useInduction } from "./inductionStore";
+import PositionSlider, { positionText } from "./PositionSlider";
+import SnapSlider from "./SnapSlider";
 import "../shared/sim-controls.css";
 import "./induction.css";
 
 const PRINT_MM_PER_UNIT = 0.15;
-/** The galvanometers' full scale: 150 mV for the magnet and coil, 3 V on the ring. */
-const PUSH_FULL = 0.15;
+/** The magnet's kinematics and emf are worked in steps of at most this long, s, so a fast push's peak is not missed on a slow frame. */
+const PUSH_STEP = 0.002;
+/** The half-width, s, of the central difference that gives a scripted move's speed. */
+const SLOPE_STEP = 1e-6;
+/** The fastest a slider can carry the magnet, m·s⁻¹: a fast push peaks at about 1,2. */
+const SLIDER_SPEED = 1.5;
+/** How many points the emf graph keeps (one per step while moving). */
+const PUSH_TRACE_MAX = 4000;
+/** The galvanometer on the ring: 3 V full scale. (The magnet's range is the store's, PUSH_RANGES.) */
 const RING_FULL = 3;
 /** Below this the needle doesn't visibly move. */
 const PUSH_NONE = 0.002;
@@ -119,11 +134,20 @@ export default function InductionView() {
   // ---------- EM-04's moving magnet ----------
   const push = useRef({ x: -PUSH_FAR, v: 0, emf: 0, needle: 0, clock: 0 });
   const script = useRef<{ move: Move; speed: Speed; t: number; from: number } | null>(null);
-  const drag = useRef<{ target: number; last: number } | null>(null);
+  /** A hand movement: a finger drag, or the position slider (slider: true, and arrived once it is at its target). */
+  const drag = useRef<{ target: number; last: number; slider?: boolean; arrived?: boolean } | null>(null);
   const pushTrace = useRef<Array<[number, number]>>([]);
   const pushEpisode = useRef<Episode | null>(null);
+  /** The charges' phase, in turns of the loop: it goes up the front of the coil as it grows. */
+  const charge = useRef(0);
+  /** The last push or pull made by hand, for the teacher line; null after a scripted move. */
+  const handMove = useRef<Observation | null>(null);
+  const posInput = useRef<HTMLInputElement | null>(null);
+  const posValue = useRef<HTMLSpanElement | null>(null);
   const [, setPushTick] = useState(0);
   const readoutClock = useRef(0);
+  /** Whether the readouts were refreshing last time, so they settle to zero once a movement ends. */
+  const readoutLive = useRef(false);
 
   // ---------- EM-05's drop ----------
   // done: it has reached the end (so its peaks are known), even if stepped back since; paused: not falling.
@@ -145,7 +169,8 @@ export default function InductionView() {
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
-  const pushCoil = () => PUSH_COILS.find((c) => c.turns === useInduction.getState().params.pushTurns) ?? PUSH_COILS[0];
+  /** The coil as chosen on the slider now. */
+  const currentCoil = () => pushCoil(useInduction.getState().params.pushTurns);
   /** The magnet's moment along +x (towards the coil): positive with its N-pole facing the coil. */
   const pushMoment = () => {
     const st = useInduction.getState().params;
@@ -173,10 +198,15 @@ export default function InductionView() {
     if (st.tab === "push") {
       const pic = pictureRef.current && sizeCanvas(pictureRef.current, PUSH_W, PUSH_H, fit);
       const P = push.current;
+      const range = st.params.pushRange;
       if (pic)
-        drawPush(pic, { x: P.x, v: P.v, pole: st.params.pole, strong: st.params.pushMagnet === "strong", turns: st.params.pushTurns, emf: P.emf, fullScale: PUSH_FULL, needle: P.needle }, lk);
+        drawPush(
+          pic,
+          { x: P.x, v: P.v, pole: st.params.pole, strength: st.params.pushMagnet, turns: st.params.pushTurns, emf: P.emf, fullScale: range, needle: P.needle, charge: charge.current },
+          lk,
+        );
       const gr = graphRef.current && sizeCanvas(graphRef.current, TRACE_W, TRACE_H, fit);
-      if (gr) drawLiveTrace(gr, pushTrace.current, P.clock, PUSH_FULL, lk, { unit: "mV" });
+      if (gr) drawLiveTrace(gr, pushTrace.current, P.clock, range, lk, { unit: "mV" });
     } else if (st.tab === "drop") {
       const d = drop.current;
       const setupNow = { height: st.params.height };
@@ -211,41 +241,82 @@ export default function InductionView() {
       const st = useInduction.getState();
       if (st.tab === "push") {
         const P = push.current;
-        P.clock += dt;
-        let x = P.x;
-        if (script.current) {
-          const sc = script.current;
-          sc.t += dt;
-          x = movePosition(sc.move, sc.speed, sc.t, sc.from);
-        } else if (drag.current) {
-          // The magnet follows the finger, a little behind, as a hand does.
-          x = P.x + (drag.current.target - P.x) * Math.min(1, dt * 18);
-        }
-        x = Math.max(-PUSH_FAR, Math.min(0, x));
-        const vRaw = dt > 0 ? (x - P.x) / dt : 0;
-        P.v = drag.current ? P.v + (vRaw - P.v) * Math.min(1, dt * 20) : vRaw;
-        P.emf = emfAt(x, P.v, pushMoment(), pushCoil());
-        P.x = x;
-        P.needle += (P.emf / PUSH_FULL - P.needle) * Math.min(1, dt * 14);
-        pushTrace.current.push([P.clock, P.emf]);
-        if (pushTrace.current.length > 2000) pushTrace.current.splice(0, pushTrace.current.length - 2000);
-        const ep = pushEpisode.current;
-        if (ep) {
-          if (Math.abs(P.emf) > Math.abs(ep.peak)) ep.peak = P.emf;
-          ep.left -= dt;
-          if (ep.left <= 0) {
-            st.logPush({ action: ep.action, peak: ep.peak });
-            pushEpisode.current = null;
+        const range = st.params.pushRange;
+        // A slider drag that reached its target last frame lets go now, so its speed and emf fall to zero on this frame.
+        if (drag.current?.arrived) drag.current = null;
+        // While the magnet moves, the frame is split into short steps so a fast push's emf peak is not missed.
+        const moving = script.current !== null || drag.current !== null;
+        const steps = moving ? Math.max(1, Math.ceil(dt / PUSH_STEP)) : 1;
+        const h = dt / steps;
+        for (let k = 0; k < steps; k++) {
+          P.clock += h;
+          let x = P.x;
+          // A scripted move's speed is the slope of its position (a central difference), not the last step's
+          // average, which is biased high while the magnet is still speeding up.
+          let scripted: number | null = null;
+          if (script.current) {
+            const sc = script.current;
+            sc.t += h;
+            x = movePosition(sc.move, sc.speed, sc.t, sc.from);
+            scripted = (movePosition(sc.move, sc.speed, sc.t + SLOPE_STEP, sc.from) - movePosition(sc.move, sc.speed, sc.t - SLOPE_STEP, sc.from)) / (2 * SLOPE_STEP);
+          } else if (drag.current) {
+            const d = drag.current;
+            if (!d.arrived) {
+              // The magnet follows the finger, a little behind, as a hand does; a slider is limited to a hand's speed.
+              let step = (d.target - P.x) * Math.min(1, h * 18);
+              if (d.slider) step = Math.max(-SLIDER_SPEED * h, Math.min(SLIDER_SPEED * h, step));
+              x = P.x + step;
+              if (d.slider && Math.abs(d.target - x) < 0.0002) {
+                x = d.target;
+                d.arrived = true;
+                setPushTick((n) => n + 1);
+              }
+            }
+          }
+          x = Math.max(-PUSH_FAR, Math.min(0, x));
+          const held = drag.current?.arrived === true;
+          const vRaw = h > 0 ? (x - P.x) / h : 0;
+          P.v = scripted ?? (held ? 0 : drag.current ? P.v + (vRaw - P.v) * Math.min(1, h * 20) : vRaw);
+          P.emf = emfAt(x, P.v, pushMoment(), currentCoil());
+          P.x = x;
+          P.needle += (P.emf / range - P.needle) * Math.min(1, h * 14);
+          // The charges go round at a rate set by the current: none while the current is too small to show.
+          charge.current = (((charge.current + chargeRate(P.emf) * h) % 1) + 1) % 1;
+          // A hand movement that induces something is what the teacher line explains.
+          if (drag.current && Math.abs(P.emf) >= SHOWN_EMF) {
+            handMove.current = { action: `${st.params.pole}-pole ${P.v > 0 ? "pushed into" : "pulled out of"} the coil`, peak: P.emf };
+          }
+          pushTrace.current.push([P.clock, P.emf]);
+          if (pushTrace.current.length > PUSH_TRACE_MAX) pushTrace.current.splice(0, pushTrace.current.length - PUSH_TRACE_MAX);
+          const ep = pushEpisode.current;
+          if (ep) {
+            if (Math.abs(P.emf) > Math.abs(ep.peak)) ep.peak = P.emf;
+            ep.left -= h;
+            if (ep.left <= 0) {
+              st.logPush({ action: ep.action, peak: ep.peak, fullScale: range });
+              pushEpisode.current = null;
+            }
+          }
+          if (script.current && script.current.t >= moveDuration(script.current.move, script.current.speed)) {
+            script.current = null;
+            setPushTick((n) => n + 1);
           }
         }
-        // The readouts under the picture, ten times a second.
+        // Once a frame: the position slider and its words follow the magnet, but not while the slider itself is being dragged.
+        const x = P.x;
+        const input = posInput.current;
+        const cm = Math.abs(x) < 0.00005 ? "0.0" : (x * 100).toFixed(1);
+        if (input && !drag.current?.slider && input.value !== cm) input.value = cm;
+        const words = positionText(x * 100);
+        const span = posValue.current;
+        if (span && span.textContent !== words) span.textContent = words;
+        if (input && input.getAttribute("aria-valuetext") !== words) input.setAttribute("aria-valuetext", words);
+        // The readouts under the picture, ten times a second while the magnet moves, and once more when it stops, so they read zero.
+        const movingNow = script.current !== null || drag.current !== null || Math.abs(P.v) > 0;
         readoutClock.current += dt;
-        if (readoutClock.current > 0.1 && (script.current || drag.current || Math.abs(P.v) > 0)) {
+        if (readoutClock.current > 0.1 && (movingNow || readoutLive.current)) {
           readoutClock.current = 0;
-          setPushTick((n) => n + 1);
-        }
-        if (script.current && script.current.t >= moveDuration(script.current.move, script.current.speed)) {
-          script.current = null;
+          readoutLive.current = movingNow;
           setPushTick((n) => n + 1);
         }
       } else if (st.tab === "drop") {
@@ -306,20 +377,56 @@ export default function InductionView() {
   const pushOut = push.current.x < -PUSH_FAR + 0.01;
   const moving = script.current !== null;
 
+  /**
+   * Ends a scripted push or pull where the magnet is, and logs it: ", stopped
+   * part-way" if it had not finished. Shared by Stop the magnet and by grabbing
+   * the position slider.
+   */
+  const endScript = () => {
+    const sc = script.current;
+    if (!sc) return;
+    const ep = pushEpisode.current;
+    const finished = sc.t >= MOVE_TIME[sc.speed];
+    if (ep) useInduction.getState().logPush({ action: ep.action + (finished ? "" : ", stopped part-way"), peak: ep.peak, fullScale: useInduction.getState().params.pushRange });
+    pushEpisode.current = null;
+    script.current = null;
+  };
+
   const startMove = (move: Move) => {
     const P = push.current;
     if (script.current) return;
     const st = useInduction.getState().params;
-    const extra = [st.pushMagnet === "strong" ? "the stronger magnet" : "", st.pushTurns === 300 ? "the coil with more turns" : ""].filter(Boolean).join(", ");
-    const pole = `${st.pole}-pole`;
-    const action =
-      move === "hold"
-        ? P.x > -0.05
-          ? "Magnet still inside the coil"
-          : "Magnet and coil apart and still"
-        : `${pole} ${move === "push" ? "pushed into" : "pulled out of"} the coil${st.speed === "fast" ? ", fast" : ""}${extra ? ` (${extra})` : ""}`;
+    // Say the magnet's strength when it isn't the medium one, and always the turns.
+    const details = [st.pushMagnet === "weak" ? "weak magnet" : st.pushMagnet === "strong" ? "strong magnet" : "", `${formatNumber(st.pushTurns, 0)} turns`]
+      .filter(Boolean)
+      .join(", ");
+    const action = `${st.pole}-pole ${move === "push" ? "pushed into" : "pulled out of"} the coil${st.speed === "fast" ? ", fast" : ""} (${details})`;
+    // A scripted move takes over from any hand movement still settling, such as the slider's.
+    drag.current = null;
     script.current = { move, speed: st.speed, t: 0, from: P.x };
     pushEpisode.current = { action, left: moveDuration(move, st.speed), peak: 0 };
+    handMove.current = null;
+    setPushTick((n) => n + 1);
+  };
+
+  /** Stop the magnet where it is: its emf goes to zero at once, the move is logged as far as it got, then the stop. */
+  const stopMagnet = () => {
+    if (!script.current) return;
+    const P = push.current;
+    endScript();
+    const st = useInduction.getState();
+    st.logPush({ action: `Magnet held still, ${restingPlace(P.x)}`, peak: 0, fullScale: st.params.pushRange });
+    handMove.current = null;
+    P.v = 0;
+    P.emf = 0;
+    setPushTick((n) => n + 1);
+  };
+
+  /** The position slider: grabbing it during a scripted move takes over; the magnet then goes to the slider's place, as a hand would. */
+  const onPositionGo = (metres: number) => {
+    endScript();
+    // Clamped here too: a target past the end would never be reached, and the slider drag would never end.
+    drag.current = { target: Math.max(-PUSH_FAR, Math.min(0, metres)), last: 0, slider: true };
     setPushTick((n) => n + 1);
   };
 
@@ -330,17 +437,20 @@ export default function InductionView() {
     const sy = ((ev.clientY - rect.top) / rect.height) * PUSH_H;
     if (!overPushMagnet(sx, sy, push.current.x)) return;
     ev.currentTarget.setPointerCapture(ev.pointerId);
+    // A finger on the magnet replaces a slider drag.
     drag.current = { target: push.current.x, last: sx };
   };
   const onPushMove = (ev: ReactPointerEvent<HTMLCanvasElement>) => {
     const d = drag.current;
-    if (!d) return;
+    if (!d || d.slider) return;
     const rect = ev.currentTarget.getBoundingClientRect();
     const sx = ((ev.clientX - rect.left) / rect.width) * PUSH_W;
     d.target = Math.max(-PUSH_FAR, Math.min(0, d.target + pushPositionFor(sx) - pushPositionFor(d.last)));
     d.last = sx;
   };
   const onPushUp = () => {
+    // A slider drag carries on when the pointer leaves the picture; only a finger lets go here.
+    if (drag.current?.slider) return;
     drag.current = null;
     setPushTick((n) => n + 1);
   };
@@ -472,12 +582,17 @@ export default function InductionView() {
       let canvas: HTMLCanvasElement;
       if (st.tab === "push") {
         const P = push.current;
+        const range = st.params.pushRange;
         const [W, H] = what === "picture" ? [PUSH_W, PUSH_H] : [TRACE_W, TRACE_H];
         const out = printCanvas(W, H, mm(PRINT_MM_PER_UNIT));
         canvas = out.canvas;
         if (what === "picture")
-          drawPush(out.ctx, { x: P.x, v: P.v, pole: st.params.pole, strong: st.params.pushMagnet === "strong", turns: st.params.pushTurns, emf: P.emf, fullScale: PUSH_FULL, needle: P.needle }, lk);
-        else drawLiveTrace(out.ctx, pushTrace.current, P.clock, PUSH_FULL, lk, { unit: "mV" });
+          drawPush(
+            out.ctx,
+            { x: P.x, v: P.v, pole: st.params.pole, strength: st.params.pushMagnet, turns: st.params.pushTurns, emf: P.emf, fullScale: range, needle: P.needle, charge: charge.current },
+            lk,
+          );
+        else drawLiveTrace(out.ctx, pushTrace.current, P.clock, range, lk, { unit: "mV" });
         name = what === "picture" ? "magnet_and_coil.png" : "induced_emf_graph.png";
       } else if (st.tab === "drop") {
         const d = drop.current;
@@ -564,19 +679,69 @@ export default function InductionView() {
     </div>
   );
 
+  // One definition of the push buttons, for the panel and the teacher bar.
   const pushButtons = (
-    <div className="row sim-row">
+    <>
       <button className="primary" disabled={moving || pushIn} onClick={() => startMove("push")}>
         Push it in
       </button>
       <button className="primary" disabled={moving || pushOut} onClick={() => startMove("pull")}>
         Pull it out
       </button>
-      <button disabled={moving} onClick={() => startMove("hold")}>
-        Hold it still
+      <button
+        disabled={!moving}
+        onClick={stopMagnet}
+        title="Stop the magnet where it is: the emf drops to zero at once, and the move is logged as stopped part-way. Only while a push or pull is running."
+      >
+        <Icon name="pause" size={20} /> Stop the magnet
       </button>
+    </>
+  );
+
+  const strengthStops = [
+    { value: "weak", label: "Weak" },
+    { value: "standard", label: "Medium" },
+    { value: "strong", label: "Strong" },
+  ];
+  const turnStops = PUSH_TURNS.map((n) => ({ value: n, label: formatNumber(n, 0) }));
+  const polePicker = (
+    <Segmented<"N" | "S">
+      small
+      label="Pole facing the coil"
+      options={[
+        { value: "N", label: "N-pole facing the coil" },
+        { value: "S", label: "S-pole facing" },
+      ]}
+      value={p.pole}
+      onChange={(v) => s.setParams({ pole: v })}
+    />
+  );
+  /**
+   * The pole, the magnet's strength, the coil's turns and the galvanometer's range: the same in both views,
+   * in one column with the same gap between every control.
+   */
+  const pushSettings = (
+    <div className="em-push-settings">
+      <div className="sim-seg">{polePicker}</div>
+      <SnapSlider label="Magnet strength" stops={strengthStops} value={p.pushMagnet} affects={["linkage", "emf"]} onChange={(v) => s.setParams({ pushMagnet: v })} />
+      <SnapSlider label="Turns on the coil" stops={turnStops} value={p.pushTurns} affects={["linkage", "emf"]} onChange={(v) => s.setParams({ pushTurns: v })} />
+      <div className="em-range">
+        <div className="em-snap-head">
+          <span className="em-snap-label">Galvanometer range</span>
+        </div>
+        <Segmented<number>
+          small
+          label="Galvanometer range"
+          options={PUSH_RANGES.map((v) => ({ value: v, label: `${formatNumber(v * 1000, 0)} mV` }))}
+          value={p.pushRange}
+          onChange={(v) => s.setParams({ pushRange: v })}
+        />
+      </div>
     </div>
   );
+
+  /** The position slider under the picture: it follows the magnet, and moves it by its own drag. */
+  const positionSlider = <PositionSlider onGo={onPositionGo} inputRef={posInput} valueRef={posValue} />;
 
   const speedPicker = (
     <Segmented<Speed>
@@ -590,46 +755,21 @@ export default function InductionView() {
       onChange={(v) => s.setParams({ speed: v })}
     />
   );
-  const polePicker = (
-    <Segmented<"N" | "S">
-      small
-      label="Pole facing the coil"
-      options={[
-        { value: "N", label: "N-pole facing the coil" },
-        { value: "S", label: "S-pole facing" },
-      ]}
-      value={p.pole}
-      onChange={(v) => s.setParams({ pole: v })}
-    />
-  );
-  const pushChecks = (
-    <>
-      <label className="sim-check">
-        <input type="checkbox" checked={p.pushMagnet === "strong"} onChange={(e) => s.setParams({ pushMagnet: e.target.checked ? "strong" : "standard" })} />
-        The stronger magnet
-      </label>
-      <label className="sim-check">
-        <input type="checkbox" checked={p.pushTurns === 300} onChange={(e) => s.setParams({ pushTurns: e.target.checked ? 300 : 150 })} />
-        The coil with more turns (300 instead of 150)
-      </label>
-    </>
-  );
-
   const pushControls = (
     <>
       {topPanel}
       <div className="panel">
         <h3>Move the magnet</h3>
-        <p className="muted sim-note">Drag the magnet in and out of the coil, or let the buttons move it at a steady speed and log what the needle does.</p>
-        {pushButtons}
+        <p className="muted sim-note">Drag the magnet in and out of the coil, use the slider under the picture, or let the buttons move it the same way each time and log what the needle does.</p>
+        <div className="row sim-row">{pushButtons}</div>
         <div className="sim-seg" style={{ marginTop: 12 }}>
           {speedPicker}
         </div>
       </div>
       <div className="panel">
         <h3>The magnet and the coil</h3>
-        <div className="sim-seg">{polePicker}</div>
-        {pushChecks}
+        {pushSettings}
+        <p className="muted sim-note">The 1 500 mV range is for big emfs. The ⊕ charges show the direction of conventional current, not to scale.</p>
         <p className="muted sim-note">Change one thing at a time, and compare with the same push at the same speed.</p>
       </div>
     </>
@@ -791,7 +931,11 @@ export default function InductionView() {
               {log.map((o, i) => (
                 <tr key={i}>
                   <td>{o.action}</td>
-                  <td>{q ? "?" : deflectionText(o.peak, fullScale, none)}</td>
+                  <td>
+                    {q
+                      ? "?"
+                      : deflectionText(o.peak, o.fullScale ?? fullScale, none) + (o.fullScale === PUSH_RANGES[1] ? ` (${formatNumber(PUSH_RANGES[1] * 1000, 0)} mV range)` : "")}
+                  </td>
                   {!q && <td className="em-num">{Math.abs(o.peak) < none ? "—" : unit(o.peak)}</td>}
                 </tr>
               ))}
@@ -803,14 +947,14 @@ export default function InductionView() {
         </button>
       </>
     ) : (
-      <p className="muted sim-hidden">Each push, pull or hold is logged here, as in the practical book's table.</p>
+      <p className="muted sim-hidden">Each action is logged here, as in the practical book's table.</p>
     );
 
   const lastPush = s.pushLog[s.pushLog.length - 1];
   const pushExplain = (o: Observation | undefined): string | null => {
     if (!o) return null;
     if (Math.abs(o.peak) < PUSH_NONE)
-      return "No relative motion between the magnet and the coil, so the flux through the coil is not changing: no emf is induced and the needle stays at zero — even with the magnet inside the coil.";
+      return "The magnet is not moving relative to the coil, so the flux through the coil is not changing: no emf is induced and the needle stays at zero — even with the magnet inside the coil.";
     const inward = /pushed into/.test(o.action);
     const pole = /^S-pole/.test(o.action) ? "S" : "N";
     const other = pole === "N" ? "S" : "N";
@@ -822,7 +966,7 @@ export default function InductionView() {
   const pushNotes = (
     <>
       <h3>What the galvanometer did</h3>
-      {logTable(s.pushLog, PUSH_FULL, PUSH_NONE, mV, s.clearPushLog)}
+      {logTable(s.pushLog, PUSH_RANGES[0], PUSH_NONE, mV, s.clearPushLog)}
       {!q && lastPush && (
         <>
           <h3 style={{ marginTop: 14 }}>Why — {lastPush.action}</h3>
@@ -981,7 +1125,7 @@ export default function InductionView() {
       </div>
       <div className="sim-readout">
         <span className="sim-readout-label">Flux linkage NΦ</span>
-        <span className="sim-readout-value">{q ? hidden : `${formatFixed(linkage(P.x, pushMoment(), pushCoil()) * 1000, 2)} mWb`}</span>
+        <span className="sim-readout-value">{q ? hidden : `${formatFixed(linkage(P.x, pushMoment(), currentCoil()) * 1000, 2)} mWb`}</span>
       </div>
       <div className="sim-readout">
         <span className="sim-readout-label">Induced emf</span>
@@ -1058,28 +1202,24 @@ export default function InductionView() {
     if (tab === "push") {
       readoutList = [
         { id: "speed", label: "Magnet's speed", value: <>{formatFixed(Math.abs(P.v), 2)} <small>m·s⁻¹</small></> },
-        { id: "linkage", label: "Flux linkage NΦ", value: q ? hidden : <>{formatFixed(linkage(P.x, pushMoment(), pushCoil()) * 1000, 2)} <small>mWb</small></> },
+        { id: "linkage", label: "Flux linkage NΦ", value: q ? hidden : <>{formatFixed(linkage(P.x, pushMoment(), currentCoil()) * 1000, 2)} <small>mWb</small></> },
         { id: "emf", label: "Induced emf", value: q ? hidden : big(mV(P.emf)) },
       ];
-      line = pushExplain(lastPush) ?? "Push the magnet in, pull it out or hold it still — or drag it — and watch the needle.";
-      bar = (
-        <>
-          <button className="primary" disabled={moving || pushIn} onClick={() => startMove("push")}>
-            Push it in
-          </button>
-          <button className="primary" disabled={moving || pushOut} onClick={() => startMove("pull")}>
-            Pull it out
-          </button>
-          <button disabled={moving} onClick={() => startMove("hold")}>
-            Hold it still
-          </button>
-        </>
-      );
+      // A scripted move that is running explains itself from its first frame (its real peak is still 0 then,
+      // so the peak is floored at PUSH_NONE to avoid the "not moving" text). Then a hand movement, then the last logged move.
+      const running: Observation | null =
+        script.current && pushEpisode.current
+          ? {
+              action: pushEpisode.current.action,
+              peak: Math.abs(pushEpisode.current.peak) < PUSH_NONE ? PUSH_NONE : pushEpisode.current.peak,
+            }
+          : null;
+      line = pushExplain(running ?? handMove.current ?? lastPush) ?? "Push the magnet in, pull it out, or slide it yourself, and watch the needle.";
+      bar = <>{pushButtons}</>;
       controls = (
         <>
           <div className="em-tm-seg">{speedPicker}</div>
-          <div className="em-tm-seg">{polePicker}</div>
-          {pushChecks}
+          {pushSettings}
         </>
       );
     } else if (tab === "drop") {
@@ -1169,7 +1309,7 @@ export default function InductionView() {
         readouts={readoutList}
         now={q ? null : line}
         onClose={closeClassView}
-        under={tab === "drop" ? timeStrip : undefined}
+        under={tab === "drop" ? timeStrip : tab === "push" ? positionSlider : undefined}
         bar={
           <>
             {bar}
@@ -1192,6 +1332,7 @@ export default function InductionView() {
       <div className="sim-main">
         <div className={`sim-board em-board-${tab}`}>
           <div className="sim-canvas-box">{pictureCanvas}</div>
+          {tab === "push" && positionSlider}
           {tab === "push" && pushReadouts}
           {tab === "ring" && ringReadouts}
           <div className="sim-canvas-box">{graphCanvas}</div>
