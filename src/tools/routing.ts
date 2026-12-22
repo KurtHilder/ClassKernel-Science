@@ -28,9 +28,16 @@ export const RENAMED_TOOLS: ReadonlyMap<string, string> = new Map([
 /**
  * "#/galvanic-cells" (or "#galvanic-cells") → the tool's id, or null for the
  * list or an unknown tool. A renamed tool's old address gives its new id.
+ * Capitals, and anything after a further "/" or a "?", make no difference.
  */
 export function toolFromHash(hash: string, tools: Array<{ id: string }>): string | null {
-  const named = decodeURIComponent(hash.replace(/^#\/?/, "")).trim();
+  let named = hash.replace(/^#\/?/, "").replace(/[/?].*$/, "");
+  try {
+    named = decodeURIComponent(named);
+  } catch {
+    return null; // a damaged address, such as "#/100%": the list
+  }
+  named = named.trim().toLowerCase();
   const id = RENAMED_TOOLS.get(named) ?? named;
   return tools.some((t) => t.id === id) ? id : null;
 }
