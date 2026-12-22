@@ -456,7 +456,19 @@ function drawEndView(ctx: CanvasRenderingContext2D, p: GenParams, theta: number,
     ctx.beginPath();
     ctx.arc(cx, cy, 30, Math.min(0, -tr), Math.max(0, -tr));
     ctx.stroke();
-    text(ctx, `θ = ${Math.round(Math.abs(t))}°`, cx + Math.cos(-tr / 2) * 48 + 4, cy + Math.sin(-tr / 2) * 48 - 2, "center", 15, ctx.fillStyle as string, "700");
+    const green = ctx.fillStyle as string;
+    const label = `θ = ${Math.round(Math.abs(t))}°`;
+    let at = { x: cx + Math.cos(-tr / 2) * 48 + 4, y: cy + Math.sin(-tr / 2) * 48 - 2 };
+    if (look.small) {
+      // Just beyond the arc, in the quarter between the normal and the coil: only the field runs there, and stops at it.
+      const way = tr - (Math.sign(t || 1) * Math.PI) / 4;
+      const half = widest(ctx, [label], 15) / 2;
+      const out = 36 + half * Math.abs(Math.cos(way)) + 6 * Math.abs(Math.sin(way));
+      at = { x: cx + Math.cos(way) * out, y: cy - Math.sin(way) * out };
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(at.x - half - 4, at.y - 8, 2 * half + 8, 16);
+    }
+    text(ctx, label, at.x, at.y, "center", 15, green, "700");
   }
   const sideMark = (c: { x: number; y: number }, out: boolean | null, name: string) => {
     ctx.strokeStyle = INK;

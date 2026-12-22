@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cutOff, onEachOther, written } from "../shared/writing.fixture";
-import { Across, SMALL_APP_H, SMALL_APP_W, SMALL_GRAPH_H, SMALL_GRAPH_W, drawApparatus, drawGraphs } from "./drawing";
+import { Across, SMALL_APP_H, SMALL_APP_W, SMALL_END_VIEW, SMALL_GRAPH_H, SMALL_GRAPH_W, drawApparatus, drawGraphs } from "./drawing";
 import { DEFAULT_PARAMS, GenParams, driveOmega, outputEmf, peakEmf, sample, startAngle } from "./generator";
 
 const KINDS = ["ac", "dc"] as const;
@@ -21,6 +21,26 @@ describe("on a phone", () => {
         const labels = written((ctx) => drawApparatus(ctx, p, theta, omega, outputEmf(p, theta, omega), peakEmf(p), { screen: true, current: true, normal: true, small: true }));
         expect({ turned, cut: cutOff(labels, SMALL_APP_W, SMALL_APP_H), over: onEachOther(labels) }).toEqual({ turned, cut: [], over: [] });
       }
+  });
+
+  it("no line runs through the angle's label: its arc, the normal, the coil or the crank", () => {
+    const p = DEFAULT_PARAMS;
+    const omega = driveOmega(p);
+    const { cx, cy } = SMALL_END_VIEW;
+    for (let turned = 0; turned < 360; turned += 7.5) {
+      const theta = (turned * Math.PI) / 180;
+      const labels = written((ctx) => drawApparatus(ctx, p, theta, omega, outputEmf(p, theta, omega), peakEmf(p), { screen: true, current: true, normal: true, small: true }));
+      const corners = labels.find((l) => l.words.startsWith("θ = "))!.corners.map(([x, y]) => [x - cx, y - cy]);
+      // All of it is on one side of the normal and the crank, and on one side of the coil.
+      const clear = (angle: number) => {
+        const beside = corners.map(([x, y]) => x * Math.sin(angle) + y * Math.cos(angle));
+        return Math.max(Math.min(...beside), -Math.max(...beside));
+      };
+      expect({ turned, line: clear(theta) > 3, coil: clear(theta + Math.PI / 2) > 3 }).toEqual({ turned, line: true, coil: true });
+      // And it is outside the arc, whose radius is 39 units in the small scene.
+      const nearest = [0, 1].map((i) => Math.max(0, Math.min(...corners.map((c) => c[i])), -Math.max(...corners.map((c) => c[i]))));
+      expect(Math.hypot(nearest[0], nearest[1]), `at ${turned}°`).toBeGreaterThan(41);
+    }
   });
 
   it.each([
