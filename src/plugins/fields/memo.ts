@@ -61,6 +61,9 @@ function distanceLine(c: Contribution): string {
   return `r = √(${given(Math.abs(c.dx))}² + ${given(Math.abs(c.dy))}²) = ${ans(c.r)} m`;
 }
 
+/** A size with where it points, "0,600 N, to the right". A size of 0 points nowhere, so it is only "0 N". */
+const sized = (size: number, unit: string, where: string) => `${ans(size)} ${unit}${size === 0 ? "" : `, ${where}`}`;
+
 /** One body's contribution: r, the law, the substitution, the answer and its direction. */
 function contributionStep(scene: Scene, c: Contribution, i: number, one: boolean): MemoStep {
   const { sym, unit } = quantity(scene);
@@ -78,7 +81,7 @@ function contributionStep(scene: Scene, c: Contribution, i: number, one: boolean
   const why = on ? (c.towards ? `attraction: towards ${who}` : `repulsion: away from ${who}`) : c.towards ? `towards ${who}` : `away from ${who}`;
   return {
     head: on ? `${sub}: ${who} on ${the(onName)}` : `${sub}: from ${who}`,
-    lines: [distanceLine(c), `${sub} = ${law} = ${constant}${amounts}/(${r})²`, `= ${ans(c.magnitude)} ${unit}, ${why} (${direction(c.vector)})`],
+    lines: [distanceLine(c), `${sub} = ${law} = ${constant}${amounts}/(${r})²`, `= ${sized(c.magnitude, unit, `${why} (${direction(c.vector)})`)}`],
   };
 }
 
@@ -101,7 +104,7 @@ export function fieldsMemo(setup: Setup): MemoStep[] {
   const net = sum(cs);
   const netSym = `${sym}_{net}`;
   if (cs.length === 1) {
-    steps.push({ head: "The net", lines: [`${netSym} = ${sym} = ${ans(cs[0].magnitude)} ${unit}, ${direction(cs[0].vector)}`] });
+    steps.push({ head: "The net", lines: [`${netSym} = ${sym} = ${sized(cs[0].magnitude, unit, direction(cs[0].vector))}`] });
     return steps;
   }
   const names = cs.map((_, i) => `${sym}_${i + 1}`);
@@ -127,7 +130,7 @@ export function fieldsMemo(setup: Setup): MemoStep[] {
   const biggest = Math.max(...cs.map((c) => c.magnitude));
   const tiny = (v: number) => Math.abs(v) <= 1e-9 * biggest;
   cs.forEach((c, i) => {
-    if (onAxis(c)) return;
+    if (onAxis(c) || c.magnitude === 0) return;
     const n = names[i];
     const a = angleText(c.vector);
     lines.push(`${n} is ${direction(c.vector)}: ${sym}_{${i + 1}x} = ${n} cos ${a} = ${ans(c.vector.x)} ${unit}; ${sym}_{${i + 1}y} = ${n} sin ${a} = ${ans(c.vector.y)} ${unit}`);

@@ -700,15 +700,18 @@ These need no work. They're listed so that nobody has to check them again.
   - **Check it:** Open teacher mode in Circuits and press Tab 70 times: the focus never leaves it. Press Escape: the
     focus is on **Show to class**.
 
-- [ ] **POL-03: A charge of 0 in Fields leaves a gap and an empty bracket** (Small, tried, shared code)
+- [x] **POL-03: A charge of 0 in Fields leaves a gap and an empty bracket** (Small, tried)
   - **Where:** `src/plugins/fields/drawing.ts:684`; `src/plugins/fields/memo.ts:81`
   - **Problem:** With a charge of 0, the curve starts with 0 ÷ 0, and the memo says "= 0 N, repulsion: away from Q₁
     ()".
   - **Best fix:** `pts.push([r, r > 0 ? C / (r * r) : 0]);` in the drawing. In the memo, when `c.magnitude` is 0,
     write only `= 0 ${unit}`, with no direction.
   - **Check it:** Set Q₁ to 0: the curve lies along the axis, and the memo says "= 0 N" and no direction.
+  - **Done:** as above, and in the two other places where the memo gave a 0 a direction: the net force when it is the
+    only one, and the components when it acts at an angle. Fields was built for this site, not for ClassKernel, so I had
+    wrongly marked this as shared code.
 
-- [ ] **POL-04: A reading at 0° in Refraction puts "= NaN" in the memo** (Small, tried, shared code)
+- [x] **POL-04: A reading at 0° in Refraction puts "= NaN" in the memo** (Small, tried)
   - **Where:** `src/plugins/refraction/optics.ts:244-250`; wording at `:234` and `:268`
   - **Problem:** At 0° both sines are 0, so the memo divides 0 by 0. Also, when both media have the same refractive
     index, the memo calls the second one "optically denser".
@@ -723,6 +726,8 @@ These need no work. They're listed so that nobody has to check them again.
 
     For the wording: "The second medium isn't optically less dense (n₂ ≥ n₁), so there is no critical angle."
   - **Check it:** Take one reading at 0°, then one at 40°. The memo works out *n* from the second.
+  - **Done:** as above. The optical fibre's note and picture made the same claim about a cladding with the core's
+    refractive index, so I reworded those too. Refraction was also built for this site, so it isn't shared code.
 
 - [ ] **POL-05: Some pictures are slightly squeezed or soft** (Small, tried for the cells, shared code)
   - **Where:** `src/plugins/galvanic-cell/GalvanicCell.tsx:183-184`,
@@ -1074,7 +1079,7 @@ These need no work. They're listed so that nobody has to check them again.
 
   - **Check it:** Drag the window's edge for a few seconds: no errors, and the picture still follows.
 
-- [ ] **POL-19: A tiny negative number shows as "-0,00"** (Small, tried, shared code)
+- [x] **POL-19: A tiny negative number shows as "-0,00"** (Small, tried, shared code)
   - **Where:** `src/plugins/numbers.ts:34`
   - **Problem:** `formatFixed(-0.001, 2)` gives "-0,00", which looks like a mistake to a learner.
   - **Best fix:** Drop the sign when the rounded number is 0:

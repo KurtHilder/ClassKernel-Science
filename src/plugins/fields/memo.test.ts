@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GridSetup, PlanetSetup, preset } from "./fields";
+import { GridSetup, PlanetSetup, PresetId, preset } from "./fields";
 import { ans, direction, fieldsMemo, given, planetMemo, the } from "./memo";
 
 const text = (steps: { head: string; lines: string[] }[]) => steps.map((s) => [s.head, ...s.lines].join("\n")).join("\n");
@@ -79,6 +79,25 @@ describe("the electric memo", () => {
     const s = preset("like") as GridSetup;
     const memo = text(fieldsMemo({ ...s, p: { x: 8, y: 6.5 } }));
     expect(memo).toContain("P is a neutral point");
+  });
+
+  it("gives a charge of 0 a field or force of 0, and no direction", () => {
+    /** The memo with Q_1 at 0, and only the first few charges if asked. */
+    const memo = (id: PresetId, charges = 9) => {
+      const s = preset(id) as GridSetup;
+      return fieldsMemo({ ...s, bodies: s.bodies.slice(0, charges).map((b, i) => (i === 0 ? { ...b, amount: 0 } : b)) });
+    };
+    const three = memo("right");
+    expect(three[0].lines[2]).toBe("= 0 N");
+    expect(three[2].lines[2]).toBe("= 1,80 N, upwards");
+    const pair = memo("right", 2);
+    expect(pair[0].lines[2]).toBe("= 0 N");
+    expect(pair[1].lines).toEqual(["F_{net} = F = 0 N"]);
+    // Here Q_1 is at an angle from P, where its components would need a direction.
+    const angled = memo("like");
+    expect(angled[0].lines[2]).toBe("= 0 N·C⁻¹");
+    expect(text(angled)).toContain("E_x = E_{2x} = −2,83 × 10⁵ N·C⁻¹");
+    expect(text(angled)).not.toContain("cos —°");
   });
 
   it("substitutes charges without their signs", () => {

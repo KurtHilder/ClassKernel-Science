@@ -36,6 +36,13 @@ describe("fixed-decimal values", () => {
     expect(formatFixed(1234.5, 1)).toBe("1 234,5");
     expect(formatFixed(Number.NaN, 2)).toBe("—");
   });
+
+  it("drops the minus sign of a number that rounds to 0, and keeps every other", () => {
+    expect(formatFixed(-0.001, 2)).toBe("0,00");
+    expect(formatFixed(-0.4, 0)).toBe("0");
+    expect(formatFixed(-0.006, 2)).toBe("-0,01");
+    expect(formatFixed(-1234.5, 1)).toBe("-1 234,5");
+  });
 });
 
 describe("reading a typed number", () => {

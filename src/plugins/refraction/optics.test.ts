@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blockAngles, blockGradient, criticalAngle, deviation, fibreOf, flatMemo, prismIndex, reflectance, snell, traceThrough, Pt } from "./optics";
+import { blockAngles, blockGradient, blockMemo, criticalAngle, deviation, fibreMemo, fibreOf, flatMemo, prismIndex, reflectance, snell, traceThrough, Pt } from "./optics";
 
 describe("Snell's law and the critical angle", () => {
   it("bends light towards the normal going into a denser medium", () => {
@@ -25,6 +25,10 @@ describe("Snell's law and the critical angle", () => {
     expect(steps[0].lines[2]).toContain("more than 1, so there is no refracted ray");
     expect(steps[1].lines[1]).toBe("θ_1 = 50° is more than θ_c: total internal reflection.");
   });
+  it("the working never calls a medium with the same n denser", () => {
+    expect(flatMemo(1.5, 1.5, 30)[1].lines).toEqual(["The second medium isn't optically less dense (n_2 ≥ n_1), so there is no critical angle."]);
+    expect(fibreMemo(20, 1.5, 1.5)[2].lines).toEqual(["The cladding isn't optically less dense than the core, so there is no critical angle: the light leaks out."]);
+  });
 });
 
 describe("the semicircular block", () => {
@@ -37,6 +41,13 @@ describe("the semicircular block", () => {
     const readings = [10, 20, 30, 40, 50].map((a) => ({ air: a, glass: blockAngles("flat", 1.5, a).glass }));
     expect(blockGradient(readings)).toBeCloseTo(1.5, 6);
     expect(blockGradient([])).toBeNull();
+  });
+  it("the working finds n from the last reading at an angle, never from 0 ÷ 0", () => {
+    const straight = { air: 0, glass: 0 };
+    const bent = { air: 40, glass: 25 };
+    expect(blockMemo(1.5, [straight]).map((s) => s.head)).toEqual(["The graph", "The critical angle"]);
+    for (const readings of [[straight, bent], [bent, straight]])
+      expect(blockMemo(1.5, readings)[0].lines).toEqual(["n = sin θ_{air} / sin θ_{glass} = sin 40° / sin 25° = 1,52"]);
   });
 });
 

@@ -681,7 +681,8 @@ function pairGraphs(ctx: CanvasRenderingContext2D, setup: GridSetup, look: Graph
   const pts: Array<[number, number]> = [];
   for (let k = 0; k <= 200; k++) {
     const r = r0 + ((xs.max - r0) * k) / 200;
-    pts.push([r, C / (r * r)]);
+    // Without a charge or mass (C = 0) the curve starts at r = 0, where this would be 0 ÷ 0.
+    pts.push([r, r > 0 ? C / (r * r) : 0]);
   }
   clipTo(ctx, f1);
   plot(ctx, f1, pts, curve, 2.6);
