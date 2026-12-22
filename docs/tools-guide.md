@@ -27,10 +27,13 @@ site keeps and what happens to an email you send (the same as [PRIVACY.md](../PR
 
 ![Unlocking the full toolbox](images/access-login.png)
 
-**Saving.** Nothing you make is uploaded or stored online. A **Save…** button downloads the file to this device (usually the
-Downloads folder). Pictures are 300 dpi PNGs that Word inserts at their true size. Set-ups, the circuit you were
+**Saving.** Nothing you make is uploaded or stored online. A **Save…** button downloads the file to this device (usually
+the Downloads folder). Pictures are 300 dpi PNGs that Word inserts at their true size. Set-ups, the circuit you were
 working on and the test timer's saved timers are remembered by this browser, so they are there next time on the same
-computer, but not on another one.
+computer, but not on another one. What you type into **Question Variants** and **Plot Data** stays while the tab is
+open: go back, open another tool or reload the page, and it is still there. Close the tab, and the next person who opens
+the site doesn't find it. A browser can bring back a tab that was closed, though (**Ctrl + Shift + T**), and the work
+with it: on a shared computer, press **Reset** before you close the tab.
 
 **Number boxes.** Type the decimal with a comma or a point (`2,5` or `2.5`). A number outside the tool's limits is
 outlined in red, and becomes the nearest one allowed when you leave the box: 85° on the Inclined Plane becomes 80°.
@@ -207,7 +210,7 @@ Type or paste a table of readings and get the plotted graph, a least-squares lin
 | **The sheet** | Start both axes at zero, gridlines, the printed width and height in mm, and the colours of the points and the line. |
 
 **Save PNG…** saves a 300 dpi image at the printed size, for a practical write-up or a memo. **Clear** empties the
-readings.
+readings; **Reset** puts the labels, the line and the sheet back to how they started too.
 
 ## Kinematic Graphs
 
@@ -317,7 +320,7 @@ Everything downloads as one Word document.
 ![Question Variants: the question, its numbers and answers, and the versions as they will print](images/question-variants.png)
 
 **Start from** an example: *Newton's second law*, *Vertical projectile*, *Current and power*, *Moles and gas volume*
-or *Concentration of a solution*. Choosing one replaces the question.
+or *Concentration of a solution*. Choosing one replaces the question; **Reset** puts the chosen one back as it was.
 
 **The question**
 

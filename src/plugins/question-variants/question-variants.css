@@ -5,7 +5,7 @@
 p.qv-problems { padding-left: 0; }
 .qv-problems li { margin-bottom: 3px; }
 .qv-field > input { width: 190px; }
-.qv-wide { width: 100%; margin-bottom: 6px; }
+.qv-start { margin-bottom: 6px; }
 .qv-text-input { width: 100%; box-sizing: border-box; font: inherit; font-size: 13px; line-height: 1.45; resize: vertical; }
 .qv-row { margin-top: 8px; flex-wrap: wrap; gap: 6px; }
 

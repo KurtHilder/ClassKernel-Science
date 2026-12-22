@@ -16,6 +16,7 @@ import {
   parseReadings,
 } from "./plot";
 import DecimalInput from "../shared/DecimalInput";
+import { useKept } from "../shared/useKept";
 import Icon from "../../components/Icon";
 import "../shared/tool-layout.css";
 import "./practical-graph.css";
@@ -97,8 +98,8 @@ function CheckField({ label, checked, onChange }: { label: string; checked: bool
 export default function PracticalGraph() {
   const { showToast } = useAppPick("showToast");
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [rows, setRows] = useState<Row[]>(BLANK_ROWS);
-  const [v, setV] = useState<PlotSettings>(DEFAULT_PLOT);
+  const [rows, setRows] = useKept<Row[]>("plot-data", "readings", BLANK_ROWS);
+  const [v, setV] = useKept<PlotSettings>("plot-data", "sheet", DEFAULT_PLOT);
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -179,6 +180,11 @@ export default function PracticalGraph() {
     setStatus("");
   };
 
+  const reset = () => {
+    clear();
+    setV(DEFAULT_PLOT);
+  };
+
   // The example's labels go only where none are typed yet.
   const loadExample = () => {
     setRows([...EXAMPLE.rows, { x: "", y: "" }]);
@@ -201,6 +207,7 @@ export default function PracticalGraph() {
               {busy ? "Saving…" : "Save PNG…"}
             </button>
             <button onClick={clear}>Clear</button>
+            <button onClick={reset}>Reset</button>
           </div>
           {status && <div className="pg-status muted">{status}</div>}
           <p className="muted pg-note">
@@ -212,7 +219,9 @@ export default function PracticalGraph() {
 
         <div className="panel">
           <h3>Readings</h3>
-          <p className="muted pg-note">Paste two columns straight from a spreadsheet, or type them in.</p>
+          <p className="muted pg-note">
+            Paste two columns straight from a spreadsheet, or type them in. They stay until you close this tab.
+          </p>
           <table className="data pg-table" onPaste={handlePaste}>
             <thead>
               <tr>

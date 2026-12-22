@@ -62,6 +62,10 @@ Conventions worth keeping to:
 - **Styles of your own go in a `.css` beside the view**, imported from it
   (`import "./clock.css"`). Vite puts it in the plugin's chunk, so it costs
   nothing until the plugin is opened. Prefix the class names with the plugin's.
+- **What someone types is kept with `useKept`** (`shared/useKept.ts`), not
+  `useState`: `useKept("plot-data", "readings", BLANK_ROWS)`. It survives **Back**
+  and a reload, and is gone when the tab is closed. Give the tool a **Reset**
+  button, and add the tool to `e2e/kept.e2e.ts`.
 - **State that must outlive the screen goes in a store.** A plugin's view
   unmounts when the teacher goes back to the front page, taking its `useState` with it. The
   test timer and the stopwatch keep theirs in a small zustand store in their own

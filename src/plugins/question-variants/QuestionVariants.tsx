@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useAppPick } from "../../store/appStore";
 import { savePluginFile } from "../host";
 import DecimalInput from "../shared/DecimalInput";
+import { useKept } from "../shared/useKept";
 import Icon from "../../components/Icon";
 import { CONSTANTS } from "./expr";
 import { makeDocx } from "./docx";
@@ -21,6 +22,7 @@ import {
   blanksIn,
   buildDocument,
   check,
+  exampleById,
   fileNameFor,
   fromExample,
   makeVersions,
@@ -113,8 +115,8 @@ const newVariable = (taken: string[]): Variable => {
  */
 export default function QuestionVariants() {
   const { showToast } = useAppPick("showToast");
-  const [s, setS] = useState<VariantSettings>(DEFAULT_VARIANTS);
-  const [example, setExample] = useState(DEFAULT_EXAMPLE);
+  const [s, setS] = useKept<VariantSettings>("question-variants", "work", DEFAULT_VARIANTS);
+  const [example, setExample] = useKept("question-variants", "example", DEFAULT_EXAMPLE, (id) => !!exampleById(String(id)));
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -188,14 +190,20 @@ export default function QuestionVariants() {
 
         <div className="panel">
           <h3>Start from</h3>
-          <select className="qv-wide" aria-label="Example" value={example} onChange={(e) => load(e.target.value)}>
-            {EXAMPLES.map((e) => (
-              <option key={e.id} value={e.id}>
-                {e.name}
-              </option>
-            ))}
-          </select>
-          <p className="muted qv-note tail">Choosing an example replaces the question below.</p>
+          <div className="row qv-start">
+            <select className="grow" aria-label="Example" value={example} onChange={(e) => load(e.target.value)}>
+              {EXAMPLES.map((e) => (
+                <option key={e.id} value={e.id}>
+                  {e.name}
+                </option>
+              ))}
+            </select>
+            <button onClick={() => load(example)}>Reset</button>
+          </div>
+          <p className="muted qv-note tail">
+            Choosing an example replaces the question below; <b>Reset</b> puts this one back. What you type stays until
+            you close this tab.
+          </p>
         </div>
 
         <div className="panel">

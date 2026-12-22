@@ -1,6 +1,6 @@
 # Privacy
 
-Last updated 18 December 2026
+Last updated 22 December 2026
 
 The site shows the same notice under **Privacy** at the foot of the front page (`src/tools/PrivacyNotice.tsx`).
 
@@ -13,8 +13,9 @@ ClassKernel Science is made and run by Kurt Hilder. Questions about your details
 
 Everything you make in the tools stays on your device: nothing is uploaded. Your settings (the theme, a tool's set-up,
 the test timer's presets, the circuit you were working on) and whether this browser has the full toolbox are kept in
-your browser's own storage. Pictures and files you save are downloaded to your device. Clearing this site's data in
-your browser removes all of it.
+your browser's own storage. What you type into a tool, such as a question or a table of readings, is kept there too, but
+only until you close the tab. (A browser that reopens a closed tab can bring it back.) Pictures and files you save are
+downloaded to your device. Clearing this site's data in your browser removes all of it.
 
 ## The microphone and the phone's sensors
 

@@ -1,12 +1,13 @@
 import { Component, ReactNode, Suspense, lazy, useMemo } from "react";
 import { PluginManifest } from "../plugins/registry";
+import { forgetIfOpening } from "../plugins/shared/useKept";
 
 /**
  * Keeps a broken tool to itself. Without this, one bad render would blank the
  * whole page mid-lesson; with it, the teacher gets a message and can go back
  * to the other tools.
  */
-class PluginBoundary extends Component<{ name: string; children: ReactNode }, { error: Error | null }> {
+class PluginBoundary extends Component<{ id: string; name: string; children: ReactNode }, { error: Error | null }> {
   state: { error: Error | null } = { error: null };
 
   static getDerivedStateFromError(error: Error) {
@@ -15,6 +16,7 @@ class PluginBoundary extends Component<{ name: string; children: ReactNode }, { 
 
   componentDidCatch(error: Error) {
     console.error("Tool crashed", error);
+    forgetIfOpening(this.props.id);
   }
 
   render() {
@@ -38,7 +40,7 @@ export function PluginPane({ plugin }: { plugin: PluginManifest }) {
   return (
     <div className="plugin-view">
       <div className="plugin-body">
-        <PluginBoundary name={plugin.name}>
+        <PluginBoundary id={plugin.id} name={plugin.name}>
           <Suspense fallback={<div className="plugin-loading muted">Loading {plugin.name}…</div>}>
             <View />
           </Suspense>
