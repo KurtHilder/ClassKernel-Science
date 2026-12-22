@@ -428,7 +428,7 @@ These need no work. They're listed so that nobody has to check them again.
   - **Check it:** In each tool: type something, press Back and then Forward, and reload. The work is still there. A
     new tab starts empty.
 
-- [ ] **HIGH-05: Number boxes can use a different number from the one typed** (Small, tried, shared code)
+- [x] **HIGH-05: Number boxes can use a different number from the one typed** (Small, tried, shared code)
   - **Where:**
     - Boxes that correct every keystroke: `src/plugins/galvanic-cell/GalvanicCell.tsx:482-494`,
       `src/plugins/electrolytic-cell/ElectrolyticCell.tsx:554-567`, `src/plugins/test-timer/TestTimer.tsx:200-205` and
@@ -458,10 +458,14 @@ These need no work. They're listed so that nobody has to check them again.
     }}
     ```
 
-  - **Watch out for:** 85° on the Inclined Plane now becomes its limit, 80°. If you'd rather see a message such as "0°
-    to 80°", that's a small addition.
+  - **Watch out for:** A number over the limit becomes the limit, without a message: 120° on the Inclined Plane becomes
+    the steepest angle it allows. That is now 90°, not 80°, in a pull request of its own.
   - **Check it:** In Galvanic Cells, type 310, 298,5 and 500: the box keeps 310 and 298,5, and turns 500 into 373.
-    Type 2,5 in the Test Timer and 85 on the Inclined Plane: 2,5 and 80.
+    Type 2,5 in the Test Timer and 95 on the Inclined Plane: the timer keeps 2,5 and the angle goes to its limit.
+  - **Done:** as above, with four additions. The temperature takes two decimals, so that 298,15 K can be typed, and the
+    picture, the readouts and the memo show the same number as the box. Clearing a time in the Test Timer still leaves
+    that phase out (`empty` in `DecimalInput.tsx`). The timer shows 2,5 minutes as `2,5m`, not `3m`. And typing a new
+    switch-off time while an electrolytic cell runs doesn't switch it off half-way, at the 4 of 45.
 
 - [ ] **HIGH-06: The DC Motor breaks down at its strongest settings** (Small, tried, shared code)
   - **Where:** `src/plugins/motor/motor.ts:155-171` (lines 165-166)
@@ -1395,6 +1399,6 @@ None of these holds up phase 1.
 1. **HIGH-04:** Should typed work last until the tab is closed (my suggestion, safer on shared computers), or for
    days?
 2. **HIGH-05:** When a value is over the limit, should the box go to the nearest allowed value (my suggestion), or
-   show a message?
+   show a message? **Answered:** the nearest allowed value, and the Inclined Plane should go up to 90°.
 3. **HIGH-11:** Is it all right that a merge takes about 7 minutes to go live instead of 1? I think it's worth it.
 4. **Question Variants' memo:** Should the working use the rounded values it shows?

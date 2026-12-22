@@ -32,6 +32,9 @@ Downloads folder). Pictures are 300 dpi PNGs that Word inserts at their true siz
 working on and the test timer's saved timers are remembered by this browser, so they are there next time on the same
 computer, but not on another one.
 
+**Number boxes.** Type the decimal with a comma or a point (`2,5` or `2.5`). A number outside the tool's limits is
+outlined in red, and becomes the nearest one allowed when you leave the box: 85° on the Inclined Plane becomes 80°.
+
 **Explanations.** In each simulation, **Explanations** at the right of the header shows or hides the short grey
 notes under the settings that say what each one does, once you know them. The settings, the readings and the memo
 stay, and so does a note that reports something you did (such as the mystery tube's answer). This browser remembers
@@ -109,7 +112,7 @@ A big countdown for tests and timed tasks.
 
 **Setting up**
 
-- **Reading time** and **Writing time** in minutes. Set either to 0 to leave that phase out.
+- **Reading time** and **Writing time** in minutes; `2,5` is two and a half. Set either to 0 to leave that phase out.
 - **Display style**: **Countdown circle**, **Hourglass** (falling pixels) or **Flip clock**.
 - **Chime** at each phase change and when time is up.
 - **Saved timers**: **Save current settings** stores the setup as a preset (e.g. *10 read · 40 write*); choose one

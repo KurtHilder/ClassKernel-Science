@@ -60,7 +60,10 @@ export function NumberField({
               const v = parseInput(e.target.value, allowNegative);
               if (v !== null && v >= min && v <= max) onChange(v);
             }}
-            onBlur={() => setDraft(null)}
+            onBlur={() => {
+              if (n !== null && (n < min || n > max)) onChange(Math.min(max, Math.max(min, n)));
+              setDraft(null);
+            }}
           />
           <span className="muted sim-unit">{unit}</span>
         </span>

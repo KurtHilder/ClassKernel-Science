@@ -15,6 +15,7 @@ export default function DecimalInput({
   min = -Infinity,
   max = Infinity,
   decimals = 4,
+  empty,
   width,
   disabled,
   className,
@@ -28,13 +29,16 @@ export default function DecimalInput({
   max?: number;
   /** The most decimals shown when the box isn't being typed in. */
   decimals?: number;
+  /** The number an emptied box means, such as 0 for a phase left out of the timer. Without it, the box goes back to its value. */
+  empty?: number;
   width?: number;
   disabled?: boolean;
   className?: string;
   style?: CSSProperties;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
-  const typed = draft === null ? null : parseDecimal(draft, min < 0);
+  const read = (text: string) => (empty !== undefined && !text.trim() ? empty : parseDecimal(text, min < 0));
+  const typed = draft === null ? null : read(draft);
   const bad = draft !== null && (typed === null || typed < min || typed > max);
   const shown = formatNumber(value, decimals).replace(/^-/, "−");
 
@@ -51,7 +55,7 @@ export default function DecimalInput({
       value={draft ?? shown}
       onChange={(e) => {
         setDraft(e.target.value);
-        const n = parseDecimal(e.target.value, min < 0);
+        const n = read(e.target.value);
         if (n !== null && n >= min && n <= max) onChange(n);
       }}
       onBlur={() => {

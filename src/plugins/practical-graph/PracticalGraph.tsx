@@ -15,6 +15,7 @@ import {
   parseReading,
   parseReadings,
 } from "./plot";
+import DecimalInput from "../shared/DecimalInput";
 import Icon from "../../components/Icon";
 import "../shared/tool-layout.css";
 import "./practical-graph.css";
@@ -303,25 +304,11 @@ export default function PracticalGraph() {
           <CheckField label="Show gridlines" checked={v.showGrid} onChange={(on) => set("showGrid", on)} />
           <label className="pg-field">
             <span className="pg-field-label">Width (mm)</span>
-            <input
-              type="number"
-              min={60}
-              max={250}
-              value={v.widthMm}
-              style={{ width: 90 }}
-              onChange={(e) => set("widthMm", Math.min(250, Math.max(60, Number(e.target.value) || 60)))}
-            />
+            <DecimalInput min={60} max={250} value={v.widthMm} width={90} onChange={(n) => set("widthMm", n)} />
           </label>
           <label className="pg-field">
             <span className="pg-field-label">Height (mm)</span>
-            <input
-              type="number"
-              min={50}
-              max={250}
-              value={v.heightMm}
-              style={{ width: 90 }}
-              onChange={(e) => set("heightMm", Math.min(250, Math.max(50, Number(e.target.value) || 50)))}
-            />
+            <DecimalInput min={50} max={250} value={v.heightMm} width={90} onChange={(n) => set("heightMm", n)} />
           </label>
           <label className="pg-field">
             <span className="pg-field-label">Points</span>

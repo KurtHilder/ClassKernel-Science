@@ -311,7 +311,7 @@ export default function GalvanicCell() {
       { id: "anode", label: "Anode (−)", value: q ? "?" : a.anode.electrode },
       { id: "cathode", label: "Cathode (+)", value: q ? "?" : a.cathode.electrode },
       ...(state.load ? [{ id: "I", label: "Current", value: q ? "?" : big(formatSigFigs(a.current * 1000, 3), "mA") }] : []),
-      { id: "T", label: "Temperature", value: big(formatNumber(state.temperature, 0), "K") },
+      { id: "T", label: "Temperature", value: big(formatNumber(state.temperature, 2), "K") },
     ];
     return (
       <TeacherMode
@@ -361,7 +361,7 @@ export default function GalvanicCell() {
                 <Icon name="swap_horiz" size={18} /> Swap sides
               </button>
             </div>
-            <TeacherSlider label="Temperature" unit="K" value={state.temperature} min={273} max={373} step={1} affects={["reading", "emf", "T"]} onChange={(v) => patch({ temperature: v })} />
+            <TeacherSlider label="Temperature" unit="K" value={state.temperature} min={273} max={373} step={1} decimals={2} affects={["reading", "emf", "T"]} onChange={(v) => patch({ temperature: v })} />
             <label className="sim-check">
               <input type="checkbox" checked={state.saltBridge} onChange={(e) => patch({ saltBridge: e.target.checked })} />
               Salt bridge in place
@@ -479,19 +479,7 @@ export default function GalvanicCell() {
             <div className="gc-amount-head">
               <span className="gc-amount-label">Temperature</span>
               <span className="gc-amount-value">
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  aria-label="Temperature in kelvin"
-                  value={state.temperature}
-                  min={273}
-                  max={373}
-                  step={1}
-                  onChange={(e) => {
-                    const n = parseFloat(e.target.value);
-                    if (Number.isFinite(n)) patch({ temperature: Math.min(373, Math.max(273, n)) });
-                  }}
-                />
+                <DecimalInput label="Temperature in kelvin" min={273} max={373} decimals={2} value={state.temperature} onChange={(temperature) => patch({ temperature })} />
                 <span className="muted">K</span>
               </span>
             </div>
@@ -654,7 +642,7 @@ export default function GalvanicCell() {
                 <dd>
                   <div>
                     E = E°cell − (RT / nF) ln Q, with n = {a.n}, R = {formatNumber(R, 2)} J·K⁻¹·mol⁻¹, F ={" "}
-                    {formatNumber(F, 0)} C·mol⁻¹, T = {formatNumber(state.temperature, 0)} K
+                    {formatNumber(F, 0)} C·mol⁻¹, T = {formatNumber(state.temperature, 2)} K
                   </div>
                   <div>
                     Q = {quotientText(a)} = {formatSigFigs(a.Q, 3)}

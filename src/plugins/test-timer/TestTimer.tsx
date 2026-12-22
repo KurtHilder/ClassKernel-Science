@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useAppPick } from "../../store/appStore";
 import { TimerDisplay, TimerPreset } from "../../lib/types";
 import { currentTimeZone } from "../../lib/time";
+import { formatNumber } from "../numbers";
+import DecimalInput from "../shared/DecimalInput";
 import { FlipDisplay } from "../shared/FlipDigits";
 import { COLOR_STOPS, TimerPhase, phaseColor } from "./timer";
 import { useTimer } from "./timerStore";
@@ -170,7 +172,7 @@ export default function TestTimer() {
   };
 
   const savePreset = async () => {
-    const name = await promptDialog({ title: "Save timer preset", initial: `${readingMin} read · ${writingMin} write` });
+    const name = await promptDialog({ title: "Save timer preset", initial: `${formatNumber(readingMin)} read · ${formatNumber(writingMin)} write` });
     if (!name) return;
     const preset: TimerPreset = {
       name: name.trim(),
@@ -197,21 +199,11 @@ export default function TestTimer() {
           <div className="timer-fields">
             <label>
               Reading time (min)
-              <input
-                type="number"
-                min={0}
-                value={readingMin}
-                onChange={(e) => setReadingMin(Math.max(0, Number(e.target.value)))}
-              />
+              <DecimalInput min={0} max={600} empty={0} value={readingMin} onChange={setReadingMin} />
             </label>
             <label>
               Writing time (min)
-              <input
-                type="number"
-                min={0}
-                value={writingMin}
-                onChange={(e) => setWritingMin(Math.max(0, Number(e.target.value)))}
-              />
+              <DecimalInput min={0} max={600} empty={0} value={writingMin} onChange={setWritingMin} />
             </label>
           </div>
 
@@ -270,7 +262,7 @@ export default function TestTimer() {
                     {p.name}
                   </button>
                   <span className="muted">
-                    {p.readingMinutes}m read · {p.writingMinutes}m write · {p.display}
+                    {formatNumber(p.readingMinutes)}m read · {formatNumber(p.writingMinutes)}m write · {p.display}
                   </span>
                   <button className="small danger" onClick={() => deletePreset(p.name)}>
                     Delete
@@ -318,7 +310,7 @@ export default function TestTimer() {
 
       <div className="timer-meta">
         <span>
-          {phases.map((p) => `${Math.round(p.seconds / 60)}m ${p.label.split(" ")[0].toLowerCase()}`).join(" + ")}
+          {phases.map((p) => `${formatNumber(p.seconds / 60)}m ${p.label.split(" ")[0].toLowerCase()}`).join(" + ")}
         </span>
         {endsAt && <span>ends at {endsAt}</span>}
         {phases.length > 1 && (
