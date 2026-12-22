@@ -1,9 +1,16 @@
 name: Test
 
+# On every pull request, and before each publish: tools-site.yml calls these
+# tests and publishes only if they pass. A branch without a pull request is
+# tested only when this is started by hand (Actions → Test → Run workflow).
+
 on:
-  push:
-    branches: ["**"]
   pull_request:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   test:

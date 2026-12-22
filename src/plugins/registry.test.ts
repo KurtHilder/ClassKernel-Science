@@ -81,5 +81,6 @@ describe("plugin views", () => {
       // default export would break the lazy() in PluginView.
       expect(typeof View).toBe("function");
     }
-  });
+    // Every tool's code at once takes 3 to 4 s, and longer on a busy computer: Vitest's own limit is 5 s.
+  }, 30_000);
 });

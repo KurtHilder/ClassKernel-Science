@@ -2462,6 +2462,8 @@ test.describe("wave machine", () => {
     await page.getByRole("button", { name: "Send from the right" }).click();
     await expect(page.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
     await expect(async () => expect(await time()).toBeGreaterThan(back + 0.2)).toPass({ timeout: 15_000 });
+    // Paused first: running, it goes straight on from 0,000 s.
+    await page.getByRole("button", { name: "Pause", exact: true }).click();
     await page.getByRole("button", { name: "Back to the start" }).click();
     await expect(readout(page, "Time")).toHaveText("0,000 s");
   });

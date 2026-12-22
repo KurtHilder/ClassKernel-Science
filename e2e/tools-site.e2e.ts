@@ -46,6 +46,7 @@ test("the header's two lines are in Roboto Mono, the same size, on the front pag
     );
   for (const where of ["front page", "a tool"]) {
     if (where === "a tool") await page.goto(`${SITE}#/clock`);
+    await expect(title(page)).toHaveText(where === "a tool" ? "Clock" : "ClassKernel");
     const [over, name] = await look();
     expect(over.font, where).toBe("Roboto Mono");
     expect(name.font, where).toBe("Roboto Mono");
@@ -85,6 +86,7 @@ test("the front page groups the tools: Classroom, Assessment Tools, Physics, Che
 test("on a 1366 px laptop, every tool's and group's line fits on one line", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto(SITE);
+  await expect(tools(page)).toHaveCount(WEB_TOOLS.length);
   await page.evaluate(() => document.fonts.ready);
   const wrapped = await page.evaluate(() =>
     [...document.querySelectorAll(".site-tool-tagline, .site-group-head p")]
@@ -124,6 +126,7 @@ test("Dark darkens the site and is remembered by this browser; Match this device
 
 test("every tool opens at its own address, under its group's name, and Back returns to it", async ({ page }) => {
   await page.goto(SITE);
+  await expect(tools(page)).toHaveCount(WEB_TOOLS.length);
   const ids = await tools(page).evaluateAll((rows) => rows.map((r) => r.getAttribute("data-tool")));
   expect([...ids].sort()).toEqual([...WEB_TOOLS].sort());
   for (const id of ids) {
@@ -206,6 +209,28 @@ test("a renamed tool's old address opens it at its new address, adding nothing t
   await page.goBack();
   await expect(title(page)).toHaveText("Clock");
 });
+
+// As the front page first appears, the site is still starting to follow its address. A change in the
+// moments just after used to be missed, or written over with the front page's own address.
+for (const moment of ["at once", "in the next task", "in the next frame"]) {
+  test(`an address changed as the front page appears, ${moment}, opens its tool`, async ({ page }) => {
+    await page.addInitScript((moment) => {
+      const change = () => {
+        location.hash = "#/stopwatch";
+      };
+      new MutationObserver((_changes, observer) => {
+        if (!document.querySelector(".site-tool")) return;
+        observer.disconnect();
+        if (moment === "at once") change();
+        else if (moment === "in the next task") setTimeout(change, 0);
+        else requestAnimationFrame(change);
+      }).observe(document, { childList: true, subtree: true });
+    }, moment);
+    await page.goto(SITE);
+    await expect(title(page)).toHaveText("Stopwatch");
+    expect(await hash(page)).toBe("#/stopwatch");
+  });
+}
 
 test("an address that names no tool, or one of ClassKernel's class-record tools, shows the list", async ({ page }) => {
   await page.goto(`${SITE}#/class-dashboards`);

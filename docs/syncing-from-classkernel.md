@@ -47,7 +47,8 @@ explanations (`src/tools/explanations.tsx`) and the browser tests go by these. A
 name and id until it is given one here.
 
 `src/tools/ToolsApp.tsx` sends a view to the visit counts (`countView`, from `src/tools/analytics.ts`) whenever the
-open tool changes; keep that line if a sync touches it.
+open tool changes; keep that line if a sync touches it. Its three effects that read, follow and write the address are
+`useLayoutEffect` here, so that an address changed while the site is opening isn't missed; keep those too.
 
 The collisions and the magnet drop step through their runs a millisecond at a time with the shared step controls. The
 lines that do it are this site's: in `src/plugins/collisions/` the step size and `goTo` in `collisionStore.ts`, the
