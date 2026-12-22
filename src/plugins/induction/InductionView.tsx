@@ -1,4 +1,4 @@
-import { PointerEvent as ReactPointerEvent, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAppPick } from "../../store/appStore";
 import { savePluginFile } from "../host";
 import { canvasToPng, mm } from "../png";
@@ -12,6 +12,7 @@ import TeacherMode, { TeacherReadout, TeacherSlider } from "../shared/TeacherMod
 import TimeControls, { useStepKeys } from "../shared/TimeControls";
 import { stepTime } from "../shared/timeSteps";
 import { keep } from "../shared/useKept";
+import { useTouchDrag } from "../shared/useTouchDrag";
 import {
   DROP_GRAPH_H,
   DROP_GRAPH_W,
@@ -454,6 +455,7 @@ export default function InductionView() {
     drag.current = null;
     setPushTick((n) => n + 1);
   };
+  useTouchDrag(pictureRef, () => tab === "push" && drag.current !== null && !drag.current.slider, onPushUp, classView);
 
   // ---------- EM-05's actions ----------
 
@@ -553,7 +555,7 @@ export default function InductionView() {
     setClosed(false);
     ringEpisode.current = supply === "ac" ? { action: "First coil connected to an AC supply instead", left: 2.5, peak: 0 } : null;
   };
-  const onRingDown = (ev: ReactPointerEvent<HTMLCanvasElement>) => {
+  const onRingClick = (ev: ReactMouseEvent<HTMLCanvasElement>) => {
     const rect = ev.currentTarget.getBoundingClientRect();
     const sx = ((ev.clientX - rect.left) / rect.width) * RING_W;
     const sy = ((ev.clientY - rect.top) / rect.height) * RING_H;
@@ -1174,10 +1176,11 @@ export default function InductionView() {
       className="sim-canvas sim-picture"
       role="img"
       aria-label={tab === "push" ? "A bar magnet and a coil joined to a centre-zero galvanometer" : tab === "drop" ? "A magnet dropped through a coil on a stand" : "Two coils on an iron ring"}
-      onPointerDown={tab === "push" ? onPushDown : tab === "ring" ? onRingDown : undefined}
+      onPointerDown={tab === "push" ? onPushDown : undefined}
       onPointerMove={tab === "push" ? onPushMove : undefined}
       onPointerUp={tab === "push" ? onPushUp : undefined}
       onPointerCancel={tab === "push" ? onPushUp : undefined}
+      onClick={tab === "ring" ? onRingClick : undefined}
       style={{ cursor: tab === "drop" ? "default" : "pointer" }}
     />
   );

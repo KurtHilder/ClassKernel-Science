@@ -37,6 +37,81 @@ function pastTheEdge(page: Page): Promise<string[]> {
   });
 }
 
+type Spot = { x: number; y: number };
+
+/** Waits until nothing has scrolled for 10 frames: after a flick the page glides on, and a tap would only stop it. */
+function stillness(page: Page) {
+  return page.evaluate(async () => {
+    const places = () => [...document.querySelectorAll("*")].map((e) => e.scrollTop).join();
+    let last = places();
+    for (let still = 0; still < 10; ) {
+      await new Promise((next) => requestAnimationFrame(next));
+      const now = places();
+      still = now === last ? still + 1 : 0;
+      last = now;
+    }
+  });
+}
+
+/** Fingers that drag, scroll and zoom: Playwright's own can only tap. */
+async function fingers(page: Page) {
+  const browser = await page.context().newCDPSession(page);
+  const touch = (type: "touchStart" | "touchMove" | "touchEnd", spots: Spot[]) =>
+    browser.send("Input.dispatchTouchEvent", { type, touchPoints: spots.map((spot, id) => ({ ...spot, id })) });
+  return {
+    /** One finger, put down at one spot, moved to another and lifted; then waits for the page to lie still. */
+    async drag(from: Spot, to: Spot) {
+      await touch("touchStart", [from]);
+      for (let i = 1; i <= 8; i++) {
+        await touch("touchMove", [{ x: from.x + ((to.x - from.x) * i) / 8, y: from.y + ((to.y - from.y) * i) / 8 }]);
+        await page.waitForTimeout(16);
+      }
+      await touch("touchEnd", []);
+      await stillness(page);
+    },
+    /** Two fingers, one after the other, on either side of a spot, then moved apart: zooms in. */
+    async spread(at: Spot) {
+      const apart = (d: number) => [{ x: at.x - d, y: at.y }, { x: at.x + d, y: at.y }];
+      await touch("touchStart", apart(18).slice(0, 1));
+      await touch("touchStart", apart(18));
+      for (let d = 30; d <= 130; d += 10) {
+        await touch("touchMove", apart(d));
+        await page.waitForTimeout(16);
+      }
+      await touch("touchEnd", []);
+    },
+    zoomOut: () => browser.send("Emulation.setPageScaleFactor", { pageScaleFactor: 1 }),
+  };
+}
+
+/** Brings a picture to the middle of the screen, and finds a place on it (across and down, in the units it is drawn in: `w` × `h`). */
+async function onPicture(page: Page, selector: string, w = 1, h = 1) {
+  const picture = page.locator(selector).first();
+  await expect.poll(async () => (await picture.boundingBox())?.height ?? 0).toBeGreaterThan(60);
+  await picture.evaluate((e) => e.scrollIntoView({ block: "center" }));
+  const box = (await picture.boundingBox())!;
+  return (x: number, y: number): Spot => ({ x: box.x + (x / w) * box.width, y: box.y + (y / h) * box.height });
+}
+
+/** Where on a picture something can be grabbed: the middle of the places where the mouse pointer turns into a hand, and
+ *  half their reach across and down, all as parts of the picture. */
+async function handle(page: Page, selector: string) {
+  await onPicture(page, selector);
+  return page.locator(selector).evaluate((picture: HTMLElement) => {
+    const box = picture.getBoundingClientRect();
+    const [xs, ys]: [number[], number[]] = [[], []];
+    for (let x = 0.01; x < 1; x += 0.02)
+      for (let y = 0.01; y < 1; y += 0.02) {
+        picture.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: box.x + x * box.width, clientY: box.y + y * box.height }));
+        if (picture.style.cursor !== "grab") continue;
+        xs.push(x);
+        ys.push(y);
+      }
+    const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    return { x: (left + right) / 2, y: (top + bottom) / 2, dx: (right - left) / 4, dy: (bottom - top) / 4 };
+  });
+}
+
 test.describe("on the narrowest phone (320 pixels)", () => {
   test.use(phone("iPhone SE"));
 
@@ -70,6 +145,161 @@ test.describe("the header on the narrowest phone (320 pixels)", () => {
       );
       expect(sizes[0], address).toBe(sizes[1]);
     }
+  });
+});
+
+test.describe("fingers on the pictures", () => {
+  test.use(phone("iPhone 13"));
+
+  const scrolled = (page: Page) => page.evaluate(() => Math.max(...[...document.querySelectorAll("*")].map((e) => e.scrollTop)));
+  const zoom = (page: Page) => page.evaluate(() => window.visualViewport!.scale);
+  const magnet = (page: Page) => page.getByRole("slider", { name: "Magnet's position" }).inputValue();
+  const angle = (page: Page) => page.getByLabel("Angle of incidence in °", { exact: true }).inputValue();
+
+  for (const [subject, names] of [
+    ["physics", ["Collisions", "Trampoline", "Energy on a Track", "AC Generator", "DC Motor", "Faraday's Law", "Circuits", "Photoelectric Effect", "Fields", "Refraction and TIR", "Wave Machine"]],
+    ["chemistry", ["Collision Theory", "Chemical Equilibrium", "Particle Model", "Limiting Reactants", "Gas Laws", "Molecular Shape"]],
+  ] as const) {
+    test(`one finger scrolls the page from a picture, and two zoom in on it (${subject})`, async ({ page }) => {
+      const hand = await fingers(page);
+      for (const name of names) {
+        await openTool(page, name);
+        const middle = async () => (await onPicture(page, ".sim-picture, .gen-app, .cb-canvas"))(0.5, 0.5);
+        const spot = await middle();
+        const before = await scrolled(page);
+        await hand.drag(spot, { x: spot.x, y: spot.y - 90 });
+        // Molecular Shape's model turns under a finger anywhere on it.
+        if (name === "Molecular Shape") expect(await scrolled(page), name).toBe(before);
+        else await expect.poll(() => scrolled(page), name).toBeGreaterThan(before + 20);
+        await hand.spread(await middle());
+        await expect.poll(() => zoom(page), name).toBeGreaterThan(1.5);
+        await hand.zoomOut();
+        await expect.poll(() => zoom(page), name).toBe(1);
+      }
+    });
+  }
+
+  test("a finger drags what can be dragged, and the page stays where it is", async ({ page }) => {
+    const hand = await fingers(page);
+    /** From one place on the picture to another: what a tool shows about it changes, and the page doesn't scroll. */
+    const drags = async (about: () => Promise<unknown>, selector: string, [w, h]: [number, number], from: [number, number], to: [number, number]) => {
+      const tool = await page.locator(".top-bar-title").innerText();
+      const spot = await onPicture(page, selector, w, h);
+      const [top, was] = [await scrolled(page), JSON.stringify(await about())];
+      await hand.drag(spot(...from), spot(...to));
+      await expect.poll(async () => JSON.stringify(await about()), tool).not.toBe(was);
+      expect(await scrolled(page), tool).toBe(top);
+    };
+    const readout = (label: string) => () => page.locator(".sim-readout", { hasText: label }).locator(".sim-readout-value").innerText();
+
+    // The track's middle point.
+    await openTool(page, "Energy on a Track");
+    await drags(() => page.getByLabel("The track", { exact: true }).inputValue(), ".et-scene", [1000, 600], [500, 515], [500, 376]);
+    // The crank, a quarter turn.
+    await openTool(page, "AC Generator");
+    const { x, y, dx, dy } = await handle(page, ".gen-app");
+    await drags(() => page.locator(".gen-app").getAttribute("aria-label"), ".gen-app", [1, 1], [x, y + dy], [x + dx, y]);
+    // The magnet, halfway to the coil.
+    await openTool(page, "Faraday's Law");
+    await drags(() => magnet(page), ".sim-picture", [1000, 380], [120, 150], [400, 170]);
+    // A charge, from 4 squares away from P to 2.
+    await openTool(page, "Fields");
+    await page.getByLabel("The set-up").first().selectOption("one");
+    await drags(readout("at P"), ".fields canvas", [840, 564], [320, 270], [420, 270]);
+    // The syringe's plunger.
+    await openTool(page, "Particle Model");
+    await page.getByRole("button", { name: "Gas pressure" }).click();
+    await drags(readout("Volume"), ".sim-picture", [1000, 460], [750, 230], [550, 260]);
+    // The ray.
+    await openTool(page, "Refraction and TIR");
+    await drags(() => angle(page), ".rf-aim", [1000, 600], [300, 120], [120, 200]);
+    // The molecule.
+    await openTool(page, "Molecular Shape");
+    await drags(() => page.locator(".ms-model").evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL()), ".ms-model", [1, 1], [0.5, 0.5], [0.7, 0.8]);
+    // A resistor, to an open part of the board: the wires it leaves behind end in nothing.
+    await openTool(page, "Circuits");
+    await page.getByLabel("Example circuit").selectOption("parallel-ammeters");
+    await page.getByRole("button", { name: "Build", exact: true }).click();
+    await page.waitForTimeout(1200); // the view glides out to the whole board
+    await drags(() => page.getByText("joined to nothing").count(), ".cb-canvas", [24, 16], [10, 7], [20, 14]);
+  });
+
+  test("a second finger lets go, so that two fingers zoom without moving anything", async ({ page }) => {
+    const hand = await fingers(page);
+    await openTool(page, "Faraday's Law");
+    const onMagnet = (await onPicture(page, ".sim-picture", 1000, 380))(120, 150);
+    const at = await magnet(page);
+    await hand.spread({ x: onMagnet.x + 18, y: onMagnet.y });
+    await expect.poll(() => zoom(page)).toBeGreaterThan(1.5);
+    expect(await magnet(page)).toBe(at);
+    await hand.zoomOut();
+
+    // One finger aims the ray at once, so the first of two has its press taken back.
+    await openTool(page, "Refraction and TIR");
+    const aimed = await angle(page);
+    await hand.spread((await onPicture(page, ".rf-aim", 1000, 600))(150, 240));
+    await expect.poll(() => zoom(page)).toBeGreaterThan(1.5);
+    expect(await angle(page)).toBe(aimed);
+  });
+
+  test("the graphs take their compact shape, with bigger lettering", async ({ page }) => {
+    for (const name of ["Energy on a Track", "DC Motor", "Refraction and TIR", "Wave Machine", "Limiting Reactants", "Gas Laws", "Molecular Shape"]) {
+      await openTool(page, name);
+      const graph = page.locator(".sim-canvas-box .sim-canvas:not(.sim-picture)").first();
+      const shape = async () => {
+        const box = await graph.boundingBox();
+        return box ? box.height / box.width : 0;
+      };
+      await expect.poll(shape, name).toBeCloseTo(330 / 420, 1); // on a laptop, 0,34 to 0,46
+    }
+  });
+
+  test("teacher mode: a finger scrolls from the picture down to the panel, and still drags the magnet", async ({ page }) => {
+    const hand = await fingers(page);
+    await openTool(page, "Faraday's Law");
+    await page.getByRole("button", { name: "Show to class" }).click();
+    const tm = page.getByRole("dialog", { name: "Faraday's Law: teacher mode" });
+    await expect(tm).toBeVisible();
+    const position = async () => Number(await tm.getByRole("slider", { name: "Magnet's position" }).inputValue());
+    const at = await position();
+    const spot = await onPicture(page, ".teacher-mode .sim-picture", 1000, 380);
+    const top = await scrolled(page);
+    await hand.drag(spot(120, 150), spot(400, 200));
+    await expect.poll(position).toBeGreaterThan(at);
+    expect(await scrolled(page)).toBe(top);
+    const beside = spot(500, 330);
+    await hand.drag(beside, { x: beside.x, y: beside.y - 90 });
+    await expect.poll(() => scrolled(page)).toBeGreaterThan(top + 20);
+  });
+
+  test("a finger that scrolls from a switch or an energy level doesn't press it; a tap does", async ({ page }) => {
+    const hand = await fingers(page);
+    await openTool(page, "Faraday's Law");
+    await page.getByRole("button", { name: "Mutual" }).click();
+    const close = page.getByRole("button", { name: "Close the switch" });
+    await expect(close).toBeVisible();
+    let spot = (await onPicture(page, ".sim-picture", 1000, 400))(200, 290);
+    let before = await scrolled(page);
+    await hand.drag(spot, { x: spot.x, y: spot.y - 90 });
+    await expect.poll(() => scrolled(page)).toBeGreaterThan(before + 20);
+    await expect(close).toBeVisible();
+    spot = (await onPicture(page, ".sim-picture", 1000, 400))(200, 290);
+    await page.touchscreen.tap(spot.x, spot.y);
+    await expect(page.getByRole("button", { name: "Open the switch" })).toBeVisible();
+
+    await openTool(page, "Photoelectric Effect");
+    await page.getByRole("button", { name: "Emission spectra" }).click();
+    const levels = page.locator("canvas[aria-label^=\"Hydrogen's energy levels\"]");
+    const was = (await levels.getAttribute("aria-label"))!;
+    const onLevel5 = async () => (await onPicture(page, "canvas[aria-label^=\"Hydrogen's energy levels\"]", 1, 560))(0.3, 70 + 0.205 * 430);
+    spot = await onLevel5();
+    before = await scrolled(page);
+    await hand.drag(spot, { x: spot.x, y: spot.y - 90 });
+    await expect.poll(() => scrolled(page)).toBeGreaterThan(before + 20);
+    await expect(levels).toHaveAttribute("aria-label", was);
+    spot = await onLevel5();
+    await page.touchscreen.tap(spot.x, spot.y);
+    await expect(levels).toHaveAttribute("aria-label", /n = 5$/);
   });
 });
 

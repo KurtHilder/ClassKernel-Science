@@ -1,8 +1,8 @@
 /* Refraction and TIR (Refraction.tsx). */
 .rf-graph-picker { margin: 2px 0 -4px; }
 .refraction .seg { flex-wrap: wrap; }
-/* The ray is aimed by dragging, so the page mustn't scroll instead. */
-.rf-aim { touch-action: none; cursor: crosshair; }
+/* The ray is aimed by dragging. */
+.rf-aim { cursor: crosshair; }
 .rf-field { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; font-size: 13px; }
 .rf-field > span { color: var(--text-dim); }
 .rf-readings h3 { margin-top: 0; }

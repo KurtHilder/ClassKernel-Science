@@ -379,5 +379,7 @@ export function drawGraph(ctx: CanvasRenderingContext2D, d: GraphData, look: Loo
     ctx.fill();
     text(ctx, `${formatNumber(zero, 0).replace("-", "−")} °C`, f.X(zero), f.Y(0) - (small ? 16 : 20), "center", small ? 14 : 16, ink, "700");
   }
-  if (!pts.length) text(ctx, "Press Record a reading to plot it.", (left + right) / 2, top + 20, "center", small ? 14 : 16, look.screen ? "#607d8b" : INK);
+  // On the small graph, to the left of the vertical axis when that stands at 0 °C.
+  const middle = small && f.X(0) > left + 1 ? (left + f.X(0)) / 2 : (left + right) / 2;
+  if (!pts.length) text(ctx, "Press Record a reading to plot it.", middle, top + 20, "center", small ? 14 : 16, look.screen ? "#607d8b" : INK);
 }

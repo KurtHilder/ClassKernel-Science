@@ -1,4 +1,4 @@
-import { PointerEvent as ReactPointerEvent, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { MouseEvent as ReactMouseEvent, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAppPick } from "../../store/appStore";
 import { savePluginFile } from "../host";
 import { canvasToPng, mm } from "../png";
@@ -254,7 +254,7 @@ export default function PhotoelectricView() {
     }
   };
 
-  const onLevelsDown = (ev: ReactPointerEvent<HTMLCanvasElement>) => {
+  const onLevelsClick = (ev: ReactMouseEvent<HTMLCanvasElement>) => {
     const rect = ev.currentTarget.getBoundingClientRect();
     const x = ((ev.clientX - rect.left) / rect.width) * LEVELS_W;
     const y = ((ev.clientY - rect.top) / rect.height) * LEVELS_H;
@@ -730,7 +730,7 @@ export default function PhotoelectricView() {
       className="sim-canvas sim-picture"
       role="img"
       aria-label={`Hydrogen's energy levels; the electron is on n = ${s.electron}`}
-      onPointerDown={onLevelsDown}
+      onClick={onLevelsClick}
       style={{ cursor: "pointer" }}
     />
   );

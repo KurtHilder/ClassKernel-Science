@@ -8,7 +8,7 @@
 // the force on each side, and which way the coil turns; below that, if asked
 // for, a hand rule for side P.
 
-import { FONT, arrow, arrowHead, line, text } from "../shared/canvas";
+import { FONT, arrow, arrowHead, line, text, widest } from "../shared/canvas";
 import { formatTick, niceScale, tickValues } from "../scale";
 import { formatNumber } from "../numbers";
 import {
@@ -572,7 +572,7 @@ export const WINDOW = 0.2;
 
 export function drawGraph(ctx: CanvasRenderingContext2D, g: GraphData, look: Look & { values: boolean }, small = false) {
   const [W, H] = small ? [SMALL_W, SMALL_H] : [GRAPH_W, GRAPH_H];
-  const left = small ? 64 : 96;
+  let left = small ? 64 : 96;
   const right = W - (small ? 16 : 30);
   const top = small ? 26 : 40;
   // The torque graph has a key under its axis label.
@@ -624,6 +624,9 @@ export function drawGraph(ctx: CanvasRenderingContext2D, g: GraphData, look: Loo
     if (pts.length) dot = pts[pts.length - 1];
     if (!pts.length) note = "Close the switch to start the motor.";
   }
+
+  // On the small graph, long numbers (3 000 rpm) need more room beside the axis title.
+  if (small && look.values) left = Math.max(left, 36 + widest(ctx, tickValues(ys).map((v) => formatTick(v, ys.step)), 13));
 
   const X = (v: number) => left + ((v - xs.min) / (xs.max - xs.min)) * (right - left);
   const Y = (v: number) => bottom - ((v - ys.min) / (ys.max - ys.min)) * (bottom - top);

@@ -4,8 +4,8 @@
 // of each amount before and after. On screen in colour; saved in black and
 // white.
 
-import { FONT, INK, arrow, line, richText, text } from "../shared/canvas";
-import { niceScale } from "../scale";
+import { FONT, INK, arrow, line, richText, text, widest } from "../shared/canvas";
+import { niceScale, tickValues } from "../scale";
 import { formatNumber } from "../numbers";
 import { Drawn, Mode, Outcome, Reaction, SPECIES, num } from "./limiting";
 import { Bit, Frame, LEFT, MEET, PIC_H, PIC_W, RADIUS, RIGHT, SHAPES, cellSize } from "./scene";
@@ -234,13 +234,14 @@ export interface Bars {
 
 export function drawBars(ctx: CanvasRenderingContext2D, b: Bars, look: Look & { values: boolean }, small = false) {
   const [W, H] = small ? [SMALL_W, SMALL_H] : [GRAPH_W, GRAPH_H];
-  const left = small ? 62 : 96;
   const right = W - (small ? 14 : 30);
   const top = small ? 34 : 50;
   const bottom = H - (small ? 70 : 78);
   const most = Math.max(...b.before, ...(b.after ?? [0]), 0.0001);
   const ys = niceScale(0, most, true, 5);
   const Y = (v: number) => bottom - ((v - ys.min) / (ys.max - ys.min)) * (bottom - top);
+  // On the small graph, long numbers (0,06 mol) need more room beside the axis title.
+  const left = !small ? 96 : Math.max(62, 40 + (look.values ? widest(ctx, tickValues(ys).map((v) => formatNumber(v, 3)), 14) : 0));
   const ink = look.screen ? "#263238" : INK;
   // Grid and the y axis.
   ctx.lineWidth = 1;
@@ -295,7 +296,10 @@ export function drawBars(ctx: CanvasRenderingContext2D, b: Bars, look: Look & { 
       }
       if (!look.question && isReactant) {
         const word = b.after[i] > 0 ? "excess" : b.limiting.includes(i) ? "used up" : "";
-        if (word) text(ctx, word, cx + 4 + bw / 2, Math.min(ya, bottom) - 8, "center", small ? 15 : 14, ink, "700");
+        const size = !small ? 14 : n > 3 ? 13 : 15;
+        ctx.font = `700 ${size}px ${FONT}`;
+        // Over its own bar, but clear of the open one beside it.
+        if (word) text(ctx, word, cx + Math.max(4 + bw / 2, ctx.measureText(word).width / 2), Math.min(ya, bottom) - 8, "center", size, ink, "700");
       }
     }
     richText(ctx, b.labels[i], cx, bottom + 28, "center", small && n > 3 ? 16 : 18, ink, "700");

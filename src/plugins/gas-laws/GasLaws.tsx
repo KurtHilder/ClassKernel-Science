@@ -13,7 +13,7 @@ import { formatFixed, formatNumber } from "../numbers";
 import { enterFullscreen, restoreWindow } from "../../lib/teachingWindow";
 import Icon from "../../components/Icon";
 import Segmented from "../../components/Segmented";
-import { printCanvas, seededRandom, sizeCanvas } from "../shared/canvas";
+import { isNarrow, printCanvas, seededRandom, sizeCanvas } from "../shared/canvas";
 import { Memo, NumberField } from "../shared/SimControls";
 import TeacherMode, { TeacherReadout, TeacherSlider } from "../shared/TeacherMode";
 import { keep } from "../shared/useKept";
@@ -94,8 +94,9 @@ export default function GasLaws() {
     const look = lookOf(true);
     const scene = sceneRef.current && sizeCanvas(sceneRef.current, APP_W, APP_H, fit);
     if (scene) drawApparatus(scene, s.params, stateOf(s.params), particles.current, look);
-    const graph = graphRef.current && (fit ? sizeCanvas(graphRef.current, SMALL_W, SMALL_H, true) : sizeCanvas(graphRef.current, GRAPH_W, GRAPH_H, false));
-    if (graph) drawGraph(graph, graphData(), { ...look, values: s.options.values }, fit);
+    const small = fit || isNarrow(graphRef.current);
+    const graph = graphRef.current && (small ? sizeCanvas(graphRef.current, SMALL_W, SMALL_H, fit) : sizeCanvas(graphRef.current, GRAPH_W, GRAPH_H, false));
+    if (graph) drawGraph(graph, graphData(), { ...look, values: s.options.values }, small);
   };
 
   // The particles keep moving; everything is redrawn each frame.

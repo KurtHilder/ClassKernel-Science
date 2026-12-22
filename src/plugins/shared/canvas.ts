@@ -36,6 +36,15 @@ export function sizeCanvas(canvas: HTMLCanvasElement, sceneW: number, sceneH: nu
   return ctx;
 }
 
+/**
+ * Whether a graph's box is too narrow for a graph drawn for a laptop, as on a
+ * phone: its lettering would be 4 or 5 pixels high. The graph then takes the
+ * shape it has in teacher mode's side sheet, where the lettering is bigger.
+ */
+export function isNarrow(canvas: HTMLCanvasElement | null): boolean {
+  return (canvas?.parentElement?.clientWidth ?? Infinity) < 560;
+}
+
 /** A white canvas of `sceneW × sceneH` scene units at `scale` pixels a unit, for saving. */
 export function printCanvas(sceneW: number, sceneH: number, scale: number): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } {
   const canvas = document.createElement("canvas");
@@ -81,6 +90,12 @@ export function text(ctx: CanvasRenderingContext2D, s: string, x: number, y: num
   ctx.textAlign = align;
   ctx.textBaseline = "middle";
   ctx.fillText(s, x, y);
+}
+
+/** The width of the widest of these labels in this size, scene units: the room a graph's numbers need. */
+export function widest(ctx: CanvasRenderingContext2D, labels: string[], size: number): number {
+  ctx.font = `400 ${size}px ${FONT}`;
+  return Math.max(0, ...labels.map((s) => ctx.measureText(s).width));
 }
 
 /**

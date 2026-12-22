@@ -7,6 +7,7 @@ import { enterFullscreen, restoreWindow } from "../../lib/teachingWindow";
 import Icon from "../../components/Icon";
 import Segmented from "../../components/Segmented";
 import TeacherMode, { TeacherReadout, TeacherSlider } from "../shared/TeacherMode";
+import { useTouchDrag } from "../shared/useTouchDrag";
 import { APP_H, APP_W, Across, END_VIEW, GRAPH_H, GRAPH_W, drawApparatus, drawGraphs } from "./drawing";
 import { GenParams, Kind, StartPlane, angleStep, degrees, drive, driveOmega, flux, fluxRate, outputEmf, peakEmf, position, sample, turned } from "./generator";
 import { GenOptions, GenState, GraphAxis, useGenerator } from "./generatorStore";
@@ -303,6 +304,7 @@ export default function GeneratorView() {
     const st = useGenerator.getState();
     st.advance(st.theta, st.t, 0, []);
   };
+  useTouchDrag(appRef, () => hand.current !== null, onPointerUp, classView);
 
   // ---------- actions ----------
 

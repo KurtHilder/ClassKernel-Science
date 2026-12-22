@@ -112,6 +112,23 @@ Faraday's Law, in `stopwatchStore.ts`, `refractionStore.ts`, `gasStore.ts` and `
 line (`keep`) in each one's view. The end of the Tilt Meter's description in `registry.ts` is this site's too. If a sync
 touches those lines, keep them, and run those tests.
 
+On a phone, one finger scrolls the page from a picture and two zoom in on it, while a finger on something that can be
+dragged moves that alone. `src/plugins/shared/useTouchDrag.ts` does it and is this site's own; the lines that use it,
+one in each tool, are in `EnergyTrack.tsx`, `MolecularShape.tsx`, `GeneratorView.tsx`, `FieldsView.tsx`,
+`ParticleModel.tsx`, `InductionView.tsx`, `CircuitBuilder.tsx` and `Refraction.tsx` (there with `aiming` and
+`twoFingers`). In place of ClassKernel's `touch-action: none`, the pictures have no rule of their own, but for
+`.ms-model`, `.cb-canvas` and `.tm-picture-box canvas` in `teacher-mode.css`; and `onRingClick` in `InductionView.tsx`
+and `onLevelsClick` in `PhotoelectricView.tsx` answer a click, not the first touch. A new tool with something to drag
+needs the hook as well. Their tests are *fingers on the pictures* in `e2e/phone.e2e.ts`. If a sync touches those lines,
+keep them, and run those tests.
+
+In a box narrower than 560 pixels, seven graphs take the compact shape they have in teacher mode, with bigger lettering:
+`isNarrow` in `src/plugins/shared/canvas.ts`, and `small` in the `draw` of `EnergyTrack.tsx`, `MotorView.tsx`,
+`Refraction.tsx`, `WaveMachine.tsx`, `LimitingReactants.tsx`, `GasLaws.tsx` and `MolecularShape.tsx`. So that nothing
+overlaps there, `motor/drawing.ts` and `limiting/drawing.ts` measure their numbers (`widest`), and the hint in
+`gas-laws/drawing.ts` keeps clear of the axis. Their test is *the graphs take their compact shape* in
+`e2e/phone.e2e.ts`. If a sync touches those lines, keep them, and run that test.
+
 Everything else in ClassKernel (`src-tauri/`, the class pages in `src/components/` and `src/lib/`, `src/App.tsx`,
 `src/hooks/`, the rest of the user guide) was deleted on purpose and should stay deleted.
 

@@ -9,6 +9,7 @@ import Segmented from "../../components/Segmented";
 import { printCanvas, sizeCanvas } from "../shared/canvas";
 import { NumberField } from "../shared/SimControls";
 import TeacherMode, { TeacherButton, TeacherReadout, TeacherSlider } from "../shared/TeacherMode";
+import { useTouchDrag } from "../shared/useTouchDrag";
 import {
   GRAPH_H,
   GRAPH_W,
@@ -327,6 +328,7 @@ export default function ParticleModel() {
     drag.current = null;
     setGrabbing(false);
   };
+  useTouchDrag(sceneRef, () => drag.current !== null, endDrag, classView);
 
   // ---------- what to show ----------
 

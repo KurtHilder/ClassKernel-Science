@@ -11,9 +11,10 @@ import { formatFixed, formatNumber } from "../numbers";
 import { enterFullscreen, restoreWindow } from "../../lib/teachingWindow";
 import Icon from "../../components/Icon";
 import Segmented from "../../components/Segmented";
-import { printCanvas, sizeCanvas } from "../shared/canvas";
+import { isNarrow, printCanvas, sizeCanvas } from "../shared/canvas";
 import { Memo, NumberField, Sub } from "../shared/SimControls";
 import TeacherMode, { TeacherReadout, TeacherSlider } from "../shared/TeacherMode";
+import { useTouchDrag } from "../shared/useTouchDrag";
 import { Grade, LENGTH, LIMITS, PRESETS, PresetId, Run, Track, energiesOf, frictionOf, makeTrack, memo, signed, startRun, step } from "./trackModel";
 import { APP_H, APP_W, GRAPH_H, GRAPH_W, Look, SMALL_H, SMALL_W, drawGraph, drawScene, fromScene, graphName, handleAt, sx, sy } from "./drawing";
 import { GraphKind, useTrack } from "./trackStore";
@@ -100,8 +101,9 @@ export default function EnergyTrack() {
     const look = lookOf(true);
     const scene = sceneRef.current && sizeCanvas(sceneRef.current, APP_W, APP_H, fit);
     if (scene) drawScene(scene, s.params, track, runRef.current, look);
-    const graph = graphRef.current && (fit ? sizeCanvas(graphRef.current, SMALL_W, SMALL_H, true) : sizeCanvas(graphRef.current, GRAPH_W, GRAPH_H, false));
-    if (graph) drawGraph(graph, { kind: s.options.graph, p: s.params, track, run: runRef.current }, { ...look, values: s.options.values }, fit);
+    const small = fit || isNarrow(graphRef.current);
+    const graph = graphRef.current && (small ? sizeCanvas(graphRef.current, SMALL_W, SMALL_H, fit) : sizeCanvas(graphRef.current, GRAPH_W, GRAPH_H, false));
+    if (graph) drawGraph(graph, { kind: s.options.graph, p: s.params, track, run: runRef.current }, { ...look, values: s.options.values }, small);
   };
 
   // The cart moves while running; the readouts follow a few times a second.
@@ -164,6 +166,7 @@ export default function EnergyTrack() {
   const onUp = () => {
     drag.current = null;
   };
+  useTouchDrag(sceneRef, () => drag.current !== null, onUp, classView);
 
   // ---------- actions ----------
 

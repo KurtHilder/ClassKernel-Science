@@ -11,10 +11,11 @@ import { formatFixed, formatNumber } from "../numbers";
 import { enterFullscreen, restoreWindow } from "../../lib/teachingWindow";
 import Icon from "../../components/Icon";
 import Segmented from "../../components/Segmented";
-import { printCanvas, sizeCanvas } from "../shared/canvas";
+import { isNarrow, printCanvas, sizeCanvas } from "../shared/canvas";
 import { Memo, MemoStep, NumberField, Sub } from "../shared/SimControls";
 import TeacherMode, { TeacherReadout, TeacherSlider } from "../shared/TeacherMode";
 import { keep } from "../shared/useKept";
+import { useTouchDrag } from "../shared/useTouchDrag";
 import { BlockWay, COLOURS, MEDIA, SETUPS, Setup, blockAngles, blockGradient, blockMemo, criticalAngle, fibreMemo, fibreOf, flatMemo, mediumById, prismMemo, reflectance, snell } from "./optics";
 import { APP_H, APP_W, BLOCK_O, FLAT_O, GRAPH_H, GRAPH_W, Look, SMALL_H, SMALL_W, angleFrom, drawGraph, drawScene, graphTitle, prismDeviations } from "./drawing";
 import { FlatGraph, LIMITS, MAX_READINGS, RefractionParams, useRefraction } from "./refractionStore";
@@ -82,7 +83,8 @@ export default function Refraction() {
   const graphRef = useRef<HTMLCanvasElement | null>(null);
   const classViewRef = useRef(classView);
   classViewRef.current = classView;
-  const dragging = useRef(false);
+  /** While the ray is being aimed: the angles from before the press, until the finger or the mouse has moved. */
+  const aiming = useRef<{ undo: { angle: number; blockAngle: number } | null } | null>(null);
 
   const lookOf = (screen: boolean): Look => ({ screen, question: useRefraction.getState().options.question });
 
@@ -92,8 +94,9 @@ export default function Refraction() {
     const look = lookOf(true);
     const scene = sceneRef.current && sizeCanvas(sceneRef.current, APP_W, APP_H, fit);
     if (scene) drawScene(scene, s.params, look);
-    const graph = graphRef.current && (fit ? sizeCanvas(graphRef.current, SMALL_W, SMALL_H, true) : sizeCanvas(graphRef.current, GRAPH_W, GRAPH_H, false));
-    if (graph) drawGraph(graph, { p: s.params, o: s.options, readings: s.readings }, { ...look, values: s.options.values }, fit);
+    const small = fit || isNarrow(graphRef.current);
+    const graph = graphRef.current && (small ? sizeCanvas(graphRef.current, SMALL_W, SMALL_H, fit) : sizeCanvas(graphRef.current, GRAPH_W, GRAPH_H, false));
+    if (graph) drawGraph(graph, { p: s.params, o: s.options, readings: s.readings }, { ...look, values: s.options.values }, small);
   }, []);
 
   // Redrawn when anything changes, and when the boxes change size.
@@ -128,17 +131,25 @@ export default function Refraction() {
     return true;
   };
   const onDown = (e: PointerEvent<HTMLCanvasElement>) => {
+    if (aiming.current && !e.isPrimary) return;
+    const { angle, blockAngle } = useRefraction.getState().params;
     if (aim(e)) {
-      dragging.current = true;
+      aiming.current = { undo: { angle, blockAngle } };
       e.currentTarget.setPointerCapture(e.pointerId);
     }
   };
   const onMove = (e: PointerEvent<HTMLCanvasElement>) => {
-    if (dragging.current) aim(e);
+    if (aiming.current && aim(e)) aiming.current.undo = null;
   };
   const onUp = () => {
-    dragging.current = false;
+    aiming.current = null;
   };
+  // Two fingers that zoom don't aim: the first one's press is taken back.
+  const twoFingers = () => {
+    if (aiming.current?.undo) st.setParams(aiming.current.undo);
+    aiming.current = null;
+  };
+  useTouchDrag(sceneRef, () => aiming.current !== null, twoFingers, classView);
 
   // ---------- actions ----------
 

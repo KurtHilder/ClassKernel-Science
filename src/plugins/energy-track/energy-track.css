@@ -1,8 +1,6 @@
 /* Energy on a Track (EnergyTrack.tsx). */
 .et-graph-picker { margin: 2px 0 -4px; }
 .energy-track .seg { flex-wrap: wrap; }
-/* The track's points and the cart are dragged, so the page mustn't scroll instead. */
-.et-scene { touch-action: none; }
 .et-working { margin: 12px 0; }
 .et-working summary { cursor: pointer; font-weight: 600; font-size: 14px; margin-bottom: 8px; }
 .et-ask { margin: 0 0 10px; padding-left: 18px; font-size: 13px; line-height: 1.5; }

@@ -24,7 +24,7 @@
 .fi-tm { width: 100%; height: 100%; min-height: 0; container-type: size; }
 .fi-tm-row { width: 100%; height: 100%; display: flex; gap: 12px; }
 .fi-tm-box { min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; }
-.fi-tm-box > canvas { display: block; background: #fff; border-radius: var(--md-shape-s); touch-action: none; }
+.fi-tm-box > canvas { display: block; background: #fff; border-radius: var(--md-shape-s); }
 .fi-tm-board { flex: 1.45 1 0; }
 .fi-tm-graphs { flex: 0.75 1 0; }
 @container (aspect-ratio < 1.3) {

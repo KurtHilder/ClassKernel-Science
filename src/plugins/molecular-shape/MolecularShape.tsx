@@ -11,9 +11,10 @@ import { canvasToPng, mm } from "../png";
 import { enterFullscreen, restoreWindow } from "../../lib/teachingWindow";
 import Icon from "../../components/Icon";
 import Segmented from "../../components/Segmented";
-import { printCanvas, sizeCanvas } from "../shared/canvas";
+import { isNarrow, printCanvas, sizeCanvas } from "../shared/canvas";
 import { Memo, NumberField } from "../shared/SimControls";
 import TeacherMode, { TeacherReadout, TeacherSlider } from "../shared/TeacherMode";
+import { useTouchDrag } from "../shared/useTouchDrag";
 import { MOLECULES, Model, maxLone, memo, modelOf, modelOfBuilt, moleculeById, plainFormula, shapeWords } from "./vsepr";
 import { APP_H, APP_W, GRAPH_H, GRAPH_W, Look, ModelView, SMALL_H, SMALL_W, START_VIEW, drawChart, drawModel } from "./drawing";
 import { ShapeMode, useShape } from "./shapeStore";
@@ -76,8 +77,9 @@ export default function MolecularShape() {
     const look = lookOf(true);
     const scene = sceneRef.current && sizeCanvas(sceneRef.current, APP_W, APP_H, fit);
     if (scene) drawModel(scene, mm2, view.current, look);
-    const chart = chartRef.current && (fit ? sizeCanvas(chartRef.current, SMALL_W, SMALL_H, true) : sizeCanvas(chartRef.current, GRAPH_W, GRAPH_H, false));
-    if (chart) drawChart(chart, mm2, look, fit);
+    const small = fit || isNarrow(chartRef.current);
+    const chart = chartRef.current && (small ? sizeCanvas(chartRef.current, SMALL_W, SMALL_H, fit) : sizeCanvas(chartRef.current, GRAPH_W, GRAPH_H, false));
+    if (chart) drawChart(chart, mm2, look, small);
   };
 
   // The model turns while Spin is on (and isn't being dragged); redrawn each frame.
@@ -112,6 +114,7 @@ export default function MolecularShape() {
   const onUp = () => {
     drag.current = null;
   };
+  useTouchDrag(sceneRef, () => drag.current !== null, onUp, classView);
   const resetView = () => {
     view.current = { ...START_VIEW };
   };
