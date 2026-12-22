@@ -70,6 +70,12 @@ controls and the **Time** reading in `CollisionsView.tsx`, and the sketch's time
 **Time** reading in `InductionView.tsx`. Their tests are the collisions' *choosing the moment* and the drop's *step it
 a millisecond at a time* in `e2e/tools.e2e.ts`. If a sync touches those lines, keep them, and run those tests.
 
+Six simulations draw only when something has changed, not 60 times a second. `src/plugins/shared/useRedraw.ts` does it
+and is this site's own, with `e2e/redraw.e2e.ts`; the lines that use it (`redraw`) are in `EnergyTrack.tsx`,
+`MotorView.tsx`, `WaveMachine.tsx`, `InductionView.tsx`, and `MolecularShape.tsx` and `GasLaws.tsx`, where
+`drawPicture` lets the graph rest while the model turns or the particles move. A new line there that changes the picture
+without a render needs a `redraw.mark()`. If a sync touches those lines, keep them, and run those tests.
+
 The test timer counts each phase from the end of the one before, carries on after a reload, and sets its chime up in the
 **Start** tap. The lines that do it are this site's: `tick`, `phaseEnds` and `isTimer` in
 `src/plugins/test-timer/timer.ts`, everything outside the actions in `timerStore.ts` (with `changed` and `keep` in

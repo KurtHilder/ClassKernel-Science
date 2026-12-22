@@ -8,6 +8,7 @@ import Icon from "../../components/Icon";
 import Segmented from "../../components/Segmented";
 import { printCanvas, sizeCanvas } from "../shared/canvas";
 import { NumberField } from "../shared/SimControls";
+import { useRedraw } from "../shared/useRedraw";
 import TeacherMode, { TeacherReadout, TeacherSlider } from "../shared/TeacherMode";
 import TimeControls, { useStepKeys } from "../shared/TimeControls";
 import { stepTime } from "../shared/timeSteps";
@@ -129,8 +130,7 @@ export default function InductionView() {
   const resultsRef = useRef<HTMLCanvasElement | null>(null);
   const classViewRef = useRef(classView);
   classViewRef.current = classView;
-  const dirty = useRef(true);
-  dirty.current = true;
+  const redraw = useRedraw(pictureRef, graphRef, resultsRef);
 
   // ---------- EM-04's moving magnet ----------
   const push = useRef({ x: -PUSH_FAR, v: 0, emf: 0, needle: 0, clock: 0 });
@@ -163,12 +163,6 @@ export default function InductionView() {
   const ringTrace = useRef<Array<[number, number, number]>>([]);
   const ringEpisode = useRef<Episode | null>(null);
   const [closed, setClosed] = useState(false);
-
-  useEffect(() => {
-    const onResize = () => (dirty.current = true);
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
-  }, []);
 
   /** The coil as chosen on the slider now. */
   const currentCoil = () => pushCoil(useInduction.getState().params.pushTurns);
@@ -365,7 +359,9 @@ export default function InductionView() {
           }
         }
       }
-      draw();
+      // The other two tabs' graphs run on with the clock, also while nothing else moves.
+      if (st.tab !== "drop" || (drop.current && !drop.current.paused)) redraw.mark();
+      if (redraw.due()) draw();
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);

@@ -15,6 +15,7 @@ import Icon from "../../components/Icon";
 import Segmented from "../../components/Segmented";
 import { isNarrow, printCanvas, seededRandom, sizeCanvas } from "../shared/canvas";
 import { Memo, NumberField } from "../shared/SimControls";
+import { useRedraw } from "../shared/useRedraw";
 import TeacherMode, { TeacherReadout, TeacherSlider } from "../shared/TeacherMode";
 import { keep } from "../shared/useKept";
 import { CONSTANT_NAME, GraphKind, KELVIN, LAWS, LIMITS, Law, constantOf, graphAxes, heldSame, memo, stateOf, unfair } from "./gasModel";
@@ -75,6 +76,7 @@ export default function GasLaws() {
   const [busy, setBusy] = useState(false);
   const sceneRef = useRef<HTMLCanvasElement | null>(null);
   const graphRef = useRef<HTMLCanvasElement | null>(null);
+  const redraw = useRedraw(sceneRef, graphRef);
   const classViewRef = useRef(classView);
   classViewRef.current = classView;
   const particles = useRef<Particle[]>(startParticles());
@@ -99,7 +101,14 @@ export default function GasLaws() {
     if (graph) drawGraph(graph, graphData(), { ...look, values: s.options.values }, small);
   };
 
-  // The particles keep moving; everything is redrawn each frame.
+  /** The syringe without the graph, which stays the same while the particles move. */
+  const drawPicture = () => {
+    const { params } = useGas.getState();
+    const scene = sceneRef.current && sizeCanvas(sceneRef.current, APP_W, APP_H, classViewRef.current);
+    if (scene) drawApparatus(scene, params, stateOf(params), particles.current, lookOf(true));
+  };
+
+  // The particles keep moving, while they show.
   useEffect(() => {
     let frame = 0;
     let last = performance.now();
@@ -110,7 +119,8 @@ export default function GasLaws() {
       const s = useGas.getState();
       const gs = stateOf(s.params);
       if (s.options.particles) stepParticles(particles.current, gs.T, gs.V, dt);
-      draw();
+      if (redraw.due()) draw();
+      else if (s.options.particles) drawPicture();
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);

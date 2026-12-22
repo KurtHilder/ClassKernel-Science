@@ -14,6 +14,7 @@ import Icon from "../../components/Icon";
 import Segmented from "../../components/Segmented";
 import { isNarrow, printCanvas, sizeCanvas } from "../shared/canvas";
 import { Memo, MemoStep, NumberField, Sub } from "../shared/SimControls";
+import { useRedraw } from "../shared/useRedraw";
 import TeacherMode, { TeacherReadout, TeacherSlider } from "../shared/TeacherMode";
 import TimeControls, { useStepKeys } from "../shared/TimeControls";
 import { stepTime } from "../shared/timeSteps";
@@ -98,6 +99,7 @@ export default function WaveMachine() {
   const [busy, setBusy] = useState(false);
   const sceneRef = useRef<HTMLCanvasElement | null>(null);
   const graphRef = useRef<HTMLCanvasElement | null>(null);
+  const redraw = useRedraw(sceneRef, graphRef);
   const stateRef = useRef<WaveState>(startState());
   const historyRef = useRef<Array<[number, number]>>([]);
   /** The run noted down every NOTE_EVERY seconds, since the start or the last change of setting, to step back through. */
@@ -194,8 +196,9 @@ export default function WaveMachine() {
           shown = now;
           setFrame((f) => f + 1);
         }
+        redraw.mark();
       }
-      draw();
+      if (redraw.due()) draw();
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
