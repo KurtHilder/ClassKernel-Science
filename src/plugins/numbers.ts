@@ -27,11 +27,13 @@ export function formatNumber(n: number, decimals = 2): string {
 /**
  * Like formatNumber, but keeping the trailing zeros — for a value whose
  * precision is the point. R² of exactly 1 is suspicious; "1,0000" reads as the
- * rounded figure it is.
+ * rounded figure it is. A small negative number that rounds to 0 loses its
+ * sign: "0,00", not "-0,00".
  */
 export function formatFixed(n: number, decimals: number): string {
   if (!Number.isFinite(n)) return "—";
-  const [whole, fraction] = n.toFixed(decimals).split(".");
+  const fixed = n.toFixed(decimals);
+  const [whole, fraction] = (Number(fixed) === 0 ? fixed.replace("-", "") : fixed).split(".");
   const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
   return fraction ? `${grouped},${fraction}` : grouped;
 }

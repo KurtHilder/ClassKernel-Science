@@ -328,7 +328,7 @@ function drawFibre(ctx: CanvasRenderingContext2D, p: RefractionParams, look: Loo
     richText(ctx, `θ = ${a1(f.wall)}`, firstHit[0] + 12, up ? F.axis - F.cladding - 18 : F.axis + F.cladding + 18, "left", 16, scr ? C.arc : INK, "700");
   }
   if (!q) {
-    const verdict = f.critical === null ? "The cladding is denser than the core: the light leaks out" : f.trapped ? "θ > θ_c: total internal reflection, so the light stays in" : "θ < θ_c: the light refracts out of the core and is lost";
+    const verdict = f.critical === null ? "The cladding isn't optically less dense than the core: the light leaks out" : f.trapped ? "θ > θ_c: total internal reflection, so the light stays in" : "θ < θ_c: the light refracts out of the core and is lost";
     richText(ctx, verdict, APP_W / 2, 470, "center", 19, scr ? (f.trapped ? C.fit : C.tir) : INK, "700");
     if (f.critical !== null) richText(ctx, `θ_c = ${a1(f.critical)}; light entering at up to ${a1(f.acceptance)} is kept in`, APP_W / 2, 504, "center", 15, scr ? C.dim : INK);
   }

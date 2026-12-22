@@ -222,7 +222,7 @@ export default function Refraction() {
     ];
     now =
       f.critical === null
-        ? "The cladding is optically denser than the core, so there is no critical angle: the light refracts straight out of the core."
+        ? "The cladding isn't optically less dense than the core, so there is no critical angle: the light leaks straight out of the core."
         : f.trapped
           ? `Inside the core the light meets the wall at ${deg(f.wall)}, more than the critical angle of ${deg(f.critical)}, so it is totally internally reflected each time it hits the wall: it zigzags all the way along.`
           : `Entering at ${deg(p.entry, 0)}, the light meets the wall at only ${deg(f.wall)}, less than the critical angle of ${deg(f.critical)}: it refracts out into the cladding and is lost. Light entering at up to ${deg(f.acceptance)} is kept in.`;

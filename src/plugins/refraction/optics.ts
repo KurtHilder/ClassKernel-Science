@@ -231,7 +231,7 @@ export function flatMemo(n1: number, n2: number, theta1: number): MemoStep[] {
     head: "The critical angle",
     lines:
       c === null
-        ? [`The light goes into an optically denser medium (n_2 ≥ n_1), so it always refracts: there is no critical angle.`]
+        ? ["The second medium isn't optically less dense (n_2 ≥ n_1), so there is no critical angle."]
         : [`sin θ_c = n_2/n_1 = ${n2d(n2)}/${n2d(n1)}, so θ_c = ${a1(c)}`, theta1 > c ? `θ_1 = ${a1(theta1)} is more than θ_c: total internal reflection.` : `θ_1 = ${a1(theta1)} is less than θ_c: the light refracts out (and some reflects).`],
   });
   return steps;
@@ -241,8 +241,9 @@ export function blockMemo(n: number, readings: BlockReading[]): MemoStep[] {
   const g = blockGradient(readings);
   const c = criticalAngle(n, 1)!;
   const steps: MemoStep[] = [];
-  if (readings.length) {
-    const r = readings[readings.length - 1];
+  // The last one taken at an angle: at 0° both sines are 0, and n can't be worked out from 0 ÷ 0.
+  const r = readings.filter((x) => x.glass > 0).pop();
+  if (r) {
     steps.push({
       head: "One reading",
       lines: [`n = sin θ_{air} / sin θ_{glass} = sin ${a1(r.air)} / sin ${a1(r.glass)} = ${formatNumber(Math.sin(rad(r.air)) / Math.sin(rad(r.glass)), 2)}`],
@@ -265,7 +266,7 @@ export function fibreMemo(entry: number, core: number, cladding: number): MemoSt
       head: "The critical angle",
       lines:
         f.critical === null
-          ? ["The cladding is optically denser than the core, so there is no critical angle: the light leaks out."]
+          ? ["The cladding isn't optically less dense than the core, so there is no critical angle: the light leaks out."]
           : [`sin θ_c = n_{cladding}/n_{core} = ${n2d(cladding)}/${n2d(core)}, so θ_c = ${a1(f.critical)}`, f.trapped ? `${a1(f.wall)} > θ_c: total internal reflection, every time. The light stays in.` : `${a1(f.wall)} < θ_c: the light refracts out into the cladding and is lost.`],
     },
   ];

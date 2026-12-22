@@ -46,6 +46,10 @@ the `catch` in `src/plugins/pitch-meter/PitchMeter.tsx`, the `catch` in `src/plu
 in `src/plugins/shared/SensorKit.tsx`, and `keepScreenOn` in `src/plugins/shared/sensors.ts`. Their tests are *nothing
 stays on* in `e2e/sensors.e2e.ts`. If a sync touches those lines, keep them, and run those tests.
 
+A small negative number that rounds to 0 is shown as "0,00", not "-0,00". The line that does it, in `formatFixed` in
+`src/plugins/numbers.ts`, is this site's; its test is *drops the minus sign* in `numbers.test.ts`. If a sync touches
+that line, keep it, and run that test.
+
 The tools have the site's own names and addresses (December 2026): `name` and `id` in `registry.ts`, such as
 **Circuits** at `#/circuits` for ClassKernel's **Circuit builder** at `#/circuit-builder`. `RENAMED_TOOLS` in
 `src/tools/routing.ts` forwards the old addresses. Their folders and code keep ClassKernel's names. If a sync touches
