@@ -1426,7 +1426,7 @@ least work first. A few steps depend on earlier ones, and those say so.
 None of these holds up phase 1.
 
 1. **HIGH-04:** Should typed work last until the tab is closed (my suggestion, safer on shared computers), or for
-   days?
+   days? **Answered:** until the tab is closed.
 2. **HIGH-05:** When a value is over the limit, should the box go to the nearest allowed value (my suggestion), or
    show a message? **Answered:** the nearest allowed value, and the Inclined Plane should go up to 90°.
 3. **HIGH-11:** Is it all right that a merge takes about 7 minutes to go live instead of 1? I think it's worth it.

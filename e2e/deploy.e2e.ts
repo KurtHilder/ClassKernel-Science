@@ -34,7 +34,7 @@ const nextName = (name: string) => name.replace(/\.(js|css)$/, "-next.$1");
 /** The next version of the site, as a deploy would replace the files. */
 function nextVersion(files: Files): Files {
   const names = Array.from(files.keys()).flatMap((file) => /^assets\/(.+\.(?:js|css))$/.exec(file)?.[1] ?? []);
-  const anyName = new RegExp(names.map((name) => name.replace(/[.$]/g, "\\$&")).join("|"), "g");
+  const anyName = new RegExp(names.map((name) => name.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")).join("|"), "g");
   return new Map(
     Array.from(files, ([file, body]): [string, Buffer] => {
       if (!/\.(html|js|css)$/.test(file)) return [file, body];
