@@ -227,6 +227,8 @@ function axes(p: SlopeParams) {
 }
 
 const BLOCK_H = 0.3;
+/** How long the applied force's arrow is drawn. */
+const FORCE_LENGTH = 0.75;
 
 /**
  * The pulley's centre and radius, in metres: at the top of the slope, its top level with the string. On a steep slope it
@@ -247,6 +249,25 @@ function onOuterFace(p: SlopeParams): boolean {
   return p.setup === "block" && p.force > 0 && Math.abs(p.forceAngle) > 70;
 }
 
+/** The side of the block that the applied force and its angle are on: 1 up the slope, −1 down it. */
+const forceSide = (p: SlopeParams) => ((p.forceDir === "up") === (p.forceAngle >= 0) ? 1 : -1);
+
+/**
+ * The applied force's arrow on a block at `x`: its end on the block, `aside` along the outer face if it acts there, and
+ * its free end. It is drawn as a pull from the leading face, or — tilted into the slope — as a push onto the trailing
+ * face; nearly straight in or out, on the outer face.
+ */
+function forceArrow(p: SlopeParams, x: number, aside = 0): { face: Spot; free: Spot } {
+  const { u, n } = axes(p);
+  const sign = p.forceDir === "up" ? 1 : -1;
+  const a = rad(p.forceAngle);
+  const d = { x: sign * u.x * Math.cos(a) + n.x * Math.sin(a), y: sign * u.y * Math.cos(a) + n.y * Math.sin(a) };
+  const at = onOuterFace(p) ? { u: aside, n: BLOCK_H } : { u: (forceSide(p) * BLOCK_LENGTH) / 2, n: BLOCK_H / 2 };
+  const face = { x: u.x * (x + at.u) + n.x * at.n, y: u.y * (x + at.u) + n.y * at.n };
+  const long = p.forceAngle >= 0 ? FORCE_LENGTH : -FORCE_LENGTH;
+  return { face, free: { x: face.x + d.x * long, y: face.y + d.y * long } };
+}
+
 /** Fit the slope (and the hanging mass's travel) into the sketch, or into the small one. */
 export function layoutFor(p: SlopeParams, small = false): Layout {
   const W = small ? SMALL_SKETCH_W : SKETCH_W;
@@ -259,7 +280,15 @@ export function layoutFor(p: SlopeParams, small = false): Layout {
     xs.push(c.x + c.r + HANG_BOX / 2 + 0.35);
     ys.push(-FLOOR - 0.1, c.y + c.r + 0.2);
   }
-  if (p.setup === "block" && p.force > 0) ys.push(p.length * u.y + (onOuterFace(p) ? 1.2 : 0.9));
+  if (p.setup === "block" && p.force > 0) {
+    ys.push(p.length * u.y + (onOuterFace(p) ? 1.2 : 0.9));
+    // The small sketch has no room to spare for the force's arrow on a block at either end of the slope.
+    if (small)
+      for (const { free } of [forceArrow(p, 0), forceArrow(p, p.length)]) {
+        xs.push(free.x);
+        ys.push(free.y);
+      }
+  }
   const w = Math.max(...xs) - Math.min(...xs);
   const h = Math.max(...ys) - Math.min(...ys);
   const margin = small ? 20 : 40;
@@ -404,8 +433,7 @@ export function drawSketch(ctx: CanvasRenderingContext2D, p: SlopeParams, m: Mot
   const centre = { x: foot.x + n.x * (BLOCK_H / 2), y: foot.y + n.y * (BLOCK_H / 2) };
   const corner = (along: number, out: number) => S(foot.x + u.x * along + n.x * out, foot.y + u.y * along + n.y * out);
   const hb = BLOCK_LENGTH / 2;
-  // The side of the block on which the applied force's angle is marked: 1 up the slope, −1 down it.
-  const side = (p.forceDir === "up") === (p.forceAngle >= 0) ? 1 : -1;
+  const side = forceSide(p);
   // On a steep slope a label beside the block moves out, so that it doesn't run over the slope or the string.
   const string = p.setup === "pulley" ? (BLOCK_H / 2) * L.scale : 0;
   const clear: Clear = (x, y, width) => (p.angle > 60 ? Math.min(x, b0.x + (b0.y - y - 9) / Math.tan(theta) - string - 10 - width / 2) : x);
@@ -511,27 +539,15 @@ export function drawSketch(ctx: CanvasRenderingContext2D, p: SlopeParams, m: Mot
   const vEnd = above(0.25 * Math.sign(m.v));
   if (moving) lines.push([vStart, vEnd]);
 
-  // The applied force: drawn as a pull from the leading face, or — tilted into
-  // the slope — as a push onto the trailing face; nearly straight in or out, on
-  // the outer face.
+  // The applied force. On the outer face it moves to one side when the normal force, which would lie on it, is drawn too.
   const applied = p.setup === "block" && p.force > 0;
-  const sign = p.forceDir === "up" ? 1 : -1;
-  const a = rad(p.forceAngle);
-  const d = { x: sign * u.x * Math.cos(a) + n.x * Math.sin(a), y: sign * u.y * Math.cos(a) + n.y * Math.sin(a) };
-  const len = 0.75;
-  const pulling = p.forceAngle >= 0;
-  // On the outer face it moves to one side when the normal force, which would lie on it, is drawn too.
-  const at = onOuterFace(p) ? { u: look.forces && screen ? side * 0.15 : 0, n: BLOCK_H / 2 } : { u: side * hb, n: 0 };
-  const face = { x: centre.x + u.x * at.u + n.x * at.n, y: centre.y + u.y * at.u + n.y * at.n };
-  const from = pulling ? face : { x: face.x - d.x * len, y: face.y - d.y * len };
-  const to = pulling ? { x: face.x + d.x * len, y: face.y + d.y * len } : face;
-  const A = S(from.x, from.y);
-  const B = S(to.x, to.y);
+  const { face, free } = forceArrow(p, m.x, look.forces && screen ? side * 0.15 : 0);
+  const O = S(face.x, face.y);
+  const ray = S(free.x, free.y);
+  const [A, B] = p.forceAngle >= 0 ? [O, ray] : [ray, O];
   // Its angle to the slope, at the face: between the arrow and a dashed line along the slope.
   const angled = applied && Math.abs(p.forceAngle) > 0.05;
-  const out = pulling ? 1 : -1;
-  const O = S(face.x, face.y);
-  const dash = S(face.x + u.x * sign * len * out, face.y + u.y * sign * len * out);
+  const dash = S(face.x + u.x * side * FORCE_LENGTH, face.y + u.y * side * FORCE_LENGTH);
   if (applied) lines.push([A, B]);
   if (angled) lines.push([O, dash]);
 
@@ -561,7 +577,6 @@ export function drawSketch(ctx: CanvasRenderingContext2D, p: SlopeParams, m: Mot
   if (applied) {
     const colour = screen ? COLOURS.applied : ink;
     arrow(ctx, A.x, A.y, B.x, B.y, colour, { width: 3 });
-    const ray = pulling ? B : A;
     if (angled) {
       ctx.strokeStyle = ink;
       ctx.lineWidth = 1.2;
@@ -587,15 +602,15 @@ export function drawSketch(ctx: CanvasRenderingContext2D, p: SlopeParams, m: Mot
       // Between the arrow and the dashed line, beside the arc; on a phone further out if they are too close together there.
       const spot = (by: number) => ({ x: O.x + Math.cos(mid) * (r + by), y: O.y + Math.sin(mid) * (r + by - 6) });
       let by = 20;
-      if (phone) while (r + by < len * L.scale + w && lines.some((l) => crosses(l, level(spot(by).x, spot(by).y, w, lesser)))) by += 3;
+      if (phone) while (r + by < FORCE_LENGTH * L.scale + w && lines.some((l) => crosses(l, level(spot(by).x, spot(by).y, w, lesser)))) by += 3;
       write(degrees, choose("angle", round(spot(by), w, lesser, 45), labels, lines, clearOf(lines), last), lesser, ink);
     }
     // The force's own label is just beyond the arrow's free end.
     const label = look.question ? "F" : `F = ${trim(p.force)} N`;
     const w = textWidth(ctx, label, 18);
-    const long = Math.hypot(B.x - A.x, B.y - A.y);
-    const y = ray.y + ((B.y - A.y) / long) * out * (10 + 18 * 0.6);
-    const x = clear(ray.x + ((B.x - A.x) / long) * out * (10 + w / 2), y, w);
+    const long = Math.hypot(ray.x - O.x, ray.y - O.y);
+    const y = ray.y + ((ray.y - O.y) / long) * (10 + 18 * 0.6);
+    const x = clear(ray.x + ((ray.x - O.x) / long) * (10 + w / 2), y, w);
     write(label, choose("F", round({ x, y }, w, 18), labels, lines, clearOf(lines), last), 18, colour);
   }
 

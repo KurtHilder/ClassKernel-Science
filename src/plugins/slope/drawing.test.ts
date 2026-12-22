@@ -110,6 +110,26 @@ describe.each([["phone", true], ["laptop", false]] as const)("the sketch on a %s
   });
 });
 
+it("on a phone the force's arrow is whole, with the block at either end of the slope", () => {
+  const whole = (p: SlopeParams) => {
+    const L = layoutFor(p, true);
+    const m = startMotion(p);
+    const points: Array<[number, number]> = [];
+    const canvas: Record<string | symbol, unknown> = { measureText: () => ({ width: 30 }) };
+    // The arrow is all that is drawn in its colour, purple.
+    canvas.moveTo = canvas.lineTo = (x: number, y: number) => canvas.strokeStyle === "#6a1b9a" && points.push([x, y]);
+    const ctx = new Proxy(canvas, { get: (c, key) => (key in c ? c[key] : () => undefined) }) as unknown as CanvasRenderingContext2D;
+    drawSketch(ctx, p, m, forces(p, m), L, { screen: true, angleValue: true, forces: false, velocity: false, labels: "symbols", question: false });
+    expect(points.length).toBeGreaterThan(3);
+    return points.every(([x, y]) => x > 0 && y > 0 && x < L.w && y < L.h);
+  };
+  const cut: string[] = [];
+  for (const slope of slopes())
+    if (slope.setup === "block" && slope.force)
+      for (const length of [1, 4, 20]) for (const start of [0, length]) if (!whole({ ...slope, length, start })) cut.push(`${named(slope)}, ${length} m, at ${start} m`);
+  expect(cut).toEqual([]);
+});
+
 describe.each(["symbols", "words"] as const)("the labels of the force diagrams, in %s", (style) => {
   // Two forces can point the same way: on a flat surface, for one, F_g and F_g cos θ do.
   it.each(["page", "block", "resolved", "hanging"] as const)("lie clear of each other: %s", (which) => {
