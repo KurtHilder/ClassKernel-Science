@@ -1036,7 +1036,7 @@ These need no work. They're listed so that nobody has to check them again.
   - **Check it:** On an iPhone, start the Tilt Meter, go back while it asks, then allow. The screen still goes dark as
     usual.
 
-- [ ] **POL-16: The Fullscreen buttons do nothing on an iPhone** (Small, tried without an iPhone, shared code)
+- [x] **POL-16: The Fullscreen buttons do nothing on an iPhone** (Small, tried without an iPhone, shared code)
   - **Where:** `src/plugins/clock/ClockView.tsx:138-143`, `src/plugins/stopwatch/StopwatchView.tsx:193-198`,
     `src/plugins/test-timer/TestTimer.tsx:156-161`
   - **Problem:** An iPhone's browser doesn't let a page fill the screen, so the button does nothing. When a browser
@@ -1058,8 +1058,12 @@ These need no work. They're listed so that nobody has to check them again.
     ```
 
   - **Check it:** On an iPhone the button is gone. On a laptop it still fills the screen.
+  - **Done:** as above, except that the button goes by `document.fullscreenEnabled`, so it's also left out where another
+    site shows this one in a frame that may not fill the screen. An iPad older than iPadOS 16.4 doesn't know the command
+    by this name either, so the button is gone there too. The browser tests are in `e2e/older-browsers.e2e.ts`. Not yet
+    tried on an iPhone.
 
-- [ ] **POL-17: On older iPads, eight pictures don't finish drawing** (Small, tried without an iPad)
+- [x] **POL-17: On older iPads, eight pictures don't finish drawing** (Small, tried without an iPad)
   - **Where:** the `drawing.ts` files of 13 simulations, which call `ctx.roundRect` 26 times; the fix is imported at
     `src/main.tsx:19`
   - **Problem:** Safari before version 16 (iOS 15) has no `roundRect`. With that command taken away in Chromium,
@@ -1084,6 +1088,9 @@ These need no work. They're listed so that nobody has to check them again.
   - **Watch out for:** Those iPads can't read `color-mix()` either, which the styles use for some colours (Safari 16.2
     and later), so parts of the site will look plainer. I haven't seen it on a real one.
   - **Check it:** With `roundRect` deleted before the page loads, all 36 tools draw without errors.
+  - **Done:** as above; a browser test in `e2e/older-browsers.e2e.ts` does what "Check it" says. The 200 rounded boxes
+    that I found the tools drawing come out the same as with the browser's own command, dot for dot. Not tried on an
+    older iPad.
 
 - [ ] **POL-18: Resizing the window fills the error log in three simulations** (Small, tried, shared code)
   - **Where:** `src/plugins/circuit-builder/CircuitBuilder.tsx:354`,

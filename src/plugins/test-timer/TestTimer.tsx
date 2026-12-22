@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useAppPick } from "../../store/appStore";
 import { TimerDisplay, TimerPreset } from "../../lib/types";
+import { canFullscreen, toggleFullscreen } from "../../lib/fullscreen";
 import { currentTimeZone } from "../../lib/time";
 import { formatNumber } from "../numbers";
 import DecimalInput from "../shared/DecimalInput";
@@ -153,13 +154,6 @@ export default function TestTimer() {
       return;
     }
     startTimer(list, display, chimeOn);
-  };
-
-  const toggleFullscreen = () => {
-    const el = rootRef.current;
-    if (!el) return;
-    if (document.fullscreenElement) void document.exitFullscreen();
-    else void el.requestFullscreen?.();
   };
 
   const applyPreset = (name: string) => {
@@ -338,9 +332,11 @@ export default function TestTimer() {
         <button onClick={skip} disabled={finished}>
           <Icon name="skip_next" size={20} /> {phase < phases.length - 1 ? "Skip phase" : "End"}
         </button>
-        <button onClick={toggleFullscreen}>
-          <Icon name="fullscreen" size={20} /> Fullscreen
-        </button>
+        {canFullscreen() && (
+          <button onClick={() => void toggleFullscreen(rootRef.current)}>
+            <Icon name="fullscreen" size={20} /> Fullscreen
+          </button>
+        )}
         <button className="danger" onClick={stop}>
           <Icon name="stop_circle" size={20} /> Stop
         </button>

@@ -6,6 +6,8 @@ import { initTheme } from "./store/theme";
 import { startPwa } from "./tools/pwa";
 import { startPhoneHelpers } from "./tools/phone";
 import { startAnalytics } from "./tools/analytics";
+// Rounded corners in the pictures, for a browser without them (an older iPad).
+import "./lib/roundRect";
 // Roboto, bundled rather than fetched from a font service: the three weights
 // the site uses, Latin and Latin Extended only.
 import "@fontsource/roboto/latin-400.css";
