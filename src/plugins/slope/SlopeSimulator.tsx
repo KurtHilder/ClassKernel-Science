@@ -15,6 +15,7 @@ import {
   GRAPH_H,
   GRAPH_W,
   LabelStyle,
+  LastPlaces,
   Layout,
   SKETCH_H,
   SKETCH_W,
@@ -177,6 +178,7 @@ export default function SlopeSimulator() {
   // ---------- the loop ----------
 
   const layout = useRef<Layout | null>(null);
+  const places = useRef<LastPlaces>(new Map());
   const classViewNow = useRef(false);
   classViewNow.current = classView;
   const dirty = useRef(true);
@@ -241,14 +243,15 @@ export default function SlopeSimulator() {
       const fit = teacher || !window.matchMedia(NARROW).matches;
       const sketch = sketchRef.current && (small ? sizeCanvas(sketchRef.current, SMALL_SKETCH_W, SMALL_SKETCH_H, fit) : sizeCanvas(sketchRef.current, SKETCH_W, SKETCH_H, fit));
       if (sketch) {
-        drawSketch(sketch, st.params, st.motion, fNow, layout.current, {
+        const look = {
           screen: true,
           angleValue: st.options.angleValue,
           forces: st.options.forcesInPicture,
           velocity: st.options.velocity,
           labels: st.options.labels,
           question: st.options.question,
-        });
+        };
+        drawSketch(sketch, st.params, st.motion, fNow, layout.current, look, places.current);
       }
       const fbdLook = { screen: true, labels: st.options.labels, sizes: st.options.sizes && !st.options.question };
       if (teacher) {

@@ -88,11 +88,11 @@ that do it are this site's: everything with `small` or `SMALL_` in `drawing.ts` 
 `collisions/`, `generator/` and `reaction-rates/`, with a rule for 579 pixels at the end of the last three's `.css`;
 `onPhone` in `motion-graph/motion.ts`; and `phone` in `titration/PhGraph.tsx` and `Apparatus.tsx`. `both` in
 `GeneratorView.tsx` also gives the generator the whole width on a tablet. On every screen, the Inclined Plane's labels
-keep clear of each other and of the picture's edge (`keepIn`, `labelAt` and `taken` in `slope/drawing.ts`), and so do
-the notes on the pH graph (`titration/notes.ts`). `shared/usePhone.ts`, `shared/writing.fixture.ts`,
+keep clear of each other and of the picture's edge (`placesRound`, `choose` and `placeLabel` in `slope/drawing.ts`), and
+so do the notes on the pH graph (`titration/notes.ts`). `shared/usePhone.ts`, `shared/writing.fixture.ts`,
 `titration/notes.ts` and `e2e/lettering.e2e.ts` exist only here. Their tests are that last one, *on a phone* in each
-`drawing.test.ts` and in `motion.test.ts`, and `notes.test.ts`. If a sync touches those lines, keep them, and run those
-tests.
+`drawing.test.ts` and in `motion.test.ts`, *on a laptop* in `slope/drawing.test.ts`, and `notes.test.ts`. If a sync
+touches those lines, keep them, and run those tests.
 
 Plot Data reads "1 200", a true minus sign and "1,2E-3", outlines a reading that isn't a number, and tells one cell or
 one column copied from a spreadsheet from pairs of readings. The lines that do it are this site's: `parseReading`,

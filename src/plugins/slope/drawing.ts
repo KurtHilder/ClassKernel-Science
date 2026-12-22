@@ -122,29 +122,66 @@ function text(ctx: CanvasRenderingContext2D, s: string, x: number, y: number, al
 /** Where a label's middle goes, given where it would go and its width. */
 type Clear = (x: number, y: number, width: number) => number;
 
-/** A label placed just beyond a point in a direction (dx, dy), clear of it whichever way it points. Returns the room it takes. */
-function labelAt(ctx: CanvasRenderingContext2D, s: string, x: number, y: number, dx: number, dy: number, size: number, colour: string, clear: Clear, scene: Layout): Rect {
-  const w = textWidth(ctx, s, size);
-  const gap = 10;
-  let cx = x + dx * (gap + w / 2);
-  let cy = y + dy * (gap + size * 0.6);
-  cx = clear(cx, cy, w);
-  // Where the picture's edge pushes it back towards the point, it gives way sideways: over or under it, or beside it.
-  const [px, py] = keepIn(scene, cx, cy, w, size);
-  const over = size * 0.6 + 8;
-  const beside = w / 2 + gap;
-  if (px !== cx) cy += (dy > 0 ? 1 : -1) * Math.min(Math.abs(px - cx), Math.max(0, over - Math.abs(cy - y)));
-  if (py !== cy) cx += (dx > 0 ? 1 : -1) * Math.min(Math.abs(py - cy) * 5, Math.max(0, beside - Math.abs(cx - x)));
-  [cx, cy] = keepIn(scene, cx, cy, w, size);
-  text(ctx, s, cx, cy, "center", size, colour);
-  return { x0: cx - w / 2, y0: cy - size * 0.6, x1: cx + w / 2, y1: cy + size * 0.6 };
+type Spot = { x: number; y: number };
+type Line = [Spot, Spot];
+
+/** A place for a label: its middle, the room it takes (in a few boxes, if it is turned), and how far right of its first place and below it that is. */
+interface Place extends Spot {
+  room: Rect[];
+  right: number;
+  below: number;
 }
 
-/** The middle of a label `w` wide, moved if it has to be so that the whole label is in the picture. */
-function keepIn(scene: Layout, x: number, y: number, w: number, size: number): [number, number] {
-  const across = w / 2 + 6;
-  const up = size * 0.6 + 3;
-  return [Math.min(scene.w - across, Math.max(across, x)), Math.min(scene.h - up, Math.max(up, y))];
+const level = (x: number, y: number, w: number, size: number): Rect => ({ x0: x - w / 2, y0: y - size * 0.6, x1: x + w / 2, y1: y + size * 0.6 });
+
+/** Places for a level label `w` wide: the first one, then others up to `reach` from it, each with the whole label in the picture. */
+function placesRound(first: Spot, w: number, size: number, reach: number, scene: Layout): Place[] {
+  const at = (dx: number, dy: number): Place => {
+    const x = Math.min(scene.w - w / 2 - 6, Math.max(w / 2 + 6, first.x + dx));
+    const y = Math.min(scene.h - size * 0.6 - 3, Math.max(size * 0.6 + 3, first.y + dy));
+    return { x, y, room: [level(x, y, w, size)], right: x - first.x, below: y - first.y };
+  };
+  const places = [at(0, 0)];
+  for (let out = 9; out <= reach; out += 9) for (let k = 0; k < 16; k++) places.push(at(out * Math.cos((k * Math.PI) / 8), out * Math.sin((k * Math.PI) / 8)));
+  return places;
+}
+
+/** Whether a line goes through a box, or within 3 units of it. */
+function crosses([a, b]: Line, r: Rect): boolean {
+  let [from, to] = [0, 1];
+  for (const [start, by, low, high] of [[a.x, b.x - a.x, r.x0 - 3, r.x1 + 3], [a.y, b.y - a.y, r.y0 - 3, r.y1 + 3]]) {
+    if (!by && (start < low || start > high)) return false;
+    if (!by) continue;
+    from = Math.max(from, Math.min((low - start) / by, (high - start) / by));
+    to = Math.min(to, Math.max((low - start) / by, (high - start) / by));
+  }
+  return from < to;
+}
+
+/** Where each label was in the frame before, so that it doesn't hop about as the block moves. */
+export type LastPlaces = Map<string, { right: number; below: number }>;
+
+/**
+ * Where a label goes: in its first place if that is whole in the picture, on none of the other labels and across none of
+ * the lines in `free`; else in the best one, which is off the labels, across as few lines as it can be, and near both the
+ * first one and the one it had.
+ */
+function choose(name: string, places: Place[], labels: Rect[], lines: Line[], free: Line[], last: LastPlaces): Place {
+  const on = (p: Place) => labels.filter((q) => p.room.some((r) => overlaps(q, r))).length;
+  const across = (p: Place, some: Line[]) => some.filter((l) => p.room.some((r) => crosses(l, r))).length;
+  let [best] = places;
+  if (best.right || best.below || on(best) || across(best, free)) {
+    const was = last.get(name) ?? { right: 0, below: 0 };
+    let least = Infinity;
+    for (const p of places) {
+      const near = 0.15 * Math.hypot(p.right, p.below) + Math.min(8, 0.1 * Math.hypot(p.right - was.right, p.below - was.below));
+      if (near >= least) continue;
+      const cost = 100 * on(p) + 12 * across(p, lines) + near;
+      if (cost < least - 0.01) [best, least] = [p, cost];
+    }
+  }
+  last.set(name, best);
+  return best;
 }
 
 function arrow(ctx: CanvasRenderingContext2D, x1: number, y1: number, x2: number, y2: number, colour: string, opts: { width?: number; dashed?: boolean; head?: number } = {}) {
@@ -239,7 +276,7 @@ export function easeLayout(from: Layout, to: Layout, k: number): Layout {
   return { ...to, scale: from.scale + (to.scale - from.scale) * k, ox: from.ox + (to.ox - from.ox) * k, oy: from.oy + (to.oy - from.oy) * k };
 }
 
-export function drawSketch(ctx: CanvasRenderingContext2D, p: SlopeParams, m: Motion, f: Forces, L: Layout, look: SketchLook) {
+export function drawSketch(ctx: CanvasRenderingContext2D, p: SlopeParams, m: Motion, f: Forces, L: Layout, look: SketchLook, last: LastPlaces = new Map()) {
   const S = (x: number, y: number) => ({ x: L.ox + x * L.scale, y: L.oy - y * L.scale });
   const { u, n } = axes(p);
   const theta = rad(p.angle);
@@ -329,15 +366,38 @@ export function drawSketch(ctx: CanvasRenderingContext2D, p: SlopeParams, m: Mot
       ctx.setLineDash([]);
     }
   }
+  // What is in the picture, for the labels round the block to keep clear of: labels (the picture's edges count as such)
+  // and lines.
+  const labels: Rect[] = [
+    { x0: -L.w, y0: -L.h, x1: 2, y1: 2 * L.h },
+    { x0: L.w - 2, y0: -L.h, x1: 2 * L.w, y1: 2 * L.h },
+    { x0: -L.w, y0: -L.h, x1: 2 * L.w, y1: 2 },
+    { x0: -L.w, y0: L.h - 2, x1: 2 * L.w, y1: 2 * L.h },
+  ];
+  const lines: Line[] = [[benchL, benchR], [b0, b2], [b1, b2]];
   {
     const mid = theta / 2;
     const label = look.angleValue ? `${trim(p.angle, 1)}°` : "θ";
+    const w = textWidth(ctx, label, 18);
     const up = Math.sin(mid) * (arc + 16);
     const x = b0.x + Math.cos(mid) * (arc + 16) + 8;
     // Nothing strikes it through: on a nearly level slope it goes under the bench, on a steep one past the upright side.
-    const struck = b1.x > x - 5 && b1.x < x + textWidth(ctx, label, 18) + 5;
-    text(ctx, label, struck ? b1.x + 7 : x, up > 10 ? b0.y - up : b0.y + 24, "left", 18, ink);
+    const left = b1.x > x - 5 && b1.x < x + w + 5 ? b1.x + 7 : x;
+    const y = up > 10 ? b0.y - up : b0.y + 24;
+    text(ctx, label, left, y, "left", 18, ink);
+    // On a phone nothing goes right beside it, either: "20° 25°" would read as one.
+    labels.push(level(left + w / 2, y, w + (phone ? 16 : 0), 18));
   }
+  // The places round a label's first one: not inside the slope or behind it, where it would seem to be about the slope.
+  const behind = (q: Spot) => q.x > b0.x && q.y < b0.y && q.y > b0.y - (q.x - b0.x) * Math.tan(theta);
+  const round = (first: Spot, w: number, size: number, reach = 108) => placesRound(first, w, size, reach, L).filter((q, i) => !i || !behind(q));
+  /** Writes a label in its place, with some room on either side: "40 N 20°" is not one label. */
+  const write = (label: string, at: Place, size: number, colour: string) => {
+    text(ctx, label, at.x, at.y, "center", size, colour);
+    labels.push(...at.room.map((r) => ({ ...r, x0: r.x0 - 6, x1: r.x1 + 6 })));
+  };
+  // On a phone the writing is closer to the lines, so there a label's first place has to be clear of those, too.
+  const clearOf = (some: Line[]) => (phone ? some : []);
 
   // The block: a rectangle standing on the slope at m.x.
   const foot = { x: m.x * u.x, y: m.x * u.y };
@@ -401,7 +461,15 @@ export function drawSketch(ctx: CanvasRenderingContext2D, p: SlopeParams, m: Mot
     ctx.fillRect(hx, hangTop.y, box, box);
     ctx.lineWidth = 2;
     ctx.strokeRect(hx, hangTop.y, box, box);
-    text(ctx, `${trim(p.hangingMass)} kg`, hangTop.x + box / 2 + 8, hangTop.y + box / 2, "left", 17, ink);
+    // Beside it, and a little higher or lower while it passes the slope's angle.
+    const label = `${trim(p.hangingMass)} kg`;
+    const w = textWidth(ctx, label, 17);
+    const x = hangTop.x + box / 2 + 8 + w / 2;
+    const places = [0, 6, -6, 12, -12, 18, -18, 24, -24, 30, -30].map((below): Place => {
+      const y = hangTop.y + box / 2 + below;
+      return { x, y, room: [level(x, y, w, 17)], right: 0, below };
+    });
+    write(label, choose("hanging mass", places, labels, lines, [], last), 17, ink);
   }
 
   ctx.beginPath();
@@ -421,8 +489,7 @@ export function drawSketch(ctx: CanvasRenderingContext2D, p: SlopeParams, m: Mot
   const size = along ? Math.min(16, Math.max(phone ? 15 : 12, (16 * (block - 8)) / width)) : 16;
   // On a phone a long slope's block is small: a mass that would cover it is written over it instead, further down.
   const over = phone && (width * size) / 16 > block;
-  // What is written round the block, for the velocity's label to stay clear of.
-  const taken: Rect[] = [];
+  blockPts.forEach((q, i) => lines.push([q, blockPts[(i + 1) % 4]]));
   if (!over) {
     ctx.save();
     ctx.translate(bc.x, bc.y);
@@ -433,52 +500,79 @@ export function drawSketch(ctx: CanvasRenderingContext2D, p: SlopeParams, m: Mot
     const turn = along ? theta : 0;
     const w = long * Math.cos(turn) + size * 0.4 * Math.sin(turn);
     const h = long * Math.sin(turn) + size * 0.4 * Math.cos(turn);
-    taken.push({ x0: bc.x - w, y0: bc.y - h, x1: bc.x + w, y1: bc.y + h });
+    labels.push({ x0: bc.x - w, y0: bc.y - h, x1: bc.x + w, y1: bc.y + h });
   }
+  // The velocity's arrow, above the block: clear of a force on the outer face, and of its angle.
+  const moving = look.velocity && screen && Math.abs(m.v) > 1e-6;
+  const lift = BLOCK_H + 0.22 + (over ? 18 / L.scale : 0);
+  const aside = onOuterFace(p) ? -0.4 * side : 0;
+  const above = (d: number) => S((m.x + aside + d) * u.x + n.x * lift, (m.x + aside + d) * u.y + n.y * lift);
+  const vStart = above(-0.25 * Math.sign(m.v));
+  const vEnd = above(0.25 * Math.sign(m.v));
+  if (moving) lines.push([vStart, vEnd]);
 
   // The applied force: drawn as a pull from the leading face, or — tilted into
   // the slope — as a push onto the trailing face; nearly straight in or out, on
   // the outer face.
-  let forceLabel: Rect | null = null;
-  if (p.setup === "block" && p.force > 0) {
-    const sign = p.forceDir === "up" ? 1 : -1;
-    const a = rad(p.forceAngle);
-    const d = { x: sign * u.x * Math.cos(a) + n.x * Math.sin(a), y: sign * u.y * Math.cos(a) + n.y * Math.sin(a) };
-    const len = 0.75;
-    const pulling = p.forceAngle >= 0;
-    // On the outer face it moves to one side when the normal force, which would lie on it, is drawn too.
-    const at = onOuterFace(p) ? { u: look.forces && screen ? side * 0.15 : 0, n: BLOCK_H / 2 } : { u: side * hb, n: 0 };
-    const face = { x: centre.x + u.x * at.u + n.x * at.n, y: centre.y + u.y * at.u + n.y * at.n };
-    const from = pulling ? face : { x: face.x - d.x * len, y: face.y - d.y * len };
-    const to = pulling ? { x: face.x + d.x * len, y: face.y + d.y * len } : face;
-    const A = S(from.x, from.y);
-    const B = S(to.x, to.y);
+  const applied = p.setup === "block" && p.force > 0;
+  const sign = p.forceDir === "up" ? 1 : -1;
+  const a = rad(p.forceAngle);
+  const d = { x: sign * u.x * Math.cos(a) + n.x * Math.sin(a), y: sign * u.y * Math.cos(a) + n.y * Math.sin(a) };
+  const len = 0.75;
+  const pulling = p.forceAngle >= 0;
+  // On the outer face it moves to one side when the normal force, which would lie on it, is drawn too.
+  const at = onOuterFace(p) ? { u: look.forces && screen ? side * 0.15 : 0, n: BLOCK_H / 2 } : { u: side * hb, n: 0 };
+  const face = { x: centre.x + u.x * at.u + n.x * at.n, y: centre.y + u.y * at.u + n.y * at.n };
+  const from = pulling ? face : { x: face.x - d.x * len, y: face.y - d.y * len };
+  const to = pulling ? { x: face.x + d.x * len, y: face.y + d.y * len } : face;
+  const A = S(from.x, from.y);
+  const B = S(to.x, to.y);
+  // Its angle to the slope, at the face: between the arrow and a dashed line along the slope.
+  const angled = applied && Math.abs(p.forceAngle) > 0.05;
+  const out = pulling ? 1 : -1;
+  const O = S(face.x, face.y);
+  const dash = S(face.x + u.x * sign * len * out, face.y + u.y * sign * len * out);
+  if (applied) lines.push([A, B]);
+  if (angled) lines.push([O, dash]);
+
+  // Now the labels, those that have to stay the closest first. The mass over the block only slides along the slope: to
+  // one side if a force is drawn there, and further along if something else is.
+  if (over) {
+    const crossed = applied || (look.forces && screen);
+    const rise = (BLOCK_H / 2) * L.scale + 13;
+    const first = crossed ? -side * (width / 2 + 8) : 0;
+    const places = Array.from({ length: 41 }, (_, i): Place => {
+      const by = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 6 * side;
+      const [x, y] = [bc.x + u.x * (first + by) + n.x * rise, bc.y - u.y * (first + by) - n.y * rise];
+      // Four boxes along it, as it is turned.
+      const [across, high] = [(width / 8) * u.x + 7 * u.y, (width / 8) * u.y + 7 * u.x];
+      const room = [-0.375, -0.125, 0.125, 0.375].map((k) => [x + u.x * k * width, y - u.y * k * width]).map(([cx, cy]) => ({ x0: cx - across, y0: cy - high, x1: cx + across, y1: cy + high }));
+      return { x, y, room, right: u.x * by, below: -u.y * by };
+    });
+    const best = choose("mass", places, labels, lines, lines, last);
+    labels.push(...best.room);
+    ctx.save();
+    ctx.translate(best.x, best.y);
+    ctx.rotate(-theta);
+    text(ctx, mass, 0, 0, "center", 16, ink, "700");
+    ctx.restore();
+  }
+
+  if (applied) {
     const colour = screen ? COLOURS.applied : ink;
     arrow(ctx, A.x, A.y, B.x, B.y, colour, { width: 3 });
-    const label = look.question ? "F" : `F = ${trim(p.force)} N`;
-    const ux = (B.x - A.x) / Math.hypot(B.x - A.x, B.y - A.y);
-    const uy = (B.y - A.y) / Math.hypot(B.x - A.x, B.y - A.y);
-    if (pulling) forceLabel = labelAt(ctx, label, B.x, B.y, ux, uy, 18, colour, clear, L);
-    else forceLabel = labelAt(ctx, label, A.x, A.y, -ux, -uy, 18, colour, clear, L);
-    taken.push(forceLabel);
-    // On a phone the writing is closer to the arrow: the velocity's label stays off that, too.
-    if (phone) for (const k of [0, 0.25, 0.5, 0.75, 1]) taken.push({ x0: A.x + (B.x - A.x) * k - 4, y0: A.y + (B.y - A.y) * k - 4, x1: A.x + (B.x - A.x) * k + 4, y1: A.y + (B.y - A.y) * k + 4 });
-    if (Math.abs(p.forceAngle) > 0.05) {
-      // The angle to the slope, at the face: a dashed line along the slope and an arc.
-      const O = S(face.x, face.y);
-      const out = pulling ? 1 : -1;
-      const along = S(face.x + u.x * sign * len * out, face.y + u.y * sign * len * out);
-      const ray = pulling ? B : A;
+    const ray = pulling ? B : A;
+    if (angled) {
       ctx.strokeStyle = ink;
       ctx.lineWidth = 1.2;
       ctx.setLineDash([6, 5]);
       ctx.beginPath();
       ctx.moveTo(O.x, O.y);
-      ctx.lineTo(along.x, along.y);
+      ctx.lineTo(dash.x, dash.y);
       ctx.stroke();
       ctx.setLineDash([]);
       const r = 0.42 * L.scale;
-      let base = Math.atan2(along.y - O.y, along.x - O.x);
+      let base = Math.atan2(dash.y - O.y, dash.x - O.x);
       let tip = Math.atan2(ray.y - O.y, ray.x - O.x);
       if (Math.abs(tip - base) > Math.PI) {
         if (tip < base) tip += 2 * Math.PI;
@@ -490,29 +584,19 @@ export function drawSketch(ctx: CanvasRenderingContext2D, p: SlopeParams, m: Mot
       const mid = (base + tip) / 2;
       const degrees = `${trim(Math.abs(p.forceAngle), 1)}°`;
       const w = textWidth(ctx, degrees, lesser);
-      const [x, y] = keepIn(L, O.x + Math.cos(mid) * (r + 20), O.y + Math.sin(mid) * (r + 14), w, lesser);
-      text(ctx, degrees, x, y, "center", lesser, ink);
-      taken.push({ x0: x - w / 2, y0: y - lesser * 0.6, x1: x + w / 2, y1: y + lesser * 0.6 });
+      // Between the arrow and the dashed line, beside the arc; on a phone further out if they are too close together there.
+      const spot = (by: number) => ({ x: O.x + Math.cos(mid) * (r + by), y: O.y + Math.sin(mid) * (r + by - 6) });
+      let by = 20;
+      if (phone) while (r + by < len * L.scale + w && lines.some((l) => crosses(l, level(spot(by).x, spot(by).y, w, lesser)))) by += 3;
+      write(degrees, choose("angle", round(spot(by), w, lesser, 45), labels, lines, clearOf(lines), last), lesser, ink);
     }
-  }
-
-  if (over) {
-    // The mass over the block: to one side if a force is drawn there, and further along if that force's label is.
-    const crossed = (p.setup === "block" && p.force > 0) || (look.forces && screen);
-    const rise = (BLOCK_H / 2) * L.scale + 13;
-    const spot = (d: number) => ({ x: bc.x + u.x * d + n.x * rise, y: bc.y - u.y * d - n.y * rise });
-    const w = (width / 2) * u.x + 8 * u.y;
-    const h = (width / 2) * u.y + 8 * u.x;
-    let d = crossed ? -side * (width / 2 + 8) : 0;
-    for (let k = 0; k < 8 && forceLabel; k++, d -= side * 12) {
-      const { x, y } = spot(d);
-      if (!overlaps({ x0: x - w, y0: y - h, x1: x + w, y1: y + h }, forceLabel)) break;
-    }
-    ctx.save();
-    ctx.translate(spot(d).x, spot(d).y);
-    ctx.rotate(-theta);
-    text(ctx, mass, 0, 0, "center", 16, ink, "700");
-    ctx.restore();
+    // The force's own label is just beyond the arrow's free end.
+    const label = look.question ? "F" : `F = ${trim(p.force)} N`;
+    const w = textWidth(ctx, label, 18);
+    const long = Math.hypot(B.x - A.x, B.y - A.y);
+    const y = ray.y + ((B.y - A.y) / long) * out * (10 + 18 * 0.6);
+    const x = clear(ray.x + ((B.x - A.x) / long) * out * (10 + w / 2), y, w);
+    write(label, choose("F", round({ x, y }, w, 18), labels, lines, clearOf(lines), last), 18, colour);
   }
 
   // The forces on the block, from its centre (on screen, when asked).
@@ -529,30 +613,14 @@ export function drawSketch(ctx: CanvasRenderingContext2D, p: SlopeParams, m: Mot
     ctx.fill();
   }
 
-  // The velocity, above the block.
-  if (look.velocity && screen && Math.abs(m.v) > 1e-6) {
-    const lift = BLOCK_H + 0.22 + (over ? 18 / L.scale : 0);
-    // Clear of a force on the outer face, and of its angle.
-    const aside = onOuterFace(p) ? -0.4 * side : 0;
-    const along = (d: number) => S((m.x + aside + d) * u.x + n.x * lift, (m.x + aside + d) * u.y + n.y * lift);
-    const start = along(-0.25 * Math.sign(m.v));
-    const end = along(0.25 * Math.sign(m.v));
-    arrow(ctx, start.x, start.y, end.x, end.y, COLOURS.net, { width: 2.5, head: 11 });
+  // The velocity.
+  if (moving) {
+    arrow(ctx, vStart.x, vStart.y, vEnd.x, vEnd.y, COLOURS.net, { width: 2.5, head: 11 });
     if (!look.question) {
       const label = `v = ${n2(Math.abs(m.v))} m·s⁻¹`;
       const w = textWidth(ctx, label, lesser);
-      const half = lesser * 0.6;
-      const above = Math.min(start.y, end.y) - 18;
-      // On a steep slope it stays outside a mass written over the block, too.
-      const x = clear((start.x + end.x) / 2, above, w) - (over && p.angle > 40 ? w / 2 : 0);
-      // Where something is already, a step beside it (on a phone), else over it, or under it at the picture's top.
-      const wanted: Array<[number, number]> = [[x, above]];
-      if (phone) for (const by of [8, 16, 24, 32, 40]) wanted.push([x - by, above], [x + by, above]);
-      wanted.push(...taken.map((t): [number, number] => [x, Math.min(above, t.y0 - half - 3)]), ...taken.map((t): [number, number] => [x, t.y1 + half + 3]));
-      const spots = wanted.map(([sx, sy]) => keepIn(L, sx, sy, w, lesser));
-      const free = ([sx, sy]: [number, number]) => !taken.some((t) => overlaps({ x0: sx - w / 2, y0: sy - half, x1: sx + w / 2, y1: sy + half }, t));
-      const [vx, vy] = spots.find(free) ?? spots[0];
-      text(ctx, label, vx, vy, "center", lesser, COLOURS.net);
+      const y = Math.min(vStart.y, vEnd.y) - 18;
+      write(label, choose("v", round({ x: clear((vStart.x + vEnd.x) / 2, y, w), y }, w, lesser, 162), labels, lines, clearOf(lines), last), lesser, COLOURS.net);
     }
   }
 }
