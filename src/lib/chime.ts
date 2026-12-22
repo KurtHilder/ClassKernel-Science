@@ -3,10 +3,22 @@
 // timer screen because the timer now keeps running on any screen.
 
 let audioCtx: AudioContext | null = null;
-export function chime(pattern: number) {
+
+/** Set the sound up. Call it during a tap: a browser may keep a sound silent that is first set up when it has to play. */
+export function readyChime(): AudioContext | null {
   try {
     audioCtx ??= new AudioContext();
-    const ctx = audioCtx;
+    audioCtx.resume().catch(() => undefined);
+  } catch {
+    /* audio unavailable — silently ignore */
+  }
+  return audioCtx;
+}
+
+export function chime(pattern: number) {
+  const ctx = readyChime();
+  if (!ctx) return;
+  try {
     for (let i = 0; i < pattern; i++) {
       const t = ctx.currentTime + i * 0.22;
       const osc = ctx.createOscillator();

@@ -69,6 +69,12 @@ controls and the **Time** reading in `CollisionsView.tsx`, and the sketch's time
 **Time** reading in `InductionView.tsx`. Their tests are the collisions' *choosing the moment* and the drop's *step it
 a millisecond at a time* in `e2e/tools.e2e.ts`. If a sync touches those lines, keep them, and run those tests.
 
+The test timer counts each phase from the end of the one before, carries on after a reload, and sets its chime up in the
+**Start** tap. The lines that do it are this site's: `tick`, `phaseEnds` and `isTimer` in
+`src/plugins/test-timer/timer.ts`, everything outside the actions in `timerStore.ts` (with `changed` and `keep` in
+them), and `readyChime` in `src/lib/chime.ts`. Their tests are in `timer.test.ts`, and *a phase ends on time however
+late the page looks* in `e2e/tools.e2e.ts`. If a sync touches those lines, keep them, and run those tests.
+
 The inclined plane goes up to 90°, where it is a wall, and an applied force can point straight into it. The lines that
 do it are this site's, in `src/plugins/slope/`: `MAX_ANGLE` and `slipAngle` in `slope.ts`; the limits and the tilting in
 `SlopeSimulator.tsx`; `pulleyAt`, `onOuterFace`, `side`, `clear`, `arc`, the wall and the mass written `along` the block

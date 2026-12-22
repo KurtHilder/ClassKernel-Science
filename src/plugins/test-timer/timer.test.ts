@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addMinute, formatCountdown, pauseTimer, resumeTimer, skipPhase, startTimer, tick } from "./timer";
+import { addMinute, formatCountdown, isTimer, pauseTimer, phaseEnds, resumeTimer, skipPhase, startTimer, tick } from "./timer";
 
 const phases = [
   { label: "Reading time", seconds: 60 },
@@ -25,6 +25,43 @@ describe("test timer", () => {
     r = tick(s, T0 + 60_000 + 120_000);
     expect(r.event).toBe("finish");
     expect(r.state).toMatchObject({ running: false, finished: true, remaining: 0 });
+  });
+
+  it("counts a phase from the end of the one before, however late it looks", () => {
+    // 10 minutes' reading and 3 hours' writing, looked at again only after an hour (a laptop that was asleep).
+    const test = [
+      { label: "Reading time", seconds: 600 },
+      { label: "Writing time", seconds: 3 * 3600 },
+    ];
+    const { state, event } = tick(startTimer(test, T0), T0 + 3600_000);
+    expect(event).toBe("phase");
+    expect(state.phase).toBe(1);
+    expect(state.remaining).toBe(130 * 60);
+    // It ends when it always would have: 3 hours 10 minutes after the start.
+    expect(tick(state, T0 + 190 * 60_000 - 1).event).toBe("none");
+    expect(tick(state, T0 + 190 * 60_000).event).toBe("finish");
+  });
+
+  it("finishes at once when every phase has ended since it last looked", () => {
+    const { state, event } = tick(startTimer(phases, T0), T0 + 3600_000);
+    expect(event).toBe("finish");
+    expect(state).toMatchObject({ phase: 1, running: false, finished: true, remaining: 0 });
+  });
+
+  it("knows when each phase still to come ends", () => {
+    const s = startTimer(phases, T0);
+    expect(phaseEnds(s)).toEqual([T0 + 60_000, T0 + 180_000]);
+    expect(phaseEnds(addMinute(s))).toEqual([T0 + 120_000, T0 + 240_000]);
+    expect(phaseEnds(skipPhase(s, T0 + 5_000))).toEqual([T0 + 125_000]);
+  });
+
+  it("can be kept as text over a reload, and knows a damaged one", () => {
+    const s = startTimer(phases, T0);
+    for (const good of [s, pauseTimer(s, T0 + 10_000), tick(s, T0 + 3600_000).state]) {
+      expect(isTimer(JSON.parse(JSON.stringify(good)))).toBe(true);
+    }
+    const bad = [null, 7, "", {}, { ...s, phases: [] }, { ...s, phases: [null] }, { ...s, phase: 2 }, { ...s, phase: "length" }, { ...s, deadline: null }, { ...s, running: 1 }];
+    for (const v of bad) expect(isTimer(v), JSON.stringify(v)).toBe(false);
   });
 
   it("holds still while paused and picks up where it left off", () => {
