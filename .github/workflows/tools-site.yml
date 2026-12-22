@@ -1,6 +1,7 @@
 name: Publish the site
 
-# Publishes ClassKernel Science to GitHub Pages from main. It needs Pages
+# Publishes ClassKernel Science to GitHub Pages from main, once the unit tests
+# and the browser tests (test.yml) have passed on that version. It needs Pages
 # switched on once: repository Settings → Pages → Source: GitHub Actions.
 #
 # It must be the only workflow that publishes to Pages: another one (such as
@@ -17,13 +18,23 @@ permissions:
   pages: write
   id-token: write
 
+# One at a time, in the order they were merged, so an older version never lands
+# on top of a newer one. One that has started is left to finish; of those
+# waiting, only the newest runs.
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
+  test:
+    name: Test
+    uses: ./.github/workflows/test.yml
+    permissions:
+      contents: read
+
   deploy:
     name: Build and publish
+    needs: test
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -35,7 +46,6 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm test
       - run: npm run build
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4

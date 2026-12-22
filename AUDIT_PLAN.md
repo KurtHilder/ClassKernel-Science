@@ -646,6 +646,9 @@ These need no work. They're listed so that nobody has to check them again.
     Branches without a pull request aren't tested unless you start the workflow yourself.
   - **Check it:** Merge a small change. In the Actions tab, **Build and publish** should start only after both test
     jobs are green, and a pull request should show each test once.
+  - **Done so far:** the two workflows and the documents. I also corrected four more tests that didn't wait for what they
+    check: Wave Machine's **Back to the start** in `e2e/tools.e2e.ts`, and three of the front page in
+    `e2e/tools-site.e2e.ts`. **Still to do in GitHub's settings:** protect `main`, as described above.
 
 ## Polish (nice to have)
 
@@ -1227,6 +1230,7 @@ These need no work. They're listed so that nobody has to check them again.
   - **Watch out for:** Don't run a formatter over the shared files, or every line will clash at the next sync with
     ClassKernel.
   - **Check it:** `npm run lint` takes about 5 seconds and gives 10 warnings and no errors today.
+  - **Done so far:** the 30-second limit. **Still to do:** the linter.
 
 - [ ] **POL-26: The browser tests don't run where the site lives** (Small for the path, Medium for Safari; the path
   tried)
@@ -1285,7 +1289,7 @@ These need no work. They're listed so that nobody has to check them again.
   - **Watch out for:** Playwright's version decides which browser it downloads, so update it on its own.
   - **Check it:** All unit and browser tests pass after each one.
 
-- [ ] **POL-30: A very early change of address is missed** (Small, tried)
+- [x] **POL-30: A very early change of address is missed** (Small, tried)
   - **Where:** `src/tools/ToolsApp.tsx:80`, `:112` and `:141`
   - **Problem:** As it starts, the site reads its address, starts listening for changes, and writes the address of the
     open tool, in separate steps. If the address changes between two of them, the site misses the change or puts the

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { useAppPick } from "../store/appStore";
 import { useTheme } from "../store/theme";
 import { toolGroup, webToolGroups, webTools } from "../plugins/registry";
@@ -76,8 +76,11 @@ export default function ToolsApp() {
   );
 
   // Open the tool the address names (a bookmark, a shared link) before the
-  // first screen, so the address is never rewritten on the way in.
-  useEffect(() => {
+  // first screen, so the address is never rewritten on the way in. This and the
+  // two effects below that follow and write the address are layout effects: all
+  // three then happen in one go, before the page is first shown, so an address
+  // changed while the site is opening is neither missed nor written over.
+  useLayoutEffect(() => {
     const linked = toolFromHash(location.hash, TOOLS);
     // A renamed tool's old address (routing.ts): its new one, in place of the old.
     if (linked && location.hash !== toolHash(linked)) history.replaceState(null, "", toolHash(linked));
@@ -109,7 +112,7 @@ export default function ToolsApp() {
 
   // The open tool follows the address (a link on the front page, the browser's
   // Back and Forward, an address typed by hand), and the address follows the open tool.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!ready) return;
     const follow = () => {
       const id = toolFromHash(location.hash, TOOLS);
@@ -138,7 +141,7 @@ export default function ToolsApp() {
     showToast("Logged out: the full toolbox is locked on this device");
   }, [showToast]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!ready) return;
     const want = toolHash(tool?.id ?? null);
     if (location.hash !== want) history.pushState(null, "", want || location.pathname + location.search);

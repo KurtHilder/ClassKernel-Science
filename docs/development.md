@@ -85,7 +85,8 @@ message or a pull request.
   compass readings and a tone in place of the microphone (`sensorFeeds.ts`; the browser's permission for the sensors
   is granted in `playwright.config.ts`). Every test fails if anything reaches the browser console as an error.
 
-Both run in CI on every push and pull request (`.github/workflows/test.yml`).
+Both run in CI on every pull request, and again before the site is published (`.github/workflows/test.yml`). A branch
+without a pull request is tested only when you start them by hand: **Actions → Test → Run workflow**.
 
 ## The tools guide's pictures
 
@@ -109,10 +110,12 @@ phone's screen; Application → Service workers and Manifest show the offline co
 
 ## Publishing
 
-`.github/workflows/tools-site.yml` runs the unit tests, builds the site and publishes `dist/` to GitHub Pages on
-every push to `main`. It needs Pages switched on once: repository **Settings → Pages → Source: GitHub Actions**. It must
-be the only workflow that publishes to Pages: another one (such as GitHub's sample Jekyll workflow) would publish the
-unbuilt files over it, and the site would open on a blank page.
+On every push to `main`, `.github/workflows/tools-site.yml` runs the unit tests and the browser tests. Only if they all
+pass does it build the site and publish `dist/` to GitHub Pages, so a merge is live after about 7 minutes. If a test
+fails, the version before stays live; if it looks like chance, open that run in **Actions** and choose **Re-run failed
+jobs**. It needs Pages switched on once: repository **Settings → Pages → Source: GitHub Actions**. It must be the only
+workflow that publishes to Pages: another one (such as GitHub's sample Jekyll workflow) would publish the unbuilt files
+over it, and the site would open on a blank page.
 
 The site's address follows the repository's name: `https://<owner>.github.io/<repository>/`. The site uses relative
 addresses, so it works under any name. If the repository is renamed, update the link in the README.
