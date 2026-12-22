@@ -65,6 +65,9 @@ the first visit (the site does this even when it isn't installed). When a new ve
 **Reload**; otherwise the new version starts the next time the app is opened afresh. Not wanted? The bar's **×** hides
 it for good on that device, and **Install the app** in the footer brings it back.
 
+**Which version is this?** In the footer, next to **Source code on GitHub**, **Version** names the pull request that the
+page you are looking at was published from, and its date. A page left open keeps its old number until it is reloaded.
+
 | Tool | In one line |
 | --- | --- |
 | [Test Timer](#test-timer) | A big countdown with reading and writing time. |

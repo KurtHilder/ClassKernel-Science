@@ -1,8 +1,10 @@
 import { defineConfig, type Plugin } from "vitest/config";
 import react from "@vitejs/plugin-react";
+import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { fillServiceWorker, precacheList, type BuiltFile } from "./src/tools/precache";
+import { VERSION_META, versionMark } from "./src/tools/version";
 
 // The site builds into dist/ with relative addresses, so it works from any
 // folder of a web server (GitHub Pages serves it from /<repository>/).
@@ -44,8 +46,25 @@ function serviceWorker(): Plugin {
   };
 }
 
+/** Writes into index.html which pull request this build is from, for the front page's footer (src/tools/version.ts). */
+function siteVersion(): Plugin {
+  return {
+    name: "ck-science-version",
+    apply: "build",
+    transformIndexHtml() {
+      try {
+        const last = execFileSync("git", ["log", "-1", "--format=%H%n%cs%n%s"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+        const [commit, day, subject] = last.trim().split("\n");
+        return [{ tag: "meta", attrs: { name: VERSION_META, content: versionMark(commit, day, subject) }, injectTo: "head" }];
+      } catch {
+        return []; // Built from a copy without its history: the footer doesn't say.
+      }
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), serviceWorker()],
+  plugins: [react(), siteVersion(), serviceWorker()],
   base: "./",
   clearScreen: false,
   server: {

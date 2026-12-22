@@ -11,6 +11,7 @@ import { ISSUES_URL, LICENSE_URL, REPO_URL } from "./contact";
 import { freeFirst, isLocked } from "./access";
 import PrivacyNotice from "./PrivacyNotice";
 import { toolHash } from "./routing";
+import { VERSION_META, readVersion } from "./version";
 
 // The front page: the tools under their four headings, side
 // by side on a wide screen so every tool is in view at once, with a search for
@@ -53,6 +54,7 @@ export default function ToolsHome({
   const found = shown.flatMap((g) => g.tools);
   const searchRef = useRef<HTMLInputElement>(null);
   const [privacy, setPrivacy] = useState(false);
+  const version = useMemo(() => readVersion(document.querySelector<HTMLMetaElement>(`meta[name="${VERSION_META}"]`)?.content), []);
 
   // Installing: the bar after the tools, until it is closed; then a link in the footer.
   const { canPrompt, installed, hidden } = useInstall();
@@ -222,6 +224,15 @@ export default function ToolsHome({
             <a href={REPO_URL} target="_blank" rel="noopener noreferrer">
               Source code on GitHub
             </a>
+            {version && (
+              <>
+                {" · Version: "}
+                <a href={version.url} target="_blank" rel="noopener noreferrer">
+                  {version.name}
+                </a>
+                , {version.day}
+              </>
+            )}
           </span>
           <a className="site-foot-link" href={ISSUES_URL} target="_blank" rel="noopener noreferrer">
             <Icon name="chat_bubble" size={18} /> Report a problem or suggest an idea (on GitHub)
