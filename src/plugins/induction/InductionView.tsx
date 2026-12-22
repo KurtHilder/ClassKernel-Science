@@ -758,7 +758,7 @@ export default function InductionView() {
       {topPanel}
       <div className="panel">
         <h3>Move the magnet</h3>
-        <p className="muted sim-note">Drag the magnet in and out of the coil, use the slider under the picture, or let the buttons move it at a steady speed and log what the needle does.</p>
+        <p className="muted sim-note">Drag the magnet in and out of the coil, use the slider under the picture, or let the buttons move it the same way each time and log what the needle does.</p>
         <div className="row sim-row">{pushButtons}</div>
         <div className="sim-seg" style={{ marginTop: 12 }}>
           {speedPicker}

@@ -8,7 +8,7 @@ import { niceScale } from "../scale";
 import { formatFixed, formatNumber } from "../numbers";
 import { FONT, INK, arrow, arrowHead, line, richText, text } from "../shared/canvas";
 import { drawAxes, frame, plot } from "../shared/graph";
-import { DROP_COIL, DropRun, MAGNET_LENGTH, PUSH_COIL, SHOWN_EMF, Trial, gradientThroughOrigin, releaseZ, trialTable } from "./induction";
+import { DROP_COIL, DropRun, MAGNET_LENGTH, PUSH_COIL, SHOWN_EMF, Trial, chargeCount, gradientThroughOrigin, releaseZ, trialTable } from "./induction";
 
 export interface Look {
   screen: boolean;
@@ -118,7 +118,7 @@ function solenoidHalves(ctx: CanvasRenderingContext2D, cx: number, cy: number, l
  * to 30 at 1 000 turns. The coil's length does not change, so more turns mean
  * more loops drawn closer together.
  */
-function loopsFor(turns: number): number {
+export function loopsFor(turns: number): number {
   return Math.round(6 + ((turns - 100) / 900) * 24);
 }
 
@@ -174,10 +174,6 @@ function magnetSize(strength: string): { lengthScale: number; thick: number; lab
   return { lengthScale: 1, thick: MAGNET_THICK, label: "medium magnet" };
 }
 
-type ChargeIndex = 0 | 1 | 2;
-const CHARGE_KS: readonly ChargeIndex[] = [0, 1, 2];
-/** The three charges ride on loops a sixth, a half and five-sixths of the way along the coil. */
-const CHARGE_FRACTIONS = [1 / 6, 1 / 2, 5 / 6];
 /** Radius of a (+) charge's disc, scene units: big enough to read from the back of a class. */
 const CHARGE_R = 12;
 /** The colour of current, as on the Mutual tab. Orange on copper is too faint to read from the back. */
@@ -185,52 +181,82 @@ const CURRENT = "#6a1b9a";
 /** Gap, scene units, kept between a magnet's name and the coil's leads. */
 const LABEL_GAP = 6;
 
-/** The loop, counted from the left, that charge k rides on. */
-function chargeLoop(k: ChargeIndex, loops: number): number {
-  return Math.round(CHARGE_FRACTIONS[k] * (loops - 1));
+/**
+ * The loop that charge k of n rides on, counted from the left. The charges are
+ * spread evenly along the coil, so they sit on loops round(((k + 0.5)/n)·(loops − 1)).
+ */
+function chargeLoop(k: number, n: number, loops: number): number {
+  return Math.round(((k + 0.5) / n) * (loops - 1));
 }
 
-/** The x of the centre of the loop that charge k rides on, as solenoidHalves places it. */
-function loopCentreX(k: ChargeIndex, loops: number): number {
+/** The x of the centre of loop `loop`, as solenoidHalves places it. */
+function loopCentreX(loop: number, loops: number): number {
   const len = PUSH_COIL.length * PUSH_SCALE;
-  return PUSH_COIL_X - len / 2 + (chargeLoop(k, loops) / (loops - 1)) * len;
-}
-
-/** The angle round its loop of charge k at phase `charge`. The three are a third of a turn apart so they do not bunch up. */
-function chargeAngle(charge: number, k: ChargeIndex): number {
-  return Math.PI + 2 * Math.PI * (charge + k / 3);
+  return PUSH_COIL_X - len / 2 + (loop / (loops - 1)) * len;
 }
 
 /**
- * Where charge k sits, in scene units, on one of the coil's loops. `charge` is
- * its phase in turns of the loop: increasing it moves the charge up the front
- * of the coil, the left half of each loop, nearest the viewer.
+ * The place in the cycle of charge k of n. Charges that sit on neighbouring
+ * loops get phases far apart, so their discs never crowd each other: even k
+ * take the first half of the places and odd k the second half, e.g. for n = 7
+ * the places are 0, 4, 1, 5, 2, 6, 3. Each place is a 1/n share of the front, so
+ * the charges are still evenly spaced in phase.
  */
-export function chargeSpot(charge: number, k: ChargeIndex, loops: number): { x: number; y: number; front: boolean } {
+export function chargeSlot(k: number, n: number): number {
+  return k % 2 === 0 ? k / 2 : Math.ceil(n / 2) + (k - 1) / 2;
+}
+
+/**
+ * How far up the front charge k of n has gone, as a fraction of the front: 0 at
+ * the bottom, just under 1 at the top. Going round the front twice per turn of
+ * `charge`, the fraction wraps, so the charge starts again at the bottom with
+ * no jump.
+ */
+function chargeAlong(charge: number, k: number, n: number): number {
+  const x = 2 * charge + chargeSlot(k, n) / n;
+  return x - Math.floor(x);
+}
+
+/**
+ * Where charge k of n sits on the front of its loop, in scene units, and how far
+ * up the front it is (`along`, 0 at the bottom, just under 1 at the top). All the
+ * charges are on the front, so they are always shown there.
+ */
+export function chargeSpot(charge: number, k: number, n: number, loops: number): { x: number; y: number; along: number } {
   const rad = PUSH_COIL.radius * PUSH_SCALE;
   const across = rad * 0.22;
-  const theta = chargeAngle(charge, k);
-  return { x: loopCentreX(k, loops) + across * Math.cos(theta), y: PUSH_COIL_Y + rad * Math.sin(theta), front: Math.cos(theta) < 0 };
+  const along = chargeAlong(charge, k, n);
+  // The front is the left half of each loop: from the bottom (π/2) over the left-most point (π) to the top (3π/2).
+  const theta = Math.PI / 2 + Math.PI * along;
+  const cx = loopCentreX(chargeLoop(k, n, loops), loops);
+  return { x: cx + across * Math.cos(theta), y: PUSH_COIL_Y + rad * Math.sin(theta), along };
 }
 
 /**
- * Where the magnet's name is centred, x in scene units, for a magnet at mx
- * whose name is halfWidth across. Once the magnet's centre is past the left
- * lead, the name sits between the leads, under the magnet. Before that it stays
- * just short of the left lead, so it never runs across a lead.
+ * How opaque a charge is, from its place on the front. Near the top it fades to
+ * half strength and near the bottom it comes back up from half, so the restart
+ * is softened. It never goes below half.
  */
-export function magnetLabelX(mx: number, halfWidth: number): number {
-  const len = PUSH_COIL.length * PUSH_SCALE;
-  const left = PUSH_COIL_X - len / 2;
-  const right = PUSH_COIL_X + len / 2;
-  if (mx >= left) return Math.min(Math.max(mx, left + LABEL_GAP + halfWidth), right - LABEL_GAP - halfWidth);
-  return Math.min(mx, left - LABEL_GAP - halfWidth);
+export function chargeAlpha(along: number): number {
+  if (along < 0.1) return 0.5 + 0.5 * (along / 0.1);
+  if (along > 0.9) return 1 - 0.5 * ((along - 0.9) / 0.1);
+  return 1;
 }
 
 /**
- * A (+) charge: a disc with a plus sign, conventional current, never electrons.
- * On paper there is no colour, so it is a white disc with an ink outline and ink sign.
+ * Whether charge k shows an arrow. A charge gets one while it has gone at most
+ * two thirds of the front, in the direction it is moving. The charges are spread
+ * evenly over the front, so at any phase at least one of them does.
+ * `up` is +1 for up the front and −1 for down.
  */
+export function chargeShowsArrow(charge: number, k: number, n: number, up: number): boolean {
+  const along = chargeAlong(charge, k, n);
+  const progress = up > 0 ? along : 1 - along;
+  // A small tolerance at the boundary, so a charge exactly two thirds along still shows its arrow.
+  return progress <= 2 / 3 + 1e-9;
+}
+
+/** A (+) charge: a disc with a plus sign, conventional current, never electrons. On paper there is no colour, so it is a white disc with an ink outline and ink sign. */
 function drawCharge(ctx: CanvasRenderingContext2D, x: number, y: number, look: Look, r = CHARGE_R) {
   ctx.beginPath();
   ctx.arc(x, y, r, 0, Math.PI * 2);
@@ -246,42 +272,38 @@ function drawCharge(ctx: CanvasRenderingContext2D, x: number, y: number, look: L
 }
 
 /**
- * Whether front charge k shows its arrow. Only a front charge that has gone at
- * most two thirds of the way along the front, in the direction it moves, gets
- * one: the front runs from the bottom of the loop to the top. The three charges
- * are a third of a turn apart, so at any phase at least one of them qualifies.
- * `up` is +1 for up the front and −1 for down.
- */
-export function chargeShowsArrow(charge: number, k: ChargeIndex, up: number): boolean {
-  // Angles are reduced to one turn so the front (π/2 to 3π/2) can be tested.
-  const theta = ((chargeAngle(charge, k) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
-  if (Math.cos(theta) >= 0) return false;
-  // How far along the front, from 0 at the end the charge leaves to 1 at the end it reaches.
-  const along = up > 0 ? (theta - Math.PI / 2) / Math.PI : (3 * Math.PI / 2 - theta) / Math.PI;
-  // A small tolerance for the boundary, so a charge exactly two thirds along still shows its arrow.
-  return along <= 2 / 3 + 1e-9;
-}
-
-/**
- * A straight vertical arrow above or below a front charge: starts just beyond
- * the disc and is 24 units long. `up` is +1 for up (canvas y falls) and −1 for
- * down. On screen a white halo keeps it readable over the copper.
+ * A straight vertical arrow above or below a charge: starts just beyond the disc
+ * and is 24 units long. `up` is +1 for up (canvas y falls) and −1 for down. On
+ * screen a white halo keeps it readable over the copper.
  */
 function chargeArrow(ctx: CanvasRenderingContext2D, x: number, y: number, up: number, look: Look) {
   const from = CHARGE_R + 2;
   const to = from + 24;
   const sign = -up;
-  const x1 = x;
   const y1 = y + sign * from;
   const y2 = y + sign * to;
   if (look.screen) {
     ctx.strokeStyle = ctx.fillStyle = "#fff";
     ctx.lineWidth = 3.5 + 3;
-    arrow(ctx, x1, y1, x, y2, 12 + 3);
+    arrow(ctx, x, y1, x, y2, 12 + 3);
   }
   ctx.strokeStyle = ctx.fillStyle = look.screen ? CURRENT : INK;
   ctx.lineWidth = 3.5;
-  arrow(ctx, x1, y1, x, y2, 12);
+  arrow(ctx, x, y1, x, y2, 12);
+}
+
+/**
+ * Where the magnet's name is centred, x in scene units, for a magnet at mx
+ * whose name is halfWidth across. Once the magnet's centre is past the left
+ * lead, the name sits between the leads, under the magnet. Before that it stays
+ * just short of the left lead, so it never runs across a lead.
+ */
+export function magnetLabelX(mx: number, halfWidth: number): number {
+  const len = PUSH_COIL.length * PUSH_SCALE;
+  const left = PUSH_COIL_X - len / 2;
+  const right = PUSH_COIL_X + len / 2;
+  if (mx >= left) return Math.min(Math.max(mx, left + LABEL_GAP + halfWidth), right - LABEL_GAP - halfWidth);
+  return Math.min(mx, left - LABEL_GAP - halfWidth);
 }
 
 export function drawPush(ctx: CanvasRenderingContext2D, s: PushScene, look: Look) {
@@ -309,31 +331,28 @@ export function drawPush(ctx: CanvasRenderingContext2D, s: PushScene, look: Look
   ctx.stroke();
 
   solenoidHalves(ctx, PUSH_COIL_X, PUSH_COIL_Y, len, rad, loops, false, "back", look);
-  // The charges on the back of the coil are faded, and the magnet hides them where they overlap.
-  if (!look.question) {
-    ctx.save();
-    ctx.globalAlpha = 0.45;
-    for (const k of CHARGE_KS) {
-      const c = chargeSpot(s.charge, k, loops);
-      if (!c.front) drawCharge(ctx, c.x, c.y, look);
-    }
-    ctx.restore();
-  }
   const mx = pushMagnetX(s.x);
   const mlen = MAGNET_LENGTH * PUSH_SCALE * magnet.lengthScale;
   barMagnet(ctx, mx, PUSH_COIL_Y, mlen, magnet.thick, s.pole === "N", false, look);
   solenoidHalves(ctx, PUSH_COIL_X, PUSH_COIL_Y, len, rad, loops, false, "front", look);
 
-  // The front charges, and while a current flows, an arrow showing which way they go.
+  // The (+) charges, all on the front of the coil. Their arrows are drawn first, so every disc sits on top of them.
   if (!look.question) {
+    const n = chargeCount(s.turns);
+    const spots = Array.from({ length: n }, (_, k) => chargeSpot(s.charge, k, n, loops));
     const flowing = Math.abs(s.emf) >= SHOWN_EMF;
     // Up the front for a negative emf: the same sign as chargeRate, positive = up.
     const up = s.emf < 0 ? 1 : -1;
-    for (const k of CHARGE_KS) {
-      const c = chargeSpot(s.charge, k, loops);
-      if (!c.front) continue;
-      if (flowing && chargeShowsArrow(s.charge, k, up)) chargeArrow(ctx, c.x, c.y, up, look);
+    if (flowing) {
+      for (let k = 0; k < n; k++) {
+        if (chargeShowsArrow(s.charge, k, n, up)) chargeArrow(ctx, spots[k].x, spots[k].y, up, look);
+      }
+    }
+    for (const c of spots) {
+      ctx.save();
+      ctx.globalAlpha = chargeAlpha(c.along);
       drawCharge(ctx, c.x, c.y, look);
+      ctx.restore();
     }
   }
 

@@ -153,6 +153,34 @@ export function chargeRate(emf: number): number {
   return -Math.sign(emf) * 4 * Math.sqrt(Math.min(Math.abs(emf), 1.5) / 1.5);
 }
 
+/** How many (+) charges go round the front of the coil, at each stop of PUSH_TURNS: 2 for 100 turns, rising to 7 for 1 000. */
+const CHARGE_STOPS: Array<[number, number]> = [
+  [100, 2],
+  [200, 3],
+  [300, 4],
+  [400, 5],
+  [500, 6],
+  [1000, 7],
+];
+
+/**
+ * How many (+) charges to show for a coil of N turns. Between two stops the
+ * count is rounded from a straight line; below 100 turns or above 1 000 it is
+ * held at 2 or 7, so the answer is always between 2 and 7.
+ */
+export function chargeCount(turns: number): number {
+  const first = CHARGE_STOPS[0];
+  const last = CHARGE_STOPS[CHARGE_STOPS.length - 1];
+  if (turns <= first[0]) return first[1];
+  if (turns >= last[0]) return last[1];
+  for (let i = 0; i < CHARGE_STOPS.length - 1; i++) {
+    const [t0, n0] = CHARGE_STOPS[i];
+    const [t1, n1] = CHARGE_STOPS[i + 1];
+    if (turns <= t1) return Math.round(n0 + ((turns - t0) / (t1 - t0)) * (n1 - n0));
+  }
+  return last[1];
+}
+
 /**
  * The induced pole at the coil's end facing the magnet (Lenz's law), from the
  * rate of change of the linkage measured along the direction pointing from

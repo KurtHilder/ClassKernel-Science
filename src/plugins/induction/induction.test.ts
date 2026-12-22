@@ -9,6 +9,7 @@ import {
   RING,
   SHOWN_EMF,
   acCurrent,
+  chargeCount,
   chargeRate,
   dcCurrent,
   dcCurrentRate,
@@ -105,6 +106,23 @@ describe("EM-04: pushing and pulling the magnet", () => {
   it("the charge rate has the sign of the emf's opposite: an emf below zero drives charges up the front", () => {
     expect(chargeRate(-0.5)).toBeGreaterThan(0);
     expect(chargeRate(0.5)).toBeLessThan(0);
+  });
+
+  it("shows 2, 3, 4, 5, 6 and 7 charges for 100, 200, 300, 400, 500 and 1 000 turns", () => {
+    expect([100, 200, 300, 400, 500, 1000].map(chargeCount)).toEqual([2, 3, 4, 5, 6, 7]);
+  });
+
+  it("keeps the count between 2 and 7 for any turns, and rounds from a straight line between the stops", () => {
+    expect(chargeCount(50)).toBe(2);
+    expect(chargeCount(5000)).toBe(7);
+    for (let t = 1; t <= 2000; t += 7) {
+      const n = chargeCount(t);
+      expect(Number.isInteger(n)).toBe(true);
+      expect(n).toBeGreaterThanOrEqual(2);
+      expect(n).toBeLessThanOrEqual(7);
+    }
+    // Between 100 and 200 turns the line runs from 2 to 3, so 150 turns is 2 or 3 (rounded from 2.5).
+    expect([2, 3]).toContain(chargeCount(150));
   });
 
   it("the charges stay put below 3 mV either way, and move from 3 mV up", () => {

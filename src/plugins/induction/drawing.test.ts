@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { PUSH_COIL, SHOWN_EMF, chargeRate, emfAt } from "./induction";
-import { PUSH_COIL_X, chargeShowsArrow, chargeSpot, magnetLabelX, pushMagnetX } from "./drawing";
+import { PUSH_COIL, PUSH_TURNS, SHOWN_EMF, chargeCount, chargeRate, emfAt } from "./induction";
+import { PUSH_COIL_X, chargeAlpha, chargeShowsArrow, chargeSlot, chargeSpot, loopsFor, magnetLabelX, pushMagnetX } from "./drawing";
 
 // The coil's leads sit at its two ends, as drawPush places them.
 const HALF_COIL = (PUSH_COIL.length * 2000) / 2;
 const LEFT_LEAD = PUSH_COIL_X - HALF_COIL;
 const RIGHT_LEAD = PUSH_COIL_X + HALF_COIL;
+/** The drawn coil's centre line and radius, scene units. */
+const COIL_Y = 150;
+const RAD = PUSH_COIL.radius * 2000;
 
 /**
  * Half the width, scene units, of each magnet's name in 14 px Arial, measured in
@@ -19,81 +22,125 @@ function coilOf(turns: number) {
 }
 
 describe("chargeSpot", () => {
-  it("moves a front charge up the front when the charge increases", () => {
-    for (const loops of [6, 18, 30]) {
-      for (const k of [0, 1, 2] as const) {
-        for (const charge of [0.05, 0.2, 0.37]) {
-          const a = chargeSpot(charge, k, loops);
-          const b = chargeSpot(charge + 0.01, k, loops);
-          // Only check the front half: on it, increasing charge goes up (y falls).
-          if (!a.front || !b.front) continue;
-          expect(b.y).toBeLessThan(a.y);
+  it("keeps every charge on the front, from the bottom of the coil up to the top", () => {
+    for (let i = 0; i < 200; i++) {
+      const charge = i / 200;
+      const s = chargeSpot(charge, 0, 3, 9);
+      expect(s.along).toBeGreaterThanOrEqual(0);
+      expect(s.along).toBeLessThan(1);
+      expect(s.y).toBeGreaterThanOrEqual(COIL_Y - RAD - 1e-9);
+      expect(s.y).toBeLessThanOrEqual(COIL_Y + RAD + 1e-9);
+    }
+  });
+
+  it("starts at the bottom of the front and goes up as the charge grows", () => {
+    expect(chargeSpot(0, 0, 4, 11).along).toBe(0);
+    expect(chargeSpot(0, 0, 4, 11).y).toBeCloseTo(COIL_Y + RAD, 6);
+    const a = chargeSpot(0.1, 0, 4, 11);
+    const b = chargeSpot(0.11, 0, 4, 11);
+    expect(b.along).toBeGreaterThan(a.along);
+    expect(b.y).toBeLessThan(a.y);
+  });
+
+  it("restarts seamlessly: the charge is wrapped modulo 1, so a whole turn changes nothing", () => {
+    for (let i = 0; i < 200; i++) {
+      const charge = i / 200;
+      for (let n = 2; n <= 7; n++) {
+        for (let k = 0; k < n; k++) {
+          const a = chargeSpot(charge, k, n, 13);
+          const b = chargeSpot(charge + 1, k, n, 13);
+          const c = chargeSpot(charge + 0.5, k, n, 13);
+          expect(b.x).toBeCloseTo(a.x, 9);
+          expect(b.y).toBeCloseTo(a.y, 9);
+          expect(c.x).toBeCloseTo(a.x, 9);
+          expect(c.y).toBeCloseTo(a.y, 9);
         }
       }
     }
   });
 
-  it("moves a back charge down when the charge increases", () => {
-    let checked = 0;
-    for (const loops of [6, 30]) {
-      for (const k of [0, 1, 2] as const) {
-        for (const charge of [0.05, 0.2, 0.37, 0.6]) {
-          const a = chargeSpot(charge, k, loops);
-          const b = chargeSpot(charge + 0.01, k, loops);
-          if (a.front || b.front) continue;
-          expect(b.y).toBeGreaterThan(a.y);
-          checked++;
-        }
-      }
-    }
-    expect(checked).toBeGreaterThan(0);
-  });
-
-  it("agrees with chargeRate and emfAt: a push of the N-pole makes the front charges go up", () => {
+  it("agrees with chargeRate and emfAt: a push of the N-pole makes the charges go up", () => {
     // The N-pole (moment > 0) moving in from the left, towards the coil: emf < 0.
     const emf = emfAt(-0.1, 0.5, 3, coilOf(200));
     expect(emf).toBeLessThan(-SHOWN_EMF);
     const rate = chargeRate(emf);
     expect(rate).toBeGreaterThan(0);
-    // Advance the phase by the rate for a short time: the front charge at this phase must rise.
-    const before = chargeSpot(0.1, 0, 30);
-    const after = chargeSpot(0.1 + rate * 0.01, 0, 30);
-    expect(before.front).toBe(true);
+    const before = chargeSpot(0.1, 0, 3, 9);
+    const after = chargeSpot(0.1 + rate * 0.01, 0, 3, 9);
+    expect(before.along).toBeLessThan(0.9);
     expect(after.y).toBeLessThan(before.y);
   });
 
-  it("agrees with chargeRate and emfAt: a pull of the N-pole makes the front charges go down", () => {
+  it("agrees with chargeRate and emfAt: a pull of the N-pole makes the charges go down", () => {
     const emf = emfAt(-0.1, -0.5, 3, coilOf(200));
     expect(emf).toBeGreaterThan(SHOWN_EMF);
     const rate = chargeRate(emf);
     expect(rate).toBeLessThan(0);
-    const before = chargeSpot(0.1, 0, 30);
-    const after = chargeSpot(0.1 + rate * 0.01, 0, 30);
+    const before = chargeSpot(0.3, 0, 3, 9);
+    const after = chargeSpot(0.3 + rate * 0.01, 0, 3, 9);
+    expect(before.along).toBeGreaterThan(0.1);
     expect(after.y).toBeGreaterThan(before.y);
   });
 });
 
-describe("chargeShowsArrow", () => {
-  it("always gives at least one of the three front charges an arrow, at 200 phases in both directions", () => {
-    for (const up of [1, -1]) {
-      for (let i = 0; i < 200; i++) {
-        const charge = i / 200;
-        const shown = ([0, 1, 2] as const).filter((k) => chargeSpot(charge, k, 30).front && chargeShowsArrow(charge, k, up));
-        if (shown.length < 1) throw new Error(`no arrow at charge ${charge}, up ${up}`);
-      }
+describe("chargeAlpha", () => {
+  it("falls to half at the top and comes back up from half at the bottom, never lower", () => {
+    expect(chargeAlpha(0)).toBeCloseTo(0.5, 9);
+    expect(chargeAlpha(0.5)).toBe(1);
+    expect(chargeAlpha(0.95)).toBeCloseTo(0.75, 9);
+    for (let i = 0; i <= 1000; i++) {
+      expect(chargeAlpha(i / 1000)).toBeGreaterThanOrEqual(0.5);
+      expect(chargeAlpha(i / 1000)).toBeLessThanOrEqual(1);
     }
   });
+});
 
-  it("never gives a back charge an arrow", () => {
+describe("chargeShowsArrow", () => {
+  it("always gives at least one charge an arrow, for every count from 2 to 7, at 200 phases in both directions", () => {
     for (const up of [1, -1]) {
-      for (let i = 0; i < 200; i++) {
-        const charge = i / 200;
-        for (const k of [0, 1, 2] as const) {
-          if (!chargeSpot(charge, k, 30).front) expect(chargeShowsArrow(charge, k, up)).toBe(false);
+      for (let n = 2; n <= 7; n++) {
+        for (let i = 0; i < 200; i++) {
+          const charge = i / 200;
+          const shown = Array.from({ length: n }, (_, k) => k).filter((k) => chargeShowsArrow(charge, k, n, up));
+          if (shown.length < 1) throw new Error(`no arrow at n ${n}, charge ${charge}, up ${up}`);
         }
       }
     }
   });
+});
+
+describe("chargeSlot", () => {
+  it("gives each charge its own place in the cycle, for every count from 2 to 7", () => {
+    for (let n = 2; n <= 7; n++) {
+      const places = Array.from({ length: n }, (_, k) => chargeSlot(k, n));
+      expect([...places].sort((a, b) => a - b)).toEqual(Array.from({ length: n }, (_, i) => i));
+    }
+  });
+
+  it("gives n = 7 the places 0, 4, 1, 5, 2, 6, 3, and n = 6 the places 0, 3, 1, 4, 2, 5", () => {
+    expect(Array.from({ length: 7 }, (_, k) => chargeSlot(k, 7))).toEqual([0, 4, 1, 5, 2, 6, 3]);
+    expect(Array.from({ length: 6 }, (_, k) => chargeSlot(k, 6))).toEqual([0, 3, 1, 4, 2, 5]);
+  });
+});
+
+describe("disc spacing", () => {
+  // The smallest centre-to-centre gap for each turns setting, over 200 phases, with the drawn loops.
+  for (const turns of PUSH_TURNS) {
+    it(`keeps any two charge centres at least 25.5 apart at ${turns} turns, over 200 phases`, () => {
+      const n = chargeCount(turns);
+      const loops = loopsFor(turns);
+      let smallest = Infinity;
+      for (let i = 0; i < 200; i++) {
+        const spots = Array.from({ length: n }, (_, k) => chargeSpot(i / 200, k, n, loops));
+        for (let a = 0; a < n; a++) {
+          for (let b = a + 1; b < n; b++) {
+            smallest = Math.min(smallest, Math.hypot(spots[a].x - spots[b].x, spots[a].y - spots[b].y));
+          }
+        }
+      }
+      expect(smallest).toBeGreaterThanOrEqual(25.5);
+    });
+  }
 });
 
 describe("magnetLabelX", () => {
