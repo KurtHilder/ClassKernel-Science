@@ -470,10 +470,21 @@ export function drawPlot(canvas: HTMLCanvasElement, readings: Reading[], v: Plot
 
 // ---------- readings in ----------
 
-/** One field of pasted data, allowing for a decimal comma. */
-function toNumber(field: string): number {
-  const cleaned = field.trim().replace(/ /g, "");
-  return Number(/^-?\d+,\d+$/.test(cleaned) ? cleaned.replace(",", ".") : cleaned);
+/**
+ * One reading, as typed or pasted: "0,55", "0.55", "1 200" (any kind of space), "−5", "1,2E-3".
+ * Null when it isn't a number.
+ */
+export function parseReading(text: string): number | null {
+  const s = text
+    .trim()
+    .replace(/^[−–]\s?/, "-")
+    .replace(/(e)[−–]/i, "$1-")
+    // A space only where it sets off thousands: "1 200", but not "1 200 5" or "0,5 200".
+    .replace(/^[+-]?\d{1,3}(\s\d{3})+(?!\d)/, (thousands) => thousands.replace(/\s/g, ""))
+    .replace(",", ".");
+  if (!/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(s)) return null;
+  const n = Number(s);
+  return Number.isFinite(n) ? n : null;
 }
 
 /**
@@ -493,11 +504,21 @@ export function parseReadings(text: string): Reading[] {
           ? line.trim().split(/\s+/)
           : line.split(",");
     if (fields.length < 2) continue;
-    const x = toNumber(fields[0]);
-    const y = toNumber(fields[1]);
-    if (Number.isFinite(x) && Number.isFinite(y)) out.push({ x, y });
+    // Split on spaces, "1 200 5" could be (1; 200) or (1 200; 5): leave it out rather than guess.
+    if (fields.length > 2 && !/[\t;]/.test(line) && /\s/.test(line.trim())) continue;
+    const x = parseReading(fields[0]);
+    const y = parseReading(fields[1]);
+    if (x !== null && y !== null) out.push({ x, y });
   }
   return out;
+}
+
+/**
+ * Whether a paste holds pairs at all, or a single cell or column copied from a spreadsheet. "0,55" and "1 200" are
+ * one number each; read as pairs they would be (0; 55) and (1; 200). So some line must be readable only as a pair.
+ */
+export function hasPairs(text: string): boolean {
+  return text.split(/\r?\n/).some((line) => parseReading(line) === null && parseReadings(line).length > 0);
 }
 
 /** File name for a saved graph, from its title. */

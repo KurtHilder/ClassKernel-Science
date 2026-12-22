@@ -11,6 +11,8 @@ import {
   drawPlot,
   fileNameFor,
   gradientUnit,
+  hasPairs,
+  parseReading,
   parseReadings,
 } from "./plot";
 import Icon from "../../components/Icon";
@@ -38,21 +40,19 @@ const EXAMPLE = {
   labels: { title: "Potential difference against current", xLabel: "Current", xUnit: "A", yLabel: "Potential difference", yUnit: "V" },
 };
 
-/** Text to number, allowing the decimal comma a South African learner types. */
-function toNumber(text: string): number {
-  return Number(text.trim().replace(",", "."));
-}
-
 function rowsToReadings(rows: Row[]): Reading[] {
   const out: Reading[] = [];
   for (const r of rows) {
     if (!r.x.trim() || !r.y.trim()) continue;
-    const x = toNumber(r.x);
-    const y = toNumber(r.y);
-    if (Number.isFinite(x) && Number.isFinite(y)) out.push({ x, y });
+    const x = parseReading(r.x);
+    const y = parseReading(r.y);
+    if (x !== null && y !== null) out.push({ x, y });
   }
   return out;
 }
+
+/** Something is typed, but it isn't a number. */
+const unreadable = (text: string) => text.trim() !== "" && parseReading(text) === null;
 
 function TextField({
   label,
@@ -132,13 +132,21 @@ export default function PracticalGraph() {
 
   // Paste a whole column pair straight from a spreadsheet.
   const handlePaste = (e: React.ClipboardEvent) => {
-    const text = e.clipboardData.getData("text");
+    const text = e.clipboardData.getData("text").trim(); // one cell from a spreadsheet ends in a new line too
     if (!/[\n\t;]/.test(text)) return; // a single value — let it paste normally
-    const parsed = parseReadings(text);
-    if (parsed.length === 0) return;
     e.preventDefault();
-    setRows([...parsed.map((p) => ({ x: String(p.x), y: String(p.y) })), { x: "", y: "" }]);
-    setStatus(`Read ${parsed.length} pairs from the clipboard`);
+    if (!hasPairs(text)) {
+      setStatus("Nothing pasted: each line needs two numbers, x then y, with a tab or ; between them");
+      return;
+    }
+    const parsed = parseReadings(text);
+    const shown = (n: number) => String(n).replace(".", ",").replace("-", "−");
+    setRows([...parsed.map((p) => ({ x: shown(p.x), y: shown(p.y) })), { x: "", y: "" }]);
+    const left = text.split(/\r?\n/).filter((line) => line.trim()).length - parsed.length;
+    setStatus(
+      `Read ${parsed.length} ${parsed.length === 1 ? "pair" : "pairs"} from the clipboard` +
+        (left ? `; left out ${left} ${left === 1 ? "line that isn't" : "lines that aren't"} two numbers` : ""),
+    );
   };
 
   const save = async () => {
@@ -216,10 +224,10 @@ export default function PracticalGraph() {
               {rows.map((r, i) => (
                 <tr key={i}>
                   <td>
-                    <input inputMode="decimal" value={r.x} onChange={(e) => setRow(i, { x: e.target.value })} />
+                    <input inputMode="decimal" aria-invalid={unreadable(r.x) || undefined} value={r.x} onChange={(e) => setRow(i, { x: e.target.value })} />
                   </td>
                   <td>
-                    <input inputMode="decimal" value={r.y} onChange={(e) => setRow(i, { y: e.target.value })} />
+                    <input inputMode="decimal" aria-invalid={unreadable(r.y) || undefined} value={r.y} onChange={(e) => setRow(i, { y: e.target.value })} />
                   </td>
                   <td>
                     <button className="small icon-only danger" title="Remove this reading" aria-label="Remove this reading" onClick={() => removeRow(i)}>
@@ -230,6 +238,11 @@ export default function PracticalGraph() {
               ))}
             </tbody>
           </table>
+          {rows.some((r) => unreadable(r.x) || unreadable(r.y)) && (
+            <p className="pg-problem" role="alert">
+              A reading outlined in red isn't a number, so it isn't plotted.
+            </p>
+          )}
         </div>
 
         <div className="panel">
