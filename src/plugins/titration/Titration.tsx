@@ -7,6 +7,7 @@ import { formatFixed, formatNumber } from "../numbers";
 import DecimalInput from "../shared/DecimalInput";
 import { keep } from "../shared/useKept";
 import TeacherMode, { TeacherButton, TeacherReadout, TeacherSlider } from "../shared/TeacherMode";
+import { usePhone } from "../shared/usePhone";
 import Apparatus from "./Apparatus";
 import PhGraph from "./PhGraph";
 import {
@@ -77,6 +78,7 @@ export default function Titration() {
   // Teacher mode's Question mode: the pH, the concentrations, the equivalence and the line are hidden.
   const [question, setQuestion] = useState(false);
   const reducedMotion = useMemo(() => prefersReducedMotion(), []);
+  const phone = usePhone();
 
   const setup: Setup = useMemo(
     () => ({
@@ -185,6 +187,7 @@ export default function Titration() {
       reducedMotion={reducedMotion}
       tapLabel={t.tapOpen ? "open" : "closed"}
       big={big}
+      phone={phone}
     />
   );
   const graph = (big: boolean, hide: boolean) => (
@@ -197,6 +200,7 @@ export default function Titration() {
       indicator={indicator}
       readings={t.readings}
       big={big}
+      phone={phone}
     />
   );
 

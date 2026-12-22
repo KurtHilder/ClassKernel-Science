@@ -14,6 +14,7 @@ export default function Apparatus({
   reducedMotion,
   tapLabel,
   big = false,
+  phone = false,
 }: {
   added: number;
   /** Total volume in the flask, cm³. */
@@ -26,7 +27,10 @@ export default function Apparatus({
   tapLabel: string;
   /** Teacher mode: the scale's numbers and the tap's label big enough to read from the back. */
   big?: boolean;
+  /** On a phone's screen: bigger again, for the smaller picture; the tap's label to its left, clear of the stand. */
+  phone?: boolean;
 }) {
+  const letters = phone ? (big ? 21 : 13) : big ? 14 : 9;
   const W = 360;
   const H = 560;
   // Burette: 0 at the top graduation, 50 at the bottom one.
@@ -79,7 +83,7 @@ export default function Apparatus({
           <g key={i}>
             <line x1={bx - bw / 2} x2={bx - bw / 2 + (major ? 12 : mid ? 8 : 5)} y1={y} y2={y} stroke="#3b4651" strokeWidth={major ? 1.2 : 0.7} />
             {major && (
-              <text x={bx - bw / 2 - 5} y={y + 3} textAnchor="end" fontSize={big ? 14 : 9} fill="#3b4651">
+              <text x={bx - bw / 2 - 5} y={y + (phone ? 0.35 * letters : 3)} textAnchor="end" fontSize={letters} fill="#3b4651">
                 {i}
               </text>
             )}
@@ -91,7 +95,7 @@ export default function Apparatus({
       {/* Tap and tip */}
       <path d={`M ${bx - bw / 2} ${bBottom + 12} L ${bx - 4} ${bBottom + 30} L ${bx - 4} ${tipY} L ${bx + 4} ${tipY} L ${bx + 4} ${bBottom + 30} L ${bx + bw / 2} ${bBottom + 12} Z`} fill="#f7fbff" stroke="#3b4651" strokeWidth={2} />
       <rect x={bx - 18} y={bBottom + 32} width={36} height={10} rx={3} fill={flowing ? "#2e9e5b" : "#8a949e"} stroke="#3b4651" strokeWidth={1} />
-      <text x={bx + 24} y={bBottom + 41} fontSize={big ? 15 : 10} fill="#3b4651">
+      <text x={phone ? bx - 24 : bx + 24} y={bBottom + (phone ? 37 + 0.35 * letters : 41)} textAnchor={phone ? "end" : "start"} fontSize={letters + 1} fill="#3b4651">
         {tapLabel}
       </text>
       {/* A stream while the tap is open, or a falling drop */}
