@@ -273,10 +273,10 @@ export function lineToBlock(line: string): Block {
   return { kind: "para", text, number, marks };
 }
 
-/** A question's text as paragraphs, one per line; blank lines are dropped. */
+/** A question's text as paragraphs, one per line (a soft return or page break copied from Word ends a line too); blank lines are dropped. */
 export function textToBlocks(text: string): Block[] {
   return text
-    .split(/\r?\n/)
+    .split(/\r?\n|[\u000B\u000C\u2028\u2029]/)
     .filter((l) => l.trim())
     .map(lineToBlock);
 }

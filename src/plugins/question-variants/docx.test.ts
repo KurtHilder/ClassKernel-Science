@@ -60,6 +60,30 @@ describe("the Word document", () => {
     expect(xml).toContain("&amp; more");
   });
 
+  it("leaves out the characters a Word file may not hold", () => {
+    // U+000B is a soft return (Shift+Enter), as it comes from Word or PowerPoint.
+    expect(xmlText("a\u000Bb")).toBe("ab");
+    expect(xmlText("Tabs\tand lines\nstay, as do 10⁻³ and 🔒")).toBe("Tabs\tand lines\nstay, as do 10⁻³ and 🔒");
+    // Every control character, in each place text can go.
+    const all = Array.from({ length: 32 }, (_, k) => `${String.fromCharCode(k)}x`).join("") + "\uFFFE\uFFFF";
+    const files = unzip(
+      makeDocx(
+        [
+          { kind: "heading", level: 1, text: all },
+          { kind: "para", text: all, number: all, marks: all },
+          { kind: "table", rows: [[all]] },
+        ],
+        all,
+      ),
+    );
+    for (const name of ["word/document.xml", "docProps/core.xml"]) {
+      const text = new TextDecoder().decode(files.get(name));
+      expect(text).toContain("xxx");
+      // XML 1.0 allows a tab, the two line ends, and everything from a space up but these two.
+      expect(text).not.toMatch(/[^\t\n\r -\uFFFD]/);
+    }
+  });
+
   it("sets a sub-question's number and marks on tabs, with a hanging indent", () => {
     const xml = documentXml([{ kind: "para", text: "Calculate.", number: "3.1", marks: "(3)" }]);
     expect(xml).toContain('<w:ind w:left="851" w:hanging="851"/>');

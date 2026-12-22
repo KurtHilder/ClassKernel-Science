@@ -85,8 +85,12 @@ export function zipStore(entries: ZipEntry[], when = new Date()): Uint8Array {
 
 // ---------- the document ----------
 
-/** Text made safe for XML. */
-export const xmlText = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+/** The characters XML may not hold, such as the hidden one Word and PowerPoint put in text for a soft return. */
+const NOT_IN_XML = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g;
+
+/** Text made safe for XML: with one of those characters in it, Word would not open the file. */
+export const xmlText = (s: string) =>
+  s.replace(NOT_IN_XML, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /** A4, with 2 cm margins; measurements in twentieths of a point. */
 const PAGE_W = 11906;

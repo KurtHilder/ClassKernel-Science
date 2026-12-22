@@ -495,7 +495,7 @@ These need no work. They're listed so that nobody has to check them again.
   - **Check it:** Heat water at ×60 until it stops, then wait 30 seconds. The clock should stay at 10,3 minutes, and
     the curve should keep its shape.
 
-- [ ] **HIGH-08: Question Variants can save a Word file that won't open** (Small, tried, shared code)
+- [x] **HIGH-08: Question Variants can save a Word file that won't open** (Small, tried)
   - **Where:** `src/plugins/question-variants/docx.ts:89`; `src/plugins/question-variants/variants.ts:279`
   - **Problem:** A soft return (Shift+Enter) copied from Word or PowerPoint contains a hidden character that a Word
     file may not hold. It goes into the saved file, which is then invalid. The teacher finds out only when opening it.
@@ -511,6 +511,9 @@ These need no work. They're listed so that nobody has to check them again.
   - **Watch out for:** I checked the file with an XML reader, because there is no Word here.
   - **Check it:** Paste a PowerPoint line with a soft return, save, and open the file in Word. Add a unit test that
     `xmlText("a\u000Bb")` gives `"ab"`.
+  - **Done:** as above, and a page break copied from Word starts a new paragraph too. LibreOffice opens the new file and
+    refuses the old one; the check in Word itself is still to do. I had marked this as shared code, but Question
+    Variants was built for this site, so the page about ClassKernel needs no new line.
 
 - [ ] **HIGH-09: On a phone, picture labels are too small to read and can't be zoomed** (Medium, then Large; tried in
   part; shared code)
