@@ -18,3 +18,8 @@
   .tm-side .rr-tm-scene { height: calc((100vw - 20px) * 0.48); }
   .tm-side .rr-tm-graphs { height: calc((100vw - 20px) * 0.44); }
 }
+/* A phone held upright: the shapes of the small scenes (drawing.ts). */
+@media (max-width: 579px) {
+  .tm-side .rr-tm-scene { height: calc((100vw - 20px) * 498 / 480); }
+  .tm-side .rr-tm-graphs { height: calc((100vw - 20px) * 668 / 480); }
+}

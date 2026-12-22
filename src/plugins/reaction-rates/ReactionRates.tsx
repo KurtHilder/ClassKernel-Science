@@ -6,10 +6,10 @@ import { formatFixed, formatNumber } from "../numbers";
 import { enterFullscreen, restoreWindow } from "../../lib/teachingWindow";
 import Icon from "../../components/Icon";
 import Segmented from "../../components/Segmented";
-import { printCanvas, sizeCanvas } from "../shared/canvas";
+import { isNarrow, printCanvas, sizeCanvas } from "../shared/canvas";
 import { NumberField, Sub } from "../shared/SimControls";
 import TeacherMode, { TeacherReadout, TeacherSlider } from "../shared/TeacherMode";
-import { GRAPHS_H, GRAPHS_W, SCENE_H, SCENE_W, drawGraphs, drawScene } from "./drawing";
+import { GRAPHS_H, GRAPHS_W, SCENE_H, SCENE_W, SMALL_GRAPHS_H, SMALL_GRAPHS_W, SMALL_SCENE_H, SMALL_SCENE_W, drawGraphs, drawScene } from "./drawing";
 import { conditionsLabel, explainChange } from "./explain";
 import { INITIAL_SPAN, Reaction, SOLIDS, Solid, Surface, activationEnergy, initialRate, limiting, metalLeft, recentRate, stepSim } from "./rates";
 import { Speed, useRates } from "./rateStore";
@@ -82,10 +82,12 @@ export default function ReactionRates() {
   const draw = () => {
     const st = useRates.getState();
     const fit = classViewRef.current;
-    const scene = sceneRef.current && sizeCanvas(sceneRef.current, SCENE_W, SCENE_H, fit);
-    if (scene) drawScene(scene, st.sim, { screen: true });
-    const graph = graphRef.current && sizeCanvas(graphRef.current, GRAPHS_W, GRAPHS_H, fit);
-    if (graph) drawGraphs(graph, st.sim, st.held, { screen: true, values: st.options.values, histogram: st.options.histogram, question: st.options.question });
+    // On a phone: narrower scenes, with bigger writing.
+    const small = isNarrow(sceneRef.current);
+    const scene = sceneRef.current && (small ? sizeCanvas(sceneRef.current, SMALL_SCENE_W, SMALL_SCENE_H, fit) : sizeCanvas(sceneRef.current, SCENE_W, SCENE_H, fit));
+    if (scene) drawScene(scene, st.sim, { screen: true, small });
+    const graph = graphRef.current && (small ? sizeCanvas(graphRef.current, SMALL_GRAPHS_W, SMALL_GRAPHS_H, fit) : sizeCanvas(graphRef.current, GRAPHS_W, GRAPHS_H, fit));
+    if (graph) drawGraphs(graph, st.sim, st.held, { screen: true, values: st.options.values, histogram: st.options.histogram, question: st.options.question, small });
   };
 
   // ---------- actions ----------
