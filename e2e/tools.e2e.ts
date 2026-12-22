@@ -806,6 +806,8 @@ test.describe("electromagnetic induction", () => {
     await page.getByRole("button", { name: "Drop it" }).click();
     await page.waitForTimeout(300);
     await page.getByRole("button", { name: "Pause" }).click();
+    // The number catches up with the last frame a moment after the click.
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
     const paused = await time.textContent();
     expect(paused).not.toBe("0,000 s");
     await page.waitForTimeout(300);

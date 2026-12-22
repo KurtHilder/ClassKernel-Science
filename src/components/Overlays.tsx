@@ -5,24 +5,30 @@ import NoiseMini from "./NoiseMini";
 
 /** Toast, dialog and the running tools' pop-ups, around whatever the page shows. */
 export default function Overlays() {
-  const { toast } = useAppPick("toast");
+  const { toast: short, notice } = useAppPick("toast", "notice");
+  const toast = short ?? notice;
   return (
     <>
       {/* Always there, so a screen reader reads each message as it appears. */}
       <div className="live-region" role="status">
         {toast && (
-          <div className="toast">
+          <div className={toast === notice ? "toast toast-notice" : "toast"}>
             {toast.message}
             {toast.actionLabel && (
-              <button
-                className="toast-action"
-                onClick={() => {
-                  toast.onAction?.();
-                  useApp.setState({ toast: null });
-                }}
-              >
-                {toast.actionLabel}
-              </button>
+              <span className="toast-actions">
+                <button
+                  className="toast-action"
+                  onClick={() => {
+                    toast.onAction?.();
+                    useApp.setState({ notice: null });
+                  }}
+                >
+                  {toast.actionLabel}
+                </button>
+                <button className="toast-action" onClick={() => useApp.setState({ notice: null })}>
+                  Not now
+                </button>
+              </span>
             )}
           </div>
         )}

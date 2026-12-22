@@ -221,3 +221,17 @@ button.site-tool::before { display: none; }
 }
 .site-install button { flex: none; }
 .tools-site .site-install-close { color: inherit; }
+
+/* ---------- the notice of a new version (pwa.ts) ----------
+   It stays until it is answered, so it keeps out of the way: it goes above the running tools' pop-ups where it
+   would be on top of them, and it waits while something is shown to the class. */
+.tools-site .toast-notice { width: max-content; }
+.tools-site .toast-actions { display: flex; margin-left: auto; white-space: nowrap; }
+.tools-site:has(.teacher-mode, .class-view) .toast-notice { display: none; }
+@media (max-width: 1080px) {
+  .tools-site .toast.toast-notice { bottom: calc(16px + var(--mini-clear, 8px) + env(safe-area-inset-bottom)); }
+}
+/* On a phone the buttons have a line of their own. */
+@media (max-width: 620px) {
+  .tools-site .toast-notice { flex-wrap: wrap; row-gap: 0; padding-top: 12px; }
+}

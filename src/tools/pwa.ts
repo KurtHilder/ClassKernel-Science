@@ -3,6 +3,8 @@
 // - The service worker (src/tools/sw.js, built into dist/sw.js) keeps every
 //   file of the site, so it opens with no signal once it has been visited. A
 //   new version waits until the page reloads; this offers that as a toast.
+// - A page left open while the site is updated can find a tool's code gone;
+//   it then loads the new version by itself.
 // - Android and desktop Chrome or Edge offer "Install" themselves; the event
 //   is kept so the front page can show its own Install button. An iPhone or
 //   iPad has no such event: the front page explains Share → Add to Home Screen.
@@ -89,8 +91,35 @@ export function isAppleMobile(userAgent: string, maxTouchPoints: number): boolea
   return /iPhone|iPad|iPod/.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 1);
 }
 
+/** Where this tab remembers when it last reloaded itself. ClassKernel Science's own. */
+const RELOADED_KEY = "classkernel.site.reloadedForUpdate";
+
+let updating = false;
+/** Is the page about to be replaced by the new version? Then a tool that couldn't load isn't broken. */
+export const isUpdating = () => updating;
+
+/**
+ * A tool's code is gone: this page is from before an update, and either another tab has switched to the new
+ * version, or there is no offline copy (a private window). Load the new version: its address opens the tool.
+ * What was typed and a running timer survive that (src/plugins/shared/useKept.ts, timerStore.ts).
+ */
+function reloadForNewVersion(): void {
+  try {
+    // Once a minute at most: a file that is missing for another reason mustn't keep the page reloading.
+    const last = Number(sessionStorage.getItem(RELOADED_KEY)) || 0;
+    if (!navigator.onLine || Date.now() - last < 60_000) return;
+    sessionStorage.setItem(RELOADED_KEY, String(Date.now()));
+  } catch {
+    return; // This can't be remembered, so it could go on for ever: the tool's own message shows instead.
+  }
+  updating = true;
+  location.reload();
+}
+
 /** Called once, at start-up (main.tsx). */
 export function startPwa(): void {
+  // Vite's event for code that couldn't be loaded. Don't cancel it: the tool would then go on without its code.
+  window.addEventListener("vite:preloadError", reloadForNewVersion);
   window.addEventListener("beforeinstallprompt", (e) => {
     // Kept for the front page's own button rather than the browser's banner.
     e.preventDefault();
@@ -110,6 +139,8 @@ export function startPwa(): void {
     useApp.getState().showToast("A new version of ClassKernel Science is ready.", {
       label: "Reload",
       run: () => {
+        // Another tab has already switched to it: there is nothing left to wait for.
+        if (worker.state !== "installed") return location.reload();
         reloading = true;
         worker.postMessage({ type: "SKIP_WAITING" });
       },
@@ -130,6 +161,14 @@ export function startPwa(): void {
           // Installed beside a running version: an update. (The very first install has no controller.)
           if (worker.state === "installed" && navigator.serviceWorker.controller) offer(worker);
         });
+      });
+      // A page can stay open all week (the installed app, a classroom computer), and a browser looks for a new
+      // version only when a page is loaded. So look when someone comes back to it, once an hour at most.
+      let looked = Date.now();
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden || Date.now() - looked < 3_600_000) return;
+        looked = Date.now();
+        registration.update().catch(() => undefined); // offline: next time
       });
     })
     .catch(() => {

@@ -10,7 +10,7 @@ import { PRESETS_KEY, parsePresets } from "../tools/routing";
 
 export type View = "home" | "plugin";
 
-/** A toast message, optionally with a single action (usually Undo). */
+/** A toast message, optionally with a single action (such as Reload), and then Not now as well. */
 export interface Toast {
   message: string;
   actionLabel?: string;
@@ -37,7 +37,10 @@ export interface AppState {
   view: View;
   /** Id of the tool the "plugin" view is showing (see src/plugins/registry.ts). */
   activePlugin: string | null;
+  /** A short message, gone by itself. */
   toast: Toast | null;
+  /** The message with a button. It stays until a button is pressed; a short one only covers it for a moment. */
+  notice: Toast | null;
   dialog: DialogRequest | null;
   /** The test timer's saved set-ups, remembered by this browser. */
   timerPresets: TimerPreset[];
@@ -75,6 +78,7 @@ export const useApp = create<AppState>((set) => ({
   view: "home",
   activePlugin: null,
   toast: null,
+  notice: null,
   dialog: null,
   timerPresets: readPresets(),
 
@@ -87,10 +91,10 @@ export const useApp = create<AppState>((set) => ({
   },
 
   showToast(message, action) {
-    set({ toast: action ? { message, actionLabel: action.label, onAction: action.run } : { message } });
+    if (action) return set({ notice: { message, actionLabel: action.label, onAction: action.run } });
+    set({ toast: { message } });
     if (toastTimer) clearTimeout(toastTimer);
-    // Leave undo-able toasts up longer.
-    toastTimer = setTimeout(() => set({ toast: null }), action ? 6000 : 2500);
+    toastTimer = setTimeout(() => set({ toast: null }), 2500);
   },
 
   confirmDialog(opts) {
