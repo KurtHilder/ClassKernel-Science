@@ -431,6 +431,10 @@ These need no work. They're listed so that nobody has to check them again.
     yours.
   - **Check it:** In each tool: type something, press Back and then Forward, and reload. The work is still there. A
     new tab starts empty.
+  - **Part 1 done** (step 11): the hook, Question Variants, Plot Data and the privacy notice. The button is called
+    **Reset**, as in the other tools. If a tool can't show what was kept for it, it breaks once and lets that go, so a
+    reload starts it afresh. A browser can reopen a closed tab with the work in it, so the guide says to press **Reset**
+    first on a shared computer. The other tools are step 12.
 
 - [x] **HIGH-05: Number boxes can use a different number from the one typed** (Small, tried, shared code)
   - **Where:**

@@ -25,8 +25,10 @@ export default function PrivacyNotice({ onClose }: { onClose: () => void }) {
         <p>
           Everything you make in the tools stays on your device: nothing is uploaded. Your settings (the theme, a tool's
           set-up, the test timer's presets, the circuit you were working on) and whether this browser has the full
-          toolbox are kept in your browser's own storage. Pictures and files you save are downloaded to your device.
-          Clearing this site's data in your browser removes all of it.
+          toolbox are kept in your browser's own storage. What you type into a tool, such as a question or a table of
+          readings, is kept there too, but only until you close the tab. (A browser that reopens a closed tab can bring
+          it back.) Pictures and files you save are downloaded to your device. Clearing this site's data in your browser
+          removes all of it.
         </p>
 
         <h3>The microphone and the phone's sensors</h3>

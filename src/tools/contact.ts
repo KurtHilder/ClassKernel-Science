@@ -14,7 +14,7 @@ export const PRIVACY_URL = `${REPO_URL}/blob/main/PRIVACY.md`;
 export const CONTACT_EMAIL = "classkernel@protonmail.com";
 
 /** When the privacy notice last changed: the same date heads PRIVACY.md (a unit test checks). */
-export const PRIVACY_UPDATED = "18 December 2026";
+export const PRIVACY_UPDATED = "22 December 2026";
 
 export const REQUEST_SUBJECT = "ClassKernel Science: request for full access";
 

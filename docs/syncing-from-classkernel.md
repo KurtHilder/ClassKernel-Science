@@ -100,6 +100,11 @@ decimals too, the timer shows its minutes with a decimal comma, and `typedAt` in
 half-typed switch-off time from stopping the cell. Their tests are *number boxes* and *a part's number over the limit*
 in `e2e/tools.e2e.ts`. If a sync touches those lines, keep them, and run those tests.
 
+What is typed into a tool stays until its tab is closed. `src/plugins/shared/useKept.ts` does it and is this site's own,
+with `useKept.test.ts` and `e2e/kept.e2e.ts`; the lines that use it, in place of `useState`, are in
+`question-variants/QuestionVariants.tsx` and `practical-graph/PracticalGraph.tsx`, which have a **Reset** button for it
+here. If a sync touches those lines, keep them, and run those tests.
+
 Everything else in ClassKernel (`src-tauri/`, the class pages in `src/components/` and `src/lib/`, `src/App.tsx`,
 `src/hooks/`, the rest of the user guide) was deleted on purpose and should stay deleted.
 

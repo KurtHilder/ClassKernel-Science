@@ -31,7 +31,7 @@ app's.
 | --- | --- | --- |
 | Site shell | `src/main.tsx`, `src/tools/` | `ToolsApp.tsx` is the page: the header (two lines of the same size in Roboto Mono, bundled like Roboto: "science tools" over "ClassKernel", or a tool's group over its name), the open tool or the front page (`ToolsHome.tsx`: the tools under the groups in `TOOL_GROUPS`, with a search by topic in `find.ts`), and each tool at its own `#/<id>` address (`routing.ts`, where `RENAMED_TOOLS` forwards the addresses tools had before they were renamed). Its styles are in `tools-site.css`, all under `.tools-site`. |
 | Tools | `src/plugins/` | One folder per tool, listed in `registry.ts` and loaded the first time it is opened. See [`src/plugins/README.md`](../src/plugins/README.md) to add one. |
-| State | `src/store/appStore.ts` | A small Zustand store: which tool is open, the toast and dialog every tool can raise, and the test timer's saved timers (kept in `localStorage`). Tools with a set-up to remember keep their own small store beside them. |
+| State | `src/store/appStore.ts` | A small Zustand store: which tool is open, the toast and dialog every tool can raise, and the test timer's saved timers (kept in `localStorage`). Tools with a set-up to remember keep their own small store beside them. What is typed into a tool stays in its tab, over **Back** and a reload, with `useKept` (`src/plugins/shared/useKept.ts`, `sessionStorage`) in place of `useState`. If a tool breaks before it has shown what was kept, `PluginView.tsx` drops that, so a reload starts it afresh. |
 | Shared pieces | `src/components/`, `src/lib/` | The icon set (`Icon.tsx`), segmented buttons, the modal and dialog, the error boundaries around a tool (`PluginView.tsx`) and around the whole site (`RootBoundary.tsx`), and the timer's and noise meter's corner pop-ups. In `lib/`: light and dark (`theme.ts`, with `store/theme.ts`), time zones, full screen for **Show to class**, and the timer's chime. |
 | Styles | `src/styles.css` | Material Design 3, with colours named by meaning in `:root`, dark values under `:root[data-theme="dark"]` (on screen only, so printing stays light), and the navy and gold under `:root[data-palette="navy"]`, which the site always uses. Each tool's own styles sit beside it in `src/plugins/`. |
 | Saving | `src/plugins/host.ts` | A tool's **Save…** hands the file to the browser as a download. Nothing is uploaded. |
@@ -80,7 +80,8 @@ message or a pull request.
   pixels, Periodic Table and the simulations as `phone.css` lays them out) and checks that the site is installable and
   works offline; `deploy.e2e.ts` updates the site minutes after a visit, on a stand-in for GitHub Pages, and checks
   that the visitor gets the new version; `access.e2e.ts` the locked tools, **Log in**, **Request access** and the
-  privacy notice; `screens.e2e.ts` checks the simulations on a big screen, a laptop, a projector, a tablet and a phone
+  privacy notice; `kept.e2e.ts` types in a tool, goes back, reloads, and checks that the work is still there;
+  `screens.e2e.ts` checks the simulations on a big screen, a laptop, a projector, a tablet and a phone
   either way up, as `simulations.css` lays them out; `sensors.e2e.ts` feeds the phone-sensor tools made-up motion and
   compass readings and a tone in place of the microphone (`sensorFeeds.ts`; the browser's permission for the sensors
   is granted in `playwright.config.ts`). Every test fails if anything reaches the browser console as an error.
