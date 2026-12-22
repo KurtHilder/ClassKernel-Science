@@ -16,8 +16,28 @@ const CACHE = PREFIX + VERSION;
 
 const inScope = (file) => new URL(file, self.registration.scope).href;
 
+// GitHub Pages lets a browser keep any file for ten minutes. For the files in assets/ that is fine: their
+// names change with their contents. The others keep their names from one version to the next, so the
+// browser's copy may be the last version's: "reload" asks the site itself.
+const fresh = (file) => new Request(inScope(file), { cache: file.startsWith("assets/") ? "default" : "reload" });
+
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES.map(inScope))));
+  event.waitUntil(
+    (async () => {
+      // The page first, and only this version's own. An older page asks for files that are gone: kept here,
+      // it would open blank from then on. If this isn't the right one, the install stops: the version
+      // already here stays as it is, and the browser tries again on a later visit.
+      const response = await fetch(fresh("index.html"));
+      const page = await response.clone().text();
+      const named = Array.from(page.matchAll(/(?:src|href)="\.\/(assets\/[^"]+)"/g), (match) => match[1]);
+      if (!response.ok || named.length === 0 || !named.every((file) => FILES.includes(file))) {
+        throw new Error("The page the site sent isn't this version's");
+      }
+      const cache = await caches.open(CACHE);
+      await cache.addAll(FILES.filter((file) => file !== "index.html").map(fresh));
+      await cache.put(inScope("index.html"), response);
+    })(),
+  );
 });
 
 self.addEventListener("activate", (event) => {
