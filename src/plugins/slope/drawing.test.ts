@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { drawSketch, layoutFor } from "./drawing";
+import { cutOff, onEachOther, written } from "../shared/writing.fixture";
+import { FBD_PANEL_H, FBD_PANEL_W, SMALL_SKETCH_H, SMALL_SKETCH_W, drawFbds, drawOneFbd, drawSketch, fbdScene, layoutFor } from "./drawing";
 import { BLOCK_LENGTH, DEFAULT_PARAMS, SlopeParams, forces, startMotion } from "./slope";
 
 /** How the sketch writes the block's mass: turned how far, how wide, and how long the block is drawn. */
@@ -39,5 +40,52 @@ describe("the block's mass in the sketch", () => {
 
   it("stays level at 90° where the block is drawn big enough, on a short slope", () => {
     expect(massWritten({ angle: 90, length: 1, start: 0.5 }).turned).toBe(0);
+  });
+});
+
+/** Slopes from flat to upright, with and without the pulley, pushed and pulled from every side. */
+function* slopes(): Generator<SlopeParams> {
+  for (const setup of ["block", "pulley"] as const)
+    for (let angle = 0; angle <= 90; angle += 5)
+      for (const mass of [2, 12.5])
+        for (const [force, forceAngle] of [[0, 0], [40, 0], [40, 30], [40, -20], [40, 85]])
+          for (const forceDir of ["up", "down"] as const)
+            yield { ...DEFAULT_PARAMS, setup, angle, mass, force, forceAngle, forceDir, length: 4, start: 2 };
+}
+
+const named = (p: SlopeParams) => `${p.setup}, ${p.angle}°, ${p.mass} kg, ${p.force} N ${p.forceDir} at ${p.forceAngle}°`;
+
+describe("on a phone", () => {
+  it("the sketch writes every label whole, and none on another", () => {
+    const wrong: string[] = [];
+    for (const p of slopes())
+      for (const v of [0, 3.21]) {
+        const m = { ...startMotion(p), v };
+        const labels = written((ctx) => drawSketch(ctx, p, m, forces(p, m), layoutFor(p, true), { screen: true, angleValue: true, forces: false, velocity: true, labels: "symbols", question: false }));
+        expect(labels.length).toBeGreaterThan(1);
+        for (const l of cutOff(labels, SMALL_SKETCH_W, SMALL_SKETCH_H)) wrong.push(`${named(p)}: "${l}" is cut off`);
+        for (const l of onEachOther(labels)) wrong.push(`${named(p)}: ${l}`);
+      }
+    expect(wrong).toEqual([]);
+  });
+});
+
+describe("the labels of the force diagrams", () => {
+  // Two forces can point the same way: on a flat surface, for one, F_g and F_g cos θ do.
+  it.each(["symbols", "words"] as const)("lie clear of each other on the page and big in front of the class: %s", (style) => {
+    const wrong: string[] = [];
+    for (const p of slopes()) {
+      const m = startMotion(p);
+      const f = forces(p, m);
+      const look = { screen: true, labels: style, sizes: true };
+      const { w, h } = fbdScene(p, "column");
+      const page = written((ctx) => drawFbds(ctx, p, f, m, look, "column"));
+      for (const l of [...cutOff(page, w, h), ...onEachOther(page)]) wrong.push(`${named(p)}: ${l}`);
+      for (const pick of ["block", "resolved", "hanging"] as const) {
+        const big = written((ctx) => drawOneFbd(ctx, p, f, m, { ...look, big: true }, pick));
+        for (const l of [...cutOff(big, FBD_PANEL_W, FBD_PANEL_H), ...onEachOther(big)]) wrong.push(`${named(p)}, ${pick} big: ${l}`);
+      }
+    }
+    expect(wrong).toEqual([]);
   });
 });

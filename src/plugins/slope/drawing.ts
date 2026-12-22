@@ -17,15 +17,20 @@ import { BLOCK_LENGTH, FLOOR, Forces, HANG_BOX, MAX_ANGLE, Motion, SlopeParams, 
 
 export const SKETCH_W = 1000;
 export const SKETCH_H = 560;
-/** One free-body diagram's box, in scene units; the diagrams sit side by side or one above the other. */
+/** The sketch on a phone: a smaller scene, in which the same writing comes out nearly twice as big. */
+export const SMALL_SKETCH_W = 560;
+export const SMALL_SKETCH_H = 400;
+/** One free-body diagram's box, in scene units; the diagrams sit side by side, or on a phone one above the other. */
 export const FBD_PANEL_W = 500;
 export const FBD_PANEL_H = 420;
+/** The same box in a column: no higher than it has to be, as the settings are further down the page. */
+const FBD_COLUMN_H = 340;
 export type Arrangement = "row" | "column";
 
 /** The scene size for the block's diagrams (two, or three with a hanging mass). */
 export function fbdScene(p: SlopeParams, arrangement: Arrangement): { w: number; h: number } {
   const panels = p.setup === "pulley" ? 3 : 2;
-  return arrangement === "row" ? { w: FBD_PANEL_W * panels, h: FBD_PANEL_H } : { w: FBD_PANEL_W, h: FBD_PANEL_H * panels };
+  return arrangement === "row" ? { w: FBD_PANEL_W * panels, h: FBD_PANEL_H } : { w: FBD_PANEL_W, h: FBD_COLUMN_H * panels };
 }
 export const GRAPH_W = 1000;
 export const GRAPH_H = 300;
@@ -117,13 +122,29 @@ function text(ctx: CanvasRenderingContext2D, s: string, x: number, y: number, al
 /** Where a label's middle goes, given where it would go and its width. */
 type Clear = (x: number, y: number, width: number) => number;
 
-/** A label placed just beyond a point in a direction (dx, dy), clear of it whichever way it points. */
-function labelAt(ctx: CanvasRenderingContext2D, s: string, x: number, y: number, dx: number, dy: number, size: number, colour: string, clear: Clear) {
+/** A label placed just beyond a point in a direction (dx, dy), clear of it whichever way it points. Returns the room it takes. */
+function labelAt(ctx: CanvasRenderingContext2D, s: string, x: number, y: number, dx: number, dy: number, size: number, colour: string, clear: Clear, scene: Layout): Rect {
   const w = textWidth(ctx, s, size);
   const gap = 10;
-  const cx = x + dx * (gap + w / 2);
-  const cy = y + dy * (gap + size * 0.6);
-  text(ctx, s, clear(cx, cy, w), cy, "center", size, colour);
+  let cx = x + dx * (gap + w / 2);
+  let cy = y + dy * (gap + size * 0.6);
+  cx = clear(cx, cy, w);
+  // Where the picture's edge pushes it back towards the point, it gives way sideways: over or under it, or beside it.
+  const [px, py] = keepIn(scene, cx, cy, w, size);
+  const over = size * 0.6 + 8;
+  const beside = w / 2 + gap;
+  if (px !== cx) cy += (dy > 0 ? 1 : -1) * Math.min(Math.abs(px - cx), Math.max(0, over - Math.abs(cy - y)));
+  if (py !== cy) cx += (dx > 0 ? 1 : -1) * Math.min(Math.abs(py - cy) * 5, Math.max(0, beside - Math.abs(cx - x)));
+  [cx, cy] = keepIn(scene, cx, cy, w, size);
+  text(ctx, s, cx, cy, "center", size, colour);
+  return { x0: cx - w / 2, y0: cy - size * 0.6, x1: cx + w / 2, y1: cy + size * 0.6 };
+}
+
+/** The middle of a label `w` wide, moved if it has to be so that the whole label is in the picture. */
+function keepIn(scene: Layout, x: number, y: number, w: number, size: number): [number, number] {
+  const across = w / 2 + 6;
+  const up = size * 0.6 + 3;
+  return [Math.min(scene.w - across, Math.max(across, x)), Math.min(scene.h - up, Math.max(up, y))];
 }
 
 function arrow(ctx: CanvasRenderingContext2D, x1: number, y1: number, x2: number, y2: number, colour: string, opts: { width?: number; dashed?: boolean; head?: number } = {}) {
@@ -157,6 +178,9 @@ export interface Layout {
   scale: number;
   ox: number;
   oy: number;
+  /** The scene's size, in its units: the sketch's, or the small one's. */
+  w: number;
+  h: number;
 }
 
 /** The slope's direction (up the slope) and its outward normal, in metres with y up. */
@@ -186,8 +210,10 @@ function onOuterFace(p: SlopeParams): boolean {
   return p.setup === "block" && p.force > 0 && Math.abs(p.forceAngle) > 70;
 }
 
-/** Fit the slope (and the hanging mass's travel) into the sketch. */
-export function layoutFor(p: SlopeParams): Layout {
+/** Fit the slope (and the hanging mass's travel) into the sketch, or into the small one. */
+export function layoutFor(p: SlopeParams, small = false): Layout {
+  const W = small ? SMALL_SKETCH_W : SKETCH_W;
+  const H = small ? SMALL_SKETCH_H : SKETCH_H;
   const { u } = axes(p);
   const xs = [-0.5, p.length * u.x + 0.5];
   const ys = [-0.15, p.length * u.y + 0.55];
@@ -199,16 +225,18 @@ export function layoutFor(p: SlopeParams): Layout {
   if (p.setup === "block" && p.force > 0) ys.push(p.length * u.y + (onOuterFace(p) ? 1.2 : 0.9));
   const w = Math.max(...xs) - Math.min(...xs);
   const h = Math.max(...ys) - Math.min(...ys);
-  const margin = 40;
-  const scale = Math.min((SKETCH_W - 2 * margin) / w, (SKETCH_H - 2 * margin) / h);
-  const ox = (SKETCH_W - w * scale) / 2 - Math.min(...xs) * scale;
-  const oy = (SKETCH_H + h * scale) / 2 + Math.min(...ys) * scale;
-  return { scale, ox, oy };
+  const margin = small ? 20 : 40;
+  // Beside the hanging mass its label needs more room than the small sketch's margin.
+  const beside = small && p.setup === "pulley" ? 50 : 0;
+  const scale = Math.min((W - 2 * margin - beside) / w, (H - 2 * margin) / h);
+  const ox = (W - beside - w * scale) / 2 - Math.min(...xs) * scale;
+  const oy = (H + h * scale) / 2 + Math.min(...ys) * scale;
+  return { scale, ox, oy, w: W, h: H };
 }
 
 /** Ease one layout towards another (the sketch glides as the angle changes). */
 export function easeLayout(from: Layout, to: Layout, k: number): Layout {
-  return { scale: from.scale + (to.scale - from.scale) * k, ox: from.ox + (to.ox - from.ox) * k, oy: from.oy + (to.oy - from.oy) * k };
+  return { ...to, scale: from.scale + (to.scale - from.scale) * k, ox: from.ox + (to.ox - from.ox) * k, oy: from.oy + (to.oy - from.oy) * k };
 }
 
 export function drawSketch(ctx: CanvasRenderingContext2D, p: SlopeParams, m: Motion, f: Forces, L: Layout, look: SketchLook) {
@@ -217,6 +245,8 @@ export function drawSketch(ctx: CanvasRenderingContext2D, p: SlopeParams, m: Mot
   const theta = rad(p.angle);
   const ink = INK;
   const screen = look.screen;
+  const phone = L.w < SKETCH_W;
+  const lesser = phone ? 16 : 15;
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
 
@@ -302,7 +332,11 @@ export function drawSketch(ctx: CanvasRenderingContext2D, p: SlopeParams, m: Mot
   {
     const mid = theta / 2;
     const label = look.angleValue ? `${trim(p.angle, 1)}°` : "θ";
-    text(ctx, label, b0.x + Math.cos(mid) * (arc + 16) + 8, b0.y - Math.sin(mid) * (arc + 16), "left", 18, ink);
+    const up = Math.sin(mid) * (arc + 16);
+    const x = b0.x + Math.cos(mid) * (arc + 16) + 8;
+    // Nothing strikes it through: on a nearly level slope it goes under the bench, on a steep one past the upright side.
+    const struck = b1.x > x - 5 && b1.x < x + textWidth(ctx, label, 18) + 5;
+    text(ctx, label, struck ? b1.x + 7 : x, up > 10 ? b0.y - up : b0.y + 24, "left", 18, ink);
   }
 
   // The block: a rectangle standing on the slope at m.x.
@@ -381,17 +415,31 @@ export function drawSketch(ctx: CanvasRenderingContext2D, p: SlopeParams, m: Mot
   const bc = S(centre.x, centre.y);
   const mass = `${trim(p.mass)} kg`;
   const width = textWidth(ctx, mass, 16, "700");
+  const block = BLOCK_LENGTH * L.scale;
   // On a steep slope the block is narrow: a mass too wide for it is written along it, smaller if it has to be.
-  const along = p.angle > 60 && (width / 2 + 3) * Math.sin(theta) + 6 * Math.cos(theta) > (BLOCK_H / 2) * L.scale;
-  ctx.save();
-  ctx.translate(bc.x, bc.y);
-  if (along) ctx.rotate(-theta);
-  text(ctx, mass, 0, 0, "center", along ? Math.min(16, Math.max(12, (16 * (BLOCK_LENGTH * L.scale - 8)) / width)) : 16, ink, "700");
-  ctx.restore();
+  const along = p.angle > (phone ? 40 : 60) && (width / 2 + 3) * Math.sin(theta) + 6 * Math.cos(theta) > (BLOCK_H / 2) * L.scale;
+  const size = along ? Math.min(16, Math.max(phone ? 15 : 12, (16 * (block - 8)) / width)) : 16;
+  // On a phone a long slope's block is small: a mass that would cover it is written over it instead, further down.
+  const over = phone && (width * size) / 16 > block;
+  // What is written round the block, for the velocity's label to stay clear of.
+  const taken: Rect[] = [];
+  if (!over) {
+    ctx.save();
+    ctx.translate(bc.x, bc.y);
+    if (along) ctx.rotate(-theta);
+    text(ctx, mass, 0, 0, "center", size, ink, "700");
+    ctx.restore();
+    const long = (width * size) / 32;
+    const turn = along ? theta : 0;
+    const w = long * Math.cos(turn) + size * 0.4 * Math.sin(turn);
+    const h = long * Math.sin(turn) + size * 0.4 * Math.cos(turn);
+    taken.push({ x0: bc.x - w, y0: bc.y - h, x1: bc.x + w, y1: bc.y + h });
+  }
 
   // The applied force: drawn as a pull from the leading face, or — tilted into
   // the slope — as a push onto the trailing face; nearly straight in or out, on
   // the outer face.
+  let forceLabel: Rect | null = null;
   if (p.setup === "block" && p.force > 0) {
     const sign = p.forceDir === "up" ? 1 : -1;
     const a = rad(p.forceAngle);
@@ -410,8 +458,11 @@ export function drawSketch(ctx: CanvasRenderingContext2D, p: SlopeParams, m: Mot
     const label = look.question ? "F" : `F = ${trim(p.force)} N`;
     const ux = (B.x - A.x) / Math.hypot(B.x - A.x, B.y - A.y);
     const uy = (B.y - A.y) / Math.hypot(B.x - A.x, B.y - A.y);
-    if (pulling) labelAt(ctx, label, B.x, B.y, ux, uy, 18, colour, clear);
-    else labelAt(ctx, label, A.x, A.y, -ux, -uy, 18, colour, clear);
+    if (pulling) forceLabel = labelAt(ctx, label, B.x, B.y, ux, uy, 18, colour, clear, L);
+    else forceLabel = labelAt(ctx, label, A.x, A.y, -ux, -uy, 18, colour, clear, L);
+    taken.push(forceLabel);
+    // On a phone the writing is closer to the arrow: the velocity's label stays off that, too.
+    if (phone) for (const k of [0, 0.25, 0.5, 0.75, 1]) taken.push({ x0: A.x + (B.x - A.x) * k - 4, y0: A.y + (B.y - A.y) * k - 4, x1: A.x + (B.x - A.x) * k + 4, y1: A.y + (B.y - A.y) * k + 4 });
     if (Math.abs(p.forceAngle) > 0.05) {
       // The angle to the slope, at the face: a dashed line along the slope and an arc.
       const O = S(face.x, face.y);
@@ -437,8 +488,31 @@ export function drawSketch(ctx: CanvasRenderingContext2D, p: SlopeParams, m: Mot
       ctx.arc(O.x, O.y, r, Math.min(base, tip), Math.max(base, tip));
       ctx.stroke();
       const mid = (base + tip) / 2;
-      text(ctx, `${trim(Math.abs(p.forceAngle), 1)}°`, O.x + Math.cos(mid) * (r + 20), O.y + Math.sin(mid) * (r + 14), "center", 15, ink);
+      const degrees = `${trim(Math.abs(p.forceAngle), 1)}°`;
+      const w = textWidth(ctx, degrees, lesser);
+      const [x, y] = keepIn(L, O.x + Math.cos(mid) * (r + 20), O.y + Math.sin(mid) * (r + 14), w, lesser);
+      text(ctx, degrees, x, y, "center", lesser, ink);
+      taken.push({ x0: x - w / 2, y0: y - lesser * 0.6, x1: x + w / 2, y1: y + lesser * 0.6 });
     }
+  }
+
+  if (over) {
+    // The mass over the block: to one side if a force is drawn there, and further along if that force's label is.
+    const crossed = (p.setup === "block" && p.force > 0) || (look.forces && screen);
+    const rise = (BLOCK_H / 2) * L.scale + 13;
+    const spot = (d: number) => ({ x: bc.x + u.x * d + n.x * rise, y: bc.y - u.y * d - n.y * rise });
+    const w = (width / 2) * u.x + 8 * u.y;
+    const h = (width / 2) * u.y + 8 * u.x;
+    let d = crossed ? -side * (width / 2 + 8) : 0;
+    for (let k = 0; k < 8 && forceLabel; k++, d -= side * 12) {
+      const { x, y } = spot(d);
+      if (!overlaps({ x0: x - w, y0: y - h, x1: x + w, y1: y + h }, forceLabel)) break;
+    }
+    ctx.save();
+    ctx.translate(spot(d).x, spot(d).y);
+    ctx.rotate(-theta);
+    text(ctx, mass, 0, 0, "center", 16, ink, "700");
+    ctx.restore();
   }
 
   // The forces on the block, from its centre (on screen, when asked).
@@ -457,7 +531,7 @@ export function drawSketch(ctx: CanvasRenderingContext2D, p: SlopeParams, m: Mot
 
   // The velocity, above the block.
   if (look.velocity && screen && Math.abs(m.v) > 1e-6) {
-    const lift = BLOCK_H + 0.22;
+    const lift = BLOCK_H + 0.22 + (over ? 18 / L.scale : 0);
     // Clear of a force on the outer face, and of its angle.
     const aside = onOuterFace(p) ? -0.4 * side : 0;
     const along = (d: number) => S((m.x + aside + d) * u.x + n.x * lift, (m.x + aside + d) * u.y + n.y * lift);
@@ -466,8 +540,19 @@ export function drawSketch(ctx: CanvasRenderingContext2D, p: SlopeParams, m: Mot
     arrow(ctx, start.x, start.y, end.x, end.y, COLOURS.net, { width: 2.5, head: 11 });
     if (!look.question) {
       const label = `v = ${n2(Math.abs(m.v))} m·s⁻¹`;
-      const y = Math.min(start.y, end.y) - 18;
-      text(ctx, label, clear((start.x + end.x) / 2, y, textWidth(ctx, label, 15)), y, "center", 15, COLOURS.net);
+      const w = textWidth(ctx, label, lesser);
+      const half = lesser * 0.6;
+      const above = Math.min(start.y, end.y) - 18;
+      // On a steep slope it stays outside a mass written over the block, too.
+      const x = clear((start.x + end.x) / 2, above, w) - (over && p.angle > 40 ? w / 2 : 0);
+      // Where something is already, a step beside it (on a phone), else over it, or under it at the picture's top.
+      const wanted: Array<[number, number]> = [[x, above]];
+      if (phone) for (const by of [8, 16, 24, 32, 40]) wanted.push([x - by, above], [x + by, above]);
+      wanted.push(...taken.map((t): [number, number] => [x, Math.min(above, t.y0 - half - 3)]), ...taken.map((t): [number, number] => [x, t.y1 + half + 3]));
+      const spots = wanted.map(([sx, sy]) => keepIn(L, sx, sy, w, lesser));
+      const free = ([sx, sy]: [number, number]) => !taken.some((t) => overlaps({ x0: sx - w / 2, y0: sy - half, x1: sx + w / 2, y1: sy + half }, t));
+      const [vx, vy] = spots.find(free) ?? spots[0];
+      text(ctx, label, vx, vy, "center", lesser, COLOURS.net);
     }
   }
 }
@@ -533,10 +618,18 @@ export interface FbdLook {
 type Rect = { x0: number; y0: number; x1: number; y1: number };
 const overlaps = (a: Rect, b: Rect) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 
+/** What a diagram's label keeps clear of: the other labels, and the dot and the arrows (sampled as small squares along them). */
+interface Taken {
+  labels: Rect[];
+  lines: Rect[];
+}
+
 /**
  * Put a label just beyond an arrow's tip, inside the diagram's box and clear
- * of the labels already placed: if its first place is taken it slides
- * sideways, a step at a time either way, until it is clear.
+ * of what is already there: if its first place is taken it slides sideways, a
+ * step at a time either way, until it is clear. If that isn't enough, it gets
+ * the best of many places, also further out, back beside the arrow or written
+ * smaller: off the other labels, near its arrow, and across no arrow if it can.
  */
 function placeLabel(
   ctx: CanvasRenderingContext2D,
@@ -544,28 +637,46 @@ function placeLabel(
   tip: { x: number; y: number },
   dir: { x: number; y: number },
   box: Rect,
-  placed: Rect[],
+  taken: Taken,
   size: number,
   colour: string,
 ) {
-  const w = textWidth(ctx, s, size);
-  const h = size * 1.25;
-  let best: Rect | null = null;
-  for (let k = 0; k < 13; k++) {
-    const side = k === 0 ? 0 : (k % 2 ? 1 : -1) * Math.ceil(k / 2) * h;
-    let cx = tip.x + dir.x * (10 + w / 2) - dir.y * side;
-    let cy = tip.y + dir.y * (8 + h / 2) + dir.x * side;
+  const put = (r: Rect, at: number) => {
+    taken.labels.push(r);
+    text(ctx, s, (r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2, "center", at, colour);
+  };
+  /** The place `side` to the side of the first one and `out` beyond it, for writing of size `at`. */
+  const place = (side: number, out: number, at: number): Rect => {
+    const w = textWidth(ctx, s, at);
+    const h = at * 1.25;
+    let cx = tip.x + dir.x * (10 + w / 2 + out) - dir.y * side;
+    let cy = tip.y + dir.y * (8 + h / 2 + out) + dir.x * side;
     cx = Math.min(box.x1 - w / 2 - 4, Math.max(box.x0 + w / 2 + 4, cx));
     cy = Math.min(box.y1 - h / 2 - 2, Math.max(box.y0 + h / 2 + 2, cy));
-    const r = { x0: cx - w / 2, y0: cy - h / 2, x1: cx + w / 2, y1: cy + h / 2 };
-    best ??= r;
-    if (!placed.some((q) => overlaps(q, r))) {
-      best = r;
-      break;
+    return { x0: cx - w / 2, y0: cy - h / 2, x1: cx + w / 2, y1: cy + h / 2 };
+  };
+  const step = (k: number) => (k % 2 ? 1 : -1) * Math.ceil(k / 2);
+  const over = (r: Rect, others: Rect[]) => others.filter((q) => overlaps(q, r)).length;
+  const h = size * 1.25;
+  for (let k = 0; k < 13; k++) {
+    const r = place(step(k) * h, 0, size);
+    if (!over(r, taken.labels) && !over(r, taken.lines)) return put(r, size);
+  }
+  const first = place(0, 0, size);
+  let best = first;
+  let bestSize = size;
+  let least = Infinity;
+  for (const at of [size, Math.round(size * 0.8)]) {
+    for (const row of [0, 1, -1, 2, -2]) {
+      for (let k = 0; k < 31; k++) {
+        const r = place(step(k) * 14, row * h, at);
+        const far = Math.hypot(r.x0 + r.x1 - first.x0 - first.x1, r.y0 + r.y1 - first.y0 - first.y1) / 2;
+        const cost = 100 * over(r, taken.labels) + 4 * over(r, taken.lines) + 0.15 * far + (at < size ? 8 : 0);
+        if (cost < least) [best, bestSize, least] = [r, at, cost];
+      }
     }
   }
-  placed.push(best!);
-  text(ctx, s, (best!.x0 + best!.x1) / 2, (best!.y0 + best!.y1) / 2, "center", size, colour);
+  put(best, bestSize);
 }
 
 const FBD_LABEL = 19;
@@ -627,17 +738,17 @@ function drawFbd(
   // Labels last, solid ones first so the forces keep the best places.
   const area = { x0: box.x, y0: box.y + (look.big ? 4 : 34), x1: box.x + box.w, y1: box.y + box.h };
   // Keep labels off the dot and off every arrow's shaft (sampled as small squares along it).
-  const placed: Rect[] = [{ x0: cx - dot - 2, y0: cy - dot - 2, x1: cx + dot + 2, y1: cy + dot + 2 }];
+  const taken: Taken = { labels: [], lines: [{ x0: cx - dot - 2, y0: cy - dot - 2, x1: cx + dot + 2, y1: cy + dot + 2 }] };
   for (const { x0, y0, x, y } of tips) {
     const len = Math.hypot(x - x0, y - y0);
     for (let d = 7; d < len; d += 10) {
       const px = x0 + ((x - x0) / len) * d;
       const py = y0 + ((y - y0) / len) * d;
-      placed.push({ x0: px - 3, y0: py - 3, x1: px + 3, y1: py + 3 });
+      taken.lines.push({ x0: px - 3, y0: py - 3, x1: px + 3, y1: py + 3 });
     }
   }
   for (const { a, x, y } of [...tips].sort((p, q) => Number(p.a.dashed) - Number(q.a.dashed))) {
-    placeLabel(ctx, a.label, { x, y }, { x: a.dir.x, y: -a.dir.y }, area, placed, Math.round(FBD_LABEL * k), look.screen ? a.colour : INK);
+    placeLabel(ctx, a.label, { x, y }, { x: a.dir.x, y: -a.dir.y }, area, taken, Math.round(FBD_LABEL * k), look.screen ? a.colour : INK);
   }
 }
 
@@ -688,7 +799,7 @@ export function drawFbds(ctx: CanvasRenderingContext2D, p: SlopeParams, f: Force
   const boxes = [0, 1, 2].map((i) =>
     arrangement === "row"
       ? { x: i * FBD_PANEL_W, y: 0, w: FBD_PANEL_W, h: FBD_PANEL_H }
-      : { x: 0, y: i * FBD_PANEL_H, w: FBD_PANEL_W, h: FBD_PANEL_H },
+      : { x: 0, y: i * FBD_COLUMN_H, w: FBD_PANEL_W, h: FBD_COLUMN_H },
   );
   drawFbd(ctx, boxes[0], "The block", plain, perPx, look, null);
   drawFbd(ctx, boxes[1], "Resolved along the slope", resolved, perPx, look, axes(p));
@@ -703,8 +814,8 @@ export function drawFbds(ctx: CanvasRenderingContext2D, p: SlopeParams, f: Force
       ctx.moveTo(i * FBD_PANEL_W, 12);
       ctx.lineTo(i * FBD_PANEL_W, FBD_PANEL_H - 12);
     } else {
-      ctx.moveTo(12, i * FBD_PANEL_H);
-      ctx.lineTo(FBD_PANEL_W - 12, i * FBD_PANEL_H);
+      ctx.moveTo(12, i * FBD_COLUMN_H);
+      ctx.lineTo(FBD_PANEL_W - 12, i * FBD_COLUMN_H);
     }
     ctx.stroke();
   }
