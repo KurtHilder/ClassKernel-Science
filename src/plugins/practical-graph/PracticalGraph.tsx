@@ -280,13 +280,13 @@ export default function PracticalGraph() {
               <div>
                 <dt>Gradient</dt>
                 <dd>
-                  {formatSigFigs(fit.gradient)} {gradientUnitText}
+                  {formatSigFigs(fit.gradient).replace(/^-/, "−")} {gradientUnitText}
                 </dd>
               </div>
               <div>
                 <dt>y-intercept</dt>
                 <dd>
-                  {fit.throughOrigin ? "0 (forced)" : `${formatSigFigs(fit.intercept)} ${v.yUnit}`}
+                  {fit.throughOrigin ? "0 (forced)" : `${formatSigFigs(fit.intercept).replace(/^-/, "−")} ${v.yUnit}`}
                 </dd>
               </div>
               <div>

@@ -59,7 +59,7 @@ const WIDE: Layout = {
   thermometer: { x: 160, zero: 450 },
   beaker: { left: 100, right: 500, rim: 150, water: 250, bottom: 520 },
   plate: 20,
-  waterBath: { x: 488, y: 502, align: "right" },
+  waterBath: { x: 488, y: 508, align: "right" },
 };
 const SMALL: Layout = {
   barrel: { left: 195, right: 295, zero: 452 },
@@ -223,7 +223,7 @@ export function drawApparatus(ctx: CanvasRenderingContext2D, g: GasParams, s: Ga
     line(ctx, barrel.right, y, barrel.right - (v % 10 === 0 ? 14 : 7), y);
     if (v % 20 === 0 && v > 0) text(ctx, `${v}`, barrel.right + 6, y, "left", small ? 14 : 12, ink);
   }
-  text(ctx, "cm³", barrel.right + (small ? 16 : 6), barrelTop - (small ? 13 : 10), "left", small ? 14 : 12, ink);
+  text(ctx, "cm³", barrel.right + (small ? 16 : 6), barrelTop - (small ? 13 : 8), "left", small ? 14 : 12, ink);
   // The plunger: its seal, its rod and the handle.
   ctx.fillStyle = scr ? "#37474f" : "#444";
   ctx.fillRect(barrel.left + 1, yP - 12, barrel.right - barrel.left - 2, 12);
@@ -256,9 +256,9 @@ export function drawApparatus(ctx: CanvasRenderingContext2D, g: GasParams, s: Ga
     ctx.fillStyle = scr ? "#546e7a" : "#555";
     ctx.fillRect(middle - 23, yH + 40, 46, 16);
     ctx.fillRect(small ? middle - 95 : middle + 23, yH + 44, 72, 8);
-    // On a phone, never on the water's edge.
+    // Never on the water's edge.
     const y = yH + 48;
-    const edge = small && Math.abs(y - beaker.water) < 12;
+    const edge = Math.abs(y - beaker.water) < 12;
     words("clamped", 101, edge ? beaker.water + (y < beaker.water ? -12 : 12) : y);
   }
 
@@ -393,8 +393,8 @@ export function drawGraph(ctx: CanvasRenderingContext2D, d: GraphData, look: Loo
   const top = small ? 34 : 46;
   const bottom = H - (small ? 50 : 62);
   const f = frame(left, right, top, bottom, xScale, yScale);
-  // On a phone, the 0 of a vertical axis inside the graph stands under it, clear of the other axis.
-  const zeroUnder = !!look.small && look.values && f.X(0) > left + 1;
+  // The 0 of a vertical axis inside the graph stands under it, clear of the other axis.
+  const zeroUnder = look.values && f.X(0) > left + 1;
   const yTick = zeroUnder ? (v: number) => (v === 0 ? "" : formatTick(v, yScale.step)) : undefined;
   drawAxes(ctx, f, { xLabel: ax.xLabel, yLabel: ax.yLabel, values: look.values, screen: look.screen, yTick });
   if (zeroUnder) text(ctx, "0", f.X(0), bottom + 15, "center", 13, "#5f6b76");
@@ -466,9 +466,9 @@ export function drawGraph(ctx: CanvasRenderingContext2D, d: GraphData, look: Loo
     ctx.arc(f.X(zero), f.Y(0), 5, 0, Math.PI * 2);
     ctx.fill();
     const where = `${formatNumber(zero, 0).replace("-", "−")} °C`;
-    // On a phone, beside the point and under the dashed line and the ideal gas's, which would run through it above.
-    if (look.small) text(ctx, where, f.X(Math.max(zero, -KELVIN)) + Math.max(28, 21 / steep), f.Y(0) - 11, "left", 14, ink, "700");
-    else text(ctx, where, f.X(zero), f.Y(0) - (small ? 16 : 20), "center", small ? 14 : 16, ink, "700");
+    // Beside the point and under the dashed line and the ideal gas's, which would run through it above.
+    const size = small ? 14 : 16;
+    text(ctx, where, f.X(Math.max(zero, -KELVIN)) + Math.max(28, (size * 1.5) / steep), f.Y(0) - (small ? 11 : 13), "left", size, ink, "700");
   }
   // On the small graph, to the left of the vertical axis when that stands at 0 °C.
   const middle = small && f.X(0) > left + 1 ? (left + f.X(0)) / 2 : (left + right) / 2;

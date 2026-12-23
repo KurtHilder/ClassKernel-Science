@@ -9,6 +9,7 @@ import { formatNumber, superscript } from "../numbers";
 import { Scale, formatTick, niceScale } from "../scale";
 import { INK, arrow, line, richText, subscriptRuns, text, FONT } from "../shared/canvas";
 import { Frame, drawAxes, frame, plot } from "../shared/graph";
+import { mapOf } from "../shared/labels";
 import {
   BOARD_H,
   BOARD_W,
@@ -68,6 +69,21 @@ export const VECTOR_COLOURS = ["#e65100", "#6a1b9a", "#00838f", "#2e7d32"];
 /** How much bigger the board's writing and marks are drawn: more on a phone. Set while drawing the board. */
 let U = 1;
 
+/**
+ * On a phone the board's labels are written last, each at the free place nearest to its usual one, clear of what is on
+ * this map and of each other: the lower ranks first. Not kept for a laptop or a saved picture.
+ */
+let phone: { map: ReturnType<typeof mapOf>; labels: Array<{ rank: number; w: number; size: number; at: Vec; write: (x: number, y: number) => void }> } | null = null;
+
+/** An arrow that no label may cover on a phone. */
+function vector(ctx: CanvasRenderingContext2D, x1: number, y1: number, x2: number, y2: number, head: number) {
+  arrow(ctx, x1, y1, x2, y2, head);
+  phone?.map.line([[x1, y1], [x2, y2]]);
+  const a = Math.atan2(y2 - y1, x2 - x1);
+  const [x, y] = [x2 - Math.cos(a) * head * 0.6, y2 - Math.sin(a) * head * 0.6];
+  phone?.map.box([x - head * 0.4, y - head * 0.4, x + head * 0.4, y + head * 0.4]);
+}
+
 export const toPx = (v: Vec): Vec => ({ x: BOARD.x + v.x * SQ, y: BOARD.y + v.y * SQ });
 export const toSquares = (px: number, py: number): Vec => ({ x: (px - BOARD.x) / SQ, y: (py - BOARD.y) / SQ });
 
@@ -91,13 +107,21 @@ function richWidth(ctx: CanvasRenderingContext2D, s: string, size: number, weigh
 }
 
 /** A label on a white patch, so it reads over the grid and the field lines. */
-function label(ctx: CanvasRenderingContext2D, s: string, x: number, y: number, align: CanvasTextAlign, base: number, colour: string, weight = "400") {
+function label(ctx: CanvasRenderingContext2D, s: string, x: number, y: number, align: CanvasTextAlign, base: number, colour: string, weight = "400", rank = 0) {
   const size = base * U;
   const w = richWidth(ctx, s, size, weight);
   const left = align === "center" ? x - w / 2 : align === "right" ? x - w : x;
-  ctx.fillStyle = "rgba(255, 255, 255, 0.88)";
-  ctx.fillRect(left - 3, y - size * 0.62, w + 6, size * 1.3);
-  richText(ctx, s, x, y, align, size, colour, weight);
+  const write = (from: number, y: number) => {
+    ctx.fillStyle = "rgba(255, 255, 255, 0.88)";
+    ctx.fillRect(from - 3, y - size * 0.62, w + 6, size * 1.3);
+    richText(ctx, s, from, y, "left", size, colour, weight);
+  };
+  if (phone) phone.labels.push({ rank, w, size, at: { x: left + w / 2, y }, write });
+  else {
+    ctx.fillStyle = "rgba(255, 255, 255, 0.88)";
+    ctx.fillRect(left - 3, y - size * 0.62, w + 6, size * 1.3);
+    richText(ctx, s, x, y, align, size, colour, weight);
+  }
 }
 
 /** "+2 μC", "−0,5 nC" */
@@ -119,11 +143,22 @@ function dotRadius(scene: Scene, i: number): number {
 // ---------- the board ----------
 
 export function drawBoard(ctx: CanvasRenderingContext2D, setup: Setup, lines: FieldLine[], look: BoardLook) {
-  U = look.big ? 1.7 : 1;
+  U = look.big ? 1.9 : 1;
+  phone = look.big ? { map: mapOf([BOARD.x + 2, BOARD.y + 2, BOARD.x + BOARD.w - 2, BOARD.y + BOARD.h - 2]), labels: [] } : null;
   try {
     board(ctx, setup, lines, look);
+    if (phone) {
+      const { map, labels } = phone;
+      for (const { w, size, at, write } of labels.sort((a, b) => a.rank - b.rank)) {
+        const place = map.nearest(w + 8, size * 1.1, [[at.x, at.y]]);
+        const [x, y] = place ? place.at : [at.x, at.y];
+        map.box([x - w / 2 - 4, y - size * 0.55, x + w / 2 + 4, y + size * 0.55]);
+        write(x - w / 2, y);
+      }
+    }
   } finally {
     U = 1;
+    phone = null;
   }
 }
 
@@ -220,6 +255,7 @@ function body(ctx: CanvasRenderingContext2D, scene: Scene, i: number, look: Boar
     ctx.stroke();
     ctx.setLineDash([]);
   }
+  phone?.map.box([c.x - r * 0.8, c.y - r * 0.8, c.x + r * 0.8, c.y + r * 0.8]);
   const name = bodyName(scene, i);
   const amount = electric ? chargeText(b.amount, look.chargeUnit) : `${given(b.amount)} kg`;
   const colour = look.screen ? LABEL : INK;
@@ -243,6 +279,7 @@ function pointP(ctx: CanvasRenderingContext2D, p: Vec, look: Look, busy: number[
   const s = 8 * U;
   line(ctx, c.x - s, c.y - s, c.x + s, c.y + s);
   line(ctx, c.x - s, c.y + s, c.x + s, c.y - s);
+  phone?.map.box([c.x - s, c.y - s, c.x + s, c.y + s]);
   // The way furthest from anything leaving P: a corner if one is free.
   const corners = [-Math.PI / 4, (-3 * Math.PI) / 4, Math.PI / 4, (3 * Math.PI) / 4, 0, Math.PI, -Math.PI / 2, Math.PI / 2];
   const gap = (a: number) => Math.min(Math.PI, ...busy.map((b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)))));
@@ -273,14 +310,14 @@ function distances(ctx: CanvasRenderingContext2D, scene: Scene, cs: Contribution
       line(ctx, from.x, y, at.x, y);
       line(ctx, from.x, y - 6 * U, from.x, y + 6 * U);
       line(ctx, at.x, y - 6 * U, at.x, y + 6 * U);
-      label(ctx, t, (from.x + at.x) / 2, y + (off > 0 ? 13 : -13) * U, "center", 14, colour);
+      label(ctx, t, (from.x + at.x) / 2, y + (off > 0 ? 13 : -13) * U, "center", 14, colour, "400", 2);
     } else if (Math.abs(c.dx) <= 1e-9 * c.r) {
       const off = (at.x > BOARD.x + BOARD.w - 90 || (right && at.x > BOARD.x + 90) ? -46 : 46) * U;
       const x = at.x + off;
       line(ctx, x, from.y, x, at.y);
       line(ctx, x - 6 * U, from.y, x + 6 * U, from.y);
       line(ctx, x - 6 * U, at.y, x + 6 * U, at.y);
-      label(ctx, t, x + (off > 0 ? 8 : -8) * U, (from.y + at.y) / 2, off > 0 ? "left" : "right", 14, colour);
+      label(ctx, t, x + (off > 0 ? 8 : -8) * U, (from.y + at.y) / 2, off > 0 ? "left" : "right", 14, colour, "400", 2);
     } else {
       ctx.setLineDash([6, 5]);
       line(ctx, from.x, from.y, at.x, at.y);
@@ -293,7 +330,7 @@ function distances(ctx: CanvasRenderingContext2D, scene: Scene, cs: Contribution
         nx = -nx;
         ny = -ny;
       }
-      label(ctx, t, (from.x + at.x) / 2 + nx * 14 * U, (from.y + at.y) / 2 + ny * 14 * U, "center", 14, colour);
+      label(ctx, t, (from.x + at.x) / 2 + nx * 14 * U, (from.y + at.y) / 2 + ny * 14 * U, "center", 14, colour, "400", 2);
     }
   }
 }
@@ -373,12 +410,12 @@ function vectors(ctx: CanvasRenderingContext2D, scene: Scene, cs: Contribution[]
     const n = sideOf({ x: dx, y: -dy });
     if (!crowded(x, y)) {
       const upright = Math.abs(dx) < len * 0.3;
-      label(ctx, s, x, y, upright && !outer ? "center" : (upright ? n.x : dx) > 0 ? "left" : "right", 16, c, "700");
+      label(ctx, s, x, y, upright && !outer ? "center" : (upright ? n.x : dx) > 0 ? "left" : "right", 16, c, "700", 1);
       return;
     }
     // Beside the middle of the arrow instead.
     const side = alongOneLine(cs) && !outer ? -1 : 1;
-    label(ctx, s, x0 + dx / 2 + n.x * 16 * U * side, y0 + dy / 2 + n.y * 16 * U * side, "center", 16, c, "700");
+    label(ctx, s, x0 + dx / 2 + n.x * 16 * U * side, y0 + dy / 2 + n.y * 16 * U * side, "center", 16, c, "700", 1);
   };
 
   // All along one line: each on its own row beside the line, so they don't hide one another; the net on the line.
@@ -393,7 +430,7 @@ function vectors(ctx: CanvasRenderingContext2D, scene: Scene, cs: Contribution[]
       ctx.strokeStyle = colour(i);
       ctx.fillStyle = colour(i);
       ctx.lineWidth = 3 * U;
-      arrow(ctx, x0, y0, x0 + dx, y0 + dy, 13 * U);
+      vector(ctx, x0, y0, x0 + dx, y0 + dy, 13 * U);
       tip(x0, y0, dx, dy, name(i), colour(i), row === drawn.length - 1);
     });
   } else {
@@ -403,7 +440,7 @@ function vectors(ctx: CanvasRenderingContext2D, scene: Scene, cs: Contribution[]
       ctx.strokeStyle = colour(i);
       ctx.fillStyle = colour(i);
       ctx.lineWidth = 3 * U;
-      arrow(ctx, at.x, at.y, at.x + dx, at.y + dy, 13 * U);
+      vector(ctx, at.x, at.y, at.x + dx, at.y + dy, 13 * U);
       tip(at.x, at.y, dx, dy, name(i), colour(i));
     });
     // Tail to head: each next one from the head of the one before, dashed.
@@ -417,7 +454,7 @@ function vectors(ctx: CanvasRenderingContext2D, scene: Scene, cs: Contribution[]
         ctx.fillStyle = colour(i);
         ctx.lineWidth = 2 * U;
         ctx.setLineDash([7 * U, 5 * U]);
-        arrow(ctx, x, y, x + dx, y + dy, 11 * U);
+        vector(ctx, x, y, x + dx, y + dy, 11 * U);
         ctx.setLineDash([]);
         x += dx;
         y += dy;
@@ -431,7 +468,7 @@ function vectors(ctx: CanvasRenderingContext2D, scene: Scene, cs: Contribution[]
     ctx.strokeStyle = c;
     ctx.fillStyle = c;
     ctx.lineWidth = 4.2 * U;
-    arrow(ctx, at.x, at.y, at.x + dx, at.y + dy, 16 * U);
+    vector(ctx, at.x, at.y, at.x + dx, at.y + dy, 16 * U);
     tip(at.x, at.y, dx, dy, `${sym}_{net}`, c);
   }
 }
@@ -491,7 +528,7 @@ function shells(ctx: CanvasRenderingContext2D, setup: PlanetSetup, look: Look) {
   ctx.setLineDash([]);
   for (let k = 2; k <= 4; k++) {
     const a = -Math.PI / 2 - 0.62;
-    label(ctx, `${k}R`, c.x + Math.cos(a) * k * PLANET_RADIUS * SQ, c.y + Math.sin(a) * k * PLANET_RADIUS * SQ, "center", 13, look.screen ? "#78909c" : INK);
+    label(ctx, `${k}R`, c.x + Math.cos(a) * k * PLANET_RADIUS * SQ, c.y + Math.sin(a) * k * PLANET_RADIUS * SQ, "center", U > 1 ? 14 : 13, look.screen ? "#78909c" : INK, "400", 3);
   }
 }
 
@@ -513,9 +550,11 @@ function planet(ctx: CanvasRenderingContext2D, setup: PlanetSetup, look: Look) {
   ctx.strokeStyle = look.screen ? "rgba(0, 0, 0, 0.3)" : INK;
   ctx.lineWidth = look.screen ? 1 : 1.6;
   ctx.stroke();
-  // Its name on it, clear of the object; its mass and radius in the corner.
-  text(ctx, p.name.replace(/^the /, "The "), c.x - R * 0.55, c.y - R * 0.42, "center", 16 * U, look.screen ? inkOn(p.colour) : INK, "700");
   const colour = look.screen ? LABEL : INK;
+  const name = p.name.replace(/^the /, "The ");
+  // Its name on it, clear of the object, or on a phone, where it is too wide for that, over its mass and radius in the corner.
+  if (phone) label(ctx, name, BOARD.x + 12, BOARD.y + BOARD.h - 20 - 44 * U, "left", 15, colour, "700");
+  else text(ctx, name, c.x - R * 0.55, c.y - R * 0.42, "center", 16, look.screen ? inkOn(p.colour) : INK, "700");
   label(ctx, `M = ${given(p.mass)} kg`, BOARD.x + 12, BOARD.y + BOARD.h - 20 - 22 * U, "left", 14, colour);
   label(ctx, `R = ${given(p.radius)} m`, BOARD.x + 12, BOARD.y + BOARD.h - 20, "left", 14, colour);
 }
@@ -536,6 +575,7 @@ function planetObject(ctx: CanvasRenderingContext2D, setup: PlanetSetup, look: B
     ctx.strokeRect(o.x - w / 2, o.y - h, w, h);
   };
   block();
+  phone?.map.box([o.x - w / 2, o.y - h, o.x + w / 2, o.y]);
   label(ctx, `m = ${given(setup.mass)} kg`, o.x - w / 2 - 10 * U, o.y - h / 2, "right", 15, colour);
   const heightShown = setup.height > 0 && look.distances;
   if (heightShown) {
@@ -556,7 +596,7 @@ function planetObject(ctx: CanvasRenderingContext2D, setup: PlanetSetup, look: B
     ctx.strokeStyle = c;
     ctx.fillStyle = c;
     ctx.lineWidth = 3.2 * U;
-    arrow(ctx, o.x, o.y - h / 2, o.x, o.y + out, Math.min(13 * U, out + 4));
+    vector(ctx, o.x, o.y - h / 2, o.x, o.y + out, Math.min(13 * U, out + 4));
     const weight = `w = ${ans(setup.mass * g)} N`;
     // With the height drawn on the right, the weight goes on the left, under the mass, clear of it.
     if (heightShown) label(ctx, weight, o.x - 12 * U, o.y + Math.max(out - 12, 14 * U), "right", 15, c, "700");
@@ -603,10 +643,14 @@ export interface GraphLayout {
   second: [number, number, number, number];
   /** Where each graph's caption goes, under it. */
   captions: [number, number];
+  /** For a phone: the names and captions placed so that they can be bigger. */
+  phone?: boolean;
 }
 
 export const WIDE_GRAPHS: GraphLayout = { w: 1000, h: 430, first: [92, 430, 64, 340], second: [602, 940, 64, 340], captions: [404, 404] };
 export const NARROW_GRAPHS: GraphLayout = { w: 480, h: 880, first: [80, 420, 64, 340], second: [80, 420, 504, 780], captions: [404, 844] };
+/** On a phone, one above the other as well, in fewer units, so that the writing is bigger. */
+export const PHONE_GRAPHS: GraphLayout = { w: 420, h: 782, first: [58, 382, 66, 300], second: [58, 382, 462, 696], captions: [360, 756], phone: true };
 /** Below this many CSS pixels across, the graphs go one above the other. */
 export const NARROW_BELOW = 620;
 
@@ -641,6 +685,19 @@ function guides(ctx: CanvasRenderingContext2D, f: Frame, x: number, y: number, c
   line(ctx, f.X(x), f.Y(y), f.X(x), f.Y(0));
   line(ctx, f.X(x), f.Y(y), f.X(0), f.Y(y));
   ctx.setLineDash([]);
+}
+
+/** A graph's title, over the y-axis's name. */
+const titleAt = (top: number, layout: GraphLayout) => top - (layout.phone ? 44 : 36);
+/** The y-axis's name, on a phone clear of a curve that goes off the top. */
+const nameUp = (layout: GraphLayout) => (layout.phone ? 14 : 0);
+
+/** The line under a graph: on a phone from the picture's edge, in two lines if it's in two halves that don't fit on one. */
+function under(ctx: CanvasRenderingContext2D, halves: string[], x: number, y: number, layout: GraphLayout, size: number, colour: string) {
+  const whole = halves.join(" ");
+  if (!layout.phone) return richText(ctx, whole, x, y, "left", size, colour);
+  if (richWidth(ctx, whole, size) <= layout.w - 24) richText(ctx, whole, 12, y, "left", size, colour);
+  else halves.forEach((s, i) => richText(ctx, s, 12, y + i * 19, "left", size, colour));
 }
 
 function clipTo(ctx: CanvasRenderingContext2D, f: Frame) {
@@ -688,8 +745,8 @@ function pairGraphs(ctx: CanvasRenderingContext2D, setup: GridSetup, look: Graph
   const py = powerOf(ys);
   const [l1, r1, t1, b1] = layout.first;
   const f1 = frame(l1, r1, t1, b1, xs, ys);
-  drawAxes(ctx, f1, { xLabel: `r (${px.times}m)`, yLabel: `${sym} (${py.times}${unit})`, values: look.values, screen: look.screen, xTick: px.tick, yTick: py.tick });
-  richText(ctx, `${sym} against r (${who})`, (l1 + r1) / 2, t1 - 36, "center", 15, title, "700");
+  drawAxes(ctx, f1, { xLabel: `r (${px.times}m)`, yLabel: `${sym} (${py.times}${unit})`, values: look.values, screen: look.screen, xTick: px.tick, yTick: py.tick, yNameUp: nameUp(layout) });
+  richText(ctx, `${sym} against r (${who})`, (l1 + r1) / 2, titleAt(t1, layout), "center", 15, title, "700");
   const r0 = Math.sqrt(C / ys.max);
   const pts: Array<[number, number]> = [];
   for (let k = 0; k <= 200; k++) {
@@ -717,16 +774,16 @@ function pairGraphs(ctx: CanvasRenderingContext2D, setup: GridSetup, look: Graph
     if (F > ys.max) label(ctx, "r: off the top", f1.X(c.r) + 6, t1 + 8, "left", 13, point, "700");
   }
   const what = scene.target === "P" ? "field" : "force";
-  const cap1 = show ? `Half as far, 4 times; twice as far, a quarter (${ans(F / 4)} ${unit})` : `Twice as far: a quarter of the ${what}`;
-  richText(ctx, cap1, l1, layout.captions[0], "left", 14, look.screen ? "#37474f" : INK);
+  const cap1 = show ? ["Half as far, 4 times;", `twice as far, a quarter (${ans(F / 4)} ${unit})`] : [`Twice as far: a quarter of the ${what}`];
+  under(ctx, cap1, l1, layout.captions[0], layout, 14, look.screen ? "#37474f" : INK);
 
   // F against 1/r²: a straight line through the origin.
   const [l2, r2, t2, b2] = layout.second;
   const xs2 = niceScale(0, 1 / (r0 * r0), true, 5);
   const p2 = powerOf(xs2);
   const f2 = frame(l2, r2, t2, b2, xs2, ys);
-  drawAxes(ctx, f2, { xLabel: `1/r² (${p2.times}m⁻²)`, yLabel: `${sym} (${py.times}${unit})`, values: look.values, screen: look.screen, xTick: p2.tick, yTick: py.tick });
-  richText(ctx, `${sym} against 1/r²`, (l2 + r2) / 2, t2 - 36, "center", 15, title, "700");
+  drawAxes(ctx, f2, { xLabel: `1/r² (${p2.times}m⁻²)`, yLabel: `${sym} (${py.times}${unit})`, values: look.values, screen: look.screen, xTick: p2.tick, yTick: py.tick, yNameUp: nameUp(layout) });
+  richText(ctx, `${sym} against 1/r²`, (l2 + r2) / 2, titleAt(t2, layout), "center", 15, title, "700");
   clipTo(ctx, f2);
   plot(ctx, f2, [[0, 0], [xs2.max, C * xs2.max]], curve, 2.6);
   const marks2 = marks.map((m) => ({ ...m, x: 1 / (m.r * m.r) })).filter((m) => m.x <= xs2.max);
@@ -736,14 +793,23 @@ function pairGraphs(ctx: CanvasRenderingContext2D, setup: GridSetup, look: Graph
   }
   ctx.restore();
   // Labels above and to the left: clear of the line, which rises to the right.
-  if (show) {
+  if (show && layout.phone) {
+    // On a phone to the right, under the line; two points too close for a label each share one, the nearer to the origin first.
+    const rest = [...marks2].sort((a, b) => a.x - b.x);
+    while (rest.length) {
+      const names = [rest.shift()!];
+      while (rest.length && f2.X(rest[0].x) - f2.X(names[names.length - 1].x) < 34) names.push(rest.shift()!);
+      const m = names[names.length - 1];
+      label(ctx, names.map((n) => n.name).join(", "), f2.X(m.x) + 10, Math.min(f2.Y(m.F) + 4, f2.bottom - 11), "left", 14, point, "700");
+    }
+  } else if (show) {
     for (const m of marks2) {
       const x = f2.X(m.x);
       if (x - f2.left < 40) label(ctx, m.name, x + 10, f2.Y(m.F) - 3, "left", 14, point, "700");
       else label(ctx, m.name, x - 10, f2.Y(m.F) - 12, "right", 14, point, "700");
     }
   }
-  richText(ctx, `A straight line through the origin: ${symbolOf(scene)} ∝ 1/r²`, l2, layout.captions[1], "left", 14, look.screen ? "#37474f" : INK);
+  under(ctx, [`A straight line through the origin: ${symbolOf(scene)} ∝ 1/r²`], l2, layout.captions[1], layout, 14, look.screen ? "#37474f" : INK);
 }
 
 function planetGraphs(ctx: CanvasRenderingContext2D, setup: PlanetSetup, look: GraphLook, layout: GraphLayout) {
@@ -765,8 +831,8 @@ function planetGraphs(ctx: CanvasRenderingContext2D, setup: PlanetSetup, look: G
   const px = powerOf(xs);
   const [l1, r1, t1, b1] = layout.first;
   const f1 = frame(l1, r1, t1, b1, xs, ys);
-  drawAxes(ctx, f1, { xLabel: `r (${px.times}m)`, yLabel: "g (m·s⁻²)", values: look.values, screen: look.screen, xTick: px.tick });
-  text(ctx, `g against r, outside ${the}`, (l1 + r1) / 2, t1 - 36, "center", 15, title, "700");
+  drawAxes(ctx, f1, { xLabel: `r (${px.times}m)`, yLabel: "g (m·s⁻²)", values: look.values, screen: look.screen, xTick: px.tick, yNameUp: nameUp(layout) });
+  text(ctx, `g against r, outside ${the}`, (l1 + r1) / 2, titleAt(t1, layout), "center", 15, title, "700");
   // Inside the planet: not part of the law here; shaded.
   ctx.fillStyle = look.screen ? "rgba(96, 125, 139, 0.12)" : "rgba(0, 0, 0, 0.08)";
   ctx.fillRect(f1.X(0) + 1, f1.top, f1.X(p.radius) - f1.X(0) - 1, f1.bottom - f1.top);
@@ -776,7 +842,12 @@ function planetGraphs(ctx: CanvasRenderingContext2D, setup: PlanetSetup, look: G
   line(ctx, f1.X(p.radius), f1.top, f1.X(p.radius), f1.bottom);
   ctx.setLineDash([]);
   ctx.save();
-  ctx.translate(f1.X(p.radius) - 9, (f1.top + f1.bottom) / 2);
+  // On a phone where the lines across from the two points leave it the most room.
+  const across = show ? [g, g2] : [];
+  const room = (y: number) => Math.min(60, ...across.map((g) => Math.abs(f1.Y(g) - y)));
+  const middle = (f1.top + f1.bottom) / 2;
+  const places = layout.phone ? [middle, ...Array.from({ length: 13 }, (_, i) => f1.top + 58 + (i * (f1.bottom - f1.top - 116)) / 12)] : [middle];
+  ctx.translate(f1.X(p.radius) - 9, places.reduce((best, y) => (room(y) > room(best) ? y : best)));
   ctx.rotate(-Math.PI / 2);
   text(ctx, "the surface: r = R", 0, 0, "center", 13, look.screen ? "#546e7a" : INK);
   ctx.restore();
@@ -801,17 +872,17 @@ function planetGraphs(ctx: CanvasRenderingContext2D, setup: PlanetSetup, look: G
     label(ctx, "the object", f1.X(r) + 10, f1.Y(g) + (high ? 14 : -13), "left", 14, point, "700");
     if (2 * r <= xs.max) label(ctx, "2r", f1.X(2 * r) + 10, f1.Y(g2) - 12, "left", 14, point, "700");
   }
-  const cap = show ? `g = ${gText(p, setup.height)} m·s⁻² where the object is; at 2r, ${ans(g2)} m·s⁻²` : "Twice as far from the centre: a quarter of g";
-  text(ctx, cap, l1, layout.captions[0], "left", 14, look.screen ? "#37474f" : INK);
+  const cap = show ? [`g = ${gText(p, setup.height)} m·s⁻² where the object is;`, `at 2r, ${ans(g2)} m·s⁻²`] : ["Twice as far from the centre: a quarter of g"];
+  under(ctx, cap, l1, layout.captions[0], layout, 14, look.screen ? "#37474f" : INK);
 
   // g on the surface of each, as bars.
   const [l2, r2, t2, b2] = layout.second;
-  const left = l2 + 30;
+  const left = l2 + (layout.phone ? 14 : 30);
   const gs = PLANETS.map((q) => gFor(q, 0));
   const xs2 = niceScale(0, Math.max(...gs), true, 5);
   const f2 = frame(left, r2, t2, b2, xs2, { min: 0, max: PLANETS.length, step: 1 });
   drawAxes(ctx, f2, { xLabel: "g (m·s⁻²)", yLabel: "", values: look.values, screen: look.screen, yTick: () => "" });
-  text(ctx, "g on the surface", (l2 + r2) / 2, t2 - 36, "center", 15, title, "700");
+  text(ctx, "g on the surface", (l2 + r2) / 2, titleAt(t2, layout), "center", 15, title, "700");
   const rowH = (b2 - t2) / PLANETS.length;
   PLANETS.forEach((q, i) => {
     const y = t2 + rowH * (i + 0.5);
@@ -825,7 +896,7 @@ function planetGraphs(ctx: CanvasRenderingContext2D, setup: PlanetSetup, look: G
       ctx.strokeRect(f2.X(0) + 1, y - h / 2, f2.X(gs[i]) - f2.X(0), h);
     }
     text(ctx, q.name.replace(/^the /, ""), f2.X(0) - 8, y, "right", 13, look.screen ? (mine ? "#000" : "#455a64") : INK, mine ? "700" : "400");
-    if (!look.question || !mine) text(ctx, gText(q, 0), f2.X(gs[i]) + 6, y, "left", 12, look.screen ? "#455a64" : INK, mine ? "700" : "400");
+    if (!look.question || !mine) text(ctx, gText(q, 0), f2.X(gs[i]) + 6, y, "left", layout.phone ? 13 : 12, look.screen ? "#455a64" : INK, mine ? "700" : "400");
   });
-  text(ctx, "R and M: usual values (the Earth) and NASA (the rest)", l2, layout.captions[1], "left", 13, look.screen ? "#546e7a" : INK);
+  under(ctx, ["R and M: usual values (the Earth) and NASA (the rest)"], l2, layout.captions[1], layout, 13, look.screen ? "#546e7a" : INK);
 }

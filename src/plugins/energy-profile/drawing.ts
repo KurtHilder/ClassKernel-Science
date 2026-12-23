@@ -35,6 +35,40 @@ const DH_AT = 0.8;
 type Rect = { x0: number; y0: number; x1: number; y1: number };
 const overlaps = (a: Rect, b: Rect) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 
+type Segment = [number, number, number, number];
+
+/** Whether a straight line passes through a box. */
+function crosses([x1, y1, x2, y2]: Segment, r: Rect): boolean {
+  let from = 0;
+  let to = 1;
+  for (const [p, q] of [[x1 - x2, x1 - r.x0], [x2 - x1, r.x1 - x1], [y1 - y2, y1 - r.y0], [y2 - y1, r.y1 - y1]]) {
+    if (p === 0) {
+      if (q < 0) return false;
+    } else if (p < 0) from = Math.max(from, q / p);
+    else to = Math.min(to, q / p);
+  }
+  return from <= to;
+}
+
+const grow = (r: Rect, by: number): Rect => ({ x0: r.x0 - by, y0: r.y0 - by, x1: r.x1 + by, y1: r.y1 + by });
+
+/** Numbers beside the axis, pushed apart where two levels are too close for both, each group kept about its levels. */
+function spread(wanted: number[], gap: number): number[] {
+  const groups: Array<{ sum: number; n: number }> = [];
+  const start = (g: { sum: number; n: number }) => g.sum / g.n - ((g.n - 1) * gap) / 2;
+  for (const y of wanted) {
+    let group = { sum: y, n: 1 };
+    let above = groups[groups.length - 1];
+    while (above && start(above) + above.n * gap > start(group)) {
+      group = { sum: above.sum + group.sum, n: above.n + group.n };
+      groups.pop();
+      above = groups[groups.length - 1];
+    }
+    groups.push(group);
+  }
+  return groups.flatMap((g) => Array.from({ length: g.n }, (_, i) => start(g) + i * gap));
+}
+
 export function sceneSize(s: EnergySettings): { w: number; h: number } {
   return { w: SCENE_W, h: PLOT_H + (s.title.trim() ? TITLE_H : 0) };
 }
@@ -95,21 +129,24 @@ function vArrow(ctx: CanvasRenderingContext2D, x: number, y1: number, y2: number
 
 /**
  * A label of one or two lines (split at " = " when it's too wide), right of
- * or left of a point; a little smaller if even that won't fit `maxW`.
- * Returns its box.
+ * or left of a point; a little smaller if even that won't fit `maxW`:
+ * the box it takes at a height, and how to write it there.
  */
-function label(ctx: CanvasRenderingContext2D, s: string, x: number, y: number, align: "left" | "right" | "center", maxW: number): Rect {
-  const fit = (lines: string[]) => Math.max(15, Math.min(LABEL, Math.floor((LABEL * maxW) / Math.max(...lines.map((l) => textWidth(ctx, l, LABEL))))));
-  if (textWidth(ctx, s, LABEL) <= maxW || !s.includes(" = ")) return text(ctx, s, x, y, align, fit([s]));
-  const lines = [s.slice(0, s.indexOf(" = ")), s.slice(s.indexOf(" = ") + 1)];
-  const size = fit(lines);
-  const a = text(ctx, lines[0], x, y - size * 0.62, align, size);
-  const b = text(ctx, lines[1], x, y + size * 0.62, align, size);
-  return { x0: Math.min(a.x0, b.x0), y0: a.y0, x1: Math.max(a.x1, b.x1), y1: b.y1 };
+function label(ctx: CanvasRenderingContext2D, s: string, x: number, align: "left" | "right", maxW: number) {
+  const whole = textWidth(ctx, s, LABEL) <= maxW || !s.includes(" = ");
+  const lines = whole ? [s] : [s.slice(0, s.indexOf(" = ")), s.slice(s.indexOf(" = ") + 1)];
+  const size = Math.max(15, Math.min(LABEL, Math.floor((LABEL * maxW) / Math.max(...lines.map((l) => textWidth(ctx, l, LABEL))))));
+  const wide = Math.max(...lines.map((l) => textWidth(ctx, l, size)));
+  const half = size * 0.62 * lines.length;
+  return {
+    /** The height it takes: one line, or two when it's split. */
+    high: LABEL * 1.25 * lines.length,
+    /** The air in its box under the letters: none under a subscript in its last line. */
+    air: lines[lines.length - 1].includes("_") ? -1 : 3,
+    box: (y: number): Rect => ({ x0: align === "left" ? x : x - wide, y0: y - half, x1: align === "left" ? x + wide : x, y1: y + half }),
+    write: (y: number) => lines.forEach((l, i) => text(ctx, l, x, y + (i * 2 - lines.length + 1) * size * 0.62, align, size)),
+  };
 }
-
-/** The height a label takes: one line, or two when it's split. */
-const labelHeight = (ctx: CanvasRenderingContext2D, s: string, maxW: number) => (textWidth(ctx, s, LABEL) <= maxW || !s.includes(" = ") ? LABEL * 1.25 : LABEL * 2.5);
 
 export function paintEnergy(ctx: CanvasRenderingContext2D, s: EnergySettings) {
   const { w, h } = sceneSize(s);
@@ -129,6 +166,31 @@ export function paintEnergy(ctx: CanvasRenderingContext2D, s: EnergySettings) {
   const Y = (e: number) => bottom - ((e - lo) / (hi - lo)) * (bottom - top);
   const bad = problems(s).length > 0;
   const placed: Rect[] = [];
+  const drawn: Segment[] = [];
+  /** A line that no label may lie on. */
+  const rule = (x1: number, y1: number, x2: number, y2: number, colour: string, width: number, dash?: number[]) => {
+    drawn.push([x1, y1, x2, y2]);
+    line(ctx, x1, y1, x2, y2, colour, width, dash);
+  };
+  const arrow = (x: number, y1: number, y2: number) => {
+    drawn.push([x, y1, x, y2]);
+    vArrow(ctx, x, y1, y2, INK);
+  };
+  /** Writes a label at the first of these heights where nothing is in its way, or else at the nearest one to the first. */
+  const put = ({ air, box, write }: ReturnType<typeof label>, wanted: number[]) => {
+    const free = (y: number, room: number) => {
+      const r = grow(box(y), room);
+      return !placed.some((q) => overlaps(q, r)) && !drawn.some((l) => crosses(l, r));
+    };
+    // Where the label usually stands, a line may come into the air round its letters.
+    let y = wanted.find((at) => free(at, -air));
+    for (let step = 1; y === undefined && step < bottom - top; step++) {
+      y = [wanted[0] - step, wanted[0] + step].find((at) => box(at).y0 > top0 && box(at).y1 < bottom && free(at, 3));
+    }
+    y ??= wanted[0];
+    placed.push(box(y));
+    write(y);
+  };
 
   // The axes, with arrowheads, and their labels.
   line(ctx, left, bottom, left, top - 4, INK, 2.4);
@@ -150,12 +212,17 @@ export function paintEnergy(ctx: CanvasRenderingContext2D, s: EnergySettings) {
   ]);
   if (s.catalysed) reach.set(s.catalysedPeak, X(COURSE.peak));
   if (s.axisValues && !bad) {
-    for (const e of axisLevels(s)) {
+    // Two levels close together: their numbers move apart, each with a leader to its own level.
+    const levels = axisLevels(s);
+    const beside = spread(levels.map(Y), 18);
+    levels.forEach((e, i) => {
       const y = Y(e);
+      const moved = Math.abs(beside[i] - y) > 0.5;
       line(ctx, left - 7, y, left, y, INK, 2);
-      line(ctx, left, y, reach.get(e) ?? X(COURSE.peak), y, GUIDE, 1.4, [6, 6]);
-      placed.push(text(ctx, axisValue(e), left - 12, y, "right"));
-    }
+      if (moved) line(ctx, left - 14, beside[i], left - 7, y, INK, 1.2);
+      rule(left, y, reach.get(e) ?? X(COURSE.peak), y, GUIDE, 1.4, [6, 6]);
+      placed.push(text(ctx, axisValue(e), left - (moved ? 17 : 12), beside[i], "right"));
+    });
   }
 
   // The curves: the catalysed hump dashed, under the solid one.
@@ -163,6 +230,7 @@ export function paintEnergy(ctx: CanvasRenderingContext2D, s: EnergySettings) {
     ctx.beginPath();
     pts.forEach((p, i) => (i ? ctx.lineTo(X(p.x), Y(p.e)) : ctx.moveTo(X(p.x), Y(p.e))));
     ctx.stroke();
+    pts.slice(1).forEach((p, i) => drawn.push([X(pts[i].x), Y(pts[i].e), X(p.x), Y(p.e)]));
   };
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
@@ -183,52 +251,41 @@ export function paintEnergy(ctx: CanvasRenderingContext2D, s: EnergySettings) {
   const yTop = Y(s.peak);
   const yCat = Y(s.catalysedPeak);
 
-  // Ea: from the reactants up to the activated complex (and to the catalysed one).
+  // The arrows first: Ea, from the reactants up to the activated complex (and to the catalysed one), and ΔH, from the
+  // reactants' level across to the products'. No label may lie on them.
+  const xEa = X(EA_AT);
+  const xCat = X(EA_CAT_AT);
+  const xDh = X(DH_AT);
+  const dh = s.dhArrow && s.products !== s.reactants;
   if (s.eaArrow) {
-    const xEa = X(EA_AT);
-    const xCat = X(EA_CAT_AT);
     if (!s.axisValues) {
-      line(ctx, xEa - 8, yTop, X(COURSE.peak), yTop, GUIDE, 1.4, [6, 6]);
-      if (s.catalysed) line(ctx, xCat - 8, yCat, X(COURSE.peak), yCat, GUIDE, 1.4, [6, 6]);
+      rule(xEa - 8, yTop, X(COURSE.peak), yTop, GUIDE, 1.4, [6, 6]);
+      if (s.catalysed) rule(xCat - 8, yCat, X(COURSE.peak), yCat, GUIDE, 1.4, [6, 6]);
     }
-    vArrow(ctx, xEa, yR, yTop, INK);
-    const eaText = eaLabel(s);
-    if (s.catalysed) {
-      vArrow(ctx, xCat, yR, yCat, INK);
-      const catText = eaCatalysedLabel(s);
-      const catRoom = xCat - left - 16;
-      placed.push(label(ctx, catText, xCat - 8, (yR + yCat) / 2, "right", catRoom));
-      // The uncatalysed label above the catalysed arrow's top, so it crosses nothing.
-      const room = xEa - left - 16;
-      const hEa = labelHeight(ctx, eaText, room);
-      const gap = yCat - yTop;
-      const y = gap > hEa + 10 ? (yTop + yCat) / 2 : yTop - hEa / 2 - 6;
-      placed.push(label(ctx, eaText, xEa - 8, y, "right", room));
-    } else {
-      placed.push(label(ctx, eaText, xEa - 8, (yR + yTop) / 2, "right", xEa - left - 16));
-    }
+    arrow(xEa, yR, yTop);
+    if (s.catalysed) arrow(xCat, yR, yCat);
   }
-
-  // ΔH: from the reactants' level across to the products'.
-  if (s.dhArrow && s.products !== s.reactants) {
-    const xDh = X(DH_AT);
-    line(ctx, X(COURSE.climb), yR, xDh + 26, yR, GUIDE, 1.4, [6, 6]);
-    vArrow(ctx, xDh, yR, yP, INK);
-    placed.push(label(ctx, dhLabel(s), xDh + 10, (yR + yP) / 2, "left", right - xDh - 14));
+  if (dh) {
+    rule(X(COURSE.climb), yR, xDh + 26, yR, GUIDE, 1.4, [6, 6]);
+    arrow(xDh, yR, yP);
   }
 
   // The activated complex above the hump.
   if (s.complexLabel) placed.push(text(ctx, "Activated complex", X(COURSE.peak), yTop - 22, "center"));
 
-  // Reactants and products just above their lines, or under them if a label is already there.
-  const species = (s1: string, x: number, y: number, align: "left" | "right") => {
-    if (!s1.trim()) return;
-    const wdt = textWidth(ctx, s1, LABEL);
-    const x0 = align === "left" ? x : x - wdt;
-    const above = { x0, y0: y - 32, x1: x0 + wdt, y1: y - 6 };
-    const below = { x0, y0: y + 6, x1: x0 + wdt, y1: y + 32 };
-    const r = placed.some((p) => overlaps(p, above)) ? below : above;
-    placed.push(text(ctx, s1.trim(), x, (r.y0 + r.y1) / 2, align));
+  if (s.eaArrow) {
+    const ea = label(ctx, eaLabel(s), xEa - 8, "right", xEa - left - 16);
+    if (s.catalysed) {
+      put(label(ctx, eaCatalysedLabel(s), xCat - 8, "right", xCat - left - 16), [(yR + yCat) / 2]);
+      // The uncatalysed label above the catalysed arrow's top, so it crosses nothing.
+      put(ea, [yCat - yTop > ea.high + 10 ? (yTop + yCat) / 2 : yTop - ea.high / 2 - 6]);
+    } else put(ea, [(yR + yTop) / 2]);
+  }
+  if (dh) put(label(ctx, dhLabel(s), xDh + 10, "left", right - xDh - 14), [(yR + yP) / 2]);
+
+  // Reactants and products just above their lines, or under them if something is already there.
+  const species = (name: string, x: number, y: number, align: "left" | "right") => {
+    if (name.trim()) put(label(ctx, name.trim(), x, align, Infinity), [y - 19, y + 19]);
   };
   species(s.reactantsLabel, X(COURSE.start) + 4, yR, "left");
   species(s.productsLabel, X(COURSE.end), yP, "right");
@@ -273,7 +330,6 @@ const SMALL_DH_AT = 0.75;
 type Align = "left" | "center" | "right";
 /** A place to try: the label's anchor, the band its box must stay in, and the height it would like. */
 type Place = { x: number; align: Align; top: number; bottom: number; at: number };
-type Segment = [number, number, number, number];
 
 /** Words joined into lines no wider than `max`; a single word wider than the picture is cut into pieces. */
 function wrap(ctx: CanvasRenderingContext2D, words: string[], max: number, size = SMALL_LABEL, weight = "400"): string[] {
@@ -304,38 +360,6 @@ function parts(text1: string, unit: string): string[] {
   const value = text1.slice(at + 3);
   const u = unit && value.endsWith(unit) ? unit : "";
   return [...text1.slice(0, at).split(" "), `= ${value.slice(0, value.length - u.length).trim()}`, u];
-}
-
-/** Whether a straight line passes through a box. */
-function crosses([x1, y1, x2, y2]: Segment, r: Rect): boolean {
-  let from = 0;
-  let to = 1;
-  for (const [p, q] of [[x1 - x2, x1 - r.x0], [x2 - x1, r.x1 - x1], [y1 - y2, y1 - r.y0], [y2 - y1, r.y1 - y1]]) {
-    if (p === 0) {
-      if (q < 0) return false;
-    } else if (p < 0) from = Math.max(from, q / p);
-    else to = Math.min(to, q / p);
-  }
-  return from <= to;
-}
-
-const grow = (r: Rect, by: number): Rect => ({ x0: r.x0 - by, y0: r.y0 - by, x1: r.x1 + by, y1: r.y1 + by });
-
-/** Numbers beside the axis, pushed apart where two levels are too close for both, each group kept about its levels. */
-function spread(wanted: number[], gap: number): number[] {
-  const groups: Array<{ sum: number; n: number }> = [];
-  const start = (g: { sum: number; n: number }) => g.sum / g.n - ((g.n - 1) * gap) / 2;
-  for (const y of wanted) {
-    let group = { sum: y, n: 1 };
-    let above = groups[groups.length - 1];
-    while (above && start(above) + above.n * gap > start(group)) {
-      group = { sum: above.sum + group.sum, n: above.n + group.n };
-      groups.pop();
-      above = groups[groups.length - 1];
-    }
-    groups.push(group);
-  }
-  return groups.flatMap((g) => Array.from({ length: g.n }, (_, i) => start(g) + i * gap));
 }
 
 /** The phone's picture: its size, how to paint it, and whether every label found room. */
