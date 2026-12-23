@@ -3,12 +3,15 @@
 // with arrows, labels with units) on round scales, live on screen and again at
 // 300 dpi for saving.
 
-import { niceScale } from "../scale";
+import { Scale, niceScale } from "../scale";
 import { drawAxes, frame, plot } from "./graph";
-import { INK, line, richText, text } from "./canvas";
+import { INK, line, richText, text, widest } from "./canvas";
 
 export const GRAPH_W = 900;
 export const GRAPH_H = 420;
+/** The graph on the page on a phone. */
+export const SMALL_GRAPH_W = 400;
+export const SMALL_GRAPH_H = 320;
 
 export interface TimeGraph {
   /** [t, value]; a value of NaN is a gap (a silence), where the line breaks. */
@@ -29,8 +32,8 @@ export interface TimeGraph {
   empty?: string;
 }
 
-/** Draw the graph into a scene of GRAPH_W × GRAPH_H units (already cleared to white). */
-export function drawTimeGraph(ctx: CanvasRenderingContext2D, g: TimeGraph, screen = true) {
+/** Draw the graph into a scene of GRAPH_W × GRAPH_H units (already cleared to white), or SMALL_GRAPH_W × SMALL_GRAPH_H if `small`. */
+export function drawTimeGraph(ctx: CanvasRenderingContext2D, g: TimeGraph, screen = true, small = false) {
   const values = g.points
     .map((p) => p[1])
     .concat((g.marks ?? []).map((m) => m.value))
@@ -48,11 +51,17 @@ export function drawTimeGraph(ctx: CanvasRenderingContext2D, g: TimeGraph, scree
     hi = g.includeZero ? Math.max(hi, mid + half) : mid + half;
     if (g.includeZero && lo > 0) lo = 0;
   }
-  const y = niceScale(lo, hi, g.includeZero, 6);
+  let y = niceScale(lo, hi, g.includeZero, 6);
   // Round seconds on the time axis: a live window should start on a whole second.
-  const x = niceScale(g.tFrom, Math.max(g.tTo, g.tFrom + 1), false, 10);
-  const fr = frame(92, GRAPH_W - 44, 40, GRAPH_H - 58, x, y);
-  drawAxes(ctx, fr, { xLabel: g.xLabel, yLabel: g.yLabel, values: true, screen });
+  const x = niceScale(g.tFrom, Math.max(g.tTo, g.tFrom + 1), false, small ? 5 : 10);
+  const at = (scale: Scale) => (small ? frame(56, SMALL_GRAPH_W - 26, 48, SMALL_GRAPH_H - 52, x, scale) : frame(92, GRAPH_W - 44, 40, GRAPH_H - 58, x, scale));
+  // On a phone the lowest mark's label stands under its line, where the curve doesn't come, if there's room there above 0.
+  const lowest = Math.min(...(g.marks ?? []).map((m) => m.value));
+  const under = () => at(y).bottom - at(y).Y(lowest) >= 28;
+  if (small && Number.isFinite(lowest)) while (!under() && y.min >= y.step) y = { ...y, min: y.min - y.step };
+  const below = small && under();
+  const fr = at(y);
+  drawAxes(ctx, fr, { xLabel: g.xLabel, yLabel: g.yLabel, values: true, screen, xNamesBelow: small, yNameUp: small ? 14 : 0 });
   for (const m of g.marks ?? []) {
     ctx.strokeStyle = "#6b7480";
     ctx.lineWidth = 1.4;
@@ -80,12 +89,21 @@ export function drawTimeGraph(ctx: CanvasRenderingContext2D, g: TimeGraph, scree
   // The marks' labels go on top of the line, each on a white patch so the curve can't cross it.
   for (const m of g.marks ?? []) {
     const x = fr.right - 4;
-    const y = fr.Y(m.value) - 12;
+    const y = fr.Y(m.value) + (below && m.value === lowest ? 14 : small ? -14 : -12);
     const w = richText(ctx, m.label, x, y, "right", 15, "rgba(0, 0, 0, 0)");
     ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
     ctx.fillRect(x - w - 5, y - 10, w + 9, 22);
     richText(ctx, m.label, x, y, "right", 15, "#3d4651");
   }
-  if (!inWindow.some((p) => Number.isFinite(p[1])) && g.empty) text(ctx, g.empty, (fr.left + fr.right) / 2, (fr.top + fr.bottom) / 2, "center", 20, "#8a939c");
+  if (!inWindow.some((p) => Number.isFinite(p[1])) && g.empty) {
+    const [x, y] = [(fr.left + fr.right) / 2, fr.top + (fr.bottom - fr.top) * (small ? 0.36 : 0.5)];
+    if (small) {
+      // Above the axis, which may stand in the middle, and on a white patch, so that no grid line runs through it.
+      const w = widest(ctx, [g.empty], 15);
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(x - w / 2 - 5, y - 11, w + 10, 22);
+    }
+    text(ctx, g.empty, x, y, "center", small ? 15 : 20, small ? "#5f6b76" : "#8a939c");
+  }
   ctx.strokeStyle = INK;
 }

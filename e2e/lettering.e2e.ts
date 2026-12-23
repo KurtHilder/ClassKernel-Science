@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { Page, devices } from "@playwright/test";
 import { Label, cutOff, onEachOther } from "../src/plugins/shared/writing.fixture";
 import { expect, openTool, test } from "./fixtures";
+import { fakeTone, feel, pitchTo } from "./sensorFeeds";
 
 // The lettering in the pictures on a phone (AUDIT_PLAN.md, HIGH-09): big enough to read, whole, and none of it on other
 // lettering. These tools draw their pictures for a phone; add a tool here once it does too.
@@ -28,6 +29,8 @@ const TOOLS: Array<[name: string, go: string, teacherMode: boolean, tabs?: strin
   ["Gas Laws", "Record a reading", true, ["Charles' law", "Pressure law"]],
   ["Energy Profiles", "Endothermic", false],
   ["Kinematic Graphs", "+ Stage", false],
+  ["Motion Sensor", "Start", false],
+  ["Pitch Meter", "Start", false],
   ["pH Curves", "+5,00", true],
 ];
 
@@ -51,7 +54,8 @@ function remember() {
     const top = y - size * (this.textBaseline === "middle" ? 0.36 : this.textBaseline === "top" ? -0.1 : 0.72);
     const [left, right, foot] = [x - actualBoundingBoxLeft, x + actualBoundingBoxRight, top + 0.72 * size];
     const corners = [[left, top], [right, top], [right, foot], [left, foot]].map(([px, py]): [number, number] => [a * px + c * py + e, b * px + d * py + f]);
-    if (words.trim()) said.get(this.canvas)?.push({ words, size: size * Math.hypot(c, d), corners });
+    // Not what is written unseen, only to measure it.
+    if (words.trim() && this.fillStyle !== "rgba(0, 0, 0, 0)") said.get(this.canvas)?.push({ words, size: size * Math.hypot(c, d), corners });
     fillText.call(this, words, x, y);
   };
 }
@@ -122,6 +126,38 @@ test.describe("on a phone", () => {
       await check(page, ".teacher-mode", "in teacher mode");
     });
   }
+
+  test("Motion Sensor: a lift's run can be read, while it runs and after", async ({ page }) => {
+    await page.evaluate(remember);
+    await openTool(page, "Motion Sensor");
+    await page.getByRole("button", { name: "Start", exact: true }).click();
+    await feel(page, 9.8);
+    await expect(page.locator(".ms-reading")).toHaveText("0,00m·s⁻²");
+    for (const g of [55, -20]) {
+      await feel(page, g);
+      await page.waitForTimeout(500);
+      await check(page, ".plugin-body", `at ${g} m·s⁻²`);
+    }
+    await page.getByRole("button", { name: "Stop" }).click();
+    await check(page, ".plugin-body", "the whole run");
+  });
+
+  test("Pitch Meter: the highest and the lowest pitch can be read, while it listens and after", async ({ page }) => {
+    await fakeTone(page);
+    await page.reload();
+    await page.evaluate(remember);
+    await openTool(page, "Pitch Meter");
+    await page.getByRole("button", { name: "Start", exact: true }).click();
+    for (const hz of [1000, 1010, 2500]) {
+      await pitchTo(page, hz);
+      await page.waitForTimeout(700);
+      await check(page, ".plugin-body", `at ${hz} Hz`);
+    }
+    await page.getByRole("button", { name: "Stop" }).click();
+    const said = (await pictures(page, ".plugin-body")).flatMap((p) => p.labels.map((l) => l.words));
+    expect(said).toEqual(expect.arrayContaining(["max", "min"]));
+    await check(page, ".plugin-body", "the whole run");
+  });
 
   test("Kinematic Graphs: a figure saved on a phone is as wide as it is set, not as on the page", async ({ page }) => {
     await openTool(page, "Kinematic Graphs");

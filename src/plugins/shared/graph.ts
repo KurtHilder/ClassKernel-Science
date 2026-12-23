@@ -40,6 +40,10 @@ export interface AxesLook {
   yTick?: (v: number) => string;
   /** The x-axis along the bottom, even when the y range crosses zero (a temperature in °C, where 0 is nothing special). */
   xAxisAtBottom?: boolean;
+  /** The x-axis through zero, but its numbers and name along the bottom, where no line crosses them. */
+  xNamesBelow?: boolean;
+  /** The y-axis's name this much higher, clear of a line along the top of the graph. */
+  yNameUp?: number;
 }
 
 const minus = (s: string) => s.replace(/^-/, "−");
@@ -55,7 +59,7 @@ export function drawAxes(ctx: CanvasRenderingContext2D, f: Frame, look: AxesLook
     for (const v of tickValues(f.y)) line(ctx, f.left, f.Y(v), f.right, f.Y(v));
     for (const v of tickValues(f.x)) {
       if (Math.abs(v) < 1e-12 && zeroX > f.left) continue;
-      text(ctx, minus(look.xTick ? look.xTick(v) : formatTick(v, f.x.step)), f.X(v), Math.min(f.bottom, zeroY) + 15, "center", 13, "#5f6b76");
+      text(ctx, minus(look.xTick ? look.xTick(v) : formatTick(v, f.x.step)), f.X(v), (look.xNamesBelow ? f.bottom : Math.min(f.bottom, zeroY)) + 15, "center", 13, "#5f6b76");
     }
     for (const v of tickValues(f.y)) {
       text(ctx, minus(look.yTick ? look.yTick(v) : formatTick(v, f.y.step)), zeroX - 8, f.Y(v), "right", 13, "#5f6b76");
@@ -68,8 +72,8 @@ export function drawAxes(ctx: CanvasRenderingContext2D, f: Frame, look: AxesLook
   arrowHead(ctx, zeroX, f.top - 10, -Math.PI / 2, 9);
   line(ctx, f.left, zeroY, f.right + 8, zeroY);
   arrowHead(ctx, f.right + 14, zeroY, 0, 9);
-  richText(ctx, look.yLabel, zeroX + 10, f.top - 6, "left", 15, INK);
-  richText(ctx, look.xLabel, f.right + 12, zeroY + (look.values ? 34 : 18), "right", 15, INK);
+  richText(ctx, look.yLabel, zeroX + 10, f.top - 6 - (look.yNameUp ?? 0), "left", 15, INK);
+  richText(ctx, look.xLabel, f.right + 12, (look.xNamesBelow ? f.bottom : zeroY) + (look.values ? 34 : 18), "right", 15, INK);
 }
 
 /** A polyline through the points in plotting units, solid or dashed. */
