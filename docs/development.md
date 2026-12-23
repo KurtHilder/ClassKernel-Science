@@ -125,9 +125,10 @@ phone's screen; Application → Service workers and Manifest show the offline co
 On every push to `main`, `.github/workflows/tools-site.yml` runs the unit tests and the browser tests. Only if they all
 pass does it build the site and publish `dist/` to GitHub Pages, so a merge is live after about 7 minutes. If a test
 fails, the version before stays live; if it looks like chance, open that run in **Actions** and choose **Re-run failed
-jobs**. It needs Pages switched on once: repository **Settings → Pages → Source: GitHub Actions**. It must be the only
-workflow that publishes to Pages: another one (such as GitHub's sample Jekyll workflow) would publish the unbuilt files
-over it, and the site would open on a blank page.
+jobs**. If only the publishing fails, because GitHub doesn't find the file it has just been given, the run waits two
+minutes and tries once more by itself. It needs Pages switched on once: repository **Settings → Pages → Source: GitHub
+Actions**. It must be the only workflow that publishes to Pages: another one (such as GitHub's sample Jekyll workflow)
+would publish the unbuilt files over it, and the site would open on a blank page.
 
 To see whether a merge is live, look at **Version** in the front page's footer: it names the pull request that the page
 you are looking at was published from. As the site is built, `vite.config.ts` reads the pull request's number from the

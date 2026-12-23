@@ -38,7 +38,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.publish.outputs.page_url || steps.again.outputs.page_url }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -48,8 +48,28 @@ jobs:
       - run: npm ci
       - run: npm run build
       - uses: actions/configure-pages@v5
+      # The attempt is in the name, because the file of an earlier attempt stays:
+      # deploy-pages stops when it finds two of one name, so "Re-run failed
+      # jobs" could never work.
       - uses: actions/upload-pages-artifact@v4
         with:
+          name: github-pages-${{ github.run_attempt }}
           path: dist
-      - id: deployment
+      # GitHub sometimes doesn't list the file yet a second after it was
+      # uploaded, and deploy-pages, which looks only once, then stops with "No
+      # artifacts named … were found". So wait a little first, and if it still
+      # fails, wait longer and try once more. Only that second try can fail
+      # the run.
+      - run: sleep 30
+      - id: publish
         uses: actions/deploy-pages@v4
+        continue-on-error: true
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
+      - if: steps.publish.outcome == 'failure'
+        run: sleep 120
+      - id: again
+        if: steps.publish.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
