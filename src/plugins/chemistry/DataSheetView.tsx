@@ -125,7 +125,10 @@ export default function DataSheetView({ classView }: { classView: boolean }) {
           <tbody>
             {CONSTANTS.filter((c) => !needle || `${c.name} ${c.symbol}`.toLowerCase().includes(needle)).map((c) => (
               <tr key={c.symbol + c.name}>
-                <td>{c.name}</td>
+                <td>
+                  {c.name}
+                  {c.offSheet && <span className="muted"> (not on the IEB data sheet)</span>}
+                </td>
                 <td>{c.symbol}</td>
                 <td className="ds-num">{c.value}</td>
                 <td>{c.unit}</td>
@@ -155,7 +158,7 @@ export default function DataSheetView({ classView }: { classView: boolean }) {
           </tbody>
         </table>
       )}
-      {table !== "potentials" && <p className="muted ds-small">Values as printed on the data sheet; a wrong one is a one-line fix in src/plugins/chemistry/datasheet.ts.</p>}
+      {table !== "potentials" && <p className="muted ds-small">Values as printed on the data sheet{table === "constants" ? ", but for the three marked rows" : ""}; a wrong one is a one-line fix in src/plugins/chemistry/datasheet.ts.</p>}
     </div>
   );
 }

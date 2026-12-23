@@ -33,7 +33,7 @@ export function enText(e: Element): string {
   return e.en === undefined ? "" : formatFixed(e.en, 1);
 }
 
-/** The relative atomic mass as the data sheet prints it: "35,5", "(98)". */
+/** The relative atomic mass as the data sheet prints it: "35,5"; in brackets where it is a mass number: "(222)". */
 export function massText(e: Element): string {
   const text = formatNumber(e.mass, 1);
   return massInBrackets(e) ? `(${text})` : text;

@@ -947,9 +947,9 @@ graphs' axes can each be switched off.
 Newton's law of universal gravitation, a gravitational field, and weight and mass. Three points are on both tabs:
 adding vectors, the inverse-square law and Newton's third law.
 
-**It is a model.** The Earth's mass and radius are the data sheet's; the other planets' come from NASA's planetary
-fact sheet. For the giant planets, R is to the cloud tops, and each planet's spin is ignored. On the Earth's
-surface g is the data sheet's 9,8 m·s⁻². Everywhere else it is worked out from GM/r².
+**It is a model.** The Earth's mass and radius are the usual values, which aren't on the IEB data sheet; the other
+planets' come from NASA's planetary fact sheet. For the giant planets, R is to the cloud tops, and each planet's spin is
+ignored. On the Earth's surface g is the data sheet's 9,8 m·s⁻². Everywhere else it is worked out from GM/r².
 
 **Question mode** hides the vectors, the field lines, the answers, the memo and the marks on the graphs. The charges,
 masses and distances stay, so the board is the question. **Show to class** opens [teacher mode](#teacher-mode): the board beside
@@ -1492,8 +1492,8 @@ A chemistry reference for the board, built in modules that sit as tabs across th
 **The periodic table**
 
 - Each block is laid out as the **data sheet** prints it — atomic number top left, electronegativity top right,
-  symbol, relative atomic mass (Cl 35,5; Cu 63,5; masses in brackets for elements with no stable isotope) — so the
-  board matches the exam paper.
+  symbol, relative atomic mass (Fe 56; Cl 35,5; a mass number in brackets for most elements with no stable isotope) —
+  so the board matches the exam paper.
 - **Colour by**: **Group** (alkali metals, alkaline earth metals, transition metals, post-transition metals,
   metalloids, non-metals, halogens, noble gases, lanthanides, actinides), **State at 25 °C** or **Metal / non-metal**.
   The colours are a colour-blind-safe set and the key always names them; tap a key entry to show only that set.
@@ -1579,7 +1579,8 @@ The `syllabus` flag in `src/plugins/chemistry/ions.ts` marks the SAG table as be
 - **Reduction potentials**: Table 4A in order of E°, or 4B alphabetically, searchable. Tap two rows and the cell
   they make is worked out: which is the cathode, the two half-reactions with their multipliers, E°cell =
   E°cathode − E°anode, and the stronger oxidising and reducing agents.
-- **Constants** and the chemistry **formulae** as the data sheet prints them, searchable.
+- **Constants** and the chemistry **formulae** as the data sheet prints them, searchable. The Earth's mass and radius
+  and *R* are there too, marked as not on the IEB data sheet.
 
 **Equations**
 

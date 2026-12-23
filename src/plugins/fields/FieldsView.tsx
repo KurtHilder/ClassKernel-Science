@@ -785,7 +785,7 @@ export default function Fields() {
             The field lines are traced from the field itself, so they bend as things move; the number from each {tab === "electric" ? "charge" : "mass"} is in proportion to
             its size (at least two). The vectors on the board are drawn to one scale, so they add tail to head.
             {tab === "gravity" &&
-              " The planets' masses and radii: the Earth from the data sheet, the rest from NASA's planetary fact sheet. For the giant planets, R is to the cloud tops, and each planet's spin is ignored."}
+              " The planets' masses and radii: the usual values for the Earth (they aren't on the IEB data sheet), the rest from NASA's planetary fact sheet. For the giant planets, R is to the cloud tops, and each planet's spin is ignored."}
           </p>
         </div>
       </div>

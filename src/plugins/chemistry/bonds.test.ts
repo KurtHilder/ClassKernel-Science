@@ -100,8 +100,8 @@ describe("formulas", () => {
   it("gives molar masses from the data sheet", () => {
     expect(molarMass("H₂O")).toBe(18);
     expect(molarMass("NaCl")).toBe(58.5);
-    expect(molarMass("CuSO₄")).toBe(159.6);
-    expect(molarMass("Ca(OH)₂")).toBe(74.1);
+    expect(molarMass("CuSO₄")).toBe(159.5);
+    expect(molarMass("Ca(OH)₂")).toBe(74);
     expect(molarMass("CH₃COOH")).toBe(60);
   });
 });

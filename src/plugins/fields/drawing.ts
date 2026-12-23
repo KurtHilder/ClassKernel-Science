@@ -827,5 +827,5 @@ function planetGraphs(ctx: CanvasRenderingContext2D, setup: PlanetSetup, look: G
     text(ctx, q.name.replace(/^the /, ""), f2.X(0) - 8, y, "right", 13, look.screen ? (mine ? "#000" : "#455a64") : INK, mine ? "700" : "400");
     if (!look.question || !mine) text(ctx, gText(q, 0), f2.X(gs[i]) + 6, y, "left", 12, look.screen ? "#455a64" : INK, mine ? "700" : "400");
   });
-  text(ctx, "R and M from the data sheet (the Earth) and NASA (the rest)", l2, layout.captions[1], "left", 13, look.screen ? "#546e7a" : INK);
+  text(ctx, "R and M: usual values (the Earth) and NASA (the rest)", l2, layout.captions[1], "left", 13, look.screen ? "#546e7a" : INK);
 }
