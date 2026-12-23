@@ -121,6 +121,27 @@ one column copied from a spreadsheet from pairs of readings. The lines that do i
 `plot.test.ts`, and *no reading is dropped without a word* in `e2e/tools.e2e.ts`. If a sync touches those lines, keep
 them, and run those tests.
 
+In a window up to 600 pixels wide, these chemistry tools draw pictures laid out for a phone: Chemical Equilibrium,
+Particle Model, Molecular Shape, Galvanic Cells and Electrolytic Cells. The lines that do it are this site's: everything
+with `small`, `SMALL_`, `SMALL` or `phone` in the drawing and the view of `equilibrium/`, `particle-model/`,
+`molecular-shape/`, `galvanic-cell/` and `electrolytic-cell/`, with a rule for 600 pixels in their `.css`; and besides:
+
+- `seen` in `equilibrium/particles.ts`;
+- in `particle-model/drawing.ts`, the parts that both layouts draw, moved into functions of their own: `stateContents`,
+  `heatContents`, `thermometer`, `gasContents` and `inkContents`; and `smallHeatNames`;
+- in `molecular-shape/drawing.ts`, the parts that both layouts draw, moved into functions of their own: `electrons`,
+  `arcOf`, `drawDial` and `facts`; the place and scale that `project` takes; everything under *on a phone: the marks
+  turn with the model*, which finds each symbol, charge, dipole and angle its place; and `drawFacts` and `inRow`;
+- in `galvanic-cell/drawing.ts`, `solutes` in a `SideScene`, `ION_MARGIN`, and `sign` and `electronArrow`, which both
+  layouts use;
+- in `electrolytic-cell/drawing.ts`, `Layout`, which says where the beaker, the electrodes and the circuit are, with the
+  laptop's places in `WIDE`; `inSmallBeaker`, which puts the ions in the narrower beaker; and `sign`;
+- `src/plugins/shared/labels.ts`, a file of this site's own: it writes each name in a crowded graph at the free place
+  nearest to what it names, with a thin line back from further off. Its test is `labels.test.ts`.
+
+Their tests are *on a phone* in their `drawing.test.ts`, and `e2e/lettering.e2e.ts`. If a sync touches those lines, keep
+them, and run those tests.
+
 A number box keeps the number typed, and one over its limit becomes the nearest number allowed when the box is left. The
 lines that do it are this site's: `onBlur` in the `NumberField` of `src/plugins/shared/SimControls.tsx`,
 `slope/SlopeSimulator.tsx`, `generator/GeneratorView.tsx` and `circuit-builder/CircuitBuilder.tsx`; the `DecimalInput`

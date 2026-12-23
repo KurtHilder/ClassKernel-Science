@@ -179,6 +179,15 @@ test.describe("fingers on the pictures", () => {
     });
   }
 
+  test("Molecular Shape: a finger under the model scrolls the page", async ({ page }) => {
+    const hand = await fingers(page);
+    await openTool(page, "Molecular Shape");
+    const spot = await onPicture(page, ".ms-model");
+    const before = await scrolled(page);
+    await hand.drag(spot(0.5, 0.9), spot(0.5, 0.75));
+    await expect.poll(() => scrolled(page)).toBeGreaterThan(before + 20);
+  });
+
   test("a finger drags what can be dragged, and the page stays where it is", async ({ page }) => {
     const hand = await fingers(page);
     /** From one place on the picture to another: what a tool shows about it changes, and the page doesn't scroll. */
@@ -209,7 +218,7 @@ test.describe("fingers on the pictures", () => {
     // The syringe's plunger.
     await openTool(page, "Particle Model");
     await page.getByRole("button", { name: "Gas pressure" }).click();
-    await drags(readout("Volume"), ".sim-picture", [1000, 460], [750, 230], [550, 260]);
+    await drags(readout("Volume"), ".sim-picture", [480, 430], [408, 118], [280, 130]);
     // The ray.
     await openTool(page, "Refraction and TIR");
     await drags(() => angle(page), ".rf-aim", [1000, 600], [300, 120], [120, 200]);
@@ -250,7 +259,9 @@ test.describe("fingers on the pictures", () => {
         const box = await graph.boundingBox();
         return box ? box.height / box.width : 0;
       };
-      await expect.poll(shape, name).toBeCloseTo(330 / 420, 1); // on a laptop, 0,34 to 0,46
+      // 330 : 420, or taller for a graph laid out for a phone; on a laptop, 0,34 to 0,46.
+      await expect.poll(shape, name).toBeGreaterThan(0.75);
+      expect(await shape(), name).toBeLessThan(1);
     }
   });
 

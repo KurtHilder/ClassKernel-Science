@@ -7,13 +7,16 @@
 
 import { formatFixed, formatNumber } from "../numbers";
 import { niceScale } from "../scale";
-import { INK, line, richText, text } from "../shared/canvas";
+import { INK, line, richText, text, widest } from "../shared/canvas";
 import { Frame, drawAxes, frame, plot } from "../shared/graph";
 import { COBALT, EqSim, REACTIONS, ReactionId, kelvin } from "./equilibrium";
-import { FLASH_LIFE, ParticleBox, Room, Way, counts, PER_PARTICLE, CHLORIDE_PER_DOT } from "./particles";
+import { FLASH_LIFE, MARGIN, ParticleBox, PhoneRoom, Room, Way, counts, PER_PARTICLE, CHLORIDE_PER_DOT } from "./particles";
 
 export const SCENE_W = 1000;
 export const SCENE_H = 400;
+/** On a phone: a narrower, taller scene, in which the same writing comes out twice as big, with the key under the container. */
+export const SMALL_SCENE_W = 480;
+export const SMALL_SCENE_H = 570;
 /** Where the two graphs go: side by side, or one above the other on a narrow screen (a phone). */
 export interface GraphLayout {
   w: number;
@@ -34,6 +37,8 @@ const GREY = "#455a64";
 export interface Look {
   /** Colours on screen; black on white for printing. */
   screen: boolean;
+  /** On a phone: drawn in the small scene. */
+  small?: boolean;
 }
 
 // ---------- where things are ----------
@@ -43,6 +48,38 @@ const BARREL = { x0: 90, x1: 770, y0: 70, y1: 290 };
 /** The beaker: its inside holds 250 cm³ up to y0. */
 const BEAKER = { x0: 390, x1: 610, y0: 46, y1: 316 };
 
+/** Where the things stand in a scene. */
+interface Places {
+  barrel: Inside;
+  beaker: Inside;
+  /** The water bath round the beaker. */
+  bath: Inside;
+  /** The syringe's nozzle and its plunger's rod and handle. */
+  nozzle: number;
+  rod: number;
+  handle: number;
+  /** How far above the bottom of the container the thermometer's bulb is. */
+  bulbUp: number;
+  /** The particles' size. */
+  gasScale: number;
+  solutionScale: number;
+}
+
+const BIG: Places = { barrel: BARREL, beaker: BEAKER, bath: { x0: 210, x1: 790, y0: 128, y1: 336 }, nozzle: 30, rod: 190, handle: 62, bulbUp: 4, gasScale: 1, solutionScale: 1 };
+// In the small scene the rod is short, so that a plunger drawn out to double the volume still fits.
+const SMALL: Places = {
+  barrel: { x0: 72, x1: 422, y0: 108, y1: 468 },
+  beaker: { x0: 118, x1: 402, y0: 112, y1: 442 },
+  bath: { x0: 62, x1: 476, y0: 192, y1: 476 },
+  nozzle: 18,
+  rod: 30,
+  handle: 90,
+  bulbUp: 36,
+  gasScale: 0.9,
+  solutionScale: 1.1,
+};
+const places = (small?: boolean) => (small ? SMALL : BIG);
+
 export interface Inside {
   x0: number;
   x1: number;
@@ -51,7 +88,8 @@ export interface Inside {
 }
 
 /** The part of the container the particles are in: the gas up to the plunger, or the solution up to its surface. */
-export function inside(sim: EqSim): Inside {
+export function inside(sim: EqSim, small?: boolean): Inside {
+  const { barrel: BARREL, beaker: BEAKER } = places(small);
   if (REACTIONS[sim.reaction].gas) {
     const x1 = BARREL.x0 + ((BARREL.x1 - BARREL.x0) * sim.state.V) / (2 * sim.v0);
     return { x0: BARREL.x0, x1, y0: BARREL.y0, y1: BARREL.y1 };
@@ -178,9 +216,12 @@ function tint(sim: EqSim): string | null {
 /** A thermometer at the left, filled to the temperature within the reaction's range. */
 function thermometer(ctx: CanvasRenderingContext2D, sim: EqSim, look: Look) {
   const r = REACTIONS[sim.reaction];
+  const at = places(look.small);
+  // It stands as high as the syringe; on a phone, beside whichever container is there.
+  const box = look.small && !r.gas ? at.beaker : at.barrel;
   const x = 30;
-  const top = 74;
-  const bulb = 286;
+  const top = box.y0 + 4;
+  const bulb = box.y1 - at.bulbUp;
   const k = (sim.state.T - r.tMin) / Math.max(1, r.tMax - r.tMin);
   const hot = look.screen ? `rgb(${Math.round(60 + 190 * k)}, 60, ${Math.round(200 - 160 * k)})` : "#555";
   ctx.lineWidth = 1.6;
@@ -197,12 +238,14 @@ function thermometer(ctx: CanvasRenderingContext2D, sim: EqSim, look: Look) {
   ctx.arc(x, bulb + 6, 11, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
-  text(ctx, `${formatNumber(sim.state.T, 0)} °C`, x, bulb + 32, "center", 15, look.screen ? hot : INK, "700");
+  text(ctx, `${formatNumber(sim.state.T, 0)} °C`, x, bulb + 32, "center", look.small ? 16 : 15, look.screen ? hot : INK, "700");
 }
 
 function syringe(ctx: CanvasRenderingContext2D, sim: EqSim, look: Look) {
-  const room = inside(sim);
-  const { x0, x1, y0, y1 } = BARREL;
+  const room = inside(sim, look.small);
+  const at = places(look.small);
+  const { x0, x1, y0, y1 } = at.barrel;
+  const mid = (y0 + y1) / 2;
   // The gas, tinted by its colour.
   ctx.fillStyle = look.screen ? "#f2f6fa" : "#fff";
   ctx.fillRect(room.x0, room.y0, room.x1 - room.x0, room.y1 - room.y0);
@@ -216,23 +259,26 @@ function syringe(ctx: CanvasRenderingContext2D, sim: EqSim, look: Look) {
   ctx.lineWidth = 3;
   line(ctx, x0 - 2, y0 - 2, x1 + 12, y0 - 2);
   line(ctx, x0 - 2, y1 + 2, x1 + 12, y1 + 2);
-  line(ctx, x0 - 2, y0 - 2, x0 - 2, 168);
-  line(ctx, x0 - 2, 192, x0 - 2, y1 + 2);
+  line(ctx, x0 - 2, y0 - 2, x0 - 2, mid - 12);
+  line(ctx, x0 - 2, mid + 12, x0 - 2, y1 + 2);
   // The nozzle, sealed.
   ctx.lineWidth = 2;
-  line(ctx, x0 - 2, 168, x0 - 30, 168);
-  line(ctx, x0 - 2, 192, x0 - 30, 192);
+  line(ctx, x0 - 2, mid - 12, x0 - at.nozzle, mid - 12);
+  line(ctx, x0 - 2, mid + 12, x0 - at.nozzle, mid + 12);
   ctx.fillStyle = look.screen ? "#37474f" : "#555";
-  ctx.fillRect(x0 - 42, 162, 14, 36);
+  ctx.fillRect(x0 - at.nozzle - 12, mid - 18, 14, 36);
   ctx.lineWidth = 1;
   ctx.strokeStyle = look.screen ? "#90a4ae" : "#999";
   for (let i = 1; i <= 8; i++) {
     const x = x0 + ((x1 - x0) * i) / 8;
     line(ctx, x, y0, x, y0 + (i % 2 ? 8 : 14));
   }
-  text(ctx, "½V₀", x0 + (x1 - x0) / 4, y0 + 26, "center", 12, look.screen ? "#78909c" : INK);
-  text(ctx, "V₀", x0 + (x1 - x0) / 2, y0 + 26, "center", 12, look.screen ? "#78909c" : INK);
-  text(ctx, "2V₀", x1 - 4, y0 + 26, "right", 12, look.screen ? "#78909c" : INK);
+  // On a phone the volumes are written above the barrel, clear of the particles.
+  const [markY, markSize] = look.small ? [y0 - 14, 15] : [y0 + 26, 12];
+  const markInk = look.screen ? (look.small ? "#546e7a" : "#78909c") : INK;
+  text(ctx, "½V₀", x0 + (x1 - x0) / 4, markY, "center", markSize, markInk);
+  text(ctx, "V₀", x0 + (x1 - x0) / 2, markY, "center", markSize, markInk);
+  text(ctx, "2V₀", x1 - 4, markY, "right", markSize, markInk);
   // A catalyst on the floor.
   if (sim.state.catalyst) {
     ctx.fillStyle = look.screen ? "#5d4037" : "#444";
@@ -245,18 +291,19 @@ function syringe(ctx: CanvasRenderingContext2D, sim: EqSim, look: Look) {
   ctx.fillStyle = look.screen ? "#b0bec5" : "#ddd";
   ctx.strokeStyle = INK;
   ctx.lineWidth = 1.4;
-  ctx.fillRect(p + 16, 170, 190, 20);
-  ctx.strokeRect(p + 16, 170, 190, 20);
-  ctx.fillRect(p + 206, 118, 10, 124);
-  ctx.strokeRect(p + 206, 118, 10, 124);
+  ctx.fillRect(p + 16, mid - 10, at.rod, 20);
+  ctx.strokeRect(p + 16, mid - 10, at.rod, 20);
+  ctx.fillRect(p + 16 + at.rod, mid - at.handle, 10, 2 * at.handle);
+  ctx.strokeRect(p + 16 + at.rod, mid - at.handle, 10, 2 * at.handle);
 }
 
 function beaker(ctx: CanvasRenderingContext2D, sim: EqSim, look: Look) {
-  const room = inside(sim);
-  const { x0, x1, y0, y1 } = BEAKER;
+  const room = inside(sim, look.small);
+  const at = places(look.small);
+  const { x0, x1, y0, y1 } = at.beaker;
   const T = sim.state.T;
   // The water bath: iced when cold, hot when hot.
-  const bath = { x0: 210, x1: 790, y0: 128, y1: 336 };
+  const bath = at.bath;
   ctx.fillStyle = look.screen ? (T >= 50 ? "#ffd9c7" : T <= 5 ? "#dff1ff" : "#e3f2fd") : "#fff";
   ctx.fillRect(bath.x0, bath.y0, bath.x1 - bath.x0, bath.y1 - bath.y0);
   ctx.strokeStyle = INK;
@@ -271,13 +318,22 @@ function beaker(ctx: CanvasRenderingContext2D, sim: EqSim, look: Look) {
     ctx.fillStyle = look.screen ? "rgba(255, 255, 255, 0.9)" : "#fff";
     ctx.strokeStyle = look.screen ? "#90caf9" : "#777";
     ctx.lineWidth = 1.2;
-    for (const [x, y] of [
-      [240, 140],
-      [300, 150],
-      [700, 142],
-      [745, 156],
-      [655, 160],
-    ]) {
+    // In the small scene: beside the beaker, between its graduations.
+    const ice = look.small
+      ? [
+          [68, 200],
+          [90, 216],
+          [414, 200],
+          [444, 212],
+        ]
+      : [
+          [240, 140],
+          [300, 150],
+          [700, 142],
+          [745, 156],
+          [655, 160],
+        ];
+    for (const [x, y] of ice) {
       ctx.fillRect(x, y, 26, 22);
       ctx.strokeRect(x, y, 26, 22);
     }
@@ -285,15 +341,16 @@ function beaker(ctx: CanvasRenderingContext2D, sim: EqSim, look: Look) {
   if (T >= 75) {
     ctx.strokeStyle = look.screen ? "#b0bec5" : "#999";
     ctx.lineWidth = 2;
-    for (const x of [260, 320, 690, 750]) {
+    // In the small scene the steam is on the left only: the graduations are on the right.
+    for (const x of look.small ? [76, 100] : [260, 320, 690, 750]) {
       ctx.beginPath();
-      ctx.moveTo(x, 118);
-      ctx.bezierCurveTo(x - 8, 104, x + 8, 92, x, 78);
+      ctx.moveTo(x, bath.y0 - 10);
+      ctx.bezierCurveTo(x - 8, bath.y0 - 24, x + 8, bath.y0 - 36, x, bath.y0 - 50);
       ctx.stroke();
     }
   }
   const bathWord = T <= 5 ? "ice water" : T >= 50 ? "hot water" : "water";
-  text(ctx, `${bathWord} bath`, bath.x1 - 10, bath.y1 - 12, "right", 14, look.screen ? GREY : INK, "700");
+  text(ctx, `${bathWord} bath`, bath.x1 - 10, bath.y1 - 12, "right", look.small ? 16 : 14, look.screen ? GREY : INK, "700");
   // The solution, coloured by its cobalt.
   ctx.fillStyle = look.screen ? "#fff" : "#fff";
   ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
@@ -333,12 +390,16 @@ function beaker(ctx: CanvasRenderingContext2D, sim: EqSim, look: Look) {
   for (let ml = 50; ml <= 250; ml += 50) {
     const y = y1 - ((y1 - y0) * ml) / 250;
     line(ctx, x1 - 16, y, x1, y);
-    text(ctx, ml === 250 ? "250 cm³" : `${ml}`, x1 - 20, y, "right", 11, look.screen ? "#607d8b" : INK);
+    const mark = ml === 250 ? "250 cm³" : `${ml}`;
+    // On a phone the numbers are outside the beaker, clear of the particles.
+    if (look.small) text(ctx, mark, x1 + 8, y, "left", 15, look.screen ? "#455a64" : INK);
+    else text(ctx, mark, x1 - 20, y, "right", 11, look.screen ? "#607d8b" : INK);
   }
 }
 
 /** The key along the bottom: each substance's particle, its formula and how many there are. */
 function key(ctx: CanvasRenderingContext2D, sim: EqSim, box: ParticleBox, look: Look) {
+  if (look.small) return smallKey(ctx, sim, box, look);
   const r = REACTIONS[sim.reaction];
   let x = 70;
   const y = 368;
@@ -353,11 +414,67 @@ function key(ctx: CanvasRenderingContext2D, sim: EqSim, box: ParticleBox, look: 
   x += 26 + wf + 22;
   flashRing(ctx, x + 6, y, 0.1, "reverse", look);
   text(ctx, "reverse", x + 26, y, "left", 13, colour);
-  const each =
-    sim.reaction === "cobalt"
-      ? `Each particle: ${formatNumber(PER_PARTICLE.cobalt * 1000, 1)} mmol; each green dot: ${formatNumber(CHLORIDE_PER_DOT * 1000, 0)} mmol Cl⁻`
-      : `Each particle: ${formatNumber(PER_PARTICLE[sim.reaction], 3)} mol`;
-  text(ctx, each, SCENE_W - 16, 392, "right", 12, look.screen ? "#78909c" : INK);
+  text(ctx, eachParticle(sim), SCENE_W - 16, 392, "right", 12, look.screen ? "#78909c" : INK);
+}
+
+/** What one particle stands for. */
+const eachParticle = (sim: EqSim) =>
+  sim.reaction === "cobalt"
+    ? `Each particle: ${formatNumber(PER_PARTICLE.cobalt * 1000, 1)} mmol; each green dot: ${formatNumber(CHLORIDE_PER_DOT * 1000, 0)} mmol Cl⁻`
+    : `Each particle: ${formatNumber(PER_PARTICLE[sim.reaction], 3)} mol`;
+
+/** The room in the small key for a drawing before its words: the widest, a molecule of N₂O₄, is 33 units across. */
+const ICON = 38;
+
+/** The key under the container on a phone: the substances in one row, the two flashes in the next, then the note. */
+function smallKey(ctx: CanvasRenderingContext2D, sim: EqSim, box: ParticleBox, look: Look) {
+  const colour = look.screen ? GREY : INK;
+  const row = (y: number, entries: Array<{ words: string; bold: boolean; draw: (x: number) => void }>) => {
+    const widths = entries.map((e) => {
+      ctx.font = `${e.bold ? 700 : 400} 16px Arial, Helvetica, sans-serif`;
+      return ICON + ctx.measureText(e.words).width;
+    });
+    const spare = SMALL_SCENE_W - 16 - widths.reduce((a, b) => a + b, 0);
+    const gap = Math.min(28, spare / Math.max(1, entries.length - 1));
+    let x = 8 + (spare - gap * (entries.length - 1)) / 2;
+    entries.forEach((e, i) => {
+      e.draw(x + ICON / 2 - 2);
+      richText(ctx, e.words, x + ICON, y, "left", 16, colour, e.bold ? "700" : "400");
+      x += widths[i] + gap;
+    });
+  };
+  row(
+    500,
+    REACTIONS[sim.reaction].species.map((s, i) => ({ words: `${s.formula} ×${counts(box, i)}`, bold: true, draw: (x: number) => molecule(ctx, sim.reaction, i, x, 500, 0, look, 1.1) })),
+  );
+  row(
+    530,
+    (["forward", "reverse"] as Way[]).map((way) => ({ words: `${way} reaction`, bold: false, draw: (x: number) => flashRing(ctx, x, 530, 0.1, way, look) })),
+  );
+  text(ctx, eachParticle(sim), SMALL_SCENE_W / 2, 557, "center", 15, look.screen ? "#546e7a" : INK);
+}
+
+/** The writing above the container on a phone: what it is, its volume or catalyst and the clock, and the equation. */
+function smallHeading(ctx: CanvasRenderingContext2D, sim: EqSim, look: Look) {
+  const r = REACTIONS[sim.reaction];
+  const colour = look.screen ? GREY : INK;
+  const what = r.gas ? `A closed syringe: V = ${formatFixed(sim.state.V, 2)} dm³` : "A beaker of cobalt chloride solution";
+  const second = r.gas ? (sim.state.catalyst ? "with a catalyst" : "") : `V = ${formatNumber(sim.state.V * 1000, 0)} cm³`;
+  text(ctx, what, 8, 18, "left", 16, colour, "700");
+  if (second) text(ctx, second, 8, 42, "left", 16, colour, "700");
+  text(ctx, `t = ${formatFixed(sim.t, 1)} s`, SMALL_SCENE_W - 8, 42, "right", 16, colour);
+  // An equation too long for one line is broken at its arrow.
+  const lines = widest(ctx, [r.equation], 16) > SMALL_SCENE_W - 16 ? r.equation.replace(" ⇌ ", "\n⇌ ").split("\n") : [r.equation];
+  lines.forEach((l, i) => text(ctx, l, SMALL_SCENE_W / 2, (lines.length > 1 ? 63 : 68) + 20 * i, "center", 16, colour));
+}
+
+/** The particles' size. */
+const particleScale = (sim: EqSim, small?: boolean) => (REACTIONS[sim.reaction].gas ? places(small).gasScale : places(small).solutionScale);
+
+/** The phone's container, for its particles to move in (stepBox); they keep a molecule's radius, as drawn, from its walls. */
+export function phoneRoomOf(sim: EqSim): PhoneRoom {
+  const box = inside(sim, true);
+  return { w: box.x1 - box.x0, h: box.y1 - box.y0, keep: MARGIN * particleScale(sim, true) };
 }
 
 /** The container as it is now, with its particles and the key. */
@@ -367,15 +484,26 @@ export function drawScene(ctx: CanvasRenderingContext2D, sim: EqSim, box: Partic
   if (r.gas) syringe(ctx, sim, look);
   else beaker(ctx, sim, look);
   thermometer(ctx, sim, look);
-  const room = inside(sim);
+  const room = inside(sim, look.small);
   const w = room.x1 - room.x0;
   const h = room.y1 - room.y0;
-  for (const p of box.particles) molecule(ctx, sim.reaction, p.species, room.x0 + p.x * w, room.y0 + p.y * h, p.angle, look);
+  const scale = particleScale(sim, look.small);
+  // On a phone a particle is where it is seen there.
+  const at = (p: { x: number; y: number; seen?: { x: number; y: number } }): [number, number] => {
+    const s = (look.small && p.seen) || p;
+    return [room.x0 + s.x * w, room.y0 + s.y * h];
+  };
+  for (const p of box.particles) molecule(ctx, sim.reaction, p.species, ...at(p), p.angle, look, scale);
   for (const f of box.flashes) {
     const k = (box.t - f.t) / FLASH_LIFE;
     ctx.globalAlpha = Math.max(0, 1 - k);
-    flashRing(ctx, room.x0 + f.x * w, room.y0 + f.y * h, k, f.way, look);
+    flashRing(ctx, ...at(f), k, f.way, look);
     ctx.globalAlpha = 1;
+  }
+  if (look.small) {
+    smallHeading(ctx, sim, look);
+    key(ctx, sim, box, look);
+    return;
   }
   const heading = r.gas
     ? `A closed syringe: V = ${formatFixed(sim.state.V, 2)} dm³${sim.state.catalyst ? ", with a catalyst" : ""}`
@@ -414,7 +542,23 @@ function endLabels(ctx: CanvasRenderingContext2D, f: Frame, labels: Array<{ text
   for (const l of sorted) richText(ctx, l.text, f.right + 20, l.y, "left", 14, l.colour, "700");
 }
 
-function markers(ctx: CanvasRenderingContext2D, f: Frame, sim: EqSim, look: GraphLook) {
+/**
+ * On a phone, where each change's number goes: beside the one before if their lines are close, never over the
+ * numbers on the axis, and on a second row when the first is full.
+ */
+export function smallPlaces(f: Frame, sim: EqSim): Array<[number, number]> {
+  const last: number[] = [];
+  return sim.changes.map((c) => {
+    const want = Math.max(f.X(c.t), f.left + 11);
+    let row = 0;
+    while (Math.max(want, (last[row] ?? -Infinity) + 20) > f.right + 8) row++;
+    last[row] = Math.max(want, (last[row] ?? -Infinity) + 20);
+    return [last[row], f.top + 12 + 20 * row];
+  });
+}
+
+/** Each change's dashed line, and its number in a ring; on a phone the rings are drawn later, over the curves. */
+function markers(ctx: CanvasRenderingContext2D, f: Frame, sim: EqSim, look: GraphLook, draw: "all" | "lines" | "numbers" = "all") {
   // Changes made at (nearly) the same time share a line: their numbers sit side by side.
   const groups: number[][] = [];
   sim.changes.forEach((c, i) => {
@@ -424,21 +568,25 @@ function markers(ctx: CanvasRenderingContext2D, f: Frame, sim: EqSim, look: Grap
   });
   const place = new Map<number, number>();
   for (const g of groups) g.forEach((i, j) => place.set(i, f.X(sim.changes[g[0]].t) + (j - (g.length - 1) / 2) * 20));
+  const small = look.small ? smallPlaces(f, sim) : null;
   sim.changes.forEach((c, i) => {
     const x = f.X(c.t);
-    const cx = place.get(i) ?? x;
+    const [cx, cy] = small ? small[i] : [place.get(i) ?? x, f.top + 8];
     ctx.strokeStyle = look.screen ? "#78909c" : "#777";
     ctx.lineWidth = 1.3;
-    ctx.setLineDash([6, 5]);
-    line(ctx, x, f.bottom, x, f.top + 18);
-    ctx.setLineDash([]);
+    if (draw !== "numbers") {
+      ctx.setLineDash([6, 5]);
+      line(ctx, x, f.bottom, x, f.top + 18);
+      ctx.setLineDash([]);
+    }
+    if (draw === "lines") return;
     ctx.beginPath();
-    ctx.arc(cx, f.top + 8, 9, 0, Math.PI * 2);
+    ctx.arc(cx, cy, 9, 0, Math.PI * 2);
     ctx.fillStyle = "#fff";
     ctx.fill();
     ctx.lineWidth = 1.4;
     ctx.stroke();
-    text(ctx, `${i + 1}`, cx, f.top + 8, "center", 12, look.screen ? "#37474f" : INK, "700");
+    text(ctx, `${i + 1}`, cx, cy, "center", small ? 13 : 12, look.screen ? "#37474f" : INK, "700");
   });
 }
 
@@ -458,8 +606,9 @@ export function drawGraphs(ctx: CanvasRenderingContext2D, sim: EqSim, look: Grap
   const cf = frame(cl, cr, ct, cb, xs, niceScale(0, Math.max(cMax * 1.05, 1e-6), true, 5));
   drawAxes(ctx, cf, { xLabel: "t (s)", yLabel: "c (mol·dm⁻³)", values: look.values, screen: look.screen });
   text(ctx, "Concentration against time", (cf.left + cf.right) / 2, ct - 34, "center", 15, title, "700");
-  markers(ctx, cf, sim, look);
+  markers(ctx, cf, sim, look, look.small ? "lines" : "all");
   shown.forEach((i, k) => plot(ctx, cf, samples.map((p) => [p.t, p.c[i]] as [number, number]), colour(i), 2.6, DASHES[k % DASHES.length]));
+  if (look.small) markers(ctx, cf, sim, look, "numbers");
   const last = samples[samples.length - 1];
   endLabels(
     ctx,
@@ -475,9 +624,10 @@ export function drawGraphs(ctx: CanvasRenderingContext2D, sim: EqSim, look: Grap
   // The rates' numbers would only be the model's illustrative time scale: the axis is unnumbered, as in the textbooks.
   drawAxes(ctx, rf, { xLabel: "t (s)", yLabel: "reaction rate", values: look.values, screen: look.screen, yTick: () => "" });
   text(ctx, "Reaction rate against time", (rf.left + rf.right) / 2, rt - 34, "center", 15, title, "700");
-  markers(ctx, rf, sim, look);
+  markers(ctx, rf, sim, look, look.small ? "lines" : "all");
   plot(ctx, rf, samples.map((p) => [p.t, p.rf] as [number, number]), look.screen ? RATE.forward : INK, 2.6);
   plot(ctx, rf, samples.map((p) => [p.t, p.rr] as [number, number]), look.screen ? RATE.reverse : INK, 2.6, [10, 6]);
+  if (look.small) markers(ctx, rf, sim, look, "numbers");
   endLabels(ctx, rf, [
     { text: "forward", y: rf.Y(last.rf), colour: look.screen ? RATE.forward : INK },
     { text: "reverse", y: rf.Y(last.rr), colour: look.screen ? RATE.reverse : INK },

@@ -1,4 +1,4 @@
-import { Fragment, PointerEvent as ReactPointerEvent, ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { CSSProperties, Fragment, PointerEvent as ReactPointerEvent, ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useAppPick } from "../../store/appStore";
 import { savePluginFile } from "../host";
 import { canvasToPng, mm } from "../png";
@@ -8,6 +8,7 @@ import Icon from "../../components/Icon";
 import Segmented from "../../components/Segmented";
 import { printCanvas, sizeCanvas } from "../shared/canvas";
 import { NumberField } from "../shared/SimControls";
+import { usePhone } from "../shared/usePhone";
 import TeacherMode, { TeacherButton, TeacherReadout, TeacherSlider } from "../shared/TeacherMode";
 import { useTouchDrag } from "../shared/useTouchDrag";
 import {
@@ -16,6 +17,10 @@ import {
   NARROW_BELOW,
   PIC_H,
   PIC_W,
+  SMALL_GRAPH_H,
+  SMALL_GRAPH_W,
+  SMALL_PIC_H,
+  SMALL_PIC_W,
   drawDiffusion,
   drawDiffusionGraph,
   drawHeatGraph,
@@ -55,6 +60,12 @@ function mixedText(sim: DiffusionSim): string {
   if (share < 0.08) return "just started";
   if (share < 0.4) return "mixing";
   return "evenly mixed";
+}
+
+/** The picture's size in scene units: a phone's is narrower, and as tall as its tab needs. */
+function sceneSize(phone: boolean, tab: Tab, setup: DiffusionSetup): [number, number] {
+  if (!phone) return [PIC_W, PIC_H];
+  return [SMALL_PIC_W, SMALL_PIC_H[tab === "diffusion" ? setup : tab]];
 }
 
 /** A question for the class, with its answer folded away (and left out in Question mode). */
@@ -187,6 +198,10 @@ export default function ParticleModel() {
   const graphRef = useRef<HTMLCanvasElement | null>(null);
   const classViewRef = useRef(classView);
   classViewRef.current = classView;
+  // On a phone: pictures laid out for its width.
+  const phone = usePhone();
+  const phoneRef = useRef(phone);
+  phoneRef.current = phone;
   const dirty = useRef(true);
   dirty.current = true;
   const clock = useRef(0);
@@ -242,8 +257,10 @@ export default function ParticleModel() {
     // On a narrow board (a phone), the writing is bigger and the graph narrower.
     const board = sceneRef.current?.closest(".sim-board, .pm-tm")?.getBoundingClientRect().width ?? 1000;
     const narrow = board < NARROW_BELOW;
-    const look = { screen: true, question, big: narrow };
-    const scene = sceneRef.current && sizeCanvas(sceneRef.current, PIC_W, PIC_H, fit);
+    const small = phoneRef.current;
+    const look = { screen: true, question, big: narrow && !small, small };
+    const [sceneW, sceneH] = sceneSize(small, tab, st.settings.diffusionSetup);
+    const scene = sceneRef.current && sizeCanvas(sceneRef.current, sceneW, sceneH, fit);
     if (scene) {
       if (tab === "states") drawStates(scene, st.states, { ...look, trace: st.options.trace, forces: st.options.forces });
       else if (tab === "heating") drawHeating(scene, st.box, st.run, stateAt(SUBSTANCES[st.run.substance], st.run.E), look);
@@ -251,10 +268,10 @@ export default function ParticleModel() {
       else drawPressure(scene, st.gas, look);
     }
     if (!graphRef.current) return;
-    const layout = narrow ? { w: 620, h: 440 } : { w: GRAPH_W, h: GRAPH_H };
+    const layout = small ? { w: SMALL_GRAPH_W, h: SMALL_GRAPH_H } : narrow ? { w: 620, h: 440 } : { w: GRAPH_W, h: GRAPH_H };
     const graph = sizeCanvas(graphRef.current, layout.w, layout.h, fit);
     if (!graph) return;
-    const gl = { screen: true, question, values: st.options.values };
+    const gl = { screen: true, question, values: st.options.values, small };
     if (tab === "heating") drawHeatGraph(graph, st.run, gl, narrow);
     else if (tab === "diffusion") drawDiffusionGraph(graph, st.diffusion, st.held, gl, narrow);
     else if (tab === "pressure") drawPressureGraph(graph, st.gas, gl, narrow);
@@ -309,20 +326,21 @@ export default function ParticleModel() {
   // Dragging the plunger (Gas pressure).
   const scenePoint = (ev: ReactPointerEvent<HTMLCanvasElement>) => {
     const rect = ev.currentTarget.getBoundingClientRect();
-    return { x: ((ev.clientX - rect.left) / rect.width) * PIC_W, y: ((ev.clientY - rect.top) / rect.height) * PIC_H };
+    const [w, h] = sceneSize(phone, tab, settings.diffusionSetup);
+    return { x: ((ev.clientX - rect.left) / rect.width) * w, y: ((ev.clientY - rect.top) / rect.height) * h };
   };
   const onPointerDown = (ev: ReactPointerEvent<HTMLCanvasElement>) => {
     if (tab !== "pressure") return;
     const at = scenePoint(ev);
-    if (!onPlunger(at.x, at.y, s.gas.volume)) return;
-    drag.current = { offset: at.x - plungerX(s.gas.volume) };
+    if (!onPlunger(at.x, at.y, s.gas.volume, phone)) return;
+    drag.current = { offset: at.x - plungerX(s.gas.volume, phone) };
     setGrabbing(true);
     ev.currentTarget.setPointerCapture(ev.pointerId);
   };
   const onPointerMove = (ev: ReactPointerEvent<HTMLCanvasElement>) => {
     if (!drag.current) return;
     const at = scenePoint(ev);
-    s.setGas({ volume: volumeAtX(at.x - drag.current.offset) });
+    s.setGas({ volume: volumeAtX(at.x - drag.current.offset, phone) });
   };
   const endDrag = () => {
     drag.current = null;
@@ -818,7 +836,11 @@ export default function ParticleModel() {
         tool="particle-model"
         title="Particle Model"
         picture={
-          <div className={`pm-tm ${hasGraph ? "" : "pm-tm-one"}`}>
+          <div
+            className={`pm-tm ${hasGraph ? "" : "pm-tm-one"}`}
+            // The phone's shapes, for particle-model.css.
+            style={{ "--pm-scene": sceneSize(true, tab, setup)[1] / SMALL_PIC_W, "--pm-graph": SMALL_GRAPH_H / SMALL_GRAPH_W } as CSSProperties}
+          >
             <div className="pm-tm-box pm-tm-scene">{sceneCanvas}</div>
             {hasGraph && <div className="pm-tm-box pm-tm-graph">{graphCanvas}</div>}
           </div>

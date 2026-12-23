@@ -20,7 +20,20 @@ const CHLORIDE = 1;
 
 export type Way = "forward" | "reverse";
 
+/** A place (0–1 across and down) and a direction of travel. */
+export interface Spot {
+  x: number;
+  y: number;
+  dx: number;
+  dy: number;
+}
+
+/** A phone's container, of another shape, and how far a particle keeps from its walls, all in its scene's units. */
+export type PhoneRoom = Room & { keep: number };
+
 export interface Particle {
+  /** Where a phone shows it: there it moves in the phone's container, by itself, so that it goes every way alike. */
+  seen?: Spot;
   species: number;
   /** 0–1 across and down the container's inside. */
   x: number;
@@ -38,6 +51,8 @@ export interface Flash {
   /** Box time it happened, s. */
   t: number;
   way: Way;
+  /** Where a phone shows it. */
+  seen?: { x: number; y: number };
 }
 
 export interface ParticleBox {
@@ -59,7 +74,7 @@ export interface Room {
 }
 
 /** How far a particle's centre keeps from the walls, in scene units: about a molecule's radius. */
-const MARGIN = 14;
+export const MARGIN = 14;
 /** How long a flash shows, s. */
 export const FLASH_LIFE = 0.6;
 /** At most this many flashes start in one frame (a big change can make dozens of reactions at once). */
@@ -126,24 +141,49 @@ function react(box: ParticleBox, way: Way, flash: boolean): boolean {
   }
   const cx = [...taken].reduce((s, p) => s + p.x, 0) / taken.size;
   const cy = [...taken].reduce((s, p) => s + p.y, 0) / taken.size;
+  const shown = [...taken].flatMap((p) => p.seen ?? []);
+  const seen = shown.length ? { x: shown.reduce((s, p) => s + p.x, 0) / shown.length, y: shown.reduce((s, p) => s + p.y, 0) / shown.length } : undefined;
   box.particles = pool.filter((p) => !taken.has(p));
   for (const m of made) {
     for (let i = 0; i < m.count; i++) {
       const p = newParticle(box.rand, m.species, clamp(cx + (box.rand() - 0.5) * 0.04), clamp(cy + (box.rand() - 0.5) * 0.06));
+      if (seen) p.seen = { x: seen.x + p.x - cx, y: seen.y + p.y - cy, dx: p.dx, dy: p.dy };
       box.particles.push(p);
     }
   }
-  if (flash) box.flashes.push({ x: cx, y: cy, t: box.t, way });
+  if (flash) box.flashes.push({ x: cx, y: cy, t: box.t, way, seen });
   return true;
 }
 
 const clamp = (v: number) => Math.min(0.98, Math.max(0.02, v));
 
+/** One step in a container this size, bouncing off the walls `keep` in. */
+function move(q: Spot, step: number, room: Room, keep: number) {
+  const mx = Math.min(0.45, keep / Math.max(20, room.w));
+  const my = Math.min(0.45, keep / Math.max(20, room.h));
+  q.x += (q.dx * step) / Math.max(20, room.w);
+  q.y += (q.dy * step) / Math.max(20, room.h);
+  if (q.x < mx) {
+    q.x = mx;
+    q.dx = Math.abs(q.dx);
+  } else if (q.x > 1 - mx) {
+    q.x = 1 - mx;
+    q.dx = -Math.abs(q.dx);
+  }
+  if (q.y < my) {
+    q.y = my;
+    q.dy = Math.abs(q.dy);
+  } else if (q.y > 1 - my) {
+    q.y = 1 - my;
+    q.dy = -Math.abs(q.dy);
+  }
+}
+
 /**
  * Move the picture on: the particles by `dtReal` (they move at a steady pace
  * whatever the run's speed), the reactions by the model's `dtSim`.
  */
-export function stepBox(box: ParticleBox, sim: EqSim, dtReal: number, dtSim: number, room: Room, enterFrom: "left" | "top" = "left") {
+export function stepBox(box: ParticleBox, sim: EqSim, dtReal: number, dtSim: number, room: Room, enterFrom: "left" | "top" = "left", phone?: PhoneRoom) {
   const r = REACTIONS[sim.reaction];
   const s = sim.state;
   box.t += dtReal;
@@ -202,26 +242,14 @@ export function stepBox(box: ParticleBox, sim: EqSim, dtReal: number, dtSim: num
   });
   // Moving: a steady pace, a little faster when hotter, bouncing off the walls a molecule's radius in.
   const pace = 60 * Math.sqrt(kelvin(s.T) / 298);
-  const mx = Math.min(0.45, MARGIN / Math.max(20, room.w));
-  const my = Math.min(0.45, MARGIN / Math.max(20, room.h));
   for (const q of box.particles) {
-    q.x += (q.dx * pace * dtReal) / Math.max(20, room.w);
-    q.y += (q.dy * pace * dtReal) / Math.max(20, room.h);
     q.angle += q.spin * dtReal;
-    if (q.x < mx) {
-      q.x = mx;
-      q.dx = Math.abs(q.dx);
-    } else if (q.x > 1 - mx) {
-      q.x = 1 - mx;
-      q.dx = -Math.abs(q.dx);
-    }
-    if (q.y < my) {
-      q.y = my;
-      q.dy = Math.abs(q.dy);
-    } else if (q.y > 1 - my) {
-      q.y = 1 - my;
-      q.dy = -Math.abs(q.dy);
-    }
+    move(q, pace * dtReal, room, MARGIN);
+    if (!phone) continue;
+    // Seen first at the same share of the space inside the walls; from then on it moves there by itself.
+    const at = (v: number, was: number, now: number) => phone.keep / now + ((v - MARGIN / was) / (1 - (2 * MARGIN) / was)) * (1 - (2 * phone.keep) / now);
+    q.seen ??= { x: at(q.x, room.w, phone.w), y: at(q.y, room.h, phone.h), dx: q.dx, dy: q.dy };
+    move(q.seen, pace * dtReal, phone, phone.keep);
   }
   box.flashes = box.flashes.filter((f) => box.t - f.t < FLASH_LIFE);
 }

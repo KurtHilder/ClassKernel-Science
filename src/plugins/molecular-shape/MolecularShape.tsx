@@ -17,7 +17,8 @@ import { useRedraw } from "../shared/useRedraw";
 import TeacherMode, { TeacherReadout, TeacherSlider } from "../shared/TeacherMode";
 import { useTouchDrag } from "../shared/useTouchDrag";
 import { MOLECULES, Model, maxLone, memo, modelOf, modelOfBuilt, moleculeById, plainFormula, shapeWords } from "./vsepr";
-import { APP_H, APP_W, GRAPH_H, GRAPH_W, Look, ModelView, SMALL_H, SMALL_W, START_VIEW, drawChart, drawModel } from "./drawing";
+import { APP_H, APP_W, GRAPH_H, GRAPH_W, Look, ModelView, SMALL_APP_H, SMALL_APP_W, SMALL_CHART_H, SMALL_H, SMALL_W, START_VIEW, drawChart, drawModel, holdsModel } from "./drawing";
+import { usePhone } from "../shared/usePhone";
 import { ShapeMode, useShape } from "./shapeStore";
 import "../shared/sim-controls.css";
 import "./molecular-shape.css";
@@ -58,6 +59,11 @@ export default function MolecularShape() {
   const redraw = useRedraw(sceneRef, chartRef);
   const classViewRef = useRef(classView);
   classViewRef.current = classView;
+  // On a phone: the small scenes, with bigger writing.
+  const phone = usePhone();
+  const phoneRef = useRef(phone);
+  phoneRef.current = phone;
+  useEffect(() => redraw.mark(), [phone]);
   const view = useRef<ModelView>({ ...START_VIEW });
   const drag = useRef<{ x: number; y: number; yaw: number; pitch: number } | null>(null);
 
@@ -70,23 +76,25 @@ export default function MolecularShape() {
 
   const lookOf = (screen: boolean): Look => {
     const oo = useShape.getState().options;
-    return { screen, question: oo.question, lone: oo.lone, dipoles: oo.dipoles };
+    return { screen, question: oo.question, lone: oo.lone, dipoles: oo.dipoles, small: screen && phoneRef.current };
   };
 
   const draw = () => {
     const fit = classViewRef.current;
     const mm2 = modelNow();
     const look = lookOf(true);
-    const scene = sceneRef.current && sizeCanvas(sceneRef.current, APP_W, APP_H, fit);
+    const scene = sceneRef.current && sizeScene(sceneRef.current);
     if (scene) drawModel(scene, mm2, view.current, look);
     const small = fit || isNarrow(chartRef.current);
-    const chart = chartRef.current && (small ? sizeCanvas(chartRef.current, SMALL_W, SMALL_H, fit) : sizeCanvas(chartRef.current, GRAPH_W, GRAPH_H, false));
+    const chart = chartRef.current && (small ? sizeCanvas(chartRef.current, SMALL_W, look.small ? SMALL_CHART_H : SMALL_H, fit) : sizeCanvas(chartRef.current, GRAPH_W, GRAPH_H, false));
     if (chart) drawChart(chart, mm2, look, small);
   };
 
+  const sizeScene = (canvas: HTMLCanvasElement) => (phoneRef.current ? sizeCanvas(canvas, SMALL_APP_W, SMALL_APP_H, classViewRef.current) : sizeCanvas(canvas, APP_W, APP_H, classViewRef.current));
+
   /** The model without the chart, which stays the same while the model turns. */
   const drawPicture = () => {
-    const scene = sceneRef.current && sizeCanvas(sceneRef.current, APP_W, APP_H, classViewRef.current);
+    const scene = sceneRef.current && sizeScene(sceneRef.current);
     if (scene) drawModel(scene, modelNow(), view.current, lookOf(true));
   };
 
@@ -110,6 +118,8 @@ export default function MolecularShape() {
   // ---------- turning the model ----------
 
   const onDown = (e: PointerEvent<HTMLCanvasElement>) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    if (phoneRef.current && !holdsModel(((e.clientY - box.top) / box.height) * SMALL_APP_H)) return;
     drag.current = { x: e.clientX, y: e.clientY, yaw: view.current.yaw, pitch: view.current.pitch };
     e.currentTarget.setPointerCapture(e.pointerId);
   };

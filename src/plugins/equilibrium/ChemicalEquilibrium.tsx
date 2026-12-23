@@ -7,9 +7,10 @@ import { enterFullscreen, restoreWindow } from "../../lib/teachingWindow";
 import Icon from "../../components/Icon";
 import Segmented from "../../components/Segmented";
 import { printCanvas, sizeCanvas } from "../shared/canvas";
+import { usePhone } from "../shared/usePhone";
 import { NumberField, Sub } from "../shared/SimControls";
 import TeacherMode, { TeacherButton, TeacherReadout } from "../shared/TeacherMode";
-import { NARROW_BELOW, NARROW_GRAPHS, SCENE_H, SCENE_W, WIDE_GRAPHS, drawGraphs, drawScene, pressure, roomOf } from "./drawing";
+import { NARROW_BELOW, NARROW_GRAPHS, SCENE_H, SCENE_W, SMALL_SCENE_H, SMALL_SCENE_W, WIDE_GRAPHS, drawGraphs, drawScene, phoneRoomOf, pressure, roomOf } from "./drawing";
 import { COBALT, Change, ChangeMark, REACTIONS, REACTION_IDS, ReactionData, ReactionId, canApply, kc, qc, stepSim } from "./equilibrium";
 import { describeChange, verdict } from "./explain";
 import { KcMemo, Factor, kcMemo, memoNumber } from "./memo";
@@ -212,6 +213,9 @@ export default function ChemicalEquilibrium() {
   const graphRef = useRef<HTMLCanvasElement | null>(null);
   const classViewRef = useRef(classView);
   classViewRef.current = classView;
+  const phone = usePhone();
+  const phoneRef = useRef(phone);
+  phoneRef.current = phone;
   const dirty = useRef(true);
   dirty.current = true;
 
@@ -231,10 +235,11 @@ export default function ChemicalEquilibrium() {
       last = now;
       const st = useEquilibrium.getState();
       const enter = REACTIONS[st.sim.reaction].gas ? "left" : "top";
+      const onPhone = phoneRef.current ? phoneRoomOf(st.sim) : undefined;
       if (st.running) {
         const dtSim = dt * st.options.speed;
         stepSim(st.sim, dtSim);
-        stepBox(st.box, st.sim, dt, dtSim, roomOf(st.sim), enter);
+        stepBox(st.box, st.sim, dt, dtSim, roomOf(st.sim), enter, onPhone);
         dirty.current = true;
         sinceBump += dt;
         if (sinceBump > 0.25) {
@@ -243,7 +248,7 @@ export default function ChemicalEquilibrium() {
         }
       } else if (dirty.current) {
         // Paused: a change still adds or takes away particles, without moving them on.
-        stepBox(st.box, st.sim, 0, 0, roomOf(st.sim), enter);
+        stepBox(st.box, st.sim, 0, 0, roomOf(st.sim), enter, onPhone);
       }
       if (!dirty.current) return;
       dirty.current = false;
@@ -256,13 +261,15 @@ export default function ChemicalEquilibrium() {
   const draw = () => {
     const st = useEquilibrium.getState();
     const fit = classViewRef.current;
-    const scene = sceneRef.current && sizeCanvas(sceneRef.current, SCENE_W, SCENE_H, fit);
-    if (scene) drawScene(scene, st.sim, st.box, { screen: true });
+    // On a phone: a narrower, taller scene, with bigger writing.
+    const small = phoneRef.current;
+    const scene = sceneRef.current && (small ? sizeCanvas(sceneRef.current, SMALL_SCENE_W, SMALL_SCENE_H, fit) : sizeCanvas(sceneRef.current, SCENE_W, SCENE_H, fit));
+    if (scene) drawScene(scene, st.sim, st.box, { screen: true, small });
     // On a narrow board (a phone), the two graphs go one above the other, big enough to read.
     const board = graphRef.current?.closest(".sim-board, .ce-tm")?.getBoundingClientRect().width ?? 1000;
     const layout = board < NARROW_BELOW ? NARROW_GRAPHS : WIDE_GRAPHS;
     const graph = graphRef.current && sizeCanvas(graphRef.current, layout.w, layout.h, fit);
-    if (graph) drawGraphs(graph, st.sim, { screen: true, values: st.options.values, question: st.options.question }, layout);
+    if (graph) drawGraphs(graph, st.sim, { screen: true, values: st.options.values, question: st.options.question, small }, layout);
   };
 
   // ---------- actions ----------
