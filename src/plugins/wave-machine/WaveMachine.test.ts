@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { Pulse, WaveParams } from "./waveModel";
 import { DEFAULT_PARAMS } from "./waveStore";
+import { wordsIn } from "../shared/page.fixture";
 
 /** The page with these settings and these pulses on the rope. */
 async function page(patch: Partial<WaveParams>, pulses: Pulse[] = []) {
@@ -12,10 +13,9 @@ async function page(patch: Partial<WaveParams>, pulses: Pulse[] = []) {
   vi.stubGlobal("localStorage", { getItem: (k: string) => (k === "classkernel.wave-machine.params" ? JSON.stringify(params) : null), setItem: () => undefined });
   vi.doMock("./waveModel", async (original) => ({ ...(await original<typeof import("./waveModel")>()), startState: () => ({ t: 1, phase: 0, front: 0, pulses: pulses.map((q) => ({ ...q })) }) }));
   const { default: Tool } = await import("./WaveMachine");
-  const html = renderToStaticMarkup(createElement(Tool)).replace(/&#x27;/g, "'");
-  const plain = (s: string) => s.replace(/<[^>]+>/g, "");
-  const readouts = Object.fromEntries([...html.matchAll(/sim-readout-label">(.*?)<\/span><span class="sim-readout-value">(.*?)<\/span>/g)].map((m) => [plain(m[1]), plain(m[2])]));
-  return { now: plain(/<p class="sim-now">(.*?)<\/p>/.exec(html)![1]), readouts, html: plain(html) };
+  const html = renderToStaticMarkup(createElement(Tool));
+  const readouts = Object.fromEntries([...html.matchAll(/sim-readout-label">(.*?)<\/span><span class="sim-readout-value">(.*?)<\/span>/g)].map((m) => [wordsIn(m[1]), wordsIn(m[2])]));
+  return { now: wordsIn(/<p class="sim-now">(.*?)<\/p>/.exec(html)![1]), readouts, html: wordsIn(html) };
 }
 
 const left = (c: number, amp = 0.5): Pulse => ({ c, dir: 1, amp });

@@ -295,6 +295,44 @@ export interface MemoStep {
   lines: string[];
 }
 
+/** True when the turning arrow and the working say clockwise, for the current i. */
+export function turnsClockwise(p: MotorParams, omega: number, i: number): boolean {
+  // A spinning coil: the way it is going, which after reversing isn't yet the way the forces turn it.
+  return omega !== 0 ? omega < 0 : direction(p) * Math.sign(i) < 0;
+}
+
+/** The words under the picture: what the current and the forces are doing to the coil just now. */
+export function motorNow(p: MotorParams, theta: number, omega: number, on: boolean, paused: boolean): string {
+  const i = current(p, theta, omega, on);
+  const dirWord = direction(p) < 0 ? "clockwise" : "anticlockwise";
+  const sc = sideCurrent(p, theta, i);
+  const fP = forceOnP(p, theta, i);
+  let now: string;
+  if (!on && omega === 0) now = "The switch is open: no current flows, so there is no force on the coil. Close the switch to start the motor.";
+  else if (!on) now = "The switch is open: no current, no force. The coil runs on and slows down as friction stops it.";
+  else if (p.voltage === 0 && i === 0) now = "The battery gives 0 V: no current flows, so there is no force on the coil. Raise the voltage.";
+  else if (p.field === 0) now = "There is no magnetic field, so there is no force on the coil, however big the current. Raise the field.";
+  else if (i < 0 && motorTorque(p, theta, i) * omega < 0) {
+    // Its back emf is more than the battery gives (the voltage was lowered): the forces brake it.
+    now =
+      p.voltage === 0
+        ? "The battery gives 0 V, but the turning coil's back emf still drives a current: the forces it makes slow the coil down."
+        : "The coil turns so fast that its back emf is bigger than the battery's voltage: the current flows the other way, and the forces slow the coil down.";
+  } else if (omega === 0 && position(theta) === "perpendicular")
+    now = "The coil's plane is perpendicular to the field: the forces on P and Q line up through the axis and can't turn it (the dead spot). Start again puts it back along the field.";
+  else if (omega === 0 && Math.abs(motorTorque(p, theta, i)) <= p.load + p.friction) now = "The load and friction are bigger than the turning effect: the motor stalls. Lower the load or raise the voltage.";
+  else if (omega === 0) now = `The switch is closed and the current flows: the forces are about to turn the coil.${paused ? " Carry on to see it start." : ""}`;
+  else if (Math.sign(omega) !== direction(p) && i > 0) {
+    // Reversed while it spins. It can only start the other way if the turning effect, at its largest, beats load and friction.
+    const restarts = Math.abs(motorTorque(p, Math.PI / 2, current(p, Math.PI / 2, 0, on))) > p.load + p.friction;
+    now = `The current in side P is ${sc > 0 ? "out of" : "into"} the page, so the forces now turn the coil ${dirWord}, but it is still turning ${omega < 0 ? "clockwise" : "anticlockwise"}: it slows down ${restarts ? "first, then turns the other way" : "and stops, as the load and friction are bigger than the turning effect"}.`;
+  } else {
+    now = `The current in side P is ${sc > 0 ? "out of" : "into"} the page, so the force on P is ${fP > 0 ? "up" : "down"} and on Q ${fP > 0 ? "down" : "up"}: the coil turns ${dirWord}. Each half turn the split ring reverses the current, so it keeps turning the same way.`;
+    if (p.backEmf) now += " As it speeds up, the turning coil induces a back emf that opposes the battery, so the current falls.";
+  }
+  return now;
+}
+
 /** The working, memo style, for the motor as it is at θ, ω. */
 export function memo(p: MotorParams, theta: number, omega: number, on: boolean): MemoStep[] {
   const i = current(p, theta, omega, on);
@@ -319,7 +357,7 @@ export function memo(p: MotorParams, theta: number, omega: number, on: boolean):
     head: "Direction",
     lines: [
       "The forces on the two sides are equal and opposite (the currents in them are opposite), so they turn the coil.",
-      `It turns ${direction(p) < 0 ? "clockwise" : "anticlockwise"}, seen from the commutator end.`,
+      `It turns ${turnsClockwise(p, omega, 1) ? "clockwise" : "anticlockwise"}, seen from the commutator end.`,
     ],
   });
   steps.push({

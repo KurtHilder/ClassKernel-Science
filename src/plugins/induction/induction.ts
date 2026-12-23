@@ -13,6 +13,8 @@
 // strength is chosen so the 200-turn coil's first peak is about 0,3 V, as the
 // practical book's sample data has it.
 
+import { formatFixed } from "../numbers";
+
 export const MU0 = 4e-7 * Math.PI;
 export const G = 9.8;
 
@@ -299,6 +301,14 @@ export function gradientThroughOrigin(points: Array<[number, number]>): number |
   return sxx > 0 ? points.reduce((s, [x, y]) => s + x * y, 0) / sxx : null;
 }
 
+/** What the graph of average peak emf against N shows, from the gradient and the number of coils plotted. */
+export function dropGraphText(fair: boolean, gradient: number | null, coils: number): string {
+  if (!fair) return "The trials weren't a fair test, so this graph shows nothing about N alone: use the same magnet and drop height.";
+  return gradient !== null && coils >= 2
+    ? `A straight line through the origin: the peak emf is directly proportional to N. Gradient ${formatFixed(gradient * 1000, 2)} × 10⁻³ V per turn.`
+    : "Plot the average peak emf against N: a straight line through the origin shows the peak emf is directly proportional to N.";
+}
+
 // ---------- EM-06: mutual induction on an iron ring ----------
 
 export type Supply = "dc" | "ac";
@@ -345,4 +355,14 @@ export function acCurrentRate(t: number, r: RingSetup = RING): number {
 /** The emf induced in the secondary, V: emf = −M ΔI/Δt (the changing flux in the ring, Faraday's law). */
 export function secondaryEmf(rate: number, r: RingSetup = RING): number {
   return -r.mutual * rate;
+}
+
+/** Why the galvanometer on the ring did what it did, for the action in the log. */
+export function ringExplanation(action: string): string {
+  if (action === "Switch closed")
+    return "Closing the switch: the current in the primary grows from zero, so the flux in the iron ring grows. The changing flux passes through the secondary, inducing an emf (Faraday's law): the needle kicks one way, then returns to zero.";
+  if (/held/.test(action)) return "With the switch held closed the primary's current is steady, so the flux in the ring is steady: no change of flux, no emf. The needle stays at zero.";
+  if (/opened/.test(action))
+    return "Opening the switch: the current — and the flux in the ring — collapses, so the flux through the secondary decreases. The needle kicks the other way, and harder, because the flux dies away faster than it grew.";
+  return "With AC the primary's current, and so the flux in the ring, changes all the time and keeps reversing: the emf in the secondary never stops, and the needle swings from side to side. That is why a transformer needs AC: steady DC makes no changing flux.";
 }

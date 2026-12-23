@@ -19,7 +19,7 @@ import { useRedraw } from "../shared/useRedraw";
 import TeacherMode, { TeacherReadout, TeacherSlider } from "../shared/TeacherMode";
 import TimeControls, { useStepKeys } from "../shared/TimeControls";
 import { stepTime } from "../shared/timeSteps";
-import { KEEP, MotorState, SLOWS, Sample, backEmf, current, direction, forceOnP, memo, motorTorque, position, rpm, run, sampleIndex, sampleOf, sideCurrent, sideForce, startState, stateAt, turnedDeg, clockwise } from "./motor";
+import { KEEP, MotorState, SLOWS, Sample, backEmf, current, memo, motorNow, motorTorque, rpm, run, sampleIndex, sampleOf, sideForce, startState, stateAt, turnedDeg, clockwise } from "./motor";
 import { APP_H, APP_W, GRAPH_H, GRAPH_W, GraphData, Look, SMALL_H, SMALL_W, drawGraph, drawMotor } from "./drawing";
 import { GRAPHS, GraphKind, HandRule, useMotor } from "./motorStore";
 import "../shared/sim-controls.css";
@@ -288,19 +288,7 @@ export default function MotorView() {
     ...(p.backEmf ? [{ id: "emf", label: "Back emf", value: reading(fmt(Math.abs(eb), 2), "V") }] : []),
   ];
 
-  const dirWord = direction(p) < 0 ? "clockwise" : "anticlockwise";
-  const sc = sideCurrent(p, theta, i);
-  const fP = forceOnP(p, theta, i);
-  let now: string;
-  if (!on && omega === 0) now = "The switch is open: no current flows, so there is no force on the coil. Close the switch to start the motor.";
-  else if (!on) now = "The switch is open: no current, no force. The coil runs on and slows down as friction stops it.";
-  else if (omega === 0 && position(theta) === "perpendicular")
-    now = "The coil's plane is perpendicular to the field: the forces on P and Q line up through the axis and can't turn it (the dead spot). Start again puts it back along the field.";
-  else if (omega === 0) now = "The load and friction are bigger than the turning effect: the motor stalls. Lower the load or raise the voltage.";
-  else {
-    now = `The current in side P is ${sc > 0 ? "out of" : "into"} the page, so the force on P is ${fP > 0 ? "up" : "down"} and on Q ${fP > 0 ? "down" : "up"}: the coil turns ${dirWord}. Each half turn the split ring reverses the current, so it keeps turning the same way.`;
-    if (p.backEmf) now += " As it speeds up, the turning coil induces a back emf that opposes the battery, so the current falls.";
-  }
+  let now = motorNow(p, theta, omega, on, paused);
 
   if (paused) now += " (Paused: step on or back a millisecond at a time, or Carry on.)";
 

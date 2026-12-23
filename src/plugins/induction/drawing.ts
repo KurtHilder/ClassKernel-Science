@@ -718,8 +718,10 @@ export function drawRing(ctx: CanvasRenderingContext2D, s: RingScene, look: Look
       arrow(ctx, x - Math.cos(a) * 16, y - Math.sin(a) * 16, x + Math.cos(a) * 16, y + Math.sin(a) * 16, 10);
     }
     ctx.globalAlpha = 1;
-    if (!look.question) text(ctx, "changing flux", (x0 + x1) / 2, (y0 + y1) / 2, "center", 14, look.screen ? "#6a1b9a" : INK);
   }
+  // Changing: with AC all the time; with DC only while there is an emf the readout can show (it rounds to 0,00 V below 0,005).
+  const changing = s.supply === "ac" || Math.abs(s.emf) >= 0.005;
+  if (!look.question && (changing || share > 0.02)) text(ctx, changing ? "changing flux" : "steady flux", (x0 + x1) / 2, (y0 + y1) / 2, "center", 14, look.screen ? "#6a1b9a" : INK);
 
   windings(ctx, x0, y0 + 20, y1 - 20, 9, look);
   windings(ctx, x1, y0 + 20, y1 - 20, 9, look);

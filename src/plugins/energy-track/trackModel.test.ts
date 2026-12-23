@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_PARAMS, G, PRESETS, TrackParams, energiesOf, makeTrack, memo, pointX, speedOf, startRun, step } from "./trackModel";
+import { DEFAULT_PARAMS, G, PRESETS, TrackParams, energiesOf, frictionNow, makeTrack, memo, pointX, speedOf, startRun, step } from "./trackModel";
 
 const params = (patch: Partial<TrackParams> = {}): TrackParams => ({ ...DEFAULT_PARAMS, ...patch });
 const preset = (id: string) => PRESETS.find((p) => p.id === id)!.heights;
@@ -97,8 +97,11 @@ describe("friction (G12): W_nc = ΔEk + ΔEp", () => {
     expect(run.stopped).toBe(true);
     expect(Math.abs(t.slope(run.x))).toBeLessThanOrEqual(0.2);
     const steps = memo(run, p, t);
-    expect(steps.map((s) => s.head)).toEqual(["Let go from rest", "Now", "The work–energy theorem"]);
+    expect(steps.map((s) => s.head)).toEqual(["Let go from rest", "Now", "The work done by friction"]);
     expect(steps[2].lines[0]).toBe("W_{nc} = ΔE_k + ΔE_p");
+  });
+  it("says W_nc = ΔE_k + ΔE_p follows from the work–energy theorem, and isn't the theorem itself", () => {
+    expect(frictionNow("−3,1", "39,2", "36,1")).toContain(" to 36,1 J. That follows from the work–energy theorem: W_{nc} = ΔE_k + ΔE_p. Each swing");
   });
   it("friction can hold a cart let go on a gentle slope", () => {
     const p = params({ grade: "g12", friction: 0.3, release: 5 });

@@ -5,17 +5,17 @@ import { describe, expect, it, vi } from "vitest";
 import { drawScene, PRISM, prismRay } from "./drawing";
 import { COLOURS, prismIndex, traceThrough } from "./optics";
 import { DEFAULT_PARAMS, RefractionParams } from "./refractionStore";
+import { wordsIn } from "../shared/page.fixture";
 
 async function page(patch: Partial<RefractionParams>) {
   const params = { ...DEFAULT_PARAMS, ...patch };
   vi.resetModules();
   vi.stubGlobal("localStorage", { getItem: (k: string) => (k === "classkernel.refraction.params" ? JSON.stringify(params) : null), setItem: () => undefined });
   const { default: Tool } = await import("./Refraction");
-  const html = renderToStaticMarkup(createElement(Tool)).replace(/<\/?su[bp]>/g, "_").replace(/&#x27;/g, "'");
-  const plain = (s: string) => s.replace(/<[^>]+>/g, "").replace(/_/g, "");
-  const now = plain(/<p class="sim-now">(.*?)<\/p>/.exec(html)![1]);
-  const readouts = Object.fromEntries([...html.matchAll(/sim-readout-label">(.*?)<\/span><span class="sim-readout-value">(.*?)<\/span>/g)].map((m) => [plain(m[1]), plain(m[2])]));
-  return { now, readouts, html: plain(html) };
+  const html = renderToStaticMarkup(createElement(Tool));
+  const now = wordsIn(/<p class="sim-now">(.*?)<\/p>/.exec(html)![1]);
+  const readouts = Object.fromEntries([...html.matchAll(/sim-readout-label">(.*?)<\/span><span class="sim-readout-value">(.*?)<\/span>/g)].map((m) => [wordsIn(m[1]), wordsIn(m[2])]));
+  return { now, readouts, html: wordsIn(html) };
 }
 
 const comma = (x: string) => Number(x.replace(",", ".").replace("°", ""));

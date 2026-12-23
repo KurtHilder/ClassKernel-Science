@@ -16,7 +16,7 @@ import { Memo, NumberField, Sub } from "../shared/SimControls";
 import { useRedraw } from "../shared/useRedraw";
 import TeacherMode, { TeacherReadout, TeacherSlider } from "../shared/TeacherMode";
 import { useTouchDrag } from "../shared/useTouchDrag";
-import { Grade, LENGTH, LIMITS, PRESETS, PresetId, Run, Track, energiesOf, frictionOf, makeTrack, memo, signed, startRun, step } from "./trackModel";
+import { Grade, LENGTH, LIMITS, PRESETS, PresetId, Run, Track, energiesOf, frictionNow, frictionOf, makeTrack, memo, signed, startRun, step } from "./trackModel";
 import { APP_H, APP_W, GRAPH_H, GRAPH_W, Look, SMALL_H, SMALL_W, drawGraph, drawScene, fromScene, graphName, handleAt, sx, sy } from "./drawing";
 import { GraphKind, useTrack } from "./trackStore";
 import "../shared/sim-controls.css";
@@ -274,7 +274,7 @@ export default function EnergyTrack() {
     now = `Let go from rest ${formatFixed(run.h0, 2)} m up, the cart has E_m = ${E0} J, all of it E_p. Going down, E_p becomes E_k and the cart speeds up; going up, E_k turns back into E_p. With no friction E_m stays ${E0} J, so the cart rises back to the height it started from, and no higher.`;
   else if (mu === 0) now = `With μ = 0 nothing does non-conservative work: W_{nc} = 0, so E_m stays ${E0} J, just as in G10.`;
   else
-    now = `Friction does negative work all the way: so far W_{nc} = ${signed(e.wnc)} J, so E_m has fallen from ${E0} J to ${formatNumber(e.em, 1)} J. That is the work–energy theorem: W_{nc} = ΔE_k + ΔE_p. Each swing ends lower, until friction holds the cart in a dip.`;
+    now = frictionNow(signed(e.wnc), E0, formatNumber(e.em, 1));
 
   const steps = memo(run, p, track);
   const model =

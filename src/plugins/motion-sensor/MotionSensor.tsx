@@ -24,6 +24,7 @@ import {
   isFreeFall,
   liveWindow,
   rawValue,
+  restCaption,
   runStats,
   toCsv,
   trimRun,
@@ -210,7 +211,7 @@ export default function MotionSensor() {
             Apparent weight: {a === null ? "—" : `${formatFixed(apparentWeight(mass, a), 0)} N`}
           </div>
         )}
-        {mode === "lift" && <div className="sensor-caption">A person of {formatFixed(mass, 0)} kg; at rest, mg = {formatFixed(mass * G, 0)} N.</div>}
+        {mode === "lift" && <div className="sensor-caption">{restCaption(mass)}</div>}
         <StartStop on={sensor.on} busy={sensor.state === "asking"} onStart={start} onStop={stop} />
         <SensorMessage state={sensor.state} kind="motion" />
       </div>
