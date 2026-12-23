@@ -201,7 +201,7 @@ test.describe("fingers on the pictures", () => {
     await drags(() => page.locator(".gen-app").getAttribute("aria-label"), ".gen-app", [1, 1], [x, y + dy], [x + dx, y]);
     // The magnet, halfway to the coil.
     await openTool(page, "Faraday's Law");
-    await drags(() => magnet(page), ".sim-picture", [1000, 380], [120, 150], [400, 170]);
+    await drags(() => magnet(page), ".sim-picture", [460, 384], [34, 140], [200, 160]);
     // A charge, from 4 squares away from P to 2.
     await openTool(page, "Fields");
     await page.getByLabel("The set-up").first().selectOption("one");
@@ -227,7 +227,7 @@ test.describe("fingers on the pictures", () => {
   test("a second finger lets go, so that two fingers zoom without moving anything", async ({ page }) => {
     const hand = await fingers(page);
     await openTool(page, "Faraday's Law");
-    const onMagnet = (await onPicture(page, ".sim-picture", 1000, 380))(120, 150);
+    const onMagnet = (await onPicture(page, ".sim-picture", 460, 384))(34, 140);
     const at = await magnet(page);
     await hand.spread({ x: onMagnet.x + 18, y: onMagnet.y });
     await expect.poll(() => zoom(page)).toBeGreaterThan(1.5);
@@ -262,12 +262,12 @@ test.describe("fingers on the pictures", () => {
     await expect(tm).toBeVisible();
     const position = async () => Number(await tm.getByRole("slider", { name: "Magnet's position" }).inputValue());
     const at = await position();
-    const spot = await onPicture(page, ".teacher-mode .sim-picture", 1000, 380);
+    const spot = await onPicture(page, ".teacher-mode .sim-picture", 460, 384);
     const top = await scrolled(page);
-    await hand.drag(spot(120, 150), spot(400, 200));
+    await hand.drag(spot(34, 140), spot(200, 180));
     await expect.poll(position).toBeGreaterThan(at);
     expect(await scrolled(page)).toBe(top);
-    const beside = spot(500, 330);
+    const beside = spot(200, 330);
     await hand.drag(beside, { x: beside.x, y: beside.y - 90 });
     await expect.poll(() => scrolled(page)).toBeGreaterThan(top + 20);
   });
@@ -278,12 +278,12 @@ test.describe("fingers on the pictures", () => {
     await page.getByRole("button", { name: "Mutual" }).click();
     const close = page.getByRole("button", { name: "Close the switch" });
     await expect(close).toBeVisible();
-    let spot = (await onPicture(page, ".sim-picture", 1000, 400))(200, 290);
+    let spot = (await onPicture(page, ".sim-picture", 460, 442))(130, 330);
     let before = await scrolled(page);
     await hand.drag(spot, { x: spot.x, y: spot.y - 90 });
     await expect.poll(() => scrolled(page)).toBeGreaterThan(before + 20);
     await expect(close).toBeVisible();
-    spot = (await onPicture(page, ".sim-picture", 1000, 400))(200, 290);
+    spot = (await onPicture(page, ".sim-picture", 460, 442))(130, 330);
     await page.touchscreen.tap(spot.x, spot.y);
     await expect(page.getByRole("button", { name: "Open the switch" })).toBeVisible();
 

@@ -10,6 +10,7 @@ import { expect, openTool, test } from "./fixtures";
 const TOOLS: Array<[name: string, go: string, teacherMode: boolean, tabs?: string[]]> = [
   ["Inclined Plane", "Run", true],
   ["Energy on a Track", "Let go", true],
+  ["Faraday's Law", "Push it in", true, ["Drop", "Mutual"]],
   ["Collisions", "Run", true],
   ["AC Generator", "Turn it", true],
   ["Collision Theory", "Run", true],

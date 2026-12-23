@@ -4,16 +4,18 @@
 // Everything is drawn in scene units, so the screen and the 300 dpi PNG share
 // the code; on paper the colour goes and the lines stay black.
 
-import { niceScale } from "../scale";
+import { formatTick, niceScale, tickValues } from "../scale";
 import { formatFixed, formatNumber } from "../numbers";
 import { FONT, INK, arrow, arrowHead, line, richText, text } from "../shared/canvas";
-import { drawAxes, frame, plot } from "../shared/graph";
+import { Frame, drawAxes, frame, plot } from "../shared/graph";
 import { DROP_COIL, DropRun, MAGNET_LENGTH, PUSH_COIL, SHOWN_EMF, Trial, chargeCount, gradientThroughOrigin, releaseZ, trialTable } from "./induction";
 
 export interface Look {
   screen: boolean;
   /** Question mode: the numbers and explanations hidden, what can be seen left. */
   question: boolean;
+  /** On a phone: drawn in the small scene. */
+  small?: boolean;
 }
 
 const GREY = "#455a64";
@@ -52,7 +54,8 @@ export function galvanometer(ctx: CanvasRenderingContext2D, x: number, y: number
     const inner = k === 0 ? reach - 14 : reach - 8;
     line(ctx, pivot.x + Math.cos(a) * inner, pivot.y + Math.sin(a) * inner, pivot.x + Math.cos(a) * reach, pivot.y + Math.sin(a) * reach);
   }
-  text(ctx, "G", x, y + r * 0.2, "center", Math.round(r * 0.36), INK, "700");
+  // On a phone under the needle's pivot, where the needle never crosses it.
+  text(ctx, "G", x, y + r * (look.small ? 0.74 : 0.2), "center", Math.round(r * 0.36), INK, "700");
   const f = Math.max(-1.08, Math.min(1.08, fraction));
   const a = -Math.PI / 2 + f * (Math.PI / 3);
   ctx.strokeStyle = look.screen ? "#c62828" : INK;
@@ -66,6 +69,10 @@ export function galvanometer(ctx: CanvasRenderingContext2D, x: number, y: number
 
 /** A bar magnet centred on (x, y), `len` long along `angle` (0: pointing right), its N end at the far end of `angle`. */
 function barMagnet(ctx: CanvasRenderingContext2D, x: number, y: number, len: number, thick: number, northAlong: boolean, vertical: boolean, look: Look) {
+  // On a phone the letters of a small, far drop's magnet keep a readable size; a letter that the falling magnet has
+  // carried to the picture's bottom edge is left out, not cut through.
+  const size = look.small ? Math.max(13, Math.round(thick * 0.6)) : Math.round(thick * 0.6);
+  const whole = (at: number) => !look.small || !vertical || y + at + size / 2 <= SMALL_DROP_H - 4;
   ctx.save();
   ctx.translate(x, y);
   if (vertical) ctx.rotate(Math.PI / 2);
@@ -80,7 +87,7 @@ function barMagnet(ctx: CanvasRenderingContext2D, x: number, y: number, len: num
     ctx.save();
     ctx.translate(x0 + len / 4, 0);
     if (vertical) ctx.rotate(-Math.PI / 2);
-    text(ctx, label, 0, 1, "center", Math.round(thick * 0.6), look.screen ? "#fff" : INK, "700");
+    if (whole(x0 + len / 4)) text(ctx, label, 0, 1, "center", size, look.screen ? "#fff" : INK, "700");
     ctx.restore();
   }
   ctx.strokeStyle = INK;
@@ -96,7 +103,8 @@ function barMagnet(ctx: CanvasRenderingContext2D, x: number, y: number, len: num
  */
 function solenoidHalves(ctx: CanvasRenderingContext2D, cx: number, cy: number, length: number, radius: number, loops: number, vertical: boolean, half: "back" | "front", look: Look) {
   ctx.strokeStyle = look.screen ? (half === "back" ? "#d7a878" : COPPER) : INK;
-  ctx.lineWidth = half === "back" ? 1.6 : 2.4;
+  // Finer in the phone's short level coil, so that the magnet inside it can still be made out.
+  ctx.lineWidth = (half === "back" ? 1.6 : 2.4) * (look.small && !vertical ? 0.75 : 1);
   const across = radius * 0.22;
   for (let i = 0; i < loops; i++) {
     const t = loops === 1 ? 0 : -length / 2 + (i / (loops - 1)) * length;
@@ -118,8 +126,9 @@ function solenoidHalves(ctx: CanvasRenderingContext2D, cx: number, cy: number, l
  * to 30 at 1 000 turns. The coil's length does not change, so more turns mean
  * more loops drawn closer together.
  */
-export function loopsFor(turns: number): number {
-  return Math.round(6 + ((turns - 100) / 900) * 24);
+export function loopsFor(turns: number, small?: boolean): number {
+  // The phone's coil is shorter: at most 18 loops, so that the magnet still shows between them.
+  return Math.round(6 + ((turns - 100) / 900) * (small ? 12 : 24));
 }
 
 // ---------- EM-04: the magnet and the coil ----------
@@ -132,17 +141,37 @@ export const PUSH_COIL_X = 720;
 const PUSH_COIL_Y = 150;
 const MAGNET_THICK = 34;
 
+/** Where the magnet and the coil are: the coil's centre, its drawn radius, the scene units a metre, a charge's radius. */
+interface PushPlace {
+  cx: number;
+  cy: number;
+  radius: number;
+  scale: number;
+  charge: number;
+}
+const BIG: PushPlace = { cx: PUSH_COIL_X, cy: PUSH_COIL_Y, radius: PUSH_COIL.radius * PUSH_SCALE, scale: PUSH_SCALE, charge: 12 };
+
+/**
+ * On a phone: a narrower, taller scene. The magnet's whole travel stays to one scale along the axis, so the coil is
+ * drawn fatter than that scale would make it, to stay big enough for its charges.
+ */
+export const SMALL_PUSH_W = 460;
+export const SMALL_PUSH_H = 384;
+export const SMALL_PUSH: PushPlace = { cx: 382, cy: 140, radius: 56, scale: 1160, charge: 9 };
+const place = (small?: boolean) => (small ? SMALL_PUSH : BIG);
+
 /** The magnet's centre on the screen for a position x (m, negative to the left of the coil's centre). */
-export function pushMagnetX(x: number): number {
-  return PUSH_COIL_X + x * PUSH_SCALE;
+export function pushMagnetX(x: number, small?: boolean): number {
+  return place(small).cx + x * place(small).scale;
 }
 /** The position (m) for a scene x. */
-export function pushPositionFor(sceneX: number): number {
-  return (sceneX - PUSH_COIL_X) / PUSH_SCALE;
+export function pushPositionFor(sceneX: number, small?: boolean): number {
+  return (sceneX - place(small).cx) / place(small).scale;
 }
-export function overPushMagnet(sx: number, sy: number, x: number): boolean {
-  const mx = pushMagnetX(x);
-  return Math.abs(sx - mx) < (MAGNET_LENGTH * PUSH_SCALE) / 2 + 14 && Math.abs(sy - PUSH_COIL_Y) < MAGNET_THICK + 14;
+export function overPushMagnet(sx: number, sy: number, x: number, small?: boolean): boolean {
+  const at = place(small);
+  const mx = pushMagnetX(x, small);
+  return Math.abs(sx - mx) < (MAGNET_LENGTH * at.scale) / 2 + 14 && Math.abs(sy - at.cy) < MAGNET_THICK + 14;
 }
 
 export interface PushScene {
@@ -180,13 +209,13 @@ const POLE_HALF = 11;
 const COIL_LABEL_HALF = 8;
 
 /** The rows of the labels above the coil, scene y. drawPush and the tests both use these. */
-export function pushRows() {
-  const rad = PUSH_COIL.radius * PUSH_SCALE;
+export function pushRows(small?: boolean) {
+  const { cy, radius: rad } = place(small);
   return {
-    coilLabelY: PUSH_COIL_Y - rad - 22,
-    poleY: PUSH_COIL_Y - rad - 4,
-    motionArrowY: MOTION_ARROW_Y,
-    motionWordY: MOTION_WORD_Y,
+    coilLabelY: cy - rad - (small ? 36 : 22),
+    poleY: cy - rad - (small ? 6 : 4),
+    motionArrowY: small ? 32 : MOTION_ARROW_Y,
+    motionWordY: small ? 14 : MOTION_WORD_Y,
   };
 }
 
@@ -225,9 +254,9 @@ function chargeLoop(k: number, n: number, loops: number): number {
 }
 
 /** The x of the centre of loop `loop`, as solenoidHalves places it. */
-function loopCentreX(loop: number, loops: number): number {
-  const len = PUSH_COIL.length * PUSH_SCALE;
-  return PUSH_COIL_X - len / 2 + (loop / (loops - 1)) * len;
+function loopCentreX(loop: number, loops: number, at: PushPlace): number {
+  const len = PUSH_COIL.length * at.scale;
+  return at.cx - len / 2 + (loop / (loops - 1)) * len;
 }
 
 /**
@@ -257,14 +286,14 @@ function chargeAlong(charge: number, k: number, n: number): number {
  * up the front it is (`along`, 0 at the bottom, just under 1 at the top). All the
  * charges are on the front, so they are always shown there.
  */
-export function chargeSpot(charge: number, k: number, n: number, loops: number): { x: number; y: number; along: number } {
-  const rad = PUSH_COIL.radius * PUSH_SCALE;
+export function chargeSpot(charge: number, k: number, n: number, loops: number, at: PushPlace = BIG): { x: number; y: number; along: number } {
+  const rad = at.radius;
   const across = rad * 0.22;
   const along = chargeAlong(charge, k, n);
   // The front is the left half of each loop: from the bottom (π/2) over the left-most point (π) to the top (3π/2).
   const theta = Math.PI / 2 + Math.PI * along;
-  const cx = loopCentreX(chargeLoop(k, n, loops), loops);
-  return { x: cx + across * Math.cos(theta), y: PUSH_COIL_Y + rad * Math.sin(theta), along };
+  const cx = loopCentreX(chargeLoop(k, n, loops), loops, at);
+  return { x: cx + across * Math.cos(theta), y: at.cy + rad * Math.sin(theta), along };
 }
 
 /**
@@ -311,12 +340,12 @@ function drawCharge(ctx: CanvasRenderingContext2D, x: number, y: number, look: L
  * and is 24 units long. `up` is +1 for up (canvas y falls) and −1 for down. On
  * screen a white halo keeps it readable over the copper.
  */
-export function chargeArrowReach(): number {
-  return CHARGE_R + 2 + 24;
+export function chargeArrowReach(r = CHARGE_R): number {
+  return r + 2 + 24;
 }
 
 function chargeArrow(ctx: CanvasRenderingContext2D, x: number, y: number, up: number, look: Look) {
-  const from = CHARGE_R + 2;
+  const from = place(look.small).charge + 2;
   const to = from + 24;
   const sign = -up;
   const y1 = y + sign * from;
@@ -337,7 +366,9 @@ function chargeArrow(ctx: CanvasRenderingContext2D, x: number, y: number, up: nu
  * lead, the name sits between the leads, under the magnet. Before that it stays
  * just short of the left lead, so it never runs across a lead.
  */
-export function magnetLabelX(mx: number, halfWidth: number): number {
+export function magnetLabelX(mx: number, halfWidth: number, small?: boolean): number {
+  // In the small scene a name is wider than the gap between the leads: it waits left of them.
+  if (small) return Math.min(Math.max(mx, 4 + halfWidth), SMALL_PUSH.cx - (PUSH_COIL.length * SMALL_PUSH.scale) / 2 - 8 - halfWidth);
   const len = PUSH_COIL.length * PUSH_SCALE;
   const left = PUSH_COIL_X - len / 2;
   const right = PUSH_COIL_X + len / 2;
@@ -348,37 +379,46 @@ export function magnetLabelX(mx: number, halfWidth: number): number {
 export function drawPush(ctx: CanvasRenderingContext2D, s: PushScene, look: Look) {
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
-  const len = PUSH_COIL.length * PUSH_SCALE;
-  const rad = PUSH_COIL.radius * PUSH_SCALE;
-  const left = PUSH_COIL_X - len / 2;
-  const right = PUSH_COIL_X + len / 2;
-  const loops = loopsFor(s.turns);
+  const small = look.small;
+  const at = place(small);
+  const len = PUSH_COIL.length * at.scale;
+  const rad = at.radius;
+  const left = at.cx - len / 2;
+  const right = at.cx + len / 2;
+  const loops = loopsFor(s.turns, small);
   const label = look.screen ? GREY : INK;
   const magnet = magnetSize(s.strength);
 
   // The leads, from the coil's ends down to the galvanometer.
-  const g = { x: PUSH_COIL_X, y: 296, r: 44 };
+  const g = small ? { x: at.cx, y: 300, r: 50 } : { x: at.cx, y: 296, r: 44 };
   ctx.strokeStyle = INK;
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(left, PUSH_COIL_Y + rad);
-  ctx.lineTo(left, g.y);
-  ctx.lineTo(g.x - g.r, g.y);
-  ctx.moveTo(right, PUSH_COIL_Y + rad);
-  ctx.lineTo(right, g.y);
-  ctx.lineTo(g.x + g.r, g.y);
+  for (const [lead, side] of [
+    [left, -1],
+    [right, 1],
+  ]) {
+    ctx.moveTo(lead, at.cy + rad);
+    // The small coil is narrower than its galvanometer: the leads step out round it.
+    if (small) {
+      ctx.lineTo(lead, g.y - g.r - 10);
+      ctx.lineTo(g.x + side * (g.r + 10), g.y - g.r - 10);
+      ctx.lineTo(g.x + side * (g.r + 10), g.y);
+    } else ctx.lineTo(lead, g.y);
+    ctx.lineTo(g.x + side * g.r, g.y);
+  }
   ctx.stroke();
 
-  solenoidHalves(ctx, PUSH_COIL_X, PUSH_COIL_Y, len, rad, loops, false, "back", look);
-  const mx = pushMagnetX(s.x);
-  const mlen = MAGNET_LENGTH * PUSH_SCALE * magnet.lengthScale;
-  barMagnet(ctx, mx, PUSH_COIL_Y, mlen, magnet.thick, s.pole === "N", false, look);
-  solenoidHalves(ctx, PUSH_COIL_X, PUSH_COIL_Y, len, rad, loops, false, "front", look);
+  solenoidHalves(ctx, at.cx, at.cy, len, rad, loops, false, "back", look);
+  const mx = pushMagnetX(s.x, small);
+  const mlen = MAGNET_LENGTH * at.scale * magnet.lengthScale;
+  barMagnet(ctx, mx, at.cy, mlen, magnet.thick, s.pole === "N", false, look);
+  solenoidHalves(ctx, at.cx, at.cy, len, rad, loops, false, "front", look);
 
   // The (+) charges, all on the front of the coil. Their arrows are drawn first, so every disc sits on top of them.
   if (!look.question) {
     const n = chargeCount(s.turns);
-    const spots = Array.from({ length: n }, (_, k) => chargeSpot(s.charge, k, n, loops));
+    const spots = Array.from({ length: n }, (_, k) => chargeSpot(s.charge, k, n, loops, at));
     const flowing = Math.abs(s.emf) >= SHOWN_EMF;
     // Up the front for a negative emf: the same sign as chargeRate, positive = up.
     const up = s.emf < 0 ? 1 : -1;
@@ -390,25 +430,28 @@ export function drawPush(ctx: CanvasRenderingContext2D, s: PushScene, look: Look
     for (const c of spots) {
       ctx.save();
       ctx.globalAlpha = chargeAlpha(c.along);
-      drawCharge(ctx, c.x, c.y, look);
+      drawCharge(ctx, c.x, c.y, look, at.charge);
       ctx.restore();
     }
   }
 
   galvanometer(ctx, g.x, g.y, g.r, s.needle, look);
-  text(ctx, "centre-zero galvanometer", g.x, g.y + g.r + 18, "center", 14, label);
+  ctx.font = `400 14px ${FONT}`;
+  const nameX = small ? Math.min(g.x, SMALL_PUSH_W - 4 - ctx.measureText("centre-zero galvanometer").width / 2) : g.x;
+  text(ctx, "centre-zero galvanometer", nameX, g.y + g.r + 18, "center", 14, label);
   if (!look.question) {
-    text(ctx, mV(s.emf), left - 16, g.y, "right", 17, INK, "700");
+    const readX = small ? g.x - g.r - 18 : left - 16;
+    text(ctx, mV(s.emf), readX, g.y, "right", 17, INK, "700");
     // On the 150 mV range, say where to go; the text is right-aligned so it stays clear of the left lead.
-    if (Math.abs(s.needle) > 1.04) text(ctx, s.fullScale < 1 ? "off the scale: try 1 500 mV" : "off the scale", left - 16, g.y + 22, "right", 13, look.screen ? "#c62828" : INK);
+    if (Math.abs(s.needle) > 1.04) text(ctx, s.fullScale < 1 ? "off the scale: try 1 500 mV" : "off the scale", readX, g.y + 22, "right", small ? 14 : 13, look.screen ? "#c62828" : INK);
   }
-  const rows = pushRows();
-  text(ctx, `coil: ${formatNumber(s.turns, 0)} turns`, PUSH_COIL_X, rows.coilLabelY, "center", 15, label);
+  const rows = pushRows(small);
+  text(ctx, `coil: ${formatNumber(s.turns, 0)} turns`, at.cx, rows.coilLabelY, "center", 15, label);
 
   // The magnet's name, under the coil, kept clear of the leads (see magnetLabelX).
   ctx.font = `400 14px ${FONT}`;
   const half = ctx.measureText(magnet.label).width / 2;
-  text(ctx, magnet.label, magnetLabelX(mx, half), PUSH_COIL_Y + rad + 24, "center", 14, label);
+  text(ctx, magnet.label, magnetLabelX(mx, half, small), at.cy + rad + 24, "center", 14, label);
 
   // Its motion: on the fixed row above the coil, following the magnet's x.
   if (Math.abs(s.v) > 0.02) {
@@ -416,8 +459,10 @@ export function drawPush(ctx: CanvasRenderingContext2D, s: PushScene, look: Look
     ctx.lineWidth = 2.5;
     const dir = Math.sign(s.v);
     const reach = Math.min(70, 26 + Math.abs(s.v) * 80);
-    arrow(ctx, mx - (dir * reach) / 2, rows.motionArrowY, mx + (dir * reach) / 2, rows.motionArrowY, 11);
-    text(ctx, dir > 0 ? "in" : "out", mx, rows.motionWordY, "center", 13, look.screen ? "#2e7d32" : INK, "700");
+    // At the small picture's edge the arrow stays whole.
+    const ax = small ? Math.max(mx, reach / 2 + 4) : mx;
+    arrow(ctx, ax - (dir * reach) / 2, rows.motionArrowY, ax + (dir * reach) / 2, rows.motionArrowY, 11);
+    text(ctx, dir > 0 ? "in" : "out", ax, rows.motionWordY, "center", small ? 15 : 13, look.screen ? "#2e7d32" : INK, "700");
   }
 
   // Lenz: the pole the induced current makes at each end of the coil, while it flows.
@@ -426,14 +471,17 @@ export function drawPush(ctx: CanvasRenderingContext2D, s: PushScene, look: Look
     const near = -s.emf > 0 ? "N" : "S";
     const far = near === "N" ? "S" : "N";
     const colour = look.screen ? INDUCED : INK;
-    text(ctx, near, left - 16, rows.poleY, "center", 22, colour, "700");
-    text(ctx, far, right + 16, rows.poleY, "center", 22, colour, "700");
-    text(ctx, "induced poles", right + 30, rows.poleY, "left", 13, colour);
+    const out = small ? 22 : 16;
+    text(ctx, near, left - out, rows.poleY, "center", 22, colour, "700");
+    text(ctx, far, right + (small ? 18 : 16), rows.poleY, "center", 22, colour, "700");
+    // On a phone there is no room beyond the far pole: the words go before the near one.
+    if (small) text(ctx, "induced poles", left - out - 16, rows.poleY, "right", 14, colour);
+    else text(ctx, "induced poles", right + 30, rows.poleY, "left", 13, colour);
   }
   // The key to the (+) charges: they show conventional current, so the direction of flow.
   if (!look.question) {
-    const kx = right + 26;
-    const ky = PUSH_COIL_Y - 14;
+    const kx = small ? 16 : right + 26;
+    const ky = small ? g.y + g.r + 18 : PUSH_COIL_Y - 14;
     drawCharge(ctx, kx, ky, look, 8);
     text(ctx, "conventional current", kx + 13, ky, "left", 14, look.screen ? CURRENT : INK);
   }
@@ -446,6 +494,31 @@ export const TRACE_H = 260;
 /** Seconds of history the live graphs show. */
 export const TRACE_SPAN = 5;
 
+/** On a phone: narrower graphs, so that their numbers come out big enough to read. */
+export const SMALL_GRAPH_W = 420;
+export const SMALL_TRACE_H = 254;
+export const SMALL_RING_TRACE_H = 462;
+export const SMALL_DROP_GRAPH_H = 396;
+export const SMALL_RESULTS_H = 368;
+/** Over a graph on a phone: the room for its axis's name. */
+const SMALL_TOP = 40;
+/** The ring's two graphs on a phone, one over the other: where each begins, and how high it is. */
+export const SMALL_RING_TRACES = { tops: [SMALL_TOP, 268], height: 150 };
+const SMALL_LEFT = 60;
+const SMALL_RIGHT = SMALL_GRAPH_W - 24;
+
+/**
+ * The axes. On a phone the numbers along x go under the graph, where no curve can run through them, and the axes' names
+ * above and below it.
+ */
+function axes(ctx: CanvasRenderingContext2D, f: Frame, xLabel: string, yLabel: string, look: Look, xTick?: (v: number) => string) {
+  if (!look.small) return drawAxes(ctx, f, { xLabel, yLabel, values: true, screen: look.screen, xTick });
+  drawAxes(ctx, f, { xLabel: "", yLabel: "", values: true, screen: look.screen, xTick: () => "" });
+  for (const v of tickValues(f.x)) text(ctx, minus(xTick ? xTick(v) : formatTick(v, f.x.step)), f.X(v), f.bottom + 15, "center", 13, "#5f6b76");
+  text(ctx, yLabel, f.left - 6, f.top - 26, "left", 15, INK);
+  text(ctx, xLabel, f.right + 12, f.bottom + 33, "right", 15, INK);
+}
+
 /** A rolling emf–time graph: the last TRACE_SPAN seconds, with fixed axes so sizes can be compared. */
 export function drawLiveTrace(
   ctx: CanvasRenderingContext2D,
@@ -455,13 +528,13 @@ export function drawLiveTrace(
   look: Look,
   opts: { unit: "mV" | "V"; label?: string; top?: number; height?: number; colour?: string },
 ) {
-  const top = opts.top ?? 30;
-  const bottom = top + (opts.height ?? TRACE_H - 70);
+  const top = opts.top ?? (look.small ? SMALL_TOP : 30);
+  const bottom = top + (opts.height ?? (look.small ? SMALL_TRACE_H - 90 : TRACE_H - 70));
   const k = opts.unit === "mV" ? 1000 : 1;
   const ys = niceScale(-fullScale * k, fullScale * k, true, 4);
   const t0 = Math.max(0, now - TRACE_SPAN);
-  const f = frame(80, TRACE_W - 50, top, bottom, { min: 0, max: TRACE_SPAN, step: 1 }, ys);
-  drawAxes(ctx, f, { xLabel: "t (s)", yLabel: opts.label ?? `emf (${opts.unit})`, values: true, screen: look.screen, xTick: (v) => formatNumber(v + Math.floor(t0), 0) });
+  const f = frame(look.small ? SMALL_LEFT : 80, look.small ? SMALL_RIGHT : TRACE_W - 50, top, bottom, { min: 0, max: TRACE_SPAN, step: 1 }, ys);
+  axes(ctx, f, "t (s)", opts.label ?? `emf (${opts.unit})`, look, (v) => formatNumber(v + Math.floor(t0), 0));
   const shown = points.filter(([t]) => t >= t0).map(([t, v]): [number, number] => [t - Math.floor(t0), Math.max(ys.min, Math.min(ys.max, v * k))]);
   ctx.save();
   ctx.beginPath();
@@ -476,6 +549,8 @@ export function drawLiveTrace(
 export const DROP_W = 420;
 export const DROP_H = 640;
 const DROP_X = 200;
+/** On a phone the drop keeps its width, which fits, and is shorter. */
+export const SMALL_DROP_H = 480;
 
 export interface DropScene {
   turns: number;
@@ -501,7 +576,11 @@ export function drawDrop(ctx: CanvasRenderingContext2D, s: DropScene, look: Look
   ctx.lineCap = "round";
   const label = look.screen ? GREY : INK;
   const above = releaseZ(s) + MAGNET_LENGTH / 2;
-  const scale = Math.min(3000, Math.max(900, 520 / (above + DROP_COIL.length / 2 + 0.07)));
+  const small = look.small;
+  const H = small ? SMALL_DROP_H : DROP_H;
+  const scale = Math.min(3000, small ? Math.max(780, 420 / (above + DROP_COIL.length / 2 + 0.07)) : Math.max(900, 520 / (above + DROP_COIL.length / 2 + 0.07)));
+  const rodX = small ? 32 : 50;
+  const size = (n: number) => (small ? n + 1 : n);
   const coilY = 50 + above * scale;
   const rad = DROP_COIL.radius * scale;
   const len = DROP_COIL.length * scale;
@@ -512,11 +591,11 @@ export function drawDrop(ctx: CanvasRenderingContext2D, s: DropScene, look: Look
   // The stand: a rod, its base, and the clamp's arm to the coil.
   ctx.strokeStyle = look.screen ? "#78909c" : INK;
   ctx.lineWidth = 7;
-  line(ctx, 50, 24, 50, 626);
+  line(ctx, rodX, 24, rodX, H - 14);
   ctx.lineWidth = 9;
-  line(ctx, 20, 628, 140, 628);
+  line(ctx, small ? 8 : 20, H - 12, small ? 128 : 140, H - 12);
   ctx.lineWidth = 5;
-  line(ctx, 50, coilY, DROP_X - rad - 6, coilY);
+  line(ctx, rodX, coilY, DROP_X - rad - 6, coilY);
 
   // The paper tube guiding the magnet, from the release point through the coil.
   const releaseY = 50;
@@ -531,7 +610,7 @@ export function drawDrop(ctx: CanvasRenderingContext2D, s: DropScene, look: Look
   solenoidHalves(ctx, DROP_X, coilY, len, rad, loops, true, "back", look);
   ctx.save();
   ctx.beginPath();
-  ctx.rect(0, 0, DROP_W, DROP_H - 4);
+  ctx.rect(0, 0, DROP_W, H - 4);
   ctx.clip();
   barMagnet(ctx, DROP_X, coilY - s.z * scale, MAGNET_LENGTH * scale, thick, true, true, look);
   ctx.restore();
@@ -555,11 +634,11 @@ export function drawDrop(ctx: CanvasRenderingContext2D, s: DropScene, look: Look
   ctx.fillStyle = look.screen ? "#eceff1" : "#fff";
   ctx.fillRect(box.x, box.y, box.w, box.h);
   ctx.strokeRect(box.x, box.y, box.w, box.h);
-  text(ctx, "voltage", box.x + box.w / 2, box.y + 20, "center", 13, INK);
-  text(ctx, "sensor", box.x + box.w / 2, box.y + 37, "center", 13, INK);
-  if (!look.question) text(ctx, volts(s.emf), box.x + box.w / 2, box.y + box.h + 20, "center", 16, INK, "700");
+  text(ctx, "voltage", box.x + box.w / 2, box.y + 20, "center", size(13), INK);
+  text(ctx, "sensor", box.x + box.w / 2, box.y + 37, "center", size(13), INK);
+  if (!look.question) text(ctx, volts(s.emf), box.x + box.w / 2, box.y + box.h + 20, "center", size(16), INK, "700");
 
-  text(ctx, `${formatNumber(s.turns, 0)} turns`, DROP_X + rad + 10, bottom + 20, "left", 14, label);
+  text(ctx, `${formatNumber(s.turns, 0)} turns`, DROP_X + rad + 10, bottom + 20, "left", size(14), label);
   // The drop height, from the magnet's lower end at release to the coil's top.
   const lowerEnd = releaseY + MAGNET_LENGTH * scale;
   if (top - lowerEnd > 6) {
@@ -569,9 +648,10 @@ export function drawDrop(ctx: CanvasRenderingContext2D, s: DropScene, look: Look
     line(ctx, x, lowerEnd, x, top);
     arrowHead(ctx, x, lowerEnd, -Math.PI / 2, 8);
     arrowHead(ctx, x, top, Math.PI / 2, 8);
-    text(ctx, `${formatNumber(s.height * 100, 1)} cm`, x - 8, (lowerEnd + top) / 2, "right", 14, look.screen ? "#2e7d32" : INK, "700");
-  } else text(ctx, "just above the coil", DROP_X - tubeW / 2 - 8, top - 8, "right", 13, label);
-  text(ctx, "N-pole down", DROP_X - tubeW / 2 - 8, releaseY + 12, "right", 13, label);
+    text(ctx, `${formatNumber(s.height * 100, 1)} cm`, x - (small ? 10 : 8), (lowerEnd + top) / 2, "right", size(14), look.screen ? "#2e7d32" : INK, "700");
+    // On a phone higher over the coil, whose top loop would run through the words.
+  } else text(ctx, "just above the coil", DROP_X - tubeW / 2 - (small ? 11 : 8), small ? top - rad * 0.22 - 16 : top - 8, "right", size(13), label);
+  text(ctx, "N-pole down", DROP_X - tubeW / 2 - 8, releaseY + 12, "right", size(13), label);
 }
 
 /** EM-05's voltage–time graph: this drop (as far as it has gone), the last one dashed, and the peaks marked. */
@@ -588,8 +668,9 @@ export function drawDropGraph(
 ) {
   const xs = niceScale(0, span.time, true, 6);
   const ys = niceScale(-span.emf, span.emf, true, 6);
-  const f = frame(90, DROP_GRAPH_W - 60, 50, DROP_GRAPH_H - 60, xs, ys);
-  drawAxes(ctx, f, { xLabel: "t (s)", yLabel: "emf (V)", values: true, screen: look.screen });
+  const small = look.small;
+  const f = small ? frame(SMALL_LEFT, SMALL_RIGHT, SMALL_TOP, SMALL_DROP_GRAPH_H - 90, xs, ys) : frame(90, DROP_GRAPH_W - 60, 50, DROP_GRAPH_H - 60, xs, ys);
+  axes(ctx, f, "t (s)", "emf (V)", look);
   ctx.save();
   ctx.beginPath();
   ctx.rect(f.left, f.top - 2, f.right - f.left, f.bottom - f.top + 4);
@@ -598,7 +679,11 @@ export function drawDropGraph(
   if (run) plot(ctx, f, run.samples.filter((s) => s.t <= upTo).map((s): [number, number] => [s.t, s.emf]), look.screen ? TRACE : INK, 2.6);
   ctx.restore();
   if (!run) {
-    text(ctx, "Drop the magnet: the sensor records 1 000 samples a second.", (f.left + f.right) / 2, f.top + 20, "center", 15, look.screen ? GREY : INK);
+    const grey = look.screen ? GREY : INK;
+    if (small) {
+      text(ctx, "Drop the magnet: the sensor records", SMALL_GRAPH_W / 2, f.bottom + 56, "center", 15, grey);
+      text(ctx, "1 000 samples a second.", SMALL_GRAPH_W / 2, f.bottom + 76, "center", 15, grey);
+    } else text(ctx, "Drop the magnet: the sensor records 1 000 samples a second.", (f.left + f.right) / 2, f.top + 20, "center", 15, grey);
     return;
   }
   if (look.question) return;
@@ -613,7 +698,16 @@ export function drawDropGraph(
     ctx.beginPath();
     ctx.arc(x, y, 5, 0, Math.PI * 2);
     ctx.fill();
-    text(ctx, `${name}: ${volts(p.emf)}`, x + 10, y + (p.emf > 0 ? -12 : 14), "left", 14, look.screen ? "#c62828" : INK, "700");
+    const words = `${name}: ${volts(p.emf)}`;
+    if (!small) text(ctx, words, x + 10, y + (p.emf > 0 ? -12 : 14), "left", 14, look.screen ? "#c62828" : INK, "700");
+    else {
+      // On a phone there is no room beside a peak that no curve crosses: each is named under the graph, with its dot.
+      const kx = name === "first peak" ? 14 : 218;
+      ctx.beginPath();
+      ctx.arc(kx, f.bottom + 64, 5, 0, Math.PI * 2);
+      ctx.fill();
+      text(ctx, words, kx + 10, f.bottom + 64, "left", 15, look.screen ? "#c62828" : INK, "700");
+    }
   }
 }
 
@@ -628,16 +722,24 @@ export function drawResults(ctx: CanvasRenderingContext2D, trials: Trial[], look
   const pts = rows.map((r): [number, number] => [r.turns, r.average!]);
   const xs = niceScale(0, 900, true, 6);
   const ys = niceScale(0, Math.max(0.5, ...pts.map(([, y]) => y * 1.15)), true, 6);
-  const f = frame(90, RESULTS_W - 60, 40, RESULTS_H - 60, xs, ys);
-  drawAxes(ctx, f, { xLabel: "N", yLabel: "average peak emf (V)", values: true, screen: look.screen });
+  const small = look.small;
+  const f = small ? frame(SMALL_LEFT, SMALL_RIGHT, SMALL_TOP, SMALL_RESULTS_H - 92, xs, ys) : frame(90, RESULTS_W - 60, 40, RESULTS_H - 60, xs, ys);
+  axes(ctx, f, "N", "average peak emf (V)", look);
   if (!pts.length) {
-    text(ctx, "Record the first peaks: each coil's average is plotted here.", (f.left + f.right) / 2, f.top + 30, "center", 15, look.screen ? GREY : INK);
+    const grey = look.screen ? GREY : INK;
+    if (small) {
+      text(ctx, "Record the first peaks:", SMALL_GRAPH_W / 2, f.bottom + 58, "center", 15, grey);
+      text(ctx, "each coil's average is plotted here.", SMALL_GRAPH_W / 2, f.bottom + 78, "center", 15, grey);
+    } else text(ctx, "Record the first peaks: each coil's average is plotted here.", (f.left + f.right) / 2, f.top + 30, "center", 15, grey);
     return;
   }
   const m = gradientThroughOrigin(pts);
   if (m !== null && pts.length >= 2) {
-    plot(ctx, f, [[0, 0], [xs.max, m * xs.max]], look.screen ? "#2e7d32" : INK, 1.8, [7, 5]);
-    if (!look.question) richText(ctx, `gradient = ${formatFixed(m * 1000, 2).replace(".", ",")} × 10⁻³ V per turn`, f.right - 6, f.top + 12, "right", 14, look.screen ? "#2e7d32" : INK, "700");
+    // In the small graph the line stops at the frame, under the axis's name.
+    const end = small ? Math.min(xs.max, ys.max / m) : xs.max;
+    plot(ctx, f, [[0, 0], [end, m * end]], look.screen ? "#2e7d32" : INK, 1.8, [7, 5]);
+    const words = `gradient = ${formatFixed(m * 1000, 2).replace(".", ",")} × 10⁻³ V per turn`;
+    if (!look.question) richText(ctx, words, small ? SMALL_GRAPH_W / 2 : f.right - 6, small ? f.bottom + 66 : f.top + 12, small ? "center" : "right", small ? 15 : 14, look.screen ? "#2e7d32" : INK, "700");
   }
   ctx.strokeStyle = look.screen ? "#c62828" : INK;
   ctx.lineWidth = 2;
@@ -655,6 +757,13 @@ export const RING_W = 1000;
 export const RING_H = 400;
 const RING = { x0: 330, y0: 70, x1: 670, y1: 290, t: 44 };
 export const SWITCH = { x: 160, y: 300, w: 80, h: 50 };
+/** On a phone: the ring across the scene, the primary's circuit under it, the galvanometer beside the secondary. */
+export const SMALL_RING_W = 460;
+export const SMALL_RING_H = 442;
+const SMALL_RING = { x0: 112, y0: 48, x1: 330, y1: 240, t: 44 };
+export const SMALL_SWITCH = { x: 90, y: 340, w: 80, h: 50 };
+/** The primary's circuit in the small scene: its two leads down, its bottom wire, the supply on it. */
+const SMALL_WIRES = { outer: 18, inner: 56, right: 290, bottom: 400, supply: 154 };
 
 export interface RingScene {
   supply: "dc" | "ac";
@@ -667,8 +776,9 @@ export interface RingScene {
   needle: number;
 }
 
-export function overSwitch(sx: number, sy: number): boolean {
-  return sx > SWITCH.x - 14 && sx < SWITCH.x + SWITCH.w + 14 && sy > SWITCH.y - SWITCH.h && sy < SWITCH.y + 24;
+export function overSwitch(sx: number, sy: number, small?: boolean): boolean {
+  const at = small ? SMALL_SWITCH : SWITCH;
+  return sx > at.x - 14 && sx < at.x + at.w + 14 && sy > at.y - at.h && sy < at.y + 24;
 }
 
 /** Turns wound across one limb of the ring, between y0 and y1, at x. */
@@ -685,7 +795,9 @@ export function drawRing(ctx: CanvasRenderingContext2D, s: RingScene, look: Look
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
   const label = look.screen ? GREY : INK;
-  const { x0, y0, x1, y1, t } = RING;
+  const small = look.small;
+  const { x0, y0, x1, y1, t } = small ? SMALL_RING : RING;
+  const sw = small ? SMALL_SWITCH : SWITCH;
   // The soft-iron ring.
   ctx.fillStyle = look.screen ? "#b0bec5" : "#eee";
   ctx.strokeStyle = INK;
@@ -725,65 +837,73 @@ export function drawRing(ctx: CanvasRenderingContext2D, s: RingScene, look: Look
 
   windings(ctx, x0, y0 + 20, y1 - 20, 9, look);
   windings(ctx, x1, y0 + 20, y1 - 20, 9, look);
-  text(ctx, "primary coil", x0 - t / 2 - 10, y0 + 6, "right", 14, label);
-  text(ctx, "secondary coil", x1 + t / 2 + 10, y0 + 6, "left", 14, label);
+  if (small) {
+    text(ctx, "primary coil", x0, y1 + t / 2 + 18, "center", 15, label);
+    text(ctx, "secondary coil", x1, y1 + t / 2 + 18, "center", 15, label);
+  } else {
+    text(ctx, "primary coil", x0 - t / 2 - 10, y0 + 6, "right", 14, label);
+    text(ctx, "secondary coil", x1 + t / 2 + 10, y0 + 6, "left", 14, label);
+  }
 
   // The primary circuit: supply and switch.
   ctx.strokeStyle = INK;
   ctx.lineWidth = 2;
   const pTop = y0 + 22;
   const pBot = y1 - 22;
-  ctx.beginPath();
-  ctx.moveTo(x0 - t / 2 - 6, pTop);
-  ctx.lineTo(80, pTop);
-  ctx.lineTo(80, SWITCH.y);
-  ctx.lineTo(SWITCH.x, SWITCH.y);
-  ctx.moveTo(SWITCH.x + SWITCH.w, SWITCH.y);
-  ctx.lineTo(x0 - t / 2 - 6 - 40, SWITCH.y);
-  ctx.lineTo(x0 - t / 2 - 6 - 40, pBot);
-  ctx.lineTo(x0 - t / 2 - 6, pBot);
-  ctx.stroke();
-  // The supply on the left lead.
-  const sy = (pTop + SWITCH.y) / 2;
-  ctx.fillStyle = "#fff";
-  if (s.supply === "dc") {
-    ctx.fillRect(66, sy - 10, 28, 20);
-    ctx.lineWidth = 2;
-    line(ctx, 64, sy - 5, 96, sy - 5);
-    ctx.lineWidth = 5;
-    line(ctx, 72, sy + 5, 88, sy + 5);
-    text(ctx, "DC supply", 104, sy, "left", 14, label);
-  } else {
+  if (small) primarySmall(ctx, x0 - t / 2 - 6, pTop, pBot, s.supply, label);
+  else {
     ctx.beginPath();
-    ctx.arc(80, sy, 18, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.lineWidth = 2;
+    ctx.moveTo(x0 - t / 2 - 6, pTop);
+    ctx.lineTo(80, pTop);
+    ctx.lineTo(80, SWITCH.y);
+    ctx.lineTo(SWITCH.x, SWITCH.y);
+    ctx.moveTo(SWITCH.x + SWITCH.w, SWITCH.y);
+    ctx.lineTo(x0 - t / 2 - 6 - 40, SWITCH.y);
+    ctx.lineTo(x0 - t / 2 - 6 - 40, pBot);
+    ctx.lineTo(x0 - t / 2 - 6, pBot);
     ctx.stroke();
-    ctx.beginPath();
-    for (let i = 0; i <= 20; i++) {
-      const x = 70 + i;
-      const y = sy - 6 * Math.sin((i / 20) * 2 * Math.PI);
-      if (i) ctx.lineTo(x, y);
-      else ctx.moveTo(x, y);
+    // The supply on the left lead.
+    const sy = (pTop + SWITCH.y) / 2;
+    ctx.fillStyle = "#fff";
+    if (s.supply === "dc") {
+      ctx.fillRect(66, sy - 10, 28, 20);
+      ctx.lineWidth = 2;
+      line(ctx, 64, sy - 5, 96, sy - 5);
+      ctx.lineWidth = 5;
+      line(ctx, 72, sy + 5, 88, sy + 5);
+      text(ctx, "DC supply", 104, sy, "left", 14, label);
+    } else {
+      ctx.beginPath();
+      ctx.arc(80, sy, 18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.beginPath();
+      for (let i = 0; i <= 20; i++) {
+        const x = 70 + i;
+        const y = sy - 6 * Math.sin((i / 20) * 2 * Math.PI);
+        if (i) ctx.lineTo(x, y);
+        else ctx.moveTo(x, y);
+      }
+      ctx.stroke();
+      text(ctx, "AC supply", 104, sy, "left", 14, label);
     }
-    ctx.stroke();
-    text(ctx, "AC supply", 104, sy, "left", 14, label);
   }
   // The switch: two contacts and a lever, closed or open.
   ctx.fillStyle = INK;
-  for (const x of [SWITCH.x, SWITCH.x + SWITCH.w]) {
+  for (const x of [sw.x, sw.x + sw.w]) {
     ctx.beginPath();
-    ctx.arc(x, SWITCH.y, 4, 0, Math.PI * 2);
+    ctx.arc(x, sw.y, 4, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.lineWidth = 3;
   ctx.strokeStyle = s.closed || s.supply === "ac" ? INK : look.screen ? "#c62828" : INK;
   const angle = s.closed || s.supply === "ac" ? 0 : -0.55;
-  line(ctx, SWITCH.x, SWITCH.y, SWITCH.x + Math.cos(angle) * SWITCH.w, SWITCH.y + Math.sin(angle) * SWITCH.w);
-  if (s.supply === "dc") text(ctx, s.closed ? "switch closed" : "switch open (tap it)", SWITCH.x + SWITCH.w / 2, SWITCH.y + 22, "center", 13, label);
+  line(ctx, sw.x, sw.y, sw.x + Math.cos(angle) * sw.w, sw.y + Math.sin(angle) * sw.w);
+  if (s.supply === "dc") text(ctx, s.closed ? "switch closed" : "switch open (tap it)", sw.x + sw.w / 2, sw.y + 22, "center", small ? 15 : 13, label);
 
   // The secondary circuit and its galvanometer.
-  const g = { x: 860, y: (y0 + y1) / 2, r: 44 };
+  const g = small ? { x: 414, y: (y0 + y1) / 2, r: 38 } : { x: 860, y: (y0 + y1) / 2, r: 44 };
   ctx.strokeStyle = INK;
   ctx.lineWidth = 2;
   ctx.beginPath();
@@ -795,6 +915,46 @@ export function drawRing(ctx: CanvasRenderingContext2D, s: RingScene, look: Look
   ctx.lineTo(g.x, g.y + g.r);
   ctx.stroke();
   galvanometer(ctx, g.x, g.y, g.r, s.needle, look);
-  if (!look.question) text(ctx, volts(s.emf), g.x + g.r + 12, g.y, "left", 16, INK, "700");
-  if (!look.question) text(ctx, `I = ${minus(formatFixed(s.current, 2))} A`, 80, y1 + 46, "center", 15, INK, "700");
+  // On a phone the reading goes under the secondary's lower lead, and the current beside its circuit.
+  if (!look.question) text(ctx, volts(s.emf), small ? g.x : g.x + g.r + 12, small ? pBot + 22 : g.y, small ? "center" : "left", 16, INK, "700");
+  const amps = `I = ${minus(formatFixed(s.current, 2))} A`;
+  if (!look.question) text(ctx, amps, small ? SMALL_WIRES.right + 16 : 80, small ? (sw.y + SMALL_WIRES.bottom) / 2 : y1 + 46, small ? "left" : "center", 15, INK, "700");
+}
+
+/** The primary's circuit on a phone. The supply's long plate is on the upper lead's side, as in the big picture. */
+function primarySmall(ctx: CanvasRenderingContext2D, coilX: number, pTop: number, pBot: number, supply: "dc" | "ac", label: string) {
+  const { outer, inner, right, bottom, supply: x } = SMALL_WIRES;
+  const sw = SMALL_SWITCH;
+  ctx.beginPath();
+  ctx.moveTo(coilX, pTop);
+  ctx.lineTo(outer, pTop);
+  ctx.lineTo(outer, bottom);
+  ctx.lineTo(right, bottom);
+  ctx.lineTo(right, sw.y);
+  ctx.lineTo(sw.x + sw.w, sw.y);
+  ctx.moveTo(sw.x, sw.y);
+  ctx.lineTo(inner, sw.y);
+  ctx.lineTo(inner, pBot);
+  ctx.lineTo(coilX, pBot);
+  ctx.stroke();
+  ctx.fillStyle = "#fff";
+  if (supply === "dc") {
+    ctx.fillRect(x - 5, bottom - 14, 10, 28);
+    line(ctx, x - 5, bottom - 16, x - 5, bottom + 16);
+    ctx.lineWidth = 5;
+    line(ctx, x + 5, bottom - 8, x + 5, bottom + 8);
+  } else {
+    ctx.beginPath();
+    ctx.arc(x, bottom, 18, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    for (let i = 0; i <= 20; i++) {
+      const y = bottom - 6 * Math.sin((i / 20) * 2 * Math.PI);
+      if (i) ctx.lineTo(x - 10 + i, y);
+      else ctx.moveTo(x - 10 + i, y);
+    }
+    ctx.stroke();
+  }
+  text(ctx, supply === "dc" ? "DC supply" : "AC supply", x, bottom + 30, "center", 15, label);
 }
