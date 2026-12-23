@@ -4,8 +4,8 @@
 //   Boyle's law     the bath keeps the temperature; move the plunger (V), read p.
 //   Charles' law    the plunger slides freely, so p stays at atmospheric; heat the bath (T), read V.
 //   Pressure law    the plunger is clamped, so V is fixed; heat the bath (T), read p.
-// The gas is ideal: pV = nRT, with R = 8,31 J·K⁻¹·mol⁻¹ and T = θ + 273, as on
-// the data sheet, so the readouts and the memo agree to the last digit.
+// The gas is ideal: pV = nRT, with R = 8,31 J·K⁻¹·mol⁻¹ and T = θ + 273, so the
+// readouts and the memo agree to the last digit.
 
 import { formatFixed, formatNumber, superscript } from "../numbers";
 import { seededRandom } from "../shared/canvas";
@@ -13,7 +13,7 @@ import type { MemoStep } from "../shared/SimControls";
 
 export type Law = "boyle" | "charles" | "pressure";
 
-/** The universal gas constant, J·K⁻¹·mol⁻¹, as on the data sheet. */
+/** The universal gas constant, J·K⁻¹·mol⁻¹ (not on the IEB data sheet). */
 export const R = 8.31;
 /** θ (°C) + 273 = T (K), as learners convert. */
 export const KELVIN = 273;

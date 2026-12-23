@@ -2,6 +2,7 @@
 // the standard reduction potentials (Table 4A), so they can be searched and
 // clicked on the board. Values as printed on the DBE / IEB Physical Sciences
 // data sheet; a value here that differs from your copy is a one-line fix.
+// The E° are the IEB's (November 2025) for every couple its sheet lists.
 
 export interface Constant {
   name: string;
@@ -72,13 +73,13 @@ export const REDUCTION_POTENTIALS: HalfReaction[] = [
   { id: "cl2", left: "Cl₂(g) + 2e⁻", right: "2Cl⁻", electrons: 2, E: 1.36, sortKey: "Cl" },
   { id: "cr2o7", left: "Cr₂O₇²⁻ + 14H⁺ + 6e⁻", right: "2Cr³⁺ + 7H₂O", electrons: 6, E: 1.33, sortKey: "Cr" },
   { id: "o2-acid", left: "O₂(g) + 4H⁺ + 4e⁻", right: "2H₂O", electrons: 4, E: 1.23, sortKey: "O" },
-  { id: "mno2", left: "MnO₂ + 4H⁺ + 2e⁻", right: "Mn²⁺ + 2H₂O", electrons: 2, E: 1.23, sortKey: "Mn" },
+  { id: "mno2", left: "MnO₂ + 4H⁺ + 2e⁻", right: "Mn²⁺ + 2H₂O", electrons: 2, E: 1.21, sortKey: "Mn" },
   { id: "pt", left: "Pt²⁺ + 2e⁻", right: "Pt", electrons: 2, E: 1.2, sortKey: "Pt" },
-  { id: "br2", left: "Br₂(ℓ) + 2e⁻", right: "2Br⁻", electrons: 2, E: 1.07, sortKey: "Br" },
+  { id: "br2", left: "Br₂(ℓ) + 2e⁻", right: "2Br⁻", electrons: 2, E: 1.09, sortKey: "Br" },
   { id: "no3-no", left: "NO₃⁻ + 4H⁺ + 3e⁻", right: "NO(g) + 2H₂O", electrons: 3, E: 0.96, sortKey: "N" },
-  { id: "hg", left: "Hg²⁺ + 2e⁻", right: "Hg(ℓ)", electrons: 2, E: 0.85, sortKey: "Hg" },
   { id: "ag", left: "Ag⁺ + e⁻", right: "Ag", electrons: 1, E: 0.8, sortKey: "Ag" },
   { id: "no3-no2", left: "NO₃⁻ + 2H⁺ + e⁻", right: "NO₂(g) + H₂O", electrons: 1, E: 0.8, sortKey: "N" },
+  { id: "hg", left: "Hg²⁺ + 2e⁻", right: "Hg(ℓ)", electrons: 2, E: 0.79, sortKey: "Hg" },
   { id: "fe3", left: "Fe³⁺ + e⁻", right: "Fe²⁺", electrons: 1, E: 0.77, sortKey: "Fe" },
   { id: "o2-h2o2", left: "O₂(g) + 2H⁺ + 2e⁻", right: "H₂O₂", electrons: 2, E: 0.68, sortKey: "O" },
   { id: "i2", left: "I₂ + 2e⁻", right: "2I⁻", electrons: 2, E: 0.54, sortKey: "I" },
@@ -91,10 +92,10 @@ export const REDUCTION_POTENTIALS: HalfReaction[] = [
   { id: "sn4", left: "Sn⁴⁺ + 2e⁻", right: "Sn²⁺", electrons: 2, E: 0.15, sortKey: "Sn" },
   { id: "s-h2s", left: "S + 2H⁺ + 2e⁻", right: "H₂S(g)", electrons: 2, E: 0.14, sortKey: "S" },
   { id: "h", left: "2H⁺ + 2e⁻", right: "H₂(g)", electrons: 2, E: 0.0, sortKey: "H" },
-  { id: "fe3-fe", left: "Fe³⁺ + 3e⁻", right: "Fe", electrons: 3, E: -0.06, sortKey: "Fe" },
+  { id: "fe3-fe", left: "Fe³⁺ + 3e⁻", right: "Fe", electrons: 3, E: -0.04, sortKey: "Fe" },
   { id: "pb", left: "Pb²⁺ + 2e⁻", right: "Pb", electrons: 2, E: -0.13, sortKey: "Pb" },
   { id: "sn", left: "Sn²⁺ + 2e⁻", right: "Sn", electrons: 2, E: -0.14, sortKey: "Sn" },
-  { id: "ni", left: "Ni²⁺ + 2e⁻", right: "Ni", electrons: 2, E: -0.27, sortKey: "Ni" },
+  { id: "ni", left: "Ni²⁺ + 2e⁻", right: "Ni", electrons: 2, E: -0.25, sortKey: "Ni" },
   { id: "co", left: "Co²⁺ + 2e⁻", right: "Co", electrons: 2, E: -0.28, sortKey: "Co" },
   { id: "cd", left: "Cd²⁺ + 2e⁻", right: "Cd", electrons: 2, E: -0.4, sortKey: "Cd" },
   { id: "cr3-cr2", left: "Cr³⁺ + e⁻", right: "Cr²⁺", electrons: 1, E: -0.41, sortKey: "Cr" },
@@ -105,7 +106,7 @@ export const REDUCTION_POTENTIALS: HalfReaction[] = [
   { id: "cr2", left: "Cr²⁺ + 2e⁻", right: "Cr", electrons: 2, E: -0.91, sortKey: "Cr" },
   { id: "mn", left: "Mn²⁺ + 2e⁻", right: "Mn", electrons: 2, E: -1.18, sortKey: "Mn" },
   { id: "al", left: "Al³⁺ + 3e⁻", right: "Al", electrons: 3, E: -1.66, sortKey: "Al" },
-  { id: "mg", left: "Mg²⁺ + 2e⁻", right: "Mg", electrons: 2, E: -2.36, sortKey: "Mg" },
+  { id: "mg", left: "Mg²⁺ + 2e⁻", right: "Mg", electrons: 2, E: -2.37, sortKey: "Mg" },
   { id: "na", left: "Na⁺ + e⁻", right: "Na", electrons: 1, E: -2.71, sortKey: "Na" },
   { id: "ca", left: "Ca²⁺ + 2e⁻", right: "Ca", electrons: 2, E: -2.87, sortKey: "Ca" },
   { id: "sr", left: "Sr²⁺ + 2e⁻", right: "Sr", electrons: 2, E: -2.89, sortKey: "Sr" },

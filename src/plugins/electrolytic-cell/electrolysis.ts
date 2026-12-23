@@ -65,16 +65,16 @@ export const COUPLES: Record<string, Couple> = {
   "H2O-red": { id: "H2O-red", ox: [l("H₂O", 2)], red: [g("H₂"), aq("OH⁻", 2)], n: 2, E0: -0.83 },
   Zn: { id: "Zn", ox: [aq("Zn²⁺")], red: [s("Zn")], n: 2, E0: -0.76 },
   Fe: { id: "Fe", ox: [aq("Fe²⁺")], red: [s("Fe")], n: 2, E0: -0.44 },
-  Ni: { id: "Ni", ox: [aq("Ni²⁺")], red: [s("Ni")], n: 2, E0: -0.27 },
+  Ni: { id: "Ni", ox: [aq("Ni²⁺")], red: [s("Ni")], n: 2, E0: -0.25 },
   Pb: { id: "Pb", ox: [aq("Pb²⁺")], red: [s("Pb")], n: 2, E0: -0.13 },
   H: { id: "H", ox: [aq("H⁺", 2)], red: [g("H₂")], n: 2, E0: 0 },
   Cu: { id: "Cu", ox: [aq("Cu²⁺")], red: [s("Cu")], n: 2, E0: 0.34 },
   I2: { id: "I2", ox: [aq("I₂")], red: [aq("I⁻", 2)], n: 2, E0: 0.54 },
   Ag: { id: "Ag", ox: [aq("Ag⁺")], red: [s("Ag")], n: 1, E0: 0.8 },
-  Br2: { id: "Br2", ox: [l("Br₂")], red: [aq("Br⁻", 2)], n: 2, E0: 1.07 },
+  Br2: { id: "Br2", ox: [l("Br₂")], red: [aq("Br⁻", 2)], n: 2, E0: 1.09 },
   "H2O-ox": { id: "H2O-ox", ox: [g("O₂"), aq("H⁺", 4)], red: [l("H₂O", 2)], n: 4, E0: 1.23 },
   Cl2: { id: "Cl2", ox: [g("Cl₂")], red: [aq("Cl⁻", 2)], n: 2, E0: 1.36 },
-  Au: { id: "Au", ox: [aq("Au³⁺")], red: [s("Au")], n: 3, E0: 1.5 },
+  Au: { id: "Au", ox: [aq("Au³⁺")], red: [s("Au")], n: 3, E0: 1.42 },
 };
 
 /** Which couple reduces a cation, and which oxidises an anion. */
@@ -97,7 +97,7 @@ export const MOLAR_MASS: Record<string, number> = {
   Cu: 63.5,
   Ag: 108,
   Ni: 59,
-  Zn: 65,
+  Zn: 65.4,
   Fe: 56,
   Au: 197,
   Pb: 207,
@@ -747,12 +747,16 @@ export function talkingPoints(current: Setup, progress: Progress, a: Analysis): 
   points.push(
     "Electrons flow through the wires from the negative terminal to the cathode, and from the anode back to the positive terminal. In the electrolyte the current is carried by ions: cations move to the cathode, anions to the anode.",
   );
+  // Positive with an active anode more reactive than the metal plating out: an iron spoon in copper sulfate.
+  const E0cell = a.cathode.couple.E0 - a.anode.couple.E0;
   points.push(
-    `The reaction is not spontaneous: electrical energy is changed into chemical energy. ${
-      a.minVoltage > 0.005
-        ? `E°cell = E°cathode − E°anode = ${voltsText(-a.minVoltage)} is negative, so the supply must give more than ${voltsText(a.minVoltage).replace("+", "")} to drive it.`
-        : "The same reaction runs in opposite directions at the two electrodes, so almost any voltage drives it."
-    }`,
+    E0cell > 0.005
+      ? `The reaction is spontaneous: it would run by itself, and the supply only makes it faster. E°cell = E°cathode − E°anode = ${voltsText(E0cell)} is positive.`
+      : `The reaction is not spontaneous: electrical energy is changed into chemical energy. ${
+          a.minVoltage > 0.005
+            ? `E°cell = E°cathode − E°anode = ${voltsText(-a.minVoltage)} is negative, so the supply must give more than ${voltsText(a.minVoltage).replace("+", "")} to drive it.`
+            : "The same reaction runs in opposite directions at the two electrodes, so almost any voltage drives it."
+        }`,
   );
   if (el.molten) {
     points.push(
@@ -855,6 +859,11 @@ export function talkingPoints(current: Setup, progress: Progress, a: Analysis): 
 export const OVERPOTENTIAL: Record<string, number> = { "O₂": 0.5, "H₂": 0.3, "Cl₂": 0.1, "Br₂": 0.1, "I₂": 0.1 };
 /** The resistance of the solution between the electrodes, Ω. */
 export const CELL_RESISTANCE = 2;
+
+/** Whether either electrode gives off a gas, and so bubbles (iodine stays in the solution, a plating metal on the cathode). */
+export function makesGas(a: Analysis): boolean {
+  return [...a.cathode.couple.red, ...a.anode.couple.ox].some((t) => phaseIn(t, meltOf(a.electrolyte)) === "g");
+}
 
 function overpotentialOf(couple: Couple, role: "anode" | "cathode"): number {
   const made = role === "cathode" ? couple.red : couple.ox;

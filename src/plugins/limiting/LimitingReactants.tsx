@@ -270,7 +270,7 @@ export default function LimitingReactants() {
     if (whole) return { value: amounts[i], min: 0, max: MAX_COUNT, step: 1, decimals: 0, unit: "", set: (v: number) => s.setAmount(i, v) };
     if (mode === "grams") {
       const max = Math.ceil((MAX_MOLES * M) / 10) * 10;
-      return { value: amounts[i] * M, min: 0, max, step: max > 200 ? 1 : 0.5, decimals: 1, unit: "g", set: (v: number) => s.setAmount(i, v / M) };
+      return { value: amounts[i] * M, min: 0, max, step: max > 200 ? 1 : 0.5, decimals: 2, unit: "g", set: (v: number) => s.setAmount(i, v / M) };
     }
     return { value: amounts[i], min: 0, max: MAX_MOLES, step: 0.05, decimals: 2, unit: "mol", set: (v: number) => s.setAmount(i, v) };
   };
@@ -358,15 +358,20 @@ export default function LimitingReactants() {
   else if (out.exact) now = rowing ? "Every part was used: the numbers were exactly right for the recipe." : "Both reactants were used up: the amounts were exactly in the mole ratio.";
   else if (rowing)
     now = `The ${partName(r.reactants[out.limiting[0]].species)} ran out first, so only ${out.extent} ${out.extent === 1 ? "crew" : "crews"} could be made. The other parts are left over.`;
-  else
-    now = `${SPECIES[r.reactants[out.limiting[0]].species].formula} ran out first: it is the limiting reactant, and it decides how much product forms. ${excessIdx.map((i) => SPECIES[r.reactants[i].species].formula).join(" and ")} is left over: the excess reactant.`;
+  else {
+    // In whole particles some of the limiting reactant can be left as well: it isn't an excess.
+    const formula = (i: number) => SPECIES[r.reactants[i].species].formula;
+    const excess = excessIdx.filter((i) => !out.limiting.includes(i)).map(formula).join(" and ");
+    const spare = excessIdx.filter((i) => out.limiting.includes(i)).map((i) => ` ${out.left[i]} ${formula(i)} ${out.left[i] === 1 ? "is" : "are"} left too: too few to react.`);
+    now = `${formula(out.limiting[0])} ran out first: it is the limiting reactant, and it decides how much product forms. ${excess} is left over: the excess reactant.${spare.join("")}`;
+  }
 
   const points = rowing ? ROWING_POINTS : REACTION_POINTS;
   const ask = rowing ? ROWING_ASK : REACTION_ASK;
   const steps = memo(r, mode, amounts, pct === null ? null : actual);
   const model = rowing
     ? "A crewed double scull: two rowers, each with a pair of oars. The arithmetic is the same as for particles."
-    : "The relative atomic masses are those on the IEB data sheet (Cl 35,5; the rest whole numbers). Hydrochloric acid is drawn as HCl units to keep the counting simple: in water it is really H₃O⁺ and Cl⁻ ions. Ionic compounds (NaCl, AgNO₃, MgCl₂ and the rest) are drawn as formula units, not as the lattices they really are. " +
+    : "The relative atomic masses are those on the IEB data sheet (Mg 24,3; Cl 35,5; Zn 65,4; the rest whole numbers). Hydrochloric acid is drawn as HCl units to keep the counting simple: in water it is really H₃O⁺ and Cl⁻ ions. Ionic compounds (NaCl, AgNO₃, MgCl₂ and the rest) are drawn as formula units, not as the lattices they really are. " +
       (whole ? "Each drawn particle is one particle." : `Each drawn particle stands for ${num(drawn.unit)} mol, rounded; the numbers and the working use the exact amounts.`);
 
   const pictureLabel = rowing ? "Boats, rowers and oars, and the crews made from them" : `The particles in ${equationText(r, false).replace(/_/g, "")}`;

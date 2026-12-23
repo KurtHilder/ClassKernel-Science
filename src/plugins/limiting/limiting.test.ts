@@ -8,7 +8,7 @@ describe("molar masses, from the data sheet", () => {
     expect(molarMass("H2O")).toBe(18);
     expect(molarMass("NH3")).toBe(17);
     expect(molarMass("HCl")).toBe(36.5);
-    expect(molarMass("MgCl2")).toBe(95);
+    expect(molarMass("MgCl2")).toBe(95.3);
     expect(molarMass("AgNO3")).toBe(170);
     expect(molarMass("AgCl")).toBe(143.5);
     expect(molarMass("NaNO3")).toBe(85);
@@ -37,6 +37,68 @@ import { SPECIES } from "./limiting";
 function SPECIES_ATOMS(id: string): Record<string, number> {
   return SPECIES[id].atoms;
 }
+
+describe("Mg and Zn as on the data sheet", () => {
+  it("uses 24,3 and 65,4", () => {
+    expect([molarMass("Mg"), molarMass("Zn"), molarMass("MgCl2"), molarMass("ZnCl2")]).toEqual([24.3, 65.4, 95.3, 136.4]);
+  });
+
+  it("makes Mg the limiting reactant for 12 g with 36,2 g of HCl", () => {
+    const o = react(reactionById("magnesium"), [12 / molarMass("Mg"), 36.2 / molarMass("HCl")]);
+    expect(o.limiting).toEqual([0]);
+  });
+});
+
+describe("the working multiplies out", () => {
+  const number = (s: string) => Number(s.replace(/\s/g, "").replace(",", "."));
+  /** One unit of the last printed figure (a trailing zero left off: two decimals, or three below 0,1). */
+  const unit = (printed: string, least = Math.abs(number(printed)) < 0.1 ? 3 : 2) => 10 ** -Math.max(least, printed.split(",")[1]?.length ?? 0) * 1.000001;
+  const N = "([\\d\\s]+(?:,\\d+)?)";
+  const RATIO = `(?:${N}/${N} × )?`;
+  const share = (p?: string, q?: string) => (p ? number(p) / number(q!) : 1);
+  const LINES: Array<[RegExp, (m: string[]) => [number, string, number?]]> = [
+    [new RegExp(`^n\\(\\S+\\) = ${N}/${N} = ${N} mol$`), (m) => [number(m[1]) / number(m[2]), m[3]]],
+    [new RegExp(`^${N} mol \\S+ needs ${RATIO}${N} = ${N} mol \\S+\\.$`), (m) => [share(m[2], m[3]) * number(m[4]), m[5]]],
+    [new RegExp(`^n\\(\\S+\\) = (?:${N}/${N} × )?n\\(\\S+\\)(?: = ${N}/${N} × ${N})? = ${N} mol$`), (m) => [m[5] ? share(m[3], m[4]) * number(m[5]) : number(m[6]), m[6]]],
+    [new RegExp(`^m\\(\\S+\\)(?: = nM| left) = ${N} × ${N} = ${N} g$`), (m) => [number(m[1]) * number(m[2]), m[3]]],
+    [new RegExp(`^n\\(\\S+\\) used = ${N} mol; left = ${N} − ${N} = ${N} mol$`), (m) => [number(m[2]) - number(m[3]), m[4]]],
+    [new RegExp(`^% yield = actual/theoretical × 100 = ${N}/${N} × 100 = ${N} %$`), (m) => [(number(m[1]) / number(m[2])) * 100, m[3], 1]],
+  ];
+  const wrong = (lines: string[]) =>
+    lines.flatMap((line) => {
+      for (const [pattern, work] of LINES) {
+        const m = pattern.exec(line);
+        if (!m) continue;
+        const [got, printed, least] = work(m);
+        return Math.abs(got - number(printed)) <= unit(printed, least) ? [] : [`${line}  (works out to ${got})`];
+      }
+      return /[=] /.test(line) && !line.includes(" : ") ? [`not read: ${line}`] : [];
+    });
+
+  it("on every printed line, for all reactions and 2 800 random amounts", () => {
+    let seed = 7;
+    const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+    const bad: string[] = [];
+    for (let i = 0; i < 2800; i++) {
+      const r = REACTIONS[i % REACTIONS.length];
+      const grams = i % 2 === 0;
+      // Grams to one decimal as typed, or moles to two; some of them small.
+      const most = i % 5 === 0 ? 0.3 : 10;
+      const amounts = r.reactants.map((t) => (grams ? Math.round(random() * most * 100) / 10 / molarMass(t.species) : Math.round(random() * most * 100) / 100));
+      const actual = i % 3 === 0 ? Math.round(random() * 100) / 10 : null;
+      bad.push(...wrong(memo(r, grams ? "grams" : "moles", amounts, actual).flatMap((s) => s.lines)).map((w) => `${r.id} ${amounts.join(" ")}: ${w}`));
+    }
+    expect(bad.slice(0, 5)).toEqual([]);
+  });
+
+  it("shows the moles with the figures the next step needs, and no more", () => {
+    const zinc = memo(reactionById("zinc"), "grams", [13 / molarMass("Zn"), 10 / molarMass("HCl")], null).flatMap((s) => s.lines);
+    expect(zinc).toContain("m(ZnCl_2) = nM = 0,137 × 136,4 = 18,68 g");
+    const short = memo(water, "grams", [0.5, 3], null).flatMap((s) => s.lines);
+    expect(short).toContain("n(H_2) = 1/2 = 0,5 mol");
+    expect(short).toContain("m(H_2O) = nM = 0,5 × 18 = 9 g");
+  });
+});
 
 describe("what reacts", () => {
   it("finds the limiting reactant, the product and the excess (moles)", () => {

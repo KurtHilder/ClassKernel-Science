@@ -29,6 +29,7 @@ import {
   currentAt,
   decompositionVoltage,
   indicatorReading,
+  makesGas,
   meltOf,
   electrolyteById,
   fileNameFor,
@@ -111,6 +112,7 @@ function FaradayLine({ product, shared, molten }: { product: Product; shared: bo
 /** What universal indicator shows round each electrode, and why. */
 function IndicatorMemo({ setup, progress }: { setup: Setup; progress: Progress }) {
   const r = indicatorReading(setup, progress);
+  const acid = analyse(setup, progress).cathode.couple.id === "H";
   const word = (pH: number) => (pH < 6.5 ? "acidic" : pH > 7.5 ? "basic" : "neutral");
   const colourWord = (pH: number) => (pH < 4 ? "red" : pH < 6 ? "orange-yellow" : pH < 7.5 ? "green" : pH < 10 ? "blue" : "purple");
   return (
@@ -119,7 +121,11 @@ function IndicatorMemo({ setup, progress }: { setup: Setup; progress: Progress }
       <dd>
         <div>
           Round the cathode: pH about {formatFixed(r.cathode, 1)}, {colourWord(r.cathode)} — {word(r.cathode)}
-          {r.cathode > 7.5 ? ": water is reduced there, 2H₂O + 2e⁻ → H₂ + 2OH⁻, and the OH⁻ makes it basic." : "."}
+          {r.cathode > 7.5
+            ? acid
+              ? ": H⁺ is reduced there, 2H⁺ + 2e⁻ → H₂, so the solution there loses its acid."
+              : ": water is reduced there, 2H₂O + 2e⁻ → H₂ + 2OH⁻, and the OH⁻ makes it basic."
+            : "."}
         </div>
         <div>
           Round the anode: pH about {formatFixed(r.anode, 1)}, {r.bleach > 0.6 ? "bleached almost colourless" : colourWord(r.anode)} — {word(r.anode)}
@@ -400,7 +406,7 @@ export default function ElectrolyticCell() {
       progress.stopped === "anode-gone"
         ? "The anode has dissolved away: there is nothing left to oxidise, so the cell has stopped."
         : supplyMode === "voltage" && amps <= 0
-          ? "No current yet: the pd is less than electrolysis needs. Raise it slowly and watch for the first bubbles."
+          ? `No current yet: the pd is less than electrolysis needs. Raise it slowly and watch for ${makesGas(a) ? "the first bubbles" : "the current to start"}.`
           : `At the cathode (−) ${a.cathode.agent} is reduced${a.cathodeList.length > 1 ? ": the strongest oxidising agent there" : ""}. At the anode (+) ${a.anode.agent} is oxidised${
               a.chlorideException
                 ? ": from a concentrated chloride solution chlorine forms, although water has the lower E°"
@@ -714,8 +720,10 @@ export default function ElectrolyticCell() {
                 <span>Current: {formatFixed(amps, 2)} A</span>
                 <span className="muted">
                   {amps > 0
-                    ? "Bubbles are forming: the pd is past the voltage electrolysis needs."
-                    : "No current yet: raise the pd slowly and watch for the first bubbles."}
+                    ? makesGas(analysis)
+                      ? "Bubbles are forming: the pd is past the voltage electrolysis needs."
+                      : "The current flows: metal is deposited at the cathode."
+                    : `No current yet: raise the pd slowly and watch for ${makesGas(analysis) ? "the first bubbles" : "the current to start"}.`}
                 </span>
               </p>
               <p className="muted gc-note">
@@ -848,15 +856,21 @@ export default function ElectrolyticCell() {
                 <dd>
                   E°cell = E°cathode − E°anode = E°({coupleLabel(a.cathode.couple)}) − E°({coupleLabel(a.anode.couple)}) = (
                   {voltsText(a.cathode.couple.E0)}) − ({voltsText(a.anode.couple.E0)}) ={" "}
-                  <strong>{a.minVoltage > 0.005 ? voltsText(-a.minVoltage) : "0,00 V"}</strong>
+                  <strong>{voltsText(a.cathode.couple.E0 - a.anode.couple.E0)}</strong>
                   {a.minVoltage > 0.005
                     ? `: negative, so the reaction is not spontaneous. The supply must give more than ${voltsText(a.minVoltage).replace("+", "")} to drive it.`
-                    : ": the same half-reaction runs forwards at one electrode and backwards at the other, so a small voltage drives it."}
+                    : a.cathode.couple.E0 - a.anode.couple.E0 > 0.005
+                      ? ": positive, so the reaction is spontaneous: it would run by itself, and the supply only makes it faster."
+                      : ": the same half-reaction runs forwards at one electrode and backwards at the other, so a small voltage drives it."}
                 </dd>
                 {supplyMode === "voltage" && (
                   <>
                     <dt>Where it begins</dt>
                     <dd>
+                      {!makesGas(a) ? (
+                        `No gas forms, so there is no overpotential to overcome: a current flows as soon as ${a.minVoltage > 0.005 ? `the pd is more than ${voltsText(a.minVoltage).replace("+", "")}` : "there is a pd"}.`
+                      ) : (
+                        <>
                       Bubbles first appear at about <strong>{formatFixed(decompositionVoltage(a), 1)} V</strong>, more than the{" "}
                       {voltsText(a.minVoltage).replace("+", "")} that E° predicts. Gases need an extra voltage to form at the electrodes (their overpotential: here{" "}
                       {[...new Set([...a.cathode.couple.red, ...a.anode.couple.ox].map((t) => t.formula))]
@@ -864,6 +878,8 @@ export default function ElectrolyticCell() {
                         .map((f) => `${f} about ${formatFixed(OVERPOTENTIAL[f], 1)} V`)
                         .join(", ")}
                       ), and the solution's resistance takes some of the pd as soon as a current flows.
+                        </>
+                      )}
                     </dd>
                   </>
                 )}
@@ -875,9 +891,9 @@ export default function ElectrolyticCell() {
                   ) : (
                     <>
                       <div>
-                        {progress.currentChanged ? (
+                        {progress.currentChanged || Math.abs(amps * progress.time - progress.charge) > 0.005 * progress.charge ? (
                           <>
-                            Q = <strong>{three(progress.charge)} C</strong> (the total that has passed: the current was changed
+                            Q = <strong>{three(progress.charge)} C</strong> (the total that has passed: the current changed
                             during the run)
                           </>
                         ) : (

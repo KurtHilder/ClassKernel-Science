@@ -111,6 +111,72 @@ describe("the explanation of a change", () => {
   });
 });
 
+describe("a change made before equilibrium", () => {
+  const PRINCIPLE = "The system wasn't at equilibrium yet, so Le Chatelier's principle doesn't say what happens: compare Q_c with K_c.";
+  /** `part` seconds into the run (0: at the start). */
+  const early = (id: ReactionId, change: Change, part = 0, start?: Parameters<typeof createSim>[1]) => {
+    const sim = createSim(id, start);
+    if (part) stepSim(sim, part);
+    const mark = applyChange(sim, change)!;
+    return describeChange(REACTIONS[id], change, mark.before, mark.after);
+  };
+
+  it("takes the faster reaction from Q_c and K_c: halving N₂O₄ at t = 0", () => {
+    const e = early("n2o4", { kind: "compress" });
+    expect(e.shift).toBe("forward");
+    expect(e.principle).toBe(PRINCIPLE);
+    expect(e.kc).toBe("K_c doesn't change: only a change of temperature changes K_c. Straight after the change Q_c = 0, less than K_c = 4,63 × 10⁻³, so the forward reaction runs faster until Q_c = K_c.");
+    expect(e.concentrations).toContain("Then [N₂O₄] falls and [NO₂] rises gradually, until the lines level off at equilibrium.");
+    expect(e.rates).toContain("Then the forward rate decreases and the reverse rate increases until they are equal, at equilibrium.");
+    expect(e.colour).toBe("NO₂ is brown and N₂O₄ colourless: the gas turns gradually darker.");
+    expect(early("n2o4", { kind: "compress" }, 1.5).colour).toBe("NO₂ is brown and N₂O₄ colourless: the gas turns darker at once, then gradually darker still.");
+  });
+
+  it("says nothing that is true only from equilibrium, for every change of every reaction", () => {
+    for (const id of REACTION_IDS)
+      for (const part of [0, 1])
+        for (const change of ALL_CHANGES(id)) {
+          const sim = createSim(id);
+          if (part) stepSim(sim, part);
+          if (!canApply(sim, change)) continue;
+          const mark = applyChange(sim, change)!;
+          expect(sim.changes.length).toBe(1);
+          const e = describeChange(REACTIONS[id], change, mark.before, mark.after);
+          const all = [e.principle, e.kc, e.concentrations, e.rates, e.colour ?? ""].join(" ");
+          const where = `${id} t=${part} ${mark.label}: ${all}`;
+          expect(e.principle, where).toBe(PRINCIPLE);
+          expect(all, where).not.toMatch(/ends (higher|lower|darker|lighter|the same)|stay flat|equal again|new (dynamic )?equilibrium|is favoured|than before|Q_c = K_c again|NaN|Infinity|undefined|—/);
+          if (change.kind === "catalyst") expect(e.kc, where).toBe("K_c and Q_c don't change: equilibrium is reached sooner.");
+        }
+  });
+
+  it("heating: K_c's change, then Q_c, with no reaction said to be favoured", () => {
+    expect(early("n2o4", { kind: "heat" }).kc).toBe(
+      "K_c changes with temperature: it increases from 4,63 × 10⁻³ to 0,0276. Straight after the change Q_c = 0, less than K_c = 0,0276, so the forward reaction runs faster until Q_c = K_c.",
+    );
+    // No NO₂ yet: the reverse rate is zero, so the heating is not put down to more particles.
+    expect(early("n2o4", { kind: "heat" }).rates).toBe("The forward rate jumps up at once; the reverse rate doesn't jump. A higher temperature makes the forward reaction faster: there is nothing for the reverse reaction yet. Then the forward rate decreases and the reverse rate increases until they are equal, at equilibrium.");
+  });
+
+  it("reads well with nothing of a reactant, or nothing that can react", () => {
+    expect(early("hi", { kind: "add", species: 2 }, 0, { n: [0, 0, 0] }).kc).toContain("there is no H₂ or I₂, so Q_c");
+    expect(early("n2o4", { kind: "add", species: 1 }, 0, { n: [0, 0] }).kc).toContain("there is no N₂O₄, so Q_c can't be worked out: only the reverse reaction can run, until Q_c = K_c.");
+    const none = early("hi", { kind: "add", species: 0 }, 0, { n: [0, 0, 0] });
+    expect(none.kc).toContain("Nothing can react yet, so Q_c has no value.");
+    expect(none.shift).toBe("none");
+    expect(none.concentrations).toContain("Then they stay constant.");
+  });
+
+  it("leaves the sentences at equilibrium as they were", () => {
+    const sim = settled("n2o4");
+    const mark = applyChange(sim, { kind: "compress" })!;
+    const e = describeChange(REACTIONS.n2o4, { kind: "compress" }, mark.before, mark.after);
+    expect(e.principle).toContain("the reverse reaction is favoured");
+    expect(e.kc).toContain("until Q_c = K_c again.");
+    expect(e.rates).toContain("until they are equal again: a new dynamic equilibrium");
+  });
+});
+
 describe("the readout", () => {
   it("compares Q_c with K_c", () => {
     expect(verdict(0.001, 0.0046, false)).toBe("Q_c < K_c: the forward reaction is faster until Q_c = K_c.");

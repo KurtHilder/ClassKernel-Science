@@ -135,6 +135,19 @@ Faraday's Law, in `stopwatchStore.ts`, `refractionStore.ts`, `gasStore.ts` and `
 line (`keep`) in each one's view. The end of the Tilt Meter's description in `registry.ts` is this site's too. If a sync
 touches those lines, keep them, and run those tests.
 
+Five chemistry tools are corrected here where they contradicted the IEB data sheet or themselves. The lines that do it
+are this site's: the *E*° of magnesium, nickel, bromine and gold in `galvanic-cell/cell.ts` and
+`electrolytic-cell/electrolysis.ts`, zinc's molar mass in the second, and those of zinc and magnesium in
+`limiting/limiting.ts`; `concentrationReason`, `emfChangers`, the net equation of a cell without a metal and the words
+for swapped roles in `cell.ts` and `GalvanicCell.tsx`; `makesGas`, a positive *E*°cell and the total charge in
+`electrolysis.ts` and `ElectrolyticCell.tsx`; everything with `settled` in `equilibrium/explain.ts`, and the line for no
+*K*c in `ChemicalEquilibrium.tsx`; `figures` in `limiting.ts`, with the words for what is left over in
+`LimitingReactants.tsx` and `limiting/drawing.ts`; and *R* in `gas-laws/`, which that sheet doesn't have. Their tests
+are `view.test.ts` in each folder, and those in `cell.test.ts`, `electrolysis.test.ts`, `explain.test.ts` and
+`limiting.test.ts`. The Periodic Table's data sheet (`chemistry/datasheet.ts`) has the IEB's *E*° as well, for every
+couple on its sheet; `datasheet.test.ts` holds it and both cell tools to them. If a sync touches those lines, keep them,
+and run those tests.
+
 On a phone, one finger scrolls the page from a picture and two zoom in on it, while a finger on something that can be
 dragged moves that alone. `src/plugins/shared/useTouchDrag.ts` does it and is this site's own; the lines that use it,
 one in each tool, are in `EnergyTrack.tsx`, `MolecularShape.tsx`, `GeneratorView.tsx`, `FieldsView.tsx`,

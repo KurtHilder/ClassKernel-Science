@@ -1354,6 +1354,11 @@ test.describe("chemical equilibrium", () => {
     // A substance by name: one concentration and Q_c.
     await tm.getByRole("button", { name: "Add 0,04 mol N₂O₄" }).click();
     await expect(tm.locator('[data-readout="c0"].tm-flash')).toHaveCount(1);
+    // The heated gas hadn't settled yet, so Le Chatelier's principle says nothing about it. Once it has, it does.
+    await expect(now).toContainText("wasn't at equilibrium yet");
+    await tm.getByRole("button", { name: "Skip to equilibrium" }).click();
+    await expect(now).toContainText("at equilibrium");
+    await tm.getByRole("button", { name: "Add 0,04 mol N₂O₄" }).click();
     await expect(now).toContainText("Adding N₂O₄ increases [N₂O₄]");
     // Question mode hides K_c, Q_c and the line.
     await tm.getByRole("button", { name: "Question mode" }).click();
@@ -2294,7 +2299,8 @@ test.describe("limiting reactants", () => {
     await page.getByRole("button", { name: "React", exact: true }).click();
     await expect(readout(page, "Limiting reactant")).toHaveText("HCl", { timeout: 10_000 });
     await expect(readout(page, "Product")).toHaveText("0,4 mol (0,8 g)");
-    await expect(readout(page, "Left over")).toHaveText("2,4 g Mg");
+    // 12 g − 0,4 mol × 24,3 g·mol⁻¹
+    await expect(readout(page, "Left over")).toHaveText("2,28 g Mg");
     await expect(page.locator(".sim-banner")).toContainText("Right: HCl ran out first.");
     await page.getByText("Give the actual yield").click();
     await page.getByLabel("Actual mass of H₂ in g", { exact: true }).fill("0,6");

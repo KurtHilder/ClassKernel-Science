@@ -141,9 +141,13 @@ function Memo({ r, memo, from }: { r: ReactionData; memo: KcMemo; from: string }
       </p>
       <p className="ce-memo-text">
         <Sub
-          text={`${k > 1 ? "K_c > 1: the equilibrium lies to the right, a high yield of products." : "K_c < 1: the equilibrium lies to the left, a low yield of products."}${
-            r.id === "cobalt" ? " Water, the solvent, is left out of K_c." : ""
-          } K_c is given without units.`}
+          text={
+            Number.isNaN(k)
+              ? "Nothing can react, so there is no equilibrium to work out K_c for."
+              : `${k > 1 ? "K_c > 1: the equilibrium lies to the right, a high yield of products." : "K_c < 1: the equilibrium lies to the left, a low yield of products."}${
+                  r.id === "cobalt" ? " Water, the solvent, is left out of K_c." : ""
+                } K_c is given without units.`
+          }
         />
       </p>
     </div>

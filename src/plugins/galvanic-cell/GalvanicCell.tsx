@@ -25,6 +25,8 @@ import {
   Term,
   analyse,
   cellNotation,
+  concentrationReason,
+  emfChangers,
   fileNameFor,
   fitsCell,
   halfCellById,
@@ -125,7 +127,7 @@ function cellLine(a: Analysis, state: CellState, running: boolean): string {
   const anodeRed = a.anode.red.map((t) => t.formula).join(" / ");
   if (!running)
     return a.concentrationCell
-      ? `Both half-cells are ${a.cathode.label}, so E°cell = 0 V: the EMF comes only from the difference in concentration.`
+      ? `Both half-cells are ${a.cathode.label}, so E°cell = 0 V: ${concentrationReason(a, state)?.replace("The EMF", "the EMF") ?? "the EMF comes only from the difference in concentration."}`
       : `${a.cathode.label} has the higher E°, so ${cathodeIon} is reduced at the cathode (+); ${anodeRed} is oxidised at the anode (−).`;
   const load = state.load ? " With the resistor connected, the voltmeter reads the terminal pd: less than the EMF by the lost volts, Ir." : "";
   return `Electrons flow through the wire from the ${a.anode.electrode} anode (−) to the ${a.cathode.electrode} cathode (+). As the cell runs Q grows, so the EMF drops.${load}`;
@@ -538,7 +540,7 @@ export default function GalvanicCell() {
             />
           </div>
           <p className="muted gc-note">
-            Bigger electrodes and a weaker salt bridge don't change the EMF — a favourite exam question. Only the concentrations and the temperature do. They
+            Bigger electrodes and a weaker salt bridge don't change the EMF — a favourite exam question. Only {emfChangers(a)} do. They
             change the internal resistance, and so the current the cell can deliver: connect a resistor to see it.
           </p>
         </div>
@@ -608,8 +610,8 @@ export default function GalvanicCell() {
                     <>Both half-cells are {a.cathode.label}: E° = {voltsText(a.cathode.E0)}. A concentration cell.</>
                   ) : (
                     <>
-                      {a.cathode.label}: E° = {voltsText(a.cathode.E0)} (higher — reduced at the cathode).{" "}
-                      {a.anode.label}: E° = {voltsText(a.anode.E0)} (lower — oxidised at the anode).
+                      {a.cathode.label}: E° = {voltsText(a.cathode.E0)} ({a.polarityReversed ? "lower, but reduced at the cathode at these concentrations" : "higher — reduced at the cathode"}).{" "}
+                      {a.anode.label}: E° = {voltsText(a.anode.E0)} ({a.polarityReversed ? "higher, but oxidised at the anode" : "lower — oxidised at the anode"}).
                     </>
                   )}
                 </dd>

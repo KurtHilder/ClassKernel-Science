@@ -1111,7 +1111,8 @@ Each change is marked on both graphs with a numbered dashed line, and the key un
 
 **The notes** for each change say, in exam terms:
 
-- **Le Chatelier**: which reaction is favoured, and why;
+- **Le Chatelier**: which reaction is favoured, and why (for a change made before equilibrium: that the principle
+  doesn't apply yet, so compare Q<sub>c</sub> with K<sub>c</sub>);
 - **K<sub>c</sub>**: that it changes only with temperature, or how Q<sub>c</sub> compares with K<sub>c</sub> straight
   after the change;
 - **Concentration–time** and **rate–time**: what each graph does, worked out from the run's own numbers;
@@ -1241,9 +1242,10 @@ anode, gas bubbles off, metal plates out (the cathode thickens, a spoon takes on
 thins, a blue Cu²⁺ solution fades, iodine browns the solution, impure copper leaves sludge under the anode, and a
 molten metal collects (sodium floats, lead sinks). **Set the current** (0,1 A to 5 A) — it stays steady, whatever
 voltage that takes — or **Set the voltage** (0 to 12 V) and raise it slowly: nothing happens until the supply passes
-the **decomposition voltage** (the cell's −E°cell plus the overpotential of the gases), and then bubbles appear and
-the current grows with the voltage. The memo's *Where it begins* gives that voltage; the overpotentials are typical
-values, for illustration. **Speed** ×1 (real time), ×60 (a minute a second) or ×600; **Switch off after** a set number of
+the **decomposition voltage** (the cell's −E°cell, or 0 if E°cell is positive, plus the overpotential of the gases), and
+then the current starts (with bubbles where a gas forms) and grows with the voltage. The memo's *Where it begins* gives
+that voltage; the overpotentials are typical values, for illustration. **Speed** ×1 (real time), ×60 (a minute a second)
+or ×600; **Switch off after** a set number of
 minutes stops it exactly there, for a "2,00 A for 30 minutes" question. **Reset** starts the same cell again. Like the
 galvanic cell, everything moves even when the device is set to show fewer animations.
 
@@ -1255,9 +1257,10 @@ supply in the panel, and a line on what is reduced and oxidised, and why.
 
 **The memo** under the picture: what is in the cell; at each electrode, every species that could react with its E°,
 which one does and why (the chloride exception explained when it applies), and the half-reaction; the net equation
-(or "no net reaction" for refining and plating); E°cell = E°cathode − E°anode, negative, and so the least voltage the
-supply must give; **Faraday's law** for the charge that has passed — Q = It, n(e⁻) = Q / F, and the mass of metal
-plated or the volume of gas at STP at each electrode (F = 96 500 C·mol⁻¹, Vm = 22,4 dm³·mol⁻¹); and the points to
+(or "no net reaction" for refining and plating); E°cell = E°cathode − E°anode (negative, and so the least voltage the
+supply must give; positive for an active anode more reactive than the metal plating out: spontaneous); **Faraday's law**
+for the charge that has passed — Q = It (while the current hasn't changed), n(e⁻) = Q / F, and the mass of metal plated
+or the volume of gas at STP at each electrode (F = 96 500 C·mol⁻¹, Vm = 22,4 dm³·mol⁻¹); and the points to
 make: the electrode signs compared with a galvanic cell, where the electrons and ions go, the energy change, inert
 electrodes, why water and not Na⁺ is reduced from brine, the uses of the chlor-alkali products, the colour and mass
 changes, the sludge in refining, and why an object to be plated must be the cathode.
@@ -1384,7 +1387,7 @@ Give the amounts as **particles** (exact molecules, up to 12 of each), **moles**
 picture is scaled, and says so ("each drawn particle stands for 0,1 mol"). Press **React** and the particles meet in
 the equation's ratio, one set at a time, and become the products; the excess is left over, outlined.
 
-![Mg with HCl in grams: HCl runs out first, and 2,4 g of Mg is left over](images/limiting-reactants.png)
+![Mg with HCl in grams: HCl runs out first, and 2,28 g of Mg is left over](images/limiting-reactants.png)
 
 - **The bar chart**: the amount of each substance before (open bars) and after (filled bars), with the excess hatched.
 - **The readings**: the amounts, the limiting reactant, the product formed (in mol and g), what is left over and, if
@@ -1421,7 +1424,7 @@ can be repeated).
 - **The readings**: p, V, the temperature in K, and the quantity the law keeps the same (pV, V/T or p/T), which stays
   put as you change things.
 - **The working**: T = θ + 273, the law from the first reading to now (a prediction to check against the apparatus),
-  and the amount of gas from **pV = nRT**, with R = 8,31 J·K⁻¹·mol⁻¹ as on the data sheet.
+  and the amount of gas from **pV = nRT**, with R = 8,31 J·K⁻¹·mol⁻¹.
 
 The Particle Model's **Gas pressure** tab shows the same ideas as particles, for G08–G09.
 

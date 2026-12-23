@@ -191,7 +191,7 @@ export default function GasLaws() {
     now = `The plunger is clamped at ${formatNumber(s.V, 1)} cm³. Heat the gas and its particles move faster, hitting the walls more often and harder, so the pressure rises: p/T stays at ${kText}.`;
 
   const steps = memo(g, readings);
-  const model = "The gas is ideal: pV = nRT exactly, with R = 8,31 J·K⁻¹·mol⁻¹ and T = θ + 273, as on the data sheet. The gas takes the bath's temperature at once, and the readings are rounded as the apparatus is read. With small errors on, each reading is a little off (the sensor within 1 %, the scales within half a division), the same way every time.";
+  const model = "The gas is ideal: pV = nRT exactly, with R = 8,31 J·K⁻¹·mol⁻¹ and T = θ + 273. The gas takes the bath's temperature at once, and the readings are rounded as the apparatus is read. With small errors on, each reading is a little off (the sensor within 1 %, the scales within half a division), the same way every time.";
 
   const recordButton = (
     <button className="primary" disabled={full} onClick={st.record} title={full ? `The table holds ${MAX_READINGS} readings` : "Add the gas now to the table"}>
