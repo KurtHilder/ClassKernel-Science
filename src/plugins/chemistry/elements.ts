@@ -7,7 +7,9 @@
 //   one decimal (Cl 35,5; Cu 63,5), and Pauling electronegativities to one
 //   decimal. It has no mass for the lanthanides, for polonium to radium and for
 //   the actinides, and doesn't list elements 104–118: theirs are IUPAC's, with
-//   the mass number of the most stable isotope in brackets.
+//   the mass number of the most stable isotope in brackets. It has no
+//   electronegativity from caesium on. massOnSheet() and enOnSheet() know
+//   which are which, and the page says so.
 // - Ionisation energies (kJ·mol⁻¹): NIST Atomic Spectra Database, rounded to
 //   the nearest kJ·mol⁻¹ as the CRC Handbook tabulates them.
 // - Melting and boiling points (°C) and densities: CRC Handbook of Chemistry
@@ -82,12 +84,12 @@ export interface Element {
   z: number;
   symbol: string;
   name: string;
-  /** Relative atomic mass as on the data sheet; see massInBrackets(). */
+  /** Relative atomic mass: the data sheet's where it has one, see massOnSheet() and massInBrackets(). */
   mass: number;
   group: number | null;
   period: number;
   category: Category;
-  /** Pauling electronegativity as on the data sheet; absent for the noble gases and the heaviest elements. */
+  /** Pauling electronegativity: the data sheet's where it has one, see enOnSheet(); absent for the noble gases and the heaviest elements. */
   en?: number;
   /** At 25 °C and 101,3 kPa. */
   state: State;
@@ -101,7 +103,7 @@ export interface Element {
 
 type Row = [number, string, string, number, number | null, number, Category, number | undefined, State];
 
-// z, symbol, name, mass (data sheet), group, period, category, electronegativity, state at 25 °C
+// z, symbol, name, mass, group, period, category, electronegativity, state at 25 °C
 const ROWS: Row[] = [
   [1, "H", "Hydrogen", 1, 1, 1, "nonmetal", 2.1, "gas"],
   [2, "He", "Helium", 4, 18, 1, "noble", undefined, "gas"],
@@ -231,6 +233,11 @@ export const RADIOACTIVE = new Set([
   "Tc", "Pm", "Po", "At", "Rn", "Fr", "Ra", "Ac", "Th", "Pa", "U", "Np", "Pu", "Am", "Cm", "Bk", "Cf", "Es", "Fm", "Md", "No", "Lr",
   "Rf", "Db", "Sg", "Bh", "Hs", "Mt", "Ds", "Rg", "Cn", "Nh", "Fl", "Mc", "Lv", "Ts", "Og",
 ]);
+/** Whether the IEB's data sheet gives this element's electronegativity: up to iodine, but for the noble gases. */
+export const enOnSheet = (e: Pick<Element, "z" | "en">) => e.en !== undefined && e.z < 55;
+/** Whether the IEB's data sheet gives this element's mass: not from lanthanum to lutetium, nor from polonium on. */
+export const massOnSheet = ({ z }: Pick<Element, "z">) => z < 57 || (z > 71 && z < 84);
+
 /** Th, Pa and U have a standard atomic weight, and the data sheet gives Tc a plain 99; the other radioactive elements get a bracketed mass number. */
 const MASS_IN_BRACKETS = new Set([...RADIOACTIVE].filter((s) => !["Tc", "Th", "Pa", "U"].includes(s)));
 

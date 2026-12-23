@@ -2,7 +2,8 @@
 // the standard reduction potentials (Table 4A), so they can be searched and
 // clicked on the board. The constants and the E° are the IEB's (data sheets of
 // November 2025); a value here that differs from your copy is a one-line fix.
-// The mass and radius of the Earth and R aren't on them, and say so (`offSheet`);
+// The mass and radius of the Earth, R and six of the formulae aren't on them, and
+// say so (`offSheet`);
 // nor are six of the couples.
 
 export interface Constant {
@@ -37,6 +38,8 @@ export interface Formula {
   topic: string;
   formula: string;
   meaning: string;
+  /** Not on the IEB's data sheets. */
+  offSheet?: boolean;
 }
 
 export const FORMULAE: Formula[] = [
@@ -45,14 +48,14 @@ export const FORMULAE: Formula[] = [
   { topic: "Moles", formula: "n = V / Vₘ", meaning: "moles of a gas at STP from its volume" },
   { topic: "Solutions", formula: "c = n / V  or  c = m / (M·V)", meaning: "concentration in mol·dm⁻³" },
   { topic: "Titration", formula: "cₐVₐ / nₐ = cᵦVᵦ / nᵦ", meaning: "at the equivalence point, acid and base in their mole ratio" },
-  { topic: "Acids and bases", formula: "pH = −log[H₃O⁺]", meaning: "and [H₃O⁺] = 10⁻ᵖᴴ" },
+  { topic: "Acids and bases", formula: "pH = −log[H₃O⁺]", meaning: "and [H₃O⁺] = 10⁻ᵖᴴ", offSheet: true },
   { topic: "Acids and bases", formula: "Kw = [H₃O⁺][OH⁻] = 1 × 10⁻¹⁴ at 298 K", meaning: "ion product of water" },
-  { topic: "Equilibrium", formula: "Kc = [C]ᶜ[D]ᵈ / [A]ᵃ[B]ᵇ", meaning: "for aA + bB ⇌ cC + dD, solids and pure liquids left out" },
+  { topic: "Equilibrium", formula: "Kc = [C]ᶜ[D]ᵈ / [A]ᵃ[B]ᵇ", meaning: "for aA + bB ⇌ cC + dD, solids and pure liquids left out", offSheet: true },
   { topic: "Electrochemistry", formula: "E°cell = E°cathode − E°anode", meaning: "also written E°reduction − E°oxidation, or E°oxidising agent − E°reducing agent" },
-  { topic: "Energy", formula: "ΔH = H(products) − H(reactants)", meaning: "negative for exothermic" },
-  { topic: "Energy", formula: "ΔH ≈ Σ(bonds broken) − Σ(bonds formed)", meaning: "from average bond enthalpies" },
-  { topic: "Gases", formula: "pV = nRT", meaning: "ideal gas equation, p in Pa, V in m³, T in K" },
-  { topic: "Rates", formula: "rate = Δ[ ] / Δt", meaning: "change in concentration (or mass, volume) per unit time" },
+  { topic: "Energy", formula: "ΔH = H(products) − H(reactants)", meaning: "negative for exothermic", offSheet: true },
+  { topic: "Energy", formula: "ΔH ≈ Σ(bonds broken) − Σ(bonds formed)", meaning: "from average bond enthalpies", offSheet: true },
+  { topic: "Gases", formula: "pV = nRT", meaning: "ideal gas equation, p in Pa, V in m³, T in K", offSheet: true },
+  { topic: "Rates", formula: "rate = Δ[ ] / Δt", meaning: "change in concentration (or mass, volume) per unit time", offSheet: true },
 ];
 
 export interface HalfReaction {

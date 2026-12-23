@@ -1493,7 +1493,8 @@ A chemistry reference for the board, built in modules that sit as tabs across th
 
 - Each block is laid out as the **data sheet** prints it — atomic number top left, electronegativity top right,
   symbol, relative atomic mass (Fe 56; Cl 35,5; a mass number in brackets for most elements with no stable isotope) —
-  so the board matches the exam paper.
+  so the board matches the exam paper. A mass or electronegativity that the IEB data sheet doesn't give (the
+  lanthanides, actinides and heaviest elements; electronegativities from caesium on) is in *italics*.
 - **Colour by**: **Group** (alkali metals, alkaline earth metals, transition metals, post-transition metals,
   metalloids, non-metals, halogens, noble gases, lanthanides, actinides), **State at 25 °C** or **Metal / non-metal**.
   The colours are a colour-blind-safe set and the key always names them; tap a key entry to show only that set.
@@ -1519,7 +1520,7 @@ board:
   like, what it is used for, what it does in the lab.
 
 The deeper properties are kept for hydrogen to barium and the simplified table's extras; the lanthanides, actinides
-and the heaviest elements show the data-sheet values and their configuration only. Values come from the data sheet,
+and the heaviest elements show their mass, electronegativity and configuration only. Values come from the data sheet,
 the NIST Atomic Spectra Database (ionisation energies) and the CRC Handbook (melting and boiling points), and a
 **Check** line flags the few worth confirming against a printed table. Every value sits in one editable file,
 `src/plugins/chemistry/elements.ts`, so a teacher who finds one wrong can correct it.
@@ -1580,7 +1581,7 @@ The `syllabus` flag in `src/plugins/chemistry/ions.ts` marks the SAG table as be
   they make is worked out: which is the cathode, the two half-reactions with their multipliers, E°cell =
   E°cathode − E°anode, and the stronger oxidising and reducing agents.
 - **Constants** and the chemistry **formulae** as the data sheet prints them, searchable. The Earth's mass and radius
-  and *R* are there too, marked as not on the IEB data sheet.
+  and *R*, and the formulae for pH, *K*c, Δ*H*, pV = nRT and rate, are there too, marked as not on the IEB data sheet.
 
 **Equations**
 

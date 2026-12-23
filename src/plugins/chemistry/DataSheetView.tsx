@@ -152,13 +152,16 @@ export default function DataSheetView({ classView }: { classView: boolean }) {
               <tr key={f.formula}>
                 <td className="muted">{f.topic}</td>
                 <td className="ds-formula">{f.formula}</td>
-                <td>{f.meaning}</td>
+                <td>
+                  {f.meaning}
+                  {f.offSheet && <span className="muted"> (not on the IEB data sheet)</span>}
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
       )}
-      {table !== "potentials" && <p className="muted ds-small">Values as printed on the data sheet{table === "constants" ? ", but for the three marked rows" : ""}; a wrong one is a one-line fix in src/plugins/chemistry/datasheet.ts.</p>}
+      {table !== "potentials" && <p className="muted ds-small">{table === "constants" ? "Values" : "Formulae"} as on the IEB data sheet, but for the marked rows; a wrong one is a one-line fix in src/plugins/chemistry/datasheet.ts.</p>}
     </div>
   );
 }

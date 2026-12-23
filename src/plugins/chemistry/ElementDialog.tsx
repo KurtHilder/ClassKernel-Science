@@ -1,18 +1,18 @@
 import Icon from "../../components/Icon";
 import Modal from "../../components/Modal";
 import { formatNumber } from "../numbers";
-import { CATEGORY_COLOURS, CATEGORY_NAMES, Element, massInBrackets, metalCharacter } from "./elements";
+import { CATEGORY_COLOURS, CATEGORY_NAMES, Element, enOnSheet, massInBrackets, massOnSheet, metalCharacter } from "./elements";
 import { configuration, orbitalBoxes, shells, shorthandNotation, spdfNotation, unpairedElectrons, valenceElectrons } from "./electrons";
 import { enText, massText } from "./PeriodicTable";
 
-/** An element's block as the data sheet prints it: number top left, electronegativity top right, symbol, mass. */
+/** An element's block the way the data sheet prints one: number top left, electronegativity top right, symbol, mass. */
 export function DataSheetBlock({ element, size = 120 }: { element: Element; size?: number }) {
   return (
     <span className="chem-block" style={{ width: size, height: size * 1.05, background: CATEGORY_COLOURS[element.category], fontSize: size / 10 }} aria-hidden="true">
       <span className="chem-block-z">{element.z}</span>
-      <span className="chem-block-en">{enText(element)}</span>
+      <span className={`chem-block-en ${enOnSheet(element) ? "" : "pt-off-sheet"}`}>{enText(element)}</span>
       <span className="chem-block-symbol">{element.symbol}</span>
-      <span className="chem-block-mass">{massText(element)}</span>
+      <span className={`chem-block-mass ${massOnSheet(element) ? "" : "pt-off-sheet"}`}>{massText(element)}</span>
     </span>
   );
 }
@@ -89,6 +89,7 @@ export default function ElementDialog({ element, onClose }: { element: Element; 
   if (e.diatomic) tags.push(`Diatomic: ${e.symbol}₂`);
   if (e.ferromagnetic) tags.push("Ferromagnetic");
   if (e.radioactive) tags.push("Radioactive");
+  const offSheet = [!massOnSheet(e) && "mass", e.en !== undefined && !enOnSheet(e) && "electronegativity"].filter(Boolean);
   return (
     <Modal
       className="chem-element-modal"
@@ -102,6 +103,7 @@ export default function ElementDialog({ element, onClose }: { element: Element; 
               Atomic number {e.z} · Relative atomic mass {massText(e)}
               {massInBrackets(e) ? " (longest-lived isotope)" : ""}
               {e.en !== undefined ? ` · Electronegativity ${enText(e)}` : ""}
+              {offSheet.length > 0 && ` (${offSheet.join(" and ")} not on the IEB data sheet)`}
             </span>
           </span>
         </span>
@@ -156,7 +158,10 @@ export default function ElementDialog({ element, onClose }: { element: Element; 
               </tr>
               <tr>
                 <th>Electronegativity</th>
-                <td>{e.en === undefined ? "— (not on the data sheet)" : formatNumber(e.en, 1)}</td>
+                <td>
+                  {e.en === undefined ? "—" : formatNumber(e.en, 1)}
+                  {!enOnSheet(e) && <span className="muted"> (not on the IEB data sheet)</span>}
+                </td>
               </tr>
               {d ? (
                 <>
@@ -202,7 +207,7 @@ export default function ElementDialog({ element, onClose }: { element: Element; 
               ) : (
                 <tr>
                   <th>More</th>
-                  <td className="muted">Only the data-sheet values are kept for this element.</td>
+                  <td className="muted">Only the values in the table are kept for this element.</td>
                 </tr>
               )}
             </tbody>
