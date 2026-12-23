@@ -56,15 +56,13 @@ describe("on a phone", () => {
     }
   });
 
-  it("so are formulae, long names, a long unit and a title", () => {
-    const names: Array<Partial<EnergySettings>> = [
-      { reactantsLabel: "N_2 + 3H_2", productsLabel: "2NH_3", unit: "kJ·mol⁻¹", yLabel: "Potential energy (kJ·mol⁻¹)", title: "Question 5.3" },
-      { reactantsLabel: "CH_4 + 2O_2", productsLabel: "CO_2 + 2H_2O", title: "Exothermic reaction: the combustion of methane in oxygen" },
-      { reactantsLabel: "", productsLabel: "" },
-    ];
-    for (const patch of names)
-      for (const share of [0, 0.5])
-        for (const s of settings(share, { ...patch, eaArrow: true, dhArrow: true, arrowValues: true, axisValues: true })) expect(faults(s), `${patch.title}: ${naming(s)}`).toEqual([]);
+  const NAMES: Array<Partial<EnergySettings>> = [
+    { reactantsLabel: "N_2 + 3H_2", productsLabel: "2NH_3", unit: "kJ·mol⁻¹", yLabel: "Potential energy (kJ·mol⁻¹)", title: "Question 5.3" },
+    { reactantsLabel: "CH_4 + 2O_2", productsLabel: "CO_2 + 2H_2O", title: "Exothermic reaction: the combustion of methane in oxygen" },
+    { reactantsLabel: "", productsLabel: "" },
+  ];
+  it.each(NAMES.flatMap((patch) => [0, 0.5].map((share) => ({ patch, share }))))("so are formulae, long names, a long unit and a title: $patch.reactantsLabel, catalysed peak $share", ({ patch, share }) => {
+    for (const s of settings(share, { ...patch, eaArrow: true, dhArrow: true, arrowValues: true, axisValues: true })) expect(faults(s), naming(s)).toEqual([]);
   });
 
   it("says what the saved picture says", () => {
