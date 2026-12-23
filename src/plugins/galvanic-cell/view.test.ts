@@ -1,13 +1,12 @@
 // The words on the screen itself: the tool rendered without a browser, with a cell as the tab would have kept it.
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import GalvanicCell from "./GalvanicCell";
 import { CellState, DEFAULT_STATE, sideFor } from "./cell";
+import { pageText } from "../shared/page.fixture";
 
 function screen(state: CellState): string {
   vi.stubGlobal("sessionStorage", { getItem: (key: string) => (key.endsWith(".cell") ? JSON.stringify(state) : null) });
-  return renderToStaticMarkup(createElement(GalvanicCell)).replace(/<[^>]+>/g, "");
+  return pageText(GalvanicCell);
 }
 
 afterEach(() => void vi.unstubAllGlobals());

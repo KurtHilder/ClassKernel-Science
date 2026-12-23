@@ -1,10 +1,9 @@
 // The K_c memo on the screen: the tool rendered without a browser, its store read as it stands.
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { StateCreator } from "zustand";
 import ChemicalEquilibrium from "./ChemicalEquilibrium";
 import { useEquilibrium } from "./equilibriumStore";
+import { pageText } from "../shared/page.fixture";
 
 // The server's render would show the store as it was made; these tests need it as it is now.
 vi.mock("zustand", async () => {
@@ -20,7 +19,7 @@ vi.mock("zustand", async () => {
 const screen = (n: number[]) => {
   useEquilibrium.getState().setStart({ n });
   useEquilibrium.getState().skip();
-  return renderToStaticMarkup(createElement(ChemicalEquilibrium)).replace(/<[^>]+>/g, "").replace(/&lt;/g, "<");
+  return pageText(ChemicalEquilibrium);
 };
 
 describe("the K_c memo", () => {

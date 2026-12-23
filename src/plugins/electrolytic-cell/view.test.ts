@@ -1,9 +1,8 @@
 // The words on the screen itself: the tool rendered without a browser, with a cell as the tab would have kept it.
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import ElectrolyticCell from "./ElectrolyticCell";
 import { PRESETS, Progress, Setup, advance, analyse, currentAt, freshProgress } from "./electrolysis";
+import { pageText } from "../shared/page.fixture";
 
 const base = PRESETS[0].setup;
 const cell = (patch: Partial<Setup>): Setup => ({ ...base, ...patch });
@@ -11,7 +10,7 @@ const cell = (patch: Partial<Setup>): Setup => ({ ...base, ...patch });
 function screen(setup: Setup, kept: { progress?: Progress; supply?: "voltage"; volts?: number; amperes?: number } = {}): string {
   const all: Record<string, unknown> = { setup, progress: freshProgress(setup), ...kept };
   vi.stubGlobal("sessionStorage", { getItem: (key: string) => JSON.stringify(all[key.split(".").pop()!] ?? null) });
-  return renderToStaticMarkup(createElement(ElectrolyticCell)).replace(/<[^>]+>/g, "");
+  return pageText(ElectrolyticCell);
 }
 
 afterEach(() => void vi.unstubAllGlobals());

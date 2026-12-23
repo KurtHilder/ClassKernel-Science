@@ -144,7 +144,9 @@ for swapped roles in `cell.ts` and `GalvanicCell.tsx`; `makesGas`, a positive *E
 *K*c in `ChemicalEquilibrium.tsx`; `figures` in `limiting.ts`, with the words for what is left over in
 `LimitingReactants.tsx` and `limiting/drawing.ts`; and *R* in `gas-laws/`, which that sheet doesn't have. Their tests
 are `view.test.ts` in each folder, and those in `cell.test.ts`, `electrolysis.test.ts`, `explain.test.ts` and
-`limiting.test.ts`. If a sync touches those lines, keep them, and run those tests.
+`limiting.test.ts`. The Periodic Table's data sheet (`chemistry/datasheet.ts`) has the IEB's *E*° as well, for every
+couple on its sheet; `datasheet.test.ts` holds it and both cell tools to them. If a sync touches those lines, keep them,
+and run those tests.
 
 On a phone, one finger scrolls the page from a picture and two zoom in on it, while a finger on something that can be
 dragged moves that alone. `src/plugins/shared/useTouchDrag.ts` does it and is this site's own; the lines that use it,

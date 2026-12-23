@@ -1,11 +1,10 @@
 // What the screen and the bar chart say when particles of the limiting reactant are left over too.
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { StateCreator } from "zustand";
 import LimitingReactants from "./LimitingReactants";
 import { Bars, drawBars } from "./drawing";
 import { useLimiting } from "./limitingStore";
+import { pageText } from "../shared/page.fixture";
 import { written } from "../shared/writing.fixture";
 
 // The server's render would show the store as it was made; these tests need it as it is now.
@@ -25,7 +24,7 @@ function screen(particles: number[]): string {
   particles.forEach((n, i) => useLimiting.getState().setAmount(i, n));
   useLimiting.getState().react();
   useLimiting.getState().tick(1000, 1000);
-  return renderToStaticMarkup(createElement(LimitingReactants)).replace(/<[^>]+>/g, "");
+  return pageText(LimitingReactants);
 }
 
 describe("particles of the limiting reactant left over", () => {
