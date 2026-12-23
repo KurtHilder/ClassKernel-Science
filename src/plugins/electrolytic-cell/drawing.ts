@@ -213,7 +213,7 @@ export function buildScene(
     coat: null,
     gas: gasOf("anode"),
     roleLabel: roleWords("anode"),
-    halfReaction: options.showAnswers ? oxidationText(a.anode.couple, meltOf(el)) : "",
+    halfReaction: options.showAnswers && progress.stopped !== "anode-gone" ? oxidationText(a.anode.couple, meltOf(el)) : "",
   };
   const cathode: ElectrodeScene = {
     material: a.cathodeMaterial,
@@ -251,7 +251,7 @@ export function buildScene(
 
   const made: string[] = [];
   if (options.showAnswers && progress.charge > 0) {
-    made.push(`Q = ${three(progress.charge)} C`);
+    made.push(`q = ${three(progress.charge)} C`);
     // The same gas from two half-reactions (H₂ from H⁺ and from water) gets one line.
     const listed = products.reduce<typeof products>((list, p) => {
       const same = list.findIndex((q) => q.role === p.role && q.formula === p.formula && q.dissolved === p.dissolved);

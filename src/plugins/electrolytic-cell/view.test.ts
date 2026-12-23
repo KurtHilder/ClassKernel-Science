@@ -27,7 +27,7 @@ describe("E°cell in the memo", () => {
   });
 });
 
-describe("Q = It", () => {
+describe("q = It", () => {
   const faraday = (setup: Setup, volts: number, seconds: number) => {
     // By voltage, a second at a time, as the tool runs it: the current changes when an ion runs out.
     let p = freshProgress(setup);
@@ -37,9 +37,9 @@ describe("Q = It", () => {
 
   it("is printed only while the current times the time gives the charge", () => {
     const setup = cell({ electrolyte: "cuso4", concentration: 0.01 });
-    expect(faraday(setup, 2.5, 600)).toContain("Q = It = 0,56 A × 600 s = 333 C");
+    expect(faraday(setup, 2.5, 600)).toContain("q = It = 0,56 A × 600 s = 333 C");
     const later = faraday(setup, 2.5, 1800);
-    expect(later).not.toContain("Q = It =");
+    expect(later).not.toContain("q = It =");
     expect(later).toContain("(the total that has passed: the current changed during the run)");
   });
 });
@@ -48,7 +48,7 @@ describe("acid with indicator", () => {
   it("says it is H⁺ that is reduced, not water", () => {
     const setup = cell({ electrolyte: "h2so4", concentration: 0.5, anode: "pt", cathode: "pt", indicator: true });
     const text = screen(setup, { progress: advance(setup, freshProgress(setup), 5, 2400), amperes: 5 });
-    expect(text).toContain("basic: H⁺ is reduced there, 2H⁺ + 2e⁻ → H₂, so the solution there loses its acid.");
+    expect(text).toContain("neutral: H⁺ is reduced there, 2H⁺ + 2e⁻ → H₂, so the solution there loses its acid.");
     expect(text).not.toContain("water is reduced there");
   });
 

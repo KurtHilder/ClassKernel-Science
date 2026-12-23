@@ -69,6 +69,8 @@ export const SPECIES: Record<string, Species> = {
 export interface Term {
   species: string;
   coef: number;
+  /** Its state here, where it isn't the species' usual one: NaCl made from its elements is a solid. */
+  state?: string;
 }
 
 export interface Reaction {
@@ -78,6 +80,8 @@ export interface Reaction {
   products: Term[];
   /** The product whose actual yield is measured (collected, weighed). */
   yieldOf: string;
+  /** An equilibrium, written with ⇌. */
+  reversible?: boolean;
   /** Starting amounts: particles, then moles. */
   start: { particles: number[]; moles: number[] };
 }
@@ -116,6 +120,7 @@ export const REACTIONS: Reaction[] = [
     ],
     products: [{ species: "NH3", coef: 2 }],
     yieldOf: "NH3",
+    reversible: true,
     start: { particles: [4, 9], moles: [2, 4.5] },
   },
   {
@@ -181,7 +186,7 @@ export const REACTIONS: Reaction[] = [
       { species: "Na", coef: 2 },
       { species: "Cl2", coef: 1 },
     ],
-    products: [{ species: "NaCl", coef: 2 }],
+    products: [{ species: "NaCl", coef: 2, state: "(s)" }],
     yieldOf: "NaCl",
     start: { particles: [8, 3], moles: [1, 0.4] },
   },
@@ -198,8 +203,8 @@ export function molarMass(id: string): number {
 
 /** The equation, written with subscripts: "2H_2(g) + O_2(g) → 2H_2O(l)". */
 export function equationText(r: Reaction, states = true): string {
-  const side = (ts: Term[]) => ts.map((t) => `${t.coef > 1 ? t.coef : ""}${SPECIES[t.species].formula}${states ? SPECIES[t.species].state : ""}`).join(" + ");
-  return `${side(r.reactants)} → ${side(r.products)}`;
+  const side = (ts: Term[]) => ts.map((t) => `${t.coef > 1 ? t.coef : ""}${SPECIES[t.species].formula}${states ? t.state ?? SPECIES[t.species].state : ""}`).join(" + ");
+  return `${side(r.reactants)} ${r.reversible ? "⇌" : "→"} ${side(r.products)}`;
 }
 
 export interface Outcome {
@@ -234,6 +239,19 @@ export function react(r: Reaction, amounts: number[], whole = false): Outcome {
   });
   const made = r.products.map((t) => t.coef * extent);
   return { extent, limiting, left, made, exact: left.every((l) => l === 0) };
+}
+
+/** Is there none of any reactant? Then nothing reacts, and nothing "runs out". */
+export function nothing(amounts: number[]): boolean {
+  return amounts.every((a) => !(a > 0));
+}
+
+/** More than the most that can form: a sign that something was measured wrongly. */
+export const YIELD_TOO_BIG = "More than 100 % can't be: check your reading (or the product may still be wet or impure).";
+
+/** Does a percentage yield, as it is printed, pass 100 %? */
+export function yieldTooBig(pct: number | null): boolean {
+  return pct !== null && Math.round(pct * 10) / 10 > 100;
 }
 
 /** Percentage yield: the actual mass over the theoretical, × 100. */
@@ -317,6 +335,7 @@ function working(r: Reaction, mode: Mode, amounts: number[], actual: number | nu
   const parts = r.id === "rowing";
   const whole = parts || mode === "particles";
   const o = react(r, amounts, whole);
+  if (nothing(amounts)) return { steps: [{ head: "Nothing to react", lines: ["The amount of every reactant is 0."] }], holds: true };
   const [a, b] = r.reactants;
   const unitWord = (id: string, n: number) => (parts ? (n === 1 ? SPECIES[id].name! : `${SPECIES[id].name}s`) : `${f(id)}${n === 1 ? " particle" : " particles"}`);
   const steps: Step[] = [];
@@ -424,7 +443,7 @@ function working(r: Reaction, mode: Mode, amounts: number[], actual: number | nu
     holds &&= Math.abs((val(actual) / val(theoretical)) * 100 - Math.round(pct * 10) / 10) <= 0.1 * (1 + 1e-6);
     steps.push({
       head: "% yield",
-      lines: [`% yield = actual/theoretical × 100 = ${n(actual)}/${n(theoretical)} × 100 = ${formatNumber(pct, 1)} %`],
+      lines: [`% yield = actual/theoretical × 100 = ${n(actual)}/${n(theoretical)} × 100 = ${formatNumber(pct, 1)} %`, ...(yieldTooBig(pct) ? [YIELD_TOO_BIG] : [])],
     });
   }
   return { steps, holds };

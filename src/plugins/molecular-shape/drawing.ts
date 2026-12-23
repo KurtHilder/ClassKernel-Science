@@ -6,7 +6,7 @@
 
 import { formatFixed, formatNumber } from "../numbers";
 import { FONT, INK, arrow, line, richText, text } from "../shared/canvas";
-import { Bond, Model, Vec, arrangement, shapeWords } from "./vsepr";
+import { Bond, Model, Vec, arrangement, hasGroups, shapeWords } from "./vsepr";
 
 export const APP_W = 1000;
 export const APP_H = 600;
@@ -668,8 +668,8 @@ function facts(m: Model, q: boolean): Array<[string, string]> {
   const pairs = m.bonding + m.lonePairs;
   const polarBonds = m.bonds.filter((b) => b.polar).length;
   return [
-    ["Electron pairs on the central atom", `${pairs}: ${m.bonding} bonding, ${m.lonePairs} lone`],
-    ["Electron pairs arranged", q ? "?" : arrangement(pairs)],
+    [hasGroups(m) ? "Electron groups on the central atom" : "Electron pairs on the central atom", `${pairs}: ${m.bonding} bonding, ${m.lonePairs} lone`],
+    [hasGroups(m) ? "Electron groups arranged" : "Electron pairs arranged", q ? "?" : arrangement(pairs)],
     ["Shape", q ? "?" : shapeWords(m.shape)],
     ["Bond angle", q ? "?" : m.angleText],
     ["Bonds", q ? "?" : polarBonds === 0 ? "non-polar" : polarBonds === m.bonds.length ? "polar" : "some polar, some not"],

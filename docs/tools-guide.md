@@ -1265,7 +1265,7 @@ supply in the panel, and a line on what is reduced and oxidised, and why.
 which one does and why (the chloride exception explained when it applies), and the half-reaction; the net equation
 (or "no net reaction" for refining and plating); E°cell = E°cathode − E°anode (negative, and so the least voltage the
 supply must give; positive for an active anode more reactive than the metal plating out: spontaneous); **Faraday's law**
-for the charge that has passed — Q = It (while the current hasn't changed), n(e⁻) = Q / F, and the mass of metal plated
+for the charge that has passed — q = It (while the current hasn't changed), n(e⁻) = q / F, and the mass of metal plated
 or the volume of gas at STP at each electrode (F = 96 500 C·mol⁻¹, Vm = 22,4 dm³·mol⁻¹); and the points to
 make: the electrode signs compared with a galvanic cell, where the electrons and ions go, the energy change, inert
 electrodes, why water and not Na⁺ is reduced from brine, the uses of the chlor-alkali products, the colour and mass
@@ -1385,7 +1385,7 @@ recipe is like a balanced equation, and the part you have fewest of isn't always
 
 **Reactions**, in three groups:
 
-- **Simple gases**: 2H₂ + O₂ → 2H₂O, N₂ + 3H₂ → 2NH₃ and CH₄ + 2O₂ → CO₂ + 2H₂O;
+- **Simple gases**: 2H₂ + O₂ → 2H₂O, N₂ + 3H₂ ⇌ 2NH₃ and CH₄ + 2O₂ → CO₂ + 2H₂O;
 - **Metals and acids**: Mg + 2HCl → MgCl₂ + H₂ and Zn + 2HCl → ZnCl₂ + H₂;
 - **Precipitation and salts**: AgNO₃ + NaCl → AgCl + NaNO₃ and 2Na + Cl₂ → 2NaCl.
 
@@ -1397,7 +1397,7 @@ the equation's ratio, one set at a time, and become the products; the excess is 
 
 - **The bar chart**: the amount of each substance before (open bars) and after (filled bars), with the excess hatched.
 - **The readings**: the amounts, the limiting reactant, the product formed (in mol and g), what is left over and, if
-  you give the actual yield, the **percentage yield**.
+  you give the actual yield, the **percentage yield** (over 100 %, it says to check your reading).
 - **The working**, step by step as in a memo: n = m/M for each reactant, the mole ratio, which is limiting, the moles
   and mass of product, the excess left and the % yield.
 
@@ -1430,7 +1430,8 @@ can be repeated).
 - **The readings**: p, V, the temperature in K, and the quantity the law keeps the same (pV, V/T or p/T), which stays
   put as you change things.
 - **The working**: T = θ + 273, the law from the first reading to now (a prediction to check against the apparatus),
-  and the amount of gas from **pV = nRT**, with R = 8,31 J·K⁻¹·mol⁻¹.
+  and the amount of gas from **pV = nRT**, with R = 8,31 J·K⁻¹·mol⁻¹. Change what the law holds the same, and the
+  working says that the law can't be used from the first reading.
 
 The Particle Model's **Gas pressure** tab shows the same ideas as particles, for G08–G09.
 
@@ -1451,7 +1452,7 @@ turn it, or let it **Spin**; **Reset the view** puts it back.
 - **The model**: the lone pairs as lobes on the central atom, with their two electrons; the bond angle; **δ+** and
   **δ−** on each atom; a crossed arrow beside each polar bond, from δ+ to δ−; and, in the corner, the **net dipole**
   turning with the model, or *the dipoles cancel*. Double and triple bonds are drawn as two and three sticks.
-- **The panel beside it**: the electron pairs on the central atom, how they're arranged, the shape, the bond angle,
+- **The panel beside it**: the electron pairs on the central atom (groups of electrons, where a bond is double or triple), how they're arranged, the shape, the bond angle,
   whether the bonds are polar and whether the molecule is.
 - **The chart**: the atoms' electronegativities from the data sheet, and each kind of bond's ΔEN on the polarity scale:
   up to 0,4 non-polar (C–H's 0,4 included), then polar covalent, and above 2,1 ionic.
@@ -1459,7 +1460,8 @@ turn it, or let it **Spin**; **Reset the view** puts it back.
   lone pairs as (valence − electrons in bonds) ÷ 2, the shape, each bond's polarity, and why the molecule is or isn't
   polar.
 
-The bond angles are the measured ones (NH₃ 107°, H₂O 104,5°, PCl₃ 100°, OF₂ 103°); a made-up molecule's are VSEPR's
+The bond angles are the measured ones (NH₃ 107°, H₂O 104,5°, PCl₃ 100°, OF₂ 103°), but for CH₂O, CH₃Cl and CHCl₃
+they are VSEPR's 120° and 109,5°; a made-up molecule's are VSEPR's
 estimates. The Chemistry tool judges its bonds by the same electronegativity rule.
 
 ## Teacher mode
