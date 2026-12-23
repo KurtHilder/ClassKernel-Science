@@ -27,6 +27,7 @@ import {
   bodyName,
   contributions,
   gAt,
+  gFor,
   planetById,
   sceneOf,
   strengthAt,
@@ -548,9 +549,9 @@ function planetObject(ctx: CanvasRenderingContext2D, setup: PlanetSetup, look: B
     label(ctx, `h = ${formatNumber(setup.height / 1000, 0)} km`, x + 8 * U, (surface.y + o.y) / 2, "left", 14, look.screen ? "#546e7a" : INK);
   }
   if (look.vectors && !look.question) {
-    const g = gAt(p, p.radius + setup.height);
+    const g = gFor(p, setup.height);
     // From the middle of the block, to scale below it: 100 px on the surface.
-    const out = Math.max(6, 100 * (g / gAt(p, p.radius)));
+    const out = Math.max(6, 100 * (g / gFor(p, 0)));
     const c = look.screen ? VECTOR_COLOURS[0] : INK;
     ctx.strokeStyle = c;
     ctx.fillStyle = c;
@@ -752,7 +753,9 @@ function planetGraphs(ctx: CanvasRenderingContext2D, setup: PlanetSetup, look: G
   const point = look.screen ? VECTOR_COLOURS[0] : INK;
   const gS = gAt(p, p.radius);
   const r = p.radius + setup.height;
-  const g = gAt(p, r);
+  const g = gFor(p, setup.height);
+  // Twice as far out, on the curve itself.
+  const g2 = gAt(p, 2 * r);
   const show = !look.question;
   const the = p.id === "earth" ? "the Earth" : p.name;
 
@@ -786,8 +789,8 @@ function planetGraphs(ctx: CanvasRenderingContext2D, setup: PlanetSetup, look: G
   plot(ctx, f1, pts, curve, 2.6);
   if (show) {
     if (2 * r <= xs.max) {
-      guides(ctx, f1, 2 * r, g / 4, point);
-      dot(ctx, f1.X(2 * r), f1.Y(g / 4), point, true);
+      guides(ctx, f1, 2 * r, g2, point);
+      dot(ctx, f1.X(2 * r), f1.Y(g2), point, true);
     }
     guides(ctx, f1, r, g, point);
     dot(ctx, f1.X(r), f1.Y(g), point);
@@ -796,15 +799,15 @@ function planetGraphs(ctx: CanvasRenderingContext2D, setup: PlanetSetup, look: G
   if (show) {
     const high = f1.Y(g) - f1.top < 30;
     label(ctx, "the object", f1.X(r) + 10, f1.Y(g) + (high ? 14 : -13), "left", 14, point, "700");
-    if (2 * r <= xs.max) label(ctx, "2r", f1.X(2 * r) + 10, f1.Y(g / 4) - 12, "left", 14, point, "700");
+    if (2 * r <= xs.max) label(ctx, "2r", f1.X(2 * r) + 10, f1.Y(g2) - 12, "left", 14, point, "700");
   }
-  const cap = show ? `g = ${ans(g)} m·s⁻² where the object is; at 2r, ${ans(g / 4)} m·s⁻²` : "Twice as far from the centre: a quarter of g";
+  const cap = show ? `g = ${ans(g)} m·s⁻² where the object is; at 2r, ${ans(g2)} m·s⁻²` : "Twice as far from the centre: a quarter of g";
   text(ctx, cap, l1, layout.captions[0], "left", 14, look.screen ? "#37474f" : INK);
 
   // g on the surface of each, as bars.
   const [l2, r2, t2, b2] = layout.second;
   const left = l2 + 30;
-  const gs = PLANETS.map((q) => gAt(q, q.radius));
+  const gs = PLANETS.map((q) => gFor(q, 0));
   const xs2 = niceScale(0, Math.max(...gs), true, 5);
   const f2 = frame(left, r2, t2, b2, xs2, { min: 0, max: PLANETS.length, step: 1 });
   drawAxes(ctx, f2, { xLabel: "g (m·s⁻²)", yLabel: "", values: look.values, screen: look.screen, yTick: () => "" });

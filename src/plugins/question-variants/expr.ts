@@ -47,7 +47,7 @@ export const FUNCTIONS: Record<string, { args: number; fn: (...xs: number[]) => 
 /** The constants a formula may use, from the data sheet (a number of the version's with the same name wins). */
 export const CONSTANTS: Record<string, { value: number; about: string }> = {
   g: { value: 9.8, about: "g = 9,8 m·s⁻²" },
-  G: { value: 6.67e-11, about: "G = 6,67 × 10⁻¹¹ N·m²·kg⁻²" },
+  G: { value: 6.7e-11, about: "G = 6,7 × 10⁻¹¹ N·m²·kg⁻²" },
   c: { value: 3e8, about: "c = 3,0 × 10⁸ m·s⁻¹" },
   h: { value: 6.63e-34, about: "h = 6,63 × 10⁻³⁴ J·s" },
   k: { value: 9e9, about: "k = 9,0 × 10⁹ N·m²·C⁻²" },

@@ -8,7 +8,7 @@ export type Tab = "electric" | "gravity";
 
 /** The data sheet's constants. */
 export const K = 9.0e9;
-export const G = 6.67e-11;
+export const G = 6.7e-11;
 
 /** The board, in squares. */
 export const BOARD_W = 16;
@@ -102,6 +102,17 @@ export const MAX_HEIGHT_R = 3;
 /** g = GM/r² at a distance r from the planet's centre, m·s⁻². */
 export function gAt(planet: Planet, r: number): number {
   return (G * planet.mass) / (r * r);
+}
+
+/** g on the Earth's surface, as the data sheet gives it. Its rounded G, M and R give 9,84. */
+export const G_EARTH = 9.8;
+
+/** Whether g at this height is the data sheet's own value: on the Earth's surface. */
+export const isGiven = (planet: Planet, height: number): boolean => planet.id === "earth" && height === 0;
+
+/** g for an object at this height: the data sheet's 9,8 on the Earth's surface, GM/r² anywhere else. */
+export function gFor(planet: Planet, height: number): number {
+  return isGiven(planet, height) ? G_EARTH : gAt(planet, planet.radius + height);
 }
 
 // ---------- the set-ups ----------

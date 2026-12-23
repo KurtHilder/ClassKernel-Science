@@ -10,6 +10,7 @@ import {
   contributions,
   fieldLines,
   gAt,
+  gFor,
   heightFor,
   isFree,
   isZero,
@@ -78,8 +79,9 @@ describe("vector addition on a line and at right angles", () => {
 
   it("gravity always attracts: two masses, and the Earth and the Moon", () => {
     const [f] = contributions(sceneOf(grid("pair")));
-    // F = Gm₁m₂/r² = (6,67 × 10⁻¹¹)(5)(10)/(0,3)² = 3,71 × 10⁻⁸ N, towards m₁ (left).
+    // F = Gm₁m₂/r² = (6,7 × 10⁻¹¹)(5)(10)/(0,3)² = 3,72 × 10⁻⁸ N, towards m₁ (left).
     close(f.magnitude, (G * 5 * 10) / 0.3 ** 2);
+    expect(f.magnitude * 1e8).toBeCloseTo(3.72, 2);
     expect(f.towards).toBe(true);
     expect(f.vector.x).toBeLessThan(0);
     const [moon] = contributions(sceneOf(grid("earth-moon")));
@@ -108,9 +110,19 @@ describe("the inverse-square law", () => {
 });
 
 describe("g on the planets", () => {
-  it("the Earth's g from the data sheet's values is 9,80 m·s⁻²", () => {
+  it("the Earth's g from the IEB data sheet's G, M and R is 9,84 m·s⁻²", () => {
     const earth = planetById("earth");
-    expect(gAt(earth, earth.radius)).toBeCloseTo(9.8, 2);
+    // (6,7 × 10⁻¹¹)(5,98 × 10²⁴)/(6,38 × 10⁶)²
+    expect(G).toBe(6.7e-11);
+    expect(gAt(earth, earth.radius)).toBeCloseTo(9.84, 2);
+  });
+
+  it("on the Earth's surface g is the data sheet's 9,8; above it and on the others it is GM/r²", () => {
+    const earth = planetById("earth");
+    expect(gFor(earth, 0)).toBe(9.8);
+    expect(gFor(earth, earth.radius)).toBe(gAt(earth, 2 * earth.radius));
+    expect(gFor(earth, earth.radius)).toBeCloseTo(2.46, 2);
+    for (const p of PLANETS) if (p.id !== "earth") expect(gFor(p, 0)).toBe(gAt(p, p.radius));
   });
 
   it("each planet's g is close to NASA's (the giants spin, and are measured at the equator)", () => {

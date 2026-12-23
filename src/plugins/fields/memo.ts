@@ -7,7 +7,7 @@
 
 import type { MemoStep } from "../shared/SimControls";
 import { formatFixed, formatNumber, superscript } from "../numbers";
-import { Contribution, PlanetSetup, Scene, Setup, Tab, Vec, bodyName, contributions, gAt, isZero, planetById, sceneOf, sum } from "./fields";
+import { Contribution, PlanetSetup, Scene, Setup, Tab, Vec, bodyName, contributions, gAt, gFor, isGiven, isZero, planetById, sceneOf, sum } from "./fields";
 
 /** An answer to three significant figures, keeping the zeros: 0,600, 1,80, 8,00 × 10⁵. */
 export function ans(v: number): string {
@@ -74,7 +74,7 @@ function contributionStep(scene: Scene, c: Contribution, i: number, one: boolean
   const onName = on ? bodyName(scene, scene.target as number) : "";
   const electric = scene.tab === "electric";
   const law = electric ? (on ? `k${sym2(name)}${sym2(onName)}/r²` : `k${sym2(name)}/r²`) : on ? `G${sym2(name)}${sym2(onName)}/r²` : `G${sym2(name)}/r²`;
-  const constant = electric ? "(9,0 × 10⁹)" : "(6,67 × 10⁻¹¹)";
+  const constant = electric ? "(9,0 × 10⁹)" : "(6,7 × 10⁻¹¹)";
   const amounts = `(${given(Math.abs(b.amount))})${on ? `(${given(Math.abs(on.amount))})` : ""}`;
   const r = onAxis(c) ? given(c.r) : ans(c.r);
   const who = the(name);
@@ -170,36 +170,41 @@ export function planetMemo(s: PlanetSetup): MemoStep[] {
   const planet = planetById(s.planet);
   const R = planet.radius;
   const r = R + s.height;
-  const g = gAt(planet, r);
+  const g = gFor(planet, s.height);
   const w = s.mass * g;
+  // On the Earth's surface g is the data sheet's, so it is given, not worked out.
+  const fromSheet = isGiven(planet, s.height);
   const steps: MemoStep[] = [
     {
       head: `g ${s.height === 0 ? "at the surface" : "there"}`,
-      lines: [
+      lines: fromSheet ? [
+        `g = ${given(g)} m·s⁻² (N·kg⁻¹), from the data sheet, towards the centre of the Earth`,
+        `g = GM/R² = (6,7 × 10⁻¹¹)(${given(planet.mass)})/(${given(R)})² = ${ans(gAt(planet, R))} m·s⁻²: a little more, because G, M and R are rounded on the data sheet.`,
+      ] : [
         s.height === 0 ? `r = R = ${given(R)} m` : `r = R + h = ${given(R)} + ${given(s.height)} = ${ans(r)} m`,
-        `g = GM/r² = (6,67 × 10⁻¹¹)(${given(planet.mass)})/(${s.height === 0 ? given(R) : ans(r)})²`,
+        `g = GM/r² = (6,7 × 10⁻¹¹)(${given(planet.mass)})/(${s.height === 0 ? given(R) : ans(r)})²`,
         `= ${ans(g)} m·s⁻² (N·kg⁻¹), towards the centre of ${the(planet.name)}`,
       ],
     },
     {
       head: "The weight",
-      lines: [`w = mg = (${given(s.mass)})(${ans(g)})`, `= ${ans(w)} N, towards the centre of ${the(planet.name)} (downwards)`],
+      lines: [`w = mg = (${given(s.mass)})(${fromSheet ? given(g) : ans(g)})`, `= ${ans(w)} N, towards the centre of ${the(planet.name)} (downwards)`],
     },
   ];
   if (s.height > 0) {
     const ratio = r / R;
     steps.push({
       head: "Further out",
-      lines: [`r = ${ans(ratio)}R: g is 1/${ans(ratio * ratio)} of g at the surface (${ans(gAt(planet, R))} m·s⁻²), by the inverse-square law.`],
+      lines: [`r = ${ans(ratio)}R: g is 1/${ans(ratio * ratio)} of g at the surface (${ans(gAt(planet, R))} m·s⁻²${planet.id === "earth" ? " from GM/R²" : ""}), by the inverse-square law.`],
     });
   }
   const earth = planetById("earth");
   if (planet.id !== "earth" || s.height > 0) {
-    const gE = gAt(earth, earth.radius);
+    const gE = gFor(earth, 0);
     steps.push({
       head: "Compared with the Earth",
       lines: [
-        `On the Earth's surface, w = (${given(s.mass)})(${ans(gE)}) = ${ans(s.mass * gE)} N.`,
+        `On the Earth's surface, w = (${given(s.mass)})(${given(gE)}) = ${ans(s.mass * gE)} N.`,
         `${s.height === 0 ? `On the surface of ${the(planet.name)}` : "Here"} it weighs ${ans(g / gE)} times as much as on the Earth.`,
       ],
     });
@@ -215,5 +220,5 @@ export function planetMemo(s: PlanetSetup): MemoStep[] {
 export function constantsNote(tab: Tab): string {
   return tab === "electric"
     ? "k = 9,0 × 10⁹ N·m²·C⁻², from the data sheet. Worked with unrounded values; answers to three significant figures. Charges are substituted without their signs: the direction comes from attraction or repulsion."
-    : "G = 6,67 × 10⁻¹¹ N·m²·kg⁻², from the data sheet. Worked with unrounded values; answers to three significant figures.";
+    : "G = 6,7 × 10⁻¹¹ N·m²·kg⁻², from the data sheet. Worked with unrounded values; answers to three significant figures.";
 }

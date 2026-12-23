@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FormulaError, calculate, namesIn, parse, writeOut } from "./expr";
+import { CONSTANTS, FormulaError, calculate, namesIn, parse, writeOut } from "./expr";
 
 const scope = new Map([
   ["m", 4],
@@ -34,6 +34,9 @@ describe("working out a formula", () => {
 
   it("uses the data sheet's constants, unless a number has the same name", () => {
     expect(calc("m * g")).toBeCloseTo(39.2);
+    // The IEB data sheet's: 6,7 × 10⁻¹¹ N·m²·kg⁻².
+    expect(calculate("G", new Map())).toBe(6.7e-11);
+    expect(CONSTANTS.G.about).toBe("G = 6,7 × 10⁻¹¹ N·m²·kg⁻²");
     expect(calculate("g", new Map([["g", 10]]))).toBe(10);
   });
 
