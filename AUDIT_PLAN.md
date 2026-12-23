@@ -595,6 +595,10 @@ These need no work. They're listed so that nobody has to check them again.
        in place of 4,4 to 6,8, and the browser test is `e2e/lettering.e2e.ts`. **Still to do:** the 15 locked tools
        named above.
 
+  - **Also repaired, on every screen:** four small drawing faults that step 3 turned up, in the saved files too: a label
+    on an arc (AC Generator), arrows cut off (Inclined Plane, Collisions) and an axis's name on its numbers (Kinematic
+    Graphs). And a mistake that came with step 3: a small or zoomed window on a laptop got the phone's pictures, which
+    came out too small in teacher mode, and too big for their box on the AC Generator's page.
   - **Watch out for:** Step 3 makes labels collide in the busiest pictures: DC Motor, Gas Laws, Collision Theory,
     Molecular Shape, Photoelectric Effect, Energy on a Track and Wave Machine. There, move the side notes out of the
     picture and into the page on narrow screens. AC Generator, both cells and parts of Inclined Plane set their own

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cutOff, onEachOther, written } from "../shared/writing.fixture";
 import { CollParams, EXAMPLES, plan, stateAt } from "./collisions";
-import { SMALL_GRAPH_H, SMALL_GRAPH_W, SMALL_SKETCH_H, SMALL_SKETCH_W, drawGraphs, drawSketch } from "./drawing";
+import { SKETCH_H, SKETCH_W, SMALL_GRAPH_H, SMALL_GRAPH_W, SMALL_SKETCH_H, SMALL_SKETCH_W, drawGraphs, drawSketch } from "./drawing";
 
 /** The examples, and trolleys whose masses are long to write, together at the picture's edge. */
 const RUNS: Array<[string, CollParams]> = [
@@ -27,6 +27,24 @@ describe("on a phone", () => {
     for (const held of [null, { dp: 3.6, dt: pl.dt / 2, label: "Δt = 0,05 s" }]) {
       const labels = written((ctx) => drawGraphs(ctx, p, pl, pl.tEnd, held, { screen: true, values: true, sign: 1, average: true, small: true }));
       expect({ cut: cutOff(labels, SMALL_GRAPH_W, SMALL_GRAPH_H), over: onEachOther(labels) }).toEqual({ cut: [], over: [] });
+    }
+  });
+});
+
+describe.each([
+  ["on a laptop", { screen: true }],
+  ["in teacher mode", { screen: true, big: true }],
+  ["in the saved figure", { screen: false }],
+] as const)("at the picture's edge %s", (_, look) => {
+  it.each(RUNS)("the velocities' arrows and labels stay inside: %s", (__, p) => {
+    const pl = plan(p);
+    for (let i = 0; i <= 50; i++) {
+      const s = stateAt(pl, (i / 50) * pl.tEnd);
+      const across: number[] = [];
+      const draw = (ctx: CanvasRenderingContext2D) => drawSketch(ctx, p, pl, s, { ...look, question: false, sign: 1 });
+      const canvas: Record<string | symbol, unknown> = { measureText: () => ({ width: 30 }), moveTo: (x: number) => across.push(x), lineTo: (x: number) => across.push(x) };
+      draw(new Proxy(canvas, { get: (c, key) => (key in c ? c[key] : () => undefined) }) as unknown as CanvasRenderingContext2D);
+      expect({ i, out: across.filter((x) => x < 0 || x > SKETCH_W), cut: cutOff(written(draw), SKETCH_W, SKETCH_H) }).toEqual({ i, out: [], cut: [] });
     }
   });
 });

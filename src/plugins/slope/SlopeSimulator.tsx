@@ -231,10 +231,10 @@ export default function SlopeSimulator() {
       }
       // On a phone: smaller scenes, with bigger writing, and the diagrams one above the other.
       const small = isNarrow(sketchRef.current);
-      const target = layoutFor(st.params, small);
+      const target = layoutFor(st.params, small, st.options.forcesInPicture);
       const from = layout.current?.w === target.w ? layout.current : target;
       layout.current = easeLayout(from, target, prefersReducedMotion() ? 1 : 1 - Math.exp(-dt * 8));
-      const settling = Math.abs(layout.current.scale - target.scale) > 0.01 || Math.abs(layout.current.ox - target.ox) > 0.1;
+      const settling = Math.abs(layout.current.scale - target.scale) > 0.01 || Math.abs(layout.current.ox - target.ox) > 0.1 || Math.abs(layout.current.oy - target.oy) > 0.1;
       if (!busyFrame && !settling && !dirty.current) return;
       dirty.current = false;
       const fNow = shownForces(st.params, st.motion);

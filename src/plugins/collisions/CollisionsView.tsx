@@ -11,6 +11,7 @@ import { Memo, NumberField, Sub } from "../shared/SimControls";
 import TeacherMode, { TeacherReadout, TeacherSlider } from "../shared/TeacherMode";
 import TimeControls, { useStepKeys } from "../shared/TimeControls";
 import { stepTime } from "../shared/timeSteps";
+import { usePhone } from "../shared/usePhone";
 import { EXAMPLES, Kind, Plan, impulseOf, plan, stateAt } from "./collisions";
 import { GRAPH_H, GRAPH_W, SKETCH_H, SKETCH_W, SMALL_GRAPH_H, SMALL_GRAPH_W, SMALL_SKETCH_H, SMALL_SKETCH_W, drawGraphs, drawSketch } from "./drawing";
 import { Positive, direction, memo, n2 } from "./memo";
@@ -45,6 +46,9 @@ export default function CollisionsView() {
   planRef.current = pl;
   const classViewRef = useRef(classView);
   classViewRef.current = classView;
+  const phone = usePhone();
+  const phoneRef = useRef(phone);
+  phoneRef.current = phone;
   const dirty = useRef(true);
   dirty.current = true;
 
@@ -85,8 +89,9 @@ export default function CollisionsView() {
     const plan = planRef.current;
     const fit = classViewRef.current;
     const sign = st.options.positive === "right" ? 1 : -1;
-    // On a phone: narrower scenes, with bigger writing.
-    const small = isNarrow(sketchRef.current);
+    // On a phone: narrower scenes, with bigger writing. On the page so does a narrow box on a laptop, but in "Show to
+    // class" it is short as well, and there they would come out smaller than the wide ones.
+    const small = phoneRef.current || (!fit && isNarrow(sketchRef.current));
     const sketch = sketchRef.current && (small ? sizeCanvas(sketchRef.current, SMALL_SKETCH_W, SMALL_SKETCH_H, fit) : sizeCanvas(sketchRef.current, SKETCH_W, SKETCH_H, fit));
     if (sketch) drawSketch(sketch, st.params, plan, stateAt(plan, st.t), { screen: true, question: st.options.question, sign, big: fit && !small, small });
     const graph = graphRef.current && (small ? sizeCanvas(graphRef.current, SMALL_GRAPH_W, SMALL_GRAPH_H, fit) : sizeCanvas(graphRef.current, GRAPH_W, GRAPH_H, fit));

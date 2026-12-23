@@ -9,5 +9,9 @@ const subscribe = (changed: () => void) => {
   return () => phone.removeEventListener("change", changed);
 };
 
+const isPhone = () => window.matchMedia(PHONE).matches;
+/** Where there is no window, as in a test that reads a tool's page. */
+const noWindow = () => false;
+
 /** Whether the window is as narrow as a phone's. The tool is drawn again when that changes. */
-export const usePhone = () => useSyncExternalStore(subscribe, () => window.matchMedia(PHONE).matches);
+export const usePhone = () => useSyncExternalStore(subscribe, isPhone, noWindow);

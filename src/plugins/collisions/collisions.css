@@ -14,7 +14,7 @@
   .tm-side .co-tm-sketch { aspect-ratio: 1000 / 330; }
   .tm-side .co-tm-graphs { aspect-ratio: 1000 / 640; }
 }
-@media (max-width: 579px) {
+@media (max-width: 600px) {
   .tm-side .co-tm-sketch { aspect-ratio: 480 / 316; }
   .tm-side .co-tm-graphs { aspect-ratio: 480 / 676; }
 }

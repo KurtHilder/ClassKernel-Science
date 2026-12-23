@@ -273,8 +273,41 @@ export interface MotionLayout {
   empty: boolean;
 }
 
+/** How far a piece of writing's ink reaches, in pixels, each way from the point it is written at. */
+export type Measure = (words: string, sizeMm: number, weight: string, align: CanvasTextAlign, baseline: CanvasTextBaseline) => { left: number; right: number; up: number; down: number };
+
+/** Without a canvas to ask: Arial's widths, a digit's and a narrow character's, which are near enough for a caption. */
+const estimate: Measure = (words, sizeMm, _, align, baseline) => {
+  const long = [...words].reduce((sum, c) => sum + (c === "-" ? 0.4 : /[\s,.()·⁻¹²]/.test(c) ? 0.36 : c === "m" ? 0.89 : 0.556), 0) * mm(sizeMm);
+  const [left, right] = align === "right" ? [long, 0] : [long / 2, long / 2];
+  const [up, down] = baseline === "top" ? [0, mm(sizeMm)] : [0.45 * mm(sizeMm), 0.45 * mm(sizeMm)];
+  return { left, right, up, down };
+};
+
+/** The least room between an axis's caption and the numbers beside it. */
+const CLEAR_MM = 0.5;
+
+/**
+ * The left margin at which every number level with an axis's caption starts clear to the right of it: the caption runs
+ * up the side of the figure. 0 if no number is level with one.
+ */
+function besideCaption(panels: PanelLayout[], measure: Measure): number {
+  const margins = panels.flatMap(({ quantity, height, scale, ticks }) => {
+    const caption = measure(AXIS_CAPTIONS[quantity], LABEL_MM, "600", "center", "top");
+    return ticks.flatMap((t) => {
+      const number = measure(formatTick(t, scale.step), TICK_MM, "", "right", "middle");
+      // How far below the panel's middle the number is written; the caption, turned, reaches `right` above that middle.
+      const below = (0.5 - (t - scale.min) / (scale.max - scale.min)) * height;
+      const level = below + number.down > -caption.right && below - number.up < caption.left;
+      // paintMotion writes the caption at LABEL_MM, and a number 2 mm short of the axis.
+      return level ? [mm(LABEL_MM + CLEAR_MM + 2) + caption.down + number.left] : [];
+    });
+  });
+  return Math.max(0, ...margins);
+}
+
 /** `onPhone`: for the page on a phone, not for a saved picture. */
-export function computeMotionLayout(states: StageState[], v: MotionSettings, onPhone = false): MotionLayout {
+export function computeMotionLayout(states: StageState[], v: MotionSettings, onPhone = false, measure = estimate): MotionLayout {
   const wanted: Quantity[] = (["position", "velocity", "acceleration"] as Quantity[]).filter(
     (q) => v[q] !== "off",
   );
@@ -307,7 +340,9 @@ export function computeMotionLayout(states: StageState[], v: MotionSettings, onP
     ...panels.flatMap((p) => p.ticks.map((t) => formatTick(t, p.scale.step).length)),
     1,
   );
-  const left = mm(LABEL_MM + (onPhone ? 5.5 : 4) + widest * TICK_MM * 0.62);
+  const usual = mm(LABEL_MM + (onPhone ? 5.5 : 4) + widest * TICK_MM * 0.62);
+  // The phone's margin is wide enough already; a figure's may need more.
+  const left = onPhone ? usual : Math.max(usual, besideCaption(panels, measure));
   const plotW = Math.max(10, width - left - mm(6));
   const longestTime = Math.max(...timeTicks.map((t) => formatTick(t, timeScale.step).length)) * mm(TICK_MM * 0.62);
 
@@ -513,11 +548,21 @@ export function drawMotion(
   v: MotionSettings,
   onPhone = false,
 ): MotionLayout {
-  const layout = computeMotionLayout(states, v, onPhone);
+  const ctx = canvas.getContext("2d");
+  // The margin is measured in the letters this computer draws: they are not the same width on all.
+  const measure: Measure | undefined = ctx
+    ? (words, sizeMm, weight, align, baseline) => {
+        ctx.font = font(sizeMm, weight);
+        ctx.textAlign = align;
+        ctx.textBaseline = baseline;
+        const ink = ctx.measureText(words);
+        return { left: ink.actualBoundingBoxLeft, right: ink.actualBoundingBoxRight, up: ink.actualBoundingBoxAscent, down: ink.actualBoundingBoxDescent };
+      }
+    : undefined;
+  const layout = computeMotionLayout(states, v, onPhone, measure);
   if (layout.tooLarge) return layout;
   canvas.width = layout.width;
   canvas.height = layout.height;
-  const ctx = canvas.getContext("2d");
   if (ctx) paintMotion(ctx, states, v, layout);
   return layout;
 }
