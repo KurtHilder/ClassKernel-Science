@@ -58,3 +58,8 @@
 @media (max-width: 579px) {
   .tm-side .pm-tm-graph { height: calc((100vw - 20px) * 0.71); }
 }
+/* A phone held upright: the shapes of its own pictures and graphs (drawing.ts). */
+@media (max-width: 600px) {
+  .tm-side .pm-tm-scene { height: calc((100vw - 20px) * var(--pm-scene)); }
+  .tm-side .pm-tm-graph { height: calc((100vw - 20px) * var(--pm-graph)); }
+}

@@ -13,6 +13,7 @@ const TOOLS: Array<[name: string, go: string, teacherMode: boolean, tabs?: strin
   ["AC Generator", "Turn it", true],
   ["Collision Theory", "Run", true],
   ["Chemical Equilibrium", "Run", true],
+  ["Particle Model", "Try to squash them", true, ["Heating and cooling", "Diffusion", "Gas pressure"]],
   ["Kinematic Graphs", "+ Stage", false],
   ["pH Curves", "+5,00", true],
 ];

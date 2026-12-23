@@ -113,11 +113,18 @@ one column copied from a spreadsheet from pairs of readings. The lines that do i
 `plot.test.ts`, and *no reading is dropped without a word* in `e2e/tools.e2e.ts`. If a sync touches those lines, keep
 them, and run those tests.
 
-In a window up to 600 pixels wide, these chemistry tools draw a picture laid out for a phone: Chemical Equilibrium. The
-lines that do it are this site's: everything with `small`, `SMALL_` or `phone` in the drawing and the view of
-`equilibrium/`, with a rule for 600 pixels in its `.css`; and `seen` in `equilibrium/particles.ts`. Their tests are *on
-a phone* in its `drawing.test.ts`, and `e2e/lettering.e2e.ts`. If a sync touches those lines, keep them, and run those
-tests.
+In a window up to 600 pixels wide, these chemistry tools draw pictures laid out for a phone: Chemical Equilibrium and
+Particle Model. The lines that do it are this site's: everything with `small`, `SMALL_` or `phone` in the drawing and
+the view of `equilibrium/` and `particle-model/`, with a rule for 600 pixels in their `.css`; and besides:
+
+- `seen` in `equilibrium/particles.ts`;
+- in `particle-model/drawing.ts`, the parts that both layouts draw, moved into functions of their own: `stateContents`,
+  `heatContents`, `thermometer`, `gasContents` and `inkContents`; and `smallHeatNames`;
+- `src/plugins/shared/labels.ts`, a file of this site's own: it writes each name in a crowded graph at the free place
+  nearest to what it names, with a thin line back from further off. Its test is `labels.test.ts`.
+
+Their tests are *on a phone* in their `drawing.test.ts`, and `e2e/lettering.e2e.ts`. If a sync touches those lines, keep
+them, and run those tests.
 
 A number box keeps the number typed, and one over its limit becomes the nearest number allowed when the box is left. The
 lines that do it are this site's: `onBlur` in the `NumberField` of `src/plugins/shared/SimControls.tsx`,

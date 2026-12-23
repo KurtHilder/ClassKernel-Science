@@ -209,7 +209,7 @@ test.describe("fingers on the pictures", () => {
     // The syringe's plunger.
     await openTool(page, "Particle Model");
     await page.getByRole("button", { name: "Gas pressure" }).click();
-    await drags(readout("Volume"), ".sim-picture", [1000, 460], [750, 230], [550, 260]);
+    await drags(readout("Volume"), ".sim-picture", [480, 430], [408, 118], [280, 130]);
     // The ray.
     await openTool(page, "Refraction and TIR");
     await drags(() => angle(page), ".rf-aim", [1000, 600], [300, 120], [120, 200]);
