@@ -49,16 +49,16 @@ const aq = (formula: string, coef = 1): Term => ({ formula, coef, phase: "aq" })
 const g = (formula: string, coef = 1): Term => ({ formula, coef, phase: "g" });
 
 /**
- * The half-cells a teacher can put in a beaker, from Table 4A of the data
+ * The half-cells a teacher can put in a beaker, from Table 4 of the IEB data
  * sheet. Metal / metal-ion couples, the standard hydrogen electrode and one
  * ion / ion couple on platinum, so the usual exam cells can all be built.
  */
 export const HALF_CELLS: HalfCell[] = [
-  { id: "mg", label: "Mg²⁺ / Mg", ox: [aq("Mg²⁺")], red: [s("Mg")], n: 2, E0: -2.36, electrode: "Mg", inert: false },
+  { id: "mg", label: "Mg²⁺ / Mg", ox: [aq("Mg²⁺")], red: [s("Mg")], n: 2, E0: -2.37, electrode: "Mg", inert: false },
   { id: "al", label: "Al³⁺ / Al", ox: [aq("Al³⁺")], red: [s("Al")], n: 3, E0: -1.66, electrode: "Al", inert: false },
   { id: "zn", label: "Zn²⁺ / Zn", ox: [aq("Zn²⁺")], red: [s("Zn")], n: 2, E0: -0.76, electrode: "Zn", inert: false },
   { id: "fe", label: "Fe²⁺ / Fe", ox: [aq("Fe²⁺")], red: [s("Fe")], n: 2, E0: -0.44, electrode: "Fe", inert: false },
-  { id: "ni", label: "Ni²⁺ / Ni", ox: [aq("Ni²⁺")], red: [s("Ni")], n: 2, E0: -0.27, electrode: "Ni", inert: false },
+  { id: "ni", label: "Ni²⁺ / Ni", ox: [aq("Ni²⁺")], red: [s("Ni")], n: 2, E0: -0.25, electrode: "Ni", inert: false },
   { id: "sn", label: "Sn²⁺ / Sn", ox: [aq("Sn²⁺")], red: [s("Sn")], n: 2, E0: -0.14, electrode: "Sn", inert: false },
   { id: "pb", label: "Pb²⁺ / Pb", ox: [aq("Pb²⁺")], red: [s("Pb")], n: 2, E0: -0.13, electrode: "Pb", inert: false },
   { id: "h", label: "H⁺ / H₂ (Pt)", ox: [aq("H⁺", 2)], red: [g("H₂")], n: 2, E0: 0, electrode: "Pt", inert: true },
@@ -445,12 +445,37 @@ export function amountText(term: Term, amounts: Amounts): string {
  */
 export function overallText(a: Analysis, state: CellState): string {
   if (a.concentrationCell) {
-    const ion = a.cathode.ox[0];
-    const from = amountText(ion, state[a.cathodeSide].amounts);
-    const to = amountText(ion, state[a.anodeSide].amounts);
-    return `${ion.formula}(aq, ${from}) → ${ion.formula}(aq, ${to})`;
+    const at = state[a.cathodeSide].amounts;
+    const an = state[a.anodeSide].amounts;
+    if (a.cathode.red[0].phase === "s") {
+      const ion = a.cathode.ox[0];
+      return `${ion.formula}(aq, ${amountText(ion, at)}) → ${ion.formula}(aq, ${amountText(ion, an)})`;
+    }
+    // H₂ and Fe³⁺ / Fe²⁺: the oxidised form goes from the cathode's beaker to the anode's and the reduced form the other
+    // way. Whatever is the same in both cancels.
+    const ox = a.cathode.ox.map((t) => ({ t, from: at, to: an }));
+    const red = a.cathode.red.map((t) => ({ t, from: an, to: at }));
+    const differ = [...ox, ...red].filter((p) => amountText(p.t, p.from) !== amountText(p.t, p.to));
+    const side = (end: "from" | "to") =>
+      (differ.length ? differ : ox).map((p) => `${p.t.coef > 1 ? p.t.coef : ""}${p.t.formula}(${p.t.phase}, ${amountText(p.t, p[end])})`).join(" + ");
+    return `${side("from")} → ${side("to")}`;
   }
   return `${joinTerms(a.reactants)} → ${joinTerms(a.products)}`;
+}
+
+/** Why a concentration cell without a metal (H₂, or Fe³⁺ / Fe²⁺) has an EMF; null for every other cell. */
+export function concentrationReason(a: Analysis, state: CellState): string | null {
+  if (!a.concentrationCell || a.cathode.red[0].phase === "s") return null;
+  const differs = (t: Term) => amountText(t, state.left.amounts) !== amountText(t, state.right.amounts);
+  // With both forms different they need not end up equal: the cell stops at Q = 1.
+  const stops = a.cathode.ox.some(differs) && a.cathode.red.some(differs) ? "until Q = 1" : "the way that makes them equal";
+  return `The EMF comes only from the different concentrations (or pressures) in the two beakers: the cell runs ${stops}.`;
+}
+
+/** What changes the EMF of this cell. */
+export function emfChangers(a: Analysis): string {
+  const gas = [a.cathode, a.anode].some((c) => [...c.ox, ...c.red].some((t) => t.phase === "g"));
+  return gas ? "the concentrations, the pressure of the gas and the temperature" : "the concentrations and the temperature";
 }
 
 /** "[Zn²⁺] / [Cu²⁺]", "[Al³⁺]² / [Cu²⁺]³", "[H⁺]² / (p(H₂)/p°)". */
@@ -526,7 +551,14 @@ export function talkingPoints(a: Analysis, state: CellState): string[] {
   const points: string[] = [];
   if (a.concentrationCell) {
     points.push(
-      `Both half-cells are ${a.cathode.label}, so E°cell = 0 V. The EMF comes only from the difference in concentration: the more concentrated solution is the cathode and the dilute one the anode, until the two concentrations are equal.`,
+      `Both half-cells are ${a.cathode.label}, so E°cell = 0 V. ${
+        concentrationReason(a, state) ??
+        "The EMF comes only from the difference in concentration: the more concentrated solution is the cathode and the dilute one the anode, until the two concentrations are equal."
+      }`,
+    );
+  } else if (a.polarityReversed) {
+    points.push(
+      `${cathodeIon} is reduced at the ${a.cathode.electrode} electrode: it is the cathode (+). ${anodeRed} is oxidised at the ${a.anode.electrode} electrode: the anode (−). The concentrations decide this, not E° alone.`,
     );
   } else {
     points.push(
@@ -560,7 +592,7 @@ export function talkingPoints(a: Analysis, state: CellState): string[] {
       : `As the cell runs, the reactant concentration falls and the product concentration rises, so Q grows and the EMF drops, until the reaction reaches equilibrium (Q = K) and E = 0 V: a flat cell.`,
   );
   points.push(
-    `Only the concentrations and the temperature change the EMF. Bigger electrodes or more solution leave it as it is; they only let the cell deliver more current, for longer.`,
+    `Only ${emfChangers(a)} change the EMF. Bigger electrodes or more solution leave it as it is; they only let the cell deliver more current, for longer.`,
   );
   if (state.load && state.saltBridge && !a.flat) {
     points.push(

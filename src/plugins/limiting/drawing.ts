@@ -295,7 +295,8 @@ export function drawBars(ctx: CanvasRenderingContext2D, b: Bars, look: Look & { 
         ctx.restore();
       }
       if (!look.question && isReactant) {
-        const word = b.after[i] > 0 ? "excess" : b.limiting.includes(i) ? "used up" : "";
+        // Whole particles of the limiting reactant can be left over too; they aren't an excess.
+        const word = b.limiting.includes(i) ? (b.after[i] > 0 ? "" : "used up") : b.after[i] > 0 ? "excess" : "";
         const size = !small ? 14 : n > 3 ? 13 : 15;
         ctx.font = `700 ${size}px ${FONT}`;
         // Over its own bar, but clear of the open one beside it.

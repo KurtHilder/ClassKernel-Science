@@ -2,8 +2,8 @@
 // how much of the other is left, and the percentage yield. Pure, so it can be
 // tested and the memo's working checked against hand-worked examples.
 //
-// The relative atomic masses are those printed on the IEB data sheet (whole
-// numbers, and Cl 35,5), so the working matches what learners use in tests.
+// The relative atomic masses are those printed on the IEB data sheet (Mg 24,3,
+// Cl 35,5, Zn 65,4, the rest whole numbers), so the working matches what learners use in tests.
 //
 // The warm-up uses the same arithmetic with rowing parts: a crewed double
 // scull needs 1 boat, 2 rowers and 4 oars, just as a balanced equation says
@@ -20,9 +20,9 @@ export const ATOMIC_MASS: Record<string, number> = {
   N: 14,
   O: 16,
   Na: 23,
-  Mg: 24,
+  Mg: 24.3,
   Cl: 35.5,
-  Zn: 65,
+  Zn: 65.4,
   Ag: 108,
 };
 
@@ -306,6 +306,14 @@ const f = (id: string) => SPECIES[id].formula;
  * from masses (so n = m/M is shown).
  */
 export function memo(r: Reaction, mode: Mode, amounts: number[], actual: number | null): Step[] {
+  // The fewest decimals at which every line multiplies out to its own printed answer.
+  for (let figures = 2; ; figures++) {
+    const { steps, holds } = working(r, mode, amounts, actual, figures);
+    if (holds || figures >= 12) return steps;
+  }
+}
+
+function working(r: Reaction, mode: Mode, amounts: number[], actual: number | null, figures: number): { steps: Step[]; holds: boolean } {
   const parts = r.id === "rowing";
   const whole = parts || mode === "particles";
   const o = react(r, amounts, whole);
@@ -339,15 +347,29 @@ export function memo(r: Reaction, mode: Mode, amounts: number[], actual: number 
       head: "Left over",
       lines: r.reactants.map((t, i) => `${o.left[i]} ${unitWord(t.species, o.left[i])}`),
     });
-    return steps;
+    return { steps, holds: true };
   }
+
+  // A number a later line works with keeps up to `figures` decimals; a final mass keeps those of num().
+  const places = (x: number, least = 0) => Math.max(least, Math.abs(x) > 0 && Math.abs(x) < 0.1 ? 3 : 2);
+  // Rounded as formatNumber rounds it, so that a half goes the way it is printed.
+  const val = (x: number, least = figures) => Math.round(x * 10 ** places(x, least)) / 10 ** places(x, least);
+  const n = (x: number) => formatNumber(x, places(x, figures));
+  let holds = true;
+  /** Does a line's working, done with the numbers printed in it, give its answer to the last figure? */
+  const check = (worked: number, answer: number, least = 0) => {
+    const printed = val(answer, least);
+    const decimals = Math.max(places(answer), String(printed).split(".")[1]?.length ?? 0);
+    holds &&= Math.abs(worked - printed) <= 10 ** -decimals * (1 + 1e-6);
+  };
 
   if (mode === "grams") {
     steps.push({
       head: "n = m/M",
       lines: r.reactants.map((t, i) => {
         const M = molarMass(t.species);
-        return `n(${f(t.species)}) = ${num(amounts[i] * M)}/${num(M)} = ${num(amounts[i])} mol`;
+        check(val(amounts[i] * M) / M, amounts[i], figures);
+        return `n(${f(t.species)}) = ${n(amounts[i] * M)}/${num(M)} = ${n(amounts[i])} mol`;
       }),
     });
   }
@@ -362,11 +384,12 @@ export function memo(r: Reaction, mode: Mode, amounts: number[], actual: number 
     : o.limiting.includes(0)
       ? `${f(a.species)} is the limiting reactant; ${f(b.species)} is in excess.`
       : `${f(b.species)} is the limiting reactant; ${f(a.species)} is in excess.`;
+  check((b.coef / a.coef) * val(amounts[0]), need, figures);
   steps.push({
     head: "Limiting reactant",
     lines: [
-      `${num(amounts[0])} mol ${f(a.species)} needs ${b.coef === a.coef ? "" : `${num(b.coef)}/${num(a.coef)} × `}${num(amounts[0])} = ${num(need)} mol ${f(b.species)}.`,
-      `There is ${num(amounts[1])} mol ${f(b.species)}${same(need, amounts[1]) ? ", exactly enough." : need < amounts[1] ? ", more than enough." : ", not enough."}`,
+      `${n(amounts[0])} mol ${f(a.species)} needs ${b.coef === a.coef ? "" : `${num(b.coef)}/${num(a.coef)} × `}${n(amounts[0])} = ${n(need)} mol ${f(b.species)}.`,
+      `There is ${n(amounts[1])} mol ${f(b.species)}${same(need, amounts[1]) ? ", exactly enough." : need < amounts[1] ? ", more than enough." : ", not enough."}`,
       limitingText,
     ],
   });
@@ -377,27 +400,32 @@ export function memo(r: Reaction, mode: Mode, amounts: number[], actual: number 
     lines: r.products.flatMap((t, j) => {
       const M = molarMass(t.species);
       const ratio = t.coef === lt.coef ? "" : `${num(t.coef)}/${num(lt.coef)} × `;
-      const working = ratio ? ` = ${ratio}${num(amounts[li])}` : "";
-      return [`n(${f(t.species)}) = ${ratio}n(${f(lt.species)})${working} = ${num(o.made[j])} mol`,`m(${f(t.species)}) = nM = ${num(o.made[j])} × ${num(M)} = ${num(o.made[j] * M)} g`];
+      const substituted = ratio ? ` = ${ratio}${n(amounts[li])}` : "";
+      check((t.coef / lt.coef) * val(amounts[li]), o.made[j], figures);
+      check(val(o.made[j]) * M, o.made[j] * M);
+      return [`n(${f(t.species)}) = ${ratio}n(${f(lt.species)})${substituted} = ${n(o.made[j])} mol`,`m(${f(t.species)}) = nM = ${n(o.made[j])} × ${num(M)} = ${num(o.made[j] * M)} g`];
     }),
   });
   const ei = o.limiting.includes(0) ? 1 : 0;
   if (!o.exact) {
     const et = r.reactants[ei];
     const used = et.coef * o.extent;
+    check(val(amounts[ei]) - val(used), o.left[ei], figures);
+    check(val(o.left[ei]) * molarMass(et.species), o.left[ei] * molarMass(et.species));
     steps.push({
       head: "Excess left",
-      lines: [`n(${f(et.species)}) used = ${num(used)} mol; left = ${num(amounts[ei])} − ${num(used)} = ${num(o.left[ei])} mol`, `m(${f(et.species)}) left = ${num(o.left[ei])} × ${num(molarMass(et.species))} = ${num(o.left[ei] * molarMass(et.species))} g`],
+      lines: [`n(${f(et.species)}) used = ${n(used)} mol; left = ${n(amounts[ei])} − ${n(used)} = ${n(o.left[ei])} mol`, `m(${f(et.species)}) left = ${n(o.left[ei])} × ${num(molarMass(et.species))} = ${num(o.left[ei] * molarMass(et.species))} g`],
     });
   }
   const yi = r.products.findIndex((t) => t.species === r.yieldOf);
   const theoretical = o.made[yi] * molarMass(r.yieldOf);
   const pct = actual === null ? null : percentYield(actual, theoretical);
   if (pct !== null && actual !== null) {
+    holds &&= Math.abs((val(actual) / val(theoretical)) * 100 - Math.round(pct * 10) / 10) <= 0.1 * (1 + 1e-6);
     steps.push({
       head: "% yield",
-      lines: [`% yield = actual/theoretical × 100 = ${num(actual)}/${num(theoretical)} × 100 = ${formatNumber(pct, 1)} %`],
+      lines: [`% yield = actual/theoretical × 100 = ${n(actual)}/${n(theoretical)} × 100 = ${formatNumber(pct, 1)} %`],
     });
   }
-  return steps;
+  return { steps, holds };
 }

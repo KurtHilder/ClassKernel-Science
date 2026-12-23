@@ -7,7 +7,7 @@
 // subscript c).
 
 import { formatSigFigs } from "../numbers";
-import { Change, EqState, ReactionData, equilibrium, kc, molesChange, qc, rateConstants, rates } from "./equilibrium";
+import { Change, EqState, ReactionData, atEquilibrium, equilibrium, kc, molesChange, qc, rateConstants, rates } from "./equilibrium";
 
 export type Shift = "forward" | "reverse" | "none";
 
@@ -37,6 +37,40 @@ export function shiftAfter(r: ReactionData, change: Change): Shift {
     case "agno3":
       return "reverse";
   }
+}
+
+const NOT_SETTLED = "The system wasn't at equilibrium yet, so Le Chatelier's principle doesn't say what happens: compare Q_c with K_c.";
+
+/** Was the system at equilibrium? Not if nothing could react: there was no equilibrium to disturb. */
+function wasSettled(r: ReactionData, s: EqState): boolean {
+  const q = qc(r, s.n, s.V);
+  return Number.isFinite(q) && q > 0 && atEquilibrium(s.n, equilibrium(r, s.n, s.V, s.T));
+}
+
+/** Before equilibrium: the reaction that is faster straight after the change, by Q_c against K_c. */
+function fasterAfter(r: ReactionData, after: EqState, final: number[]): Shift {
+  const q = qc(r, after.n, after.V);
+  if (Number.isNaN(q) || atEquilibrium(after.n, final)) return "none";
+  return q < kc(r, after.T) ? "forward" : "reverse";
+}
+
+/** The K_c sentences for a change made before equilibrium. */
+function kcBefore(r: ReactionData, change: Change, before: EqState, after: EqState, shift: Shift): string {
+  if (change.kind === "catalyst") return `K_c and Q_c don't change: equilibrium is reached ${change.on ? "sooner" : "more slowly"}.`;
+  const k0 = kc(r, before.T);
+  const k1 = kc(r, after.T);
+  const lead =
+    change.kind === "heat" || change.kind === "cool"
+      ? `K_c changes with temperature: it ${k1 > k0 ? "increases" : "decreases"} from ${sig(k0)} to ${sig(k1)}.`
+      : "K_c doesn't change: only a change of temperature changes K_c.";
+  const q = qc(r, after.n, after.V);
+  if (Number.isNaN(q)) return `${lead} Nothing can react yet, so Q_c has no value.`;
+  if (q === Infinity) {
+    const gone = r.species.filter((s, i) => s.nu < 0 && after.n[i] <= 0).map((s) => s.formula);
+    return `${lead} Straight after the change there is no ${gone.join(" or ")}, so Q_c can't be worked out: only the reverse reaction can run, until Q_c = K_c.`;
+  }
+  if (shift === "none") return `${lead} Straight after the change Q_c = K_c: the system is at equilibrium.`;
+  return `${lead} Straight after the change Q_c = ${sig(q)}, ${q < k1 ? "less" : "more"} than K_c = ${sig(k1)}, so ${reactionName(shift)} runs faster until Q_c = K_c.`;
 }
 
 const sig = (x: number) => formatSigFigs(x, 3);
@@ -120,7 +154,7 @@ function list(items: string[]): string {
 }
 
 /** What the concentration–time graph shows. */
-function concentrationSentence(r: ReactionData, change: Change, before: EqState, after: EqState, final: number[], shift: Shift): string {
+function concentrationSentence(r: ReactionData, change: Change, before: EqState, after: EqState, final: number[], shift: Shift, settled: boolean): string {
   const cB = before.n.map((x) => x / before.V);
   const cA = after.n.map((x) => x / after.V);
   const cF = final.map((x) => x / after.V);
@@ -131,7 +165,8 @@ function concentrationSentence(r: ReactionData, change: Change, before: EqState,
   const jumps = all.map((i) => ratio(cA[i], cB[i]));
   const out: string[] = [];
   if (jumps.every(same)) {
-    if (change.kind === "catalyst") out.push("No concentration jumps, and at equilibrium none of them changes: the lines stay flat.");
+    if (!settled && (change.kind === "catalyst" || shift === "none")) out.push("No concentration jumps.");
+    else if (change.kind === "catalyst") out.push("No concentration jumps, and at equilibrium none of them changes: the lines stay flat.");
     else out.push("No concentration jumps: the change acts through the rates, so the concentrations change gradually.");
   } else if (jumps.every((j) => Math.abs(j - jumps[0]) < 1e-6)) {
     const j = jumps[0];
@@ -147,15 +182,17 @@ function concentrationSentence(r: ReactionData, change: Change, before: EqState,
     out.push(`At once ${parts.join(" and ")}${drawn ? ": a vertical jump on the graph" : ""}.`);
   }
   if (shift === "none") {
-    if (change.kind !== "catalyst") out.push("Then they stay constant: there is no shift.");
+    if (!settled) out.push("Then they stay constant.");
+    else if (change.kind !== "catalyst") out.push("Then they stay constant: there is no shift.");
   } else {
     const rise = shown.filter((i) => cF[i] > cA[i] * 1.01).map(name);
     const fall = shown.filter((i) => cF[i] < cA[i] * 0.99).map(name);
     const parts: string[] = [];
     if (fall.length) parts.push(`${list(fall)} ${fall.length > 1 ? "fall" : "falls"}`);
     if (rise.length) parts.push(`${list(rise)} ${rise.length > 1 ? "rise" : "rises"}`);
-    if (parts.length) out.push(`Then ${parts.join(" and ")} gradually, until the lines level off at the new equilibrium.`);
-    if (change.kind === "add" || change.kind === "remove") {
+    if (parts.length) out.push(`Then ${parts.join(" and ")} gradually, until the lines level off at ${settled ? "the new equilibrium" : "equilibrium"}.`);
+    else if (!settled) out.push("Then they change only slightly, until the lines level off at equilibrium.");
+    if (settled && (change.kind === "add" || change.kind === "remove")) {
       const i = change.species;
       if (r.species[i].plotted) {
         const higher = cF[i] > cB[i];
@@ -167,7 +204,7 @@ function concentrationSentence(r: ReactionData, change: Change, before: EqState,
 }
 
 /** What the rate–time graph shows. */
-function rateSentence(r: ReactionData, change: Change, before: EqState, after: EqState, final: number[], shift: Shift): string {
+function rateSentence(r: ReactionData, change: Change, before: EqState, after: EqState, final: number[], shift: Shift, settled: boolean): string {
   const r0 = rates(r, before.n, before.V, rateConstants(r, before.T, before.catalyst));
   const kA = rateConstants(r, after.T, after.catalyst);
   const r1 = rates(r, after.n, after.V, kA);
@@ -175,20 +212,30 @@ function rateSentence(r: ReactionData, change: Change, before: EqState, after: E
   const jf = ratio(r1.rf, r0.rf);
   const jr = ratio(r1.rr, r0.rr);
   const out: string[] = [];
+  // Heat or a catalyst moves only one rate when the other reaction has nothing to react yet: that isn't a change of concentration.
+  const particles = !["heat", "cool", "catalyst"].includes(change.kind);
   const why = (up: boolean) =>
-    up ? " (more particles per unit volume: more effective collisions per unit time)" : " (fewer particles per unit volume: fewer effective collisions per unit time)";
+    !particles ? "" : up ? " (more particles per unit volume: more effective collisions per unit time)" : " (fewer particles per unit volume: fewer effective collisions per unit time)";
   if (same(jf) && same(jr)) out.push("Neither rate jumps.");
   else if (Math.abs(jf - jr) < 1e-6 * Math.max(jf, jr)) {
-    out.push(`Both rates ${jf > 1 ? "jump up" : "drop"} at once by the same factor and stay equal: the two lines stay together.`);
+    out.push(`Both rates ${jf > 1 ? "jump up" : "drop"} at once by the same factor${settled ? " and stay equal: the two lines stay together" : ""}.`);
   } else if (same(jr)) out.push(`The forward rate ${jf > 1 ? "jumps up" : "drops"} at once${why(jf > 1)}; the reverse rate doesn't jump.`);
   else if (same(jf)) out.push(`The reverse rate ${jr > 1 ? "jumps up" : "drops"} at once${why(jr > 1)}; the forward rate doesn't jump.`);
   else if (jf > 1 && jr > 1) out.push(`Both rates jump up at once, the ${jf > jr ? "forward" : "reverse"} rate more.`);
   else if (jf < 1 && jr < 1) out.push(`Both rates drop at once, the ${jf < jr ? "forward" : "reverse"} rate more.`);
   else out.push(`At once the ${jf > 1 ? "forward" : "reverse"} rate jumps up and the ${jf > 1 ? "reverse" : "forward"} rate drops.`);
-  if (change.kind === "heat" || change.kind === "cool") {
+  if ((change.kind === "heat" || change.kind === "cool") && !(r1.rf > 0 && r1.rr > 0)) {
+    if (r1.rf > 0 || r1.rr > 0) {
+      const [can, cannot] = r1.rf > 0 ? ["forward", "reverse"] : ["reverse", "forward"];
+      out.push(`A ${change.kind === "heat" ? "higher" : "lower"} temperature makes the ${can} reaction ${change.kind === "heat" ? "faster" : "slower"}: there is nothing for the ${cannot} reaction yet.`);
+    }
+  } else if (change.kind === "heat" || change.kind === "cool") {
     out.push(`A ${change.kind === "heat" ? "higher" : "lower"} temperature ${change.kind === "heat" ? "increases" : "decreases"} both rates: the endothermic reaction (here ${r.dH > 0 ? "the forward" : "the reverse"}) changes more.`);
   }
-  if (shift !== "none") {
+  if (shift !== "none" && !settled) {
+    const other = shift === "forward" ? "reverse" : "forward";
+    out.push(`Then the ${shift} rate decreases and the ${other} rate increases until they are equal, at equilibrium.`);
+  } else if (shift !== "none") {
     const eq = r2.rf;
     const vs = eq > r0.rf * (1 + 1e-3) ? "higher than" : eq < r0.rf * (1 - 1e-3) ? "lower than" : "the same as";
     const other = shift === "forward" ? "reverse" : "forward";
@@ -198,7 +245,7 @@ function rateSentence(r: ReactionData, change: Change, before: EqState, after: E
 }
 
 /** "darker at once, then gradually lighter": what an observer sees as the coloured species' concentration changes. */
-function intensity([more, less]: [string, string], cB: number, cA: number, cF: number): string {
+function intensity([more, less]: [string, string], cB: number, cA: number, cF: number, settled: boolean): string {
   const dir = (a: number, b: number, tol: number) => (a > b * (1 + tol) ? more : a < b * (1 - tol) ? less : "");
   const now = dir(cA, cB, 1e-6);
   const then = dir(cF, cA, 0.01);
@@ -206,18 +253,19 @@ function intensity([more, less]: [string, string], cB: number, cA: number, cF: n
   if (!now) return `gradually ${then}.`;
   if (!then) return `${now} at once, and stays so.`;
   const net = dir(cF, cB, 0.01);
+  if (!settled) return `${now} at once, then gradually ${then}${now === then ? " still" : ""}.`;
   return `${now} at once, then gradually ${then}: it ends ${net ? `${net} than` : "the same as"} at the start.`;
 }
 
 /** What can be seen happen, where a species is coloured. */
-function colourSentence(r: ReactionData, before: EqState, after: EqState, final: number[]): string | undefined {
+function colourSentence(r: ReactionData, before: EqState, after: EqState, final: number[], settled: boolean): string | undefined {
   const c = (s: EqState | number[], i: number) => (Array.isArray(s) ? s[i] / after.V : s.n[i] / s.V);
   if (r.id === "n2o4") {
-    const s = intensity(["darker", "lighter"], c(before, 1), c(after, 1), c(final, 1));
+    const s = intensity(["darker", "lighter"], c(before, 1), c(after, 1), c(final, 1), settled);
     return s ? `NO₂ is brown and N₂O₄ colourless: the gas turns ${s}` : undefined;
   }
   if (r.id === "hi") {
-    const s = intensity(["darker", "lighter"], c(before, 1), c(after, 1), c(final, 1));
+    const s = intensity(["darker", "lighter"], c(before, 1), c(after, 1), c(final, 1), settled);
     return s ? `Iodine vapour is purple: the purple turns ${s}` : undefined;
   }
   if (r.id === "cobalt") {
@@ -242,15 +290,16 @@ export interface Explanation {
 
 /** Everything a change does, from the state just before it to the state just after. */
 export function describeChange(r: ReactionData, change: Change, before: EqState, after: EqState): Explanation {
-  const shift = shiftAfter(r, change);
   const final = equilibrium(r, after.n, after.V, after.T);
+  const settled = wasSettled(r, before);
+  const shift = settled ? shiftAfter(r, change) : fasterAfter(r, after, final);
   return {
     shift,
-    principle: principle(r, change, shift),
-    kc: kcSentence(r, change, before, after, shift),
-    concentrations: concentrationSentence(r, change, before, after, final, shift),
-    rates: rateSentence(r, change, before, after, final, shift),
-    colour: colourSentence(r, before, after, final),
+    principle: settled ? principle(r, change, shift) : NOT_SETTLED,
+    kc: settled ? kcSentence(r, change, before, after, shift) : kcBefore(r, change, before, after, shift),
+    concentrations: concentrationSentence(r, change, before, after, final, shift, settled),
+    rates: rateSentence(r, change, before, after, final, shift, settled),
+    colour: colourSentence(r, before, after, final, settled),
   };
 }
 

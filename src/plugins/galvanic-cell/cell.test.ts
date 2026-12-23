@@ -59,6 +59,13 @@ describe("the half-cell table", () => {
   });
 });
 
+describe("E° as on the IEB data sheet", () => {
+  it("holds the sheet's value for every half-cell", () => {
+    const sheet = { mg: -2.37, al: -1.66, zn: -0.76, fe: -0.44, ni: -0.25, sn: -0.14, pb: -0.13, h: 0, cu: 0.34, fe3: 0.77, ag: 0.8 };
+    expect(Object.fromEntries(HALF_CELLS.map((c) => [c.id, c.E0]))).toEqual(sheet);
+  });
+});
+
 describe("the standard Zn / Cu cell", () => {
   const a = analyse(DEFAULT_STATE);
 
@@ -164,6 +171,62 @@ describe("the Nernst equation", () => {
     expect(a.E).toBeGreaterThan(0);
     expect(a.E0cell).toBeCloseTo(-0.01, 10);
     expect(talkingPoints(a, state).some((p) => /other way round/.test(p))).toBe(true);
+  });
+});
+
+describe("concentrations that turn a cell round", () => {
+  const state = withAmounts(cell("sn", "pb"), "right", { "Pb²⁺": 0.001 });
+  const text = talkingPoints(analyse(state), state).join(" ");
+
+  it("says which is reduced and oxidised without claiming the higher E° or the stronger agent", () => {
+    expect(text).toContain("Sn²⁺ is reduced at the Sn electrode: it is the cathode (+). Pb is oxidised at the Pb electrode: the anode (−). The concentrations decide this, not E° alone.");
+    expect(text).not.toContain("has the higher E°");
+    expect(text).not.toContain("stronger");
+  });
+});
+
+describe("concentration cells without a metal: the net equation shows what differs", () => {
+  const h = (left: Record<string, number>, right: Record<string, number>) => withAmounts(withAmounts(cell("h", "h"), "left", left), "right", right);
+  const fe = (left: Record<string, number>, right: Record<string, number>) => withAmounts(withAmounts(cell("fe3", "fe3"), "left", left), "right", right);
+
+  it("H₂ at two pressures: the gas goes from the high pressure to the low", () => {
+    const state = h({ "H₂": 10 }, { "H₂": 101 });
+    const a = analyse(state);
+    expect(overallText(a, state)).toBe("H₂(g, 101 kPa) → H₂(g, 10 kPa)");
+    // By hand: (8,31 × 298 / (2 × 96 500)) ln(101 / 10) = +0,0297 V, the 10 kPa side the cathode.
+    expect(a.cathodeSide).toBe("left");
+    expect(a.E).toBeCloseTo(0.0297, 4);
+  });
+
+  it("Fe²⁺ alone, H⁺ alone, and both at once", () => {
+    const state = fe({ "Fe²⁺": 1 }, { "Fe²⁺": 0.01 });
+    const a = analyse(state);
+    expect(overallText(a, state)).toBe("Fe²⁺(aq, 1 mol·dm⁻³) → Fe²⁺(aq, 0,01 mol·dm⁻³)");
+    // By hand: (8,31 × 298 / 96 500) ln 100 = +0,118 V, the dilute Fe²⁺ side the cathode.
+    expect(a.cathodeSide).toBe("right");
+    expect(a.E).toBeCloseTo(0.118, 3);
+    const acid = h({ "H⁺": 0.1 }, {});
+    expect(overallText(analyse(acid), acid)).toBe("2H⁺(aq, 1 mol·dm⁻³) → 2H⁺(aq, 0,1 mol·dm⁻³)");
+    const both = fe({ "Fe³⁺": 0.1, "Fe²⁺": 1 }, { "Fe³⁺": 1, "Fe²⁺": 0.5 });
+    expect(overallText(analyse(both), both)).toBe("Fe³⁺(aq, 1 mol·dm⁻³) + Fe²⁺(aq, 1 mol·dm⁻³) → Fe³⁺(aq, 0,1 mol·dm⁻³) + Fe²⁺(aq, 0,5 mol·dm⁻³)");
+    const gas = h({ "H⁺": 0.1, "H₂": 10 }, {});
+    expect(overallText(analyse(gas), gas).split(" → ").map((side) => side.match(/2H⁺|H₂/g))).toEqual([["2H⁺", "H₂"], ["2H⁺", "H₂"]]);
+  });
+
+  it("gives the reason that fits, and names the gas's pressure among what changes the EMF", () => {
+    const one = h({ "H₂": 10 }, {});
+    const text = talkingPoints(analyse(one), one).join(" ");
+    expect(text).toContain("The EMF comes only from the different concentrations (or pressures) in the two beakers: the cell runs the way that makes them equal.");
+    expect(text).not.toContain("more concentrated solution is the cathode");
+    expect(text).toContain("Only the concentrations, the pressure of the gas and the temperature change the EMF.");
+    // Both differ: the two pairs need not end up equal, only Q = 1.
+    const both = h({ "H⁺": 0.1, "H₂": 10 }, {});
+    expect(talkingPoints(analyse(both), both)[0]).toContain("in the two beakers: the cell runs until Q = 1.");
+    // A metal cell keeps its sentence, and a cell without a gas its own.
+    const cu = withAmounts(cell("cu", "cu"), "left", { "Cu²⁺": 0.01 });
+    const metal = talkingPoints(analyse(cu), cu).join(" ");
+    expect(metal).toContain("the more concentrated solution is the cathode and the dilute one the anode, until the two concentrations are equal.");
+    expect(metal).toContain("Only the concentrations and the temperature change the EMF.");
   });
 });
 
