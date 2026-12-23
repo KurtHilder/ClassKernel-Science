@@ -31,6 +31,7 @@ import {
   fileNameFor,
   fitsCell,
   halfCellById,
+  hydrogenSide,
   logCoefficient,
   overallText,
   oxidationText,
@@ -121,6 +122,8 @@ function TeacherAmount({ term, value, onChange }: { term: Term; value: number; o
 /** Teacher mode's line: what the cell is doing now, in the exam's words. */
 function cellLine(a: Analysis, state: CellState, running: boolean): string {
   if (!state.saltBridge) return "Without the salt bridge the circuit is not complete: charge builds up in each beaker, no current flows and the voltmeter reads 0 V.";
+  if (a.measuredOnly)
+    return `Hydrogen is the reference, so it is taken as the anode: the voltmeter reads ${voltsText(a.reading)}. Negative means that the reaction as written isn't spontaneous, and nothing flows here.`;
   if (a.flat) return "The EMF has fallen to 0 V: the reaction has reached equilibrium (Q = K) and the cell is flat.";
   if (a.polarityReversed)
     return `At these concentrations the cell runs the other way round from standard conditions: the Nernst correction is bigger than E°cell, so the ${a.cathode.electrode} electrode is now the cathode.`;
@@ -322,11 +325,11 @@ export default function GalvanicCell() {
     const q = questionMode;
     const volts = (v: number, d = 2) => big(voltsText(v, d).replace(" V", ""), "V");
     const readoutList: TeacherReadout[] = [
-      { id: "reading", label: state.load && state.saltBridge ? "Voltmeter: terminal pd" : "Voltmeter", value: q ? "?" : big(formatFixed(Math.max(0, a.reading), 2), "V") },
-      ...(state.load && state.saltBridge ? [{ id: "emf", label: "EMF (no load)", value: q ? "?" : big(formatFixed(Math.max(0, a.E), 2), "V") }] : []),
+      { id: "reading", label: state.load && state.saltBridge && !a.measuredOnly ? "Voltmeter: terminal pd" : "Voltmeter", value: q ? "?" : big(a.measuredOnly ? voltsText(a.reading).replace(" V", "") : formatFixed(Math.max(0, a.reading), 2), "V") },
+      ...(state.load && state.saltBridge && !a.measuredOnly ? [{ id: "emf", label: "EMF (no load)", value: q ? "?" : big(formatFixed(Math.max(0, a.E), 2), "V") }] : []),
       { id: "e0", label: "E°cell", value: q ? "?" : volts(a.E0cell) },
-      { id: "anode", label: "Anode (−)", value: q ? "?" : a.anode.electrode },
-      { id: "cathode", label: "Cathode (+)", value: q ? "?" : a.cathode.electrode },
+      { id: "anode", label: a.measuredOnly ? "Anode" : "Anode (−)", value: q ? "?" : a.anode.electrode },
+      { id: "cathode", label: a.measuredOnly ? "Cathode" : "Cathode (+)", value: q ? "?" : a.cathode.electrode },
       ...(state.load ? [{ id: "I", label: "Current", value: q ? "?" : big(formatSigFigs(a.current * 1000, 3), "mA") }] : []),
       { id: "T", label: "Temperature", value: big(formatNumber(state.temperature, 2), "K") },
     ];
@@ -378,6 +381,12 @@ export default function GalvanicCell() {
                 <Icon name="swap_horiz" size={18} /> Swap sides
               </button>
             </div>
+            {hydrogenSide(state) && (
+              <label className="sim-check">
+                <input type="checkbox" checked={state.reference} onChange={(e) => patch({ reference: e.target.checked })} />
+                Hydrogen electrode as the reference (IEB)
+              </label>
+            )}
             <TeacherSlider label="Temperature" unit="K" value={state.temperature} min={273} max={373} step={1} decimals={2} affects={["reading", "emf", "T"]} onChange={(v) => patch({ temperature: v })} />
             <label className="sim-check">
               <input type="checkbox" checked={state.saltBridge} onChange={(e) => patch({ saltBridge: e.target.checked })} />
@@ -488,6 +497,17 @@ export default function GalvanicCell() {
               <Icon name="swap_horiz" size={18} /> Swap sides
             </button>
           </div>
+          {hydrogenSide(state) && (
+            <>
+              <label className="gc-check">
+                <input type="checkbox" checked={state.reference} onChange={(e) => patch({ reference: e.target.checked })} />
+                Hydrogen electrode as the reference (IEB)
+              </label>
+              <p className="muted gc-note">
+                The hydrogen electrode is then always the anode, as when a standard electrode potential is measured: the reading is the other half-cell's E°, sign and all.
+              </p>
+            </>
+          )}
         </div>
 
         <div className="panel">
@@ -622,18 +642,18 @@ export default function GalvanicCell() {
                     <>Both half-cells are {a.cathode.label}: E° = {voltsText(a.cathode.E0)}. A concentration cell.</>
                   ) : (
                     <>
-                      {a.cathode.label}: E° = {voltsText(a.cathode.E0)} ({a.polarityReversed ? "lower, but reduced at the cathode at these concentrations" : "higher — reduced at the cathode"}).{" "}
-                      {a.anode.label}: E° = {voltsText(a.anode.E0)} ({a.polarityReversed ? "higher, but oxidised at the anode" : "lower — oxidised at the anode"}).
+                      {a.cathode.label}: E° = {voltsText(a.cathode.E0)} ({a.reference ? "taken as the cathode, because hydrogen is the reference" : a.polarityReversed ? "lower, but reduced at the cathode at these concentrations" : "higher — reduced at the cathode"}).{" "}
+                      {a.anode.label}: E° = {voltsText(a.anode.E0)} ({a.reference ? "the reference: taken as the anode" : a.polarityReversed ? "higher, but oxidised at the anode" : "lower — oxidised at the anode"}).
                     </>
                   )}
                 </dd>
                 <dt>Half-reactions</dt>
                 <dd>
                   <div>
-                    <span className="gc-role gc-anode">Anode (−), oxidation:</span> {oxidationText(a.anode, a.anodeFactor)}
+                    <span className="gc-role gc-anode">Anode{a.measuredOnly ? "" : " (−)"}, oxidation:</span> {oxidationText(a.anode, a.anodeFactor)}
                   </div>
                   <div>
-                    <span className="gc-role gc-cathode">Cathode (+), reduction:</span> {reductionText(a.cathode, a.cathodeFactor)}
+                    <span className="gc-role gc-cathode">Cathode{a.measuredOnly ? "" : " (+)"}, reduction:</span> {reductionText(a.cathode, a.cathodeFactor)}
                   </div>
                 </dd>
                 <dt>Net reaction</dt>
@@ -642,6 +662,7 @@ export default function GalvanicCell() {
                 <dd>
                   E°cell = E°cathode − E°anode = ({voltsText(a.cathode.E0)}) − ({voltsText(a.anode.E0)}) ={" "}
                   <strong>{voltsText(a.E0cell)}</strong>
+                  {a.reference && a.E0cell < 0 && <span className="gc-warn"> — negative: the reaction as written isn't spontaneous.</span>}
                   {a.polarityReversed && (
                     <span className="gc-warn">
                       {" "}
@@ -682,6 +703,8 @@ export default function GalvanicCell() {
                     <dd>
                       {!state.saltBridge ? (
                         <span className="muted">No salt bridge: no current flows, whatever the resistor.</span>
+                      ) : a.measuredOnly ? (
+                        <span className="muted">Measured against hydrogen, no current is drawn here: switch the reference off to connect the resistor.</span>
                       ) : (
                         <>
                           <div>

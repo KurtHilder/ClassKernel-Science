@@ -1162,6 +1162,9 @@ potentials and the **Nernst equation**, so it answers every "what happens to the
   works that out, so either can go on either side, and **Swap sides** mirrors the picture.
 - Under each is a slider and a box for every concentration (mol·dm⁻³, from 10⁻⁴ to 2) and, for hydrogen, the gas
   pressure (kPa). The same half-cell on both sides at different concentrations makes a **concentration cell**.
+- With a hydrogen electrode in one beaker, **Hydrogen electrode as the reference (IEB)** makes it the anode whatever
+  stands beside it, as when a standard electrode potential is measured: against zinc the voltmeter reads −0,76 V, and
+  the memo says that a negative reading means the reaction as written isn't spontaneous. Nothing flows then.
 
 **Conditions**
 
