@@ -12,10 +12,11 @@ import { enterFullscreen, restoreWindow } from "../../lib/teachingWindow";
 import Icon from "../../components/Icon";
 import Segmented from "../../components/Segmented";
 import { isNarrow, printCanvas, sizeCanvas } from "../shared/canvas";
+import { usePhone } from "../shared/usePhone";
 import { Memo, NumberField, Sub } from "../shared/SimControls";
 import TeacherMode, { TeacherReadout, TeacherSlider } from "../shared/TeacherMode";
 import { Mode, Outcome, REACTIONS, Reaction, SPECIES, drawnFor, drawnParticles, equationText, memo, molarMass, num, percentYield, react } from "./limiting";
-import { PIC_H, PIC_W, duration, frameAt } from "./scene";
+import { PIC_H, PIC_W, SMALL_SCENE_W, duration, frameAt } from "./scene";
 import { Bars, GRAPH_H, GRAPH_W, SMALL_H, SMALL_W, drawBars, drawScene } from "./drawing";
 import { MAX_COUNT, MAX_MOLES, MODES, TABS, Tab, amountsNow, current, useLimiting, wholeCounts } from "./limitingStore";
 import "../shared/sim-controls.css";
@@ -131,6 +132,8 @@ export default function LimitingReactants() {
   const graphRef = useRef<HTMLCanvasElement | null>(null);
   const classViewRef = useRef(classView);
   classViewRef.current = classView;
+  const phone = useRef(false);
+  phone.current = usePhone();
   const clock = useRef(0);
 
   // The run loop: the reaction's clock, and the picture redrawn (it jiggles).
@@ -164,9 +167,11 @@ export default function LimitingReactants() {
     const am = amountsNow(st.settings);
     const oo = react(rr, am, w);
     const d = w ? drawnParticles(am, oo) : drawnFor(rr, oo);
-    const fr = frameAt(rr, d, st.reactT);
+    const fr = frameAt(rr, d, st.reactT, phone.current);
     const look = { screen: true, question: st.options.question, clock: clock.current };
-    const scene = sceneRef.current && sizeCanvas(sceneRef.current, PIC_W, PIC_H, fit);
+    // A phone's scene is taller than the room teacher mode gives a picture: it is as wide as the screen there too.
+    const [sw, sh] = fr.stage ? [SMALL_SCENE_W, fr.stage.h] : [PIC_W, PIC_H];
+    const scene = sceneRef.current && sizeCanvas(sceneRef.current, sw, sh, fit && !fr.stage);
     if (scene) drawScene(scene, rr, d, fr, oo, st.settings.mode, st.reactT !== null, look);
     const small = fit || isNarrow(graphRef.current);
     const graph = graphRef.current && (small ? sizeCanvas(graphRef.current, SMALL_W, SMALL_H, fit) : sizeCanvas(graphRef.current, GRAPH_W, GRAPH_H, false));
@@ -375,7 +380,7 @@ export default function LimitingReactants() {
       (whole ? "Each drawn particle is one particle." : `Each drawn particle stands for ${num(drawn.unit)} mol, rounded; the numbers and the working use the exact amounts.`);
 
   const pictureLabel = rowing ? "Boats, rowers and oars, and the crews made from them" : `The particles in ${equationText(r, false).replace(/_/g, "")}`;
-  const picture = <canvas ref={sceneRef} className="sim-canvas sim-picture" role="img" aria-label={pictureLabel} />;
+  const picture = <canvas ref={sceneRef} className="sim-canvas sim-picture lr-picture" role="img" aria-label={pictureLabel} />;
   const graph = <canvas ref={graphRef} className="sim-canvas" role="img" aria-label="A bar chart of each amount before and after" />;
 
   if (classView) {

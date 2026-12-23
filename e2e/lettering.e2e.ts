@@ -17,6 +17,7 @@ const TOOLS: Array<[name: string, go: string, teacherMode: boolean, tabs?: strin
   ["Molecular Shape", "Stop turning", true, ["Build one"]], // its model turns as it opens
   ["Galvanic Cells", "Run the cell", true],
   ["Electrolytic Cells", "Switch on", true],
+  ["Limiting Reactants", "React", true, ["Rowing crews"]],
   ["Kinematic Graphs", "+ Stage", false],
   ["pH Curves", "+5,00", true],
 ];
