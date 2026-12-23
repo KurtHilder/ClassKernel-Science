@@ -107,12 +107,17 @@ one, *on a phone* in each `drawing.test.ts` and in `motion.test.ts`, *on a lapto
 `notes.test.ts`. If a sync touches those lines, keep them, and run those tests.
 
 In a window up to 600 pixels wide, these physics tools draw pictures laid out for a phone too: Circuits, Energy on a
-Track and Faraday's Law. The lines that do it are this site's: everything with `small`, `SMALL_`, `phone` or `PHONE_` in
-the drawing and the view of `circuit-builder/`, `energy-track/` and `induction/`, with a rule for 600 pixels in their
-`.css`; in `circuit-builder/`, `phone.ts`, `partNear` in `circuit.ts` and `seen` and `shape` in `CircuitBuilder.tsx`;
-`grabAt` and `fingerReach` in `energy-track/drawing.ts`; and `place` and `axes` in `induction/drawing.ts`. Their tests
-are *on a phone* in each `drawing.test.ts`, and `e2e/lettering.e2e.ts`. If a sync touches those lines, keep them, and
-run those tests.
+Track, DC Motor and Faraday's Law. The lines that do it are this site's: everything with `small`, `SMALL_`, `phone` or
+`PHONE_` in the drawing and the view of `circuit-builder/`, `energy-track/`, `motor/` and `induction/`, with a rule for
+600 pixels in their `.css`. So are these:
+
+- `circuit-builder/`: `phone.ts`, `partNear` in `circuit.ts`, and `seen` and `shape` in `CircuitBuilder.tsx`.
+- `energy-track/drawing.ts`: `grabAt` and `fingerReach`.
+- `motor/`: `halo`, `around` and `fromArrow` in `drawing.ts`, and `narrow` in `MotorView.tsx`.
+- `induction/drawing.ts`: `place` and `axes`.
+
+Their tests are *on a phone* in each `drawing.test.ts`, and `e2e/lettering.e2e.ts`. If a sync touches those lines, keep
+them, and run those tests.
 
 Plot Data reads "1 200", a true minus sign and "1,2E-3", outlines a reading that isn't a number, and tells one cell or
 one column copied from a spreadsheet from pairs of readings. The lines that do it are this site's: `parseReading`,

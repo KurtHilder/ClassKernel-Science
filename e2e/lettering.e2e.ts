@@ -11,6 +11,7 @@ const TOOLS: Array<[name: string, go: string, teacherMode: boolean, tabs?: strin
   ["Inclined Plane", "Run", true],
   ["Circuits", "Run", true],
   ["Energy on a Track", "Let go", true],
+  ["DC Motor", "Close the switch", true],
   ["Faraday's Law", "Push it in", true, ["Drop", "Mutual"]],
   ["Collisions", "Run", true],
   ["AC Generator", "Turn it", true],
