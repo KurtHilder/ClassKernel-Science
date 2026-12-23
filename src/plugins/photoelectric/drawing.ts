@@ -442,6 +442,7 @@ export function drawGraph(
     ctx.beginPath();
     ctx.arc(f.X(s.intensity), f.Y(yNow), 7, 0, Math.PI * 2);
     ctx.fill();
+    if (look.question) return;
     const note = !emitted
       ? "f < f₀: no electrons at any intensity"
       : isCurrent && uA(100) === 0
@@ -502,7 +503,7 @@ export function drawGraph(
     const colour = look.screen ? "#2e7d32" : INK;
     text(ctx, "Δf", (f.X(a) + f.X(b)) / 2, f.Y(v(a)) + 16, "center", 14, colour, "700");
     richText(ctx, "ΔE_{K(max)}", f.X(b) + 8, (f.Y(v(a)) + f.Y(v(b))) / 2, "left", 14, colour, "700");
-    const h = unit === "J" ? "gradient = h = 6,6 × 10⁻³⁴ J·s" : "gradient = h/e = 4,13 × 10⁻¹⁵ eV·s";
+    const h = look.question ? "gradient = ?" : unit === "J" ? "gradient = h = 6,6 × 10⁻³⁴ J·s" : "gradient = h/e = 4,13 × 10⁻¹⁵ eV·s";
     text(ctx, h, f.X(b) + 8, (f.Y(v(a)) + f.Y(v(b))) / 2 + 22, "left", 14, colour, "700");
   }
 
@@ -749,6 +750,7 @@ function drawSmallGraph(ctx: CanvasRenderingContext2D, kind: GraphKind, s: Param
     plot(ctx, f, isCurrent ? [[0, 0], [100, uA(100)]] : [[0, yNow], [100, yNow]], colour, 3);
     dot(ctx, f.X(s.intensity), f.Y(yNow), 7, colour);
     // Too long for one line of the small scene.
+    if (look.question) return;
     const note = !emitted
       ? ["f < f₀: no electrons", "at any intensity"]
       : isCurrent && uA(100) === 0
@@ -858,7 +860,7 @@ function drawSmallGraph(ctx: CanvasRenderingContext2D, kind: GraphKind, s: Param
     richText(ctx, [`${m.name}${numbers.length ? ":" : ""}`, ...numbers].join("  "), 48, keyY(i), "left", 15, m.colour, "700");
   });
   if (look.gradient) {
-    const h = unit === "J" ? "gradient = h = 6,6 × 10⁻³⁴ J·s" : "gradient = h/e = 4,13 × 10⁻¹⁵ eV·s";
+    const h = look.question ? "gradient = ?" : unit === "J" ? "gradient = h = 6,6 × 10⁻³⁴ J·s" : "gradient = h/e = 4,13 × 10⁻¹⁵ eV·s";
     text(ctx, h, 48, keyY(metals.length), "left", 15, green, "700");
   }
 }

@@ -338,3 +338,23 @@ describe("on a phone", () => {
     expect(levelAt(220, (smallLevelY(1, false) + smallLevelY(2, false)) / 2, false, true)).toBeNull();
   });
 });
+
+describe("Question mode on the graphs", () => {
+  const s = { frequency: frequencyOf(400), workFunction: 2.4, intensity: 60, battery: 0, metalName: "Sodium", compare: null };
+  const said = (kind: GraphKind, question: boolean, small: boolean, more: Partial<typeof s> = {}) =>
+    written((ctx) => drawGraph(ctx, kind, { ...s, ...more }, "J", { screen: true, values: true, extend: true, gradient: true, question, small }))
+      .map((l) => l.words)
+      .join(" ");
+
+  it.each([true, false])("hides the notes that answer the question (small: %s)", (small) => {
+    const tell = /electrons|depend|any intensity/;
+    for (const more of [{}, { battery: -6 }, { frequency: frequencyOf(700) }])
+      for (const kind of ["ek-i", "i-i"] as const) {
+        expect(said(kind, false, small, more)).toMatch(tell);
+        expect(said(kind, true, small, more)).not.toMatch(tell);
+      }
+    expect(said("ek-f", false, small)).toContain("gradient = h = 6,6");
+    expect(said("ek-f", true, small)).toContain("gradient = ?");
+    expect(said("ek-f", true, small)).not.toContain("6,6");
+  });
+});

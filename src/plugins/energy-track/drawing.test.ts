@@ -213,3 +213,22 @@ describe("on a laptop", () => {
     expect(grabAt(heights, { x: pointX(1), h: heights[1] }, x, y - 30, true, false, 900)).toEqual({ kind: "cart" });
   });
 });
+
+describe("Question mode on the energy bars", () => {
+  it.each([true, false])("draws no hidden bar and no line at the starting energy (small: %s)", (small) => {
+    for (const grade of ["g10", "g12"] as const) {
+      const p: TrackParams = { ...DEFAULT_PARAMS, grade, friction: 0.05 };
+      const track = makeTrack(p.heights);
+      const run = { ...startRun(p, track), x: 5 };
+      const picture = (question: boolean) => written((ctx) => drawGraph(ctx, { kind: "bars", p, track, run }, { ...look, question, small, values: true }, small));
+      const [asked, shown] = [picture(true), picture(false)];
+      const words = (q: Label[]) => q.map((l) => l.words);
+      expect(words(shown).join(" ")).toContain("at the start: ");
+      expect(words(asked).join(" ")).not.toContain("at the start: ");
+      expect(words(asked).filter((w) => w === "?")).toHaveLength(grade === "g12" ? 3 : 2);
+      expect(words(asked).filter((w) => / J$/.test(w))).toHaveLength(1);
+      // Every "?" stands at the foot of the graph, at one height, whatever the energies are.
+      expect(new Set(asked.filter((l) => l.words === "?").map((l) => l.corners[0][1])).size).toBe(1);
+    }
+  });
+});

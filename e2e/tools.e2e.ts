@@ -1776,6 +1776,13 @@ test.describe("circuit builder", () => {
     await page.getByRole("button", { name: "Run", exact: true }).click();
     await expect(page.locator(".cb-warnings")).toContainText("has blown");
     await expect(page.locator(".cb-memo")).toContainText("blown");
+    // Question mode hides the warning too, until the readings are shown again.
+    const question = page.getByLabel(/^Question mode/);
+    await question.check();
+    await expect(page.locator(".cb-warnings")).toHaveCount(0);
+    await expect(page.locator(".cb-memo")).toContainText("the readings and any warnings are hidden");
+    await question.uncheck();
+    await expect(page.locator(".cb-warnings")).toContainText("has blown");
     // Open S3 again: the fuse stays blown until it is replaced.
     await toBuild(page);
     await tap(page, 14, 12);
