@@ -4,7 +4,7 @@
 // and the 300 dpi PNG.
 
 import { formatFixed, formatNumber } from "../numbers";
-import { INK, arrowHead, line, richText, text } from "../shared/canvas";
+import { FONT, INK, arrowHead, line, richText, subscriptRuns, text } from "../shared/canvas";
 import { drawAxes, frame, plot } from "../shared/graph";
 import {
   BlockReading,
@@ -29,10 +29,18 @@ export const GRAPH_W = 1000;
 export const GRAPH_H = 400;
 export const SMALL_W = 420;
 export const SMALL_H = 330;
+/** On a phone each picture has a narrower, taller scene of its own, so that its writing is big enough to read. */
+export const SMALL_APP_W = 450;
+export const SMALL_APP_H = { flat: 570, block: 562, fibre: 700, prism: 432 } as const;
+/** The graph on a phone: narrower than teacher mode's on a laptop. */
+export const SMALL_GRAPH_W = 390;
+export const SMALL_GRAPH_H = 320;
 
 export interface Look {
   screen: boolean;
   question: boolean;
+  /** On a phone: drawn in the small scene (the graph: in its small box). */
+  small?: boolean;
 }
 
 const C = { ray: "#e53935", normal: "#78909c", dim: "#5f6b76", arc: "#8a6d1f", now: "#d1ad53", fit: "#2e7d32", point: "#323276", tir: "#6a1b9a" };
@@ -71,6 +79,8 @@ function arc(ctx: CanvasRenderingContext2D, c: Pt, from: number, to: number, r: 
   ctx.beginPath();
   ctx.arc(c[0], c[1], r, Math.min(from, to), Math.max(from, to));
   ctx.stroke();
+  // On a phone the angle's name goes where besideArc says, its value where it stands still.
+  if (look.small) return;
   // The label beside the arc, on its side of the normal, so it never straddles the normal.
   const mid = (from + to) / 2;
   const cx = Math.cos(mid);
@@ -98,10 +108,49 @@ function rayBox(ctx: CanvasRenderingContext2D, p: Pt, a: number, look: Look) {
   ctx.strokeStyle = INK;
   ctx.lineWidth = 1.6;
   ctx.beginPath();
-  ctx.roundRect(-58, -14, 58, 28, 4);
+  const long = look.small ? 38 : 58;
+  ctx.roundRect(-long, -14, long, 28, 4);
   ctx.fill();
   ctx.stroke();
   ctx.restore();
+}
+
+// ---------- on a phone: the angles' names move with their arcs, and nothing else does ----------
+
+/**
+ * The middle of an angle's name (w and h: half its width and height): between the normal and the ray, just outside the
+ * arc of radius r at c, or further out where the two are closer together. Where that would be further than `most`, the
+ * name goes beside the ray instead, `along` it from c, outside the angle. So it moves with the ray, and jumps only from
+ * the one place to the other. Directions are in canvas radians; `beam` is half the width of what is on the ray: its
+ * arrowhead, or a ray box.
+ */
+export function besideArc(c: Pt, normal: number, ray: number, r: number, w: number, h: number, most: number, { beam = 7, along = r } = {}): Pt {
+  /** How far the name's middle stays from a line in this direction. */
+  const off = (a: number) => w * Math.abs(Math.sin(a)) + h * Math.abs(Math.cos(a)) + 5;
+  const mid = (normal + ray) / 2;
+  const out = Math.max(r + 5 + w * Math.abs(Math.cos(mid)) + h * Math.abs(Math.sin(mid)), Math.max(off(normal), off(ray) + beam) / Math.sin(Math.abs(ray - normal) / 2));
+  if (out <= most) return [c[0] + out * Math.cos(mid), c[1] + out * Math.sin(mid)];
+  const side = Math.sign(ray - normal) * (off(ray) + beam);
+  return [c[0] + along * Math.cos(ray) - side * Math.sin(ray), c[1] + along * Math.sin(ray) + side * Math.cos(ray)];
+}
+
+/** How wide richText draws these words. */
+const widthOf = (ctx: CanvasRenderingContext2D, s: string, size: number, weight: string) =>
+  subscriptRuns(s).reduce((w, [t, sub]) => {
+    ctx.font = `${weight} ${sub ? Math.round(size * 0.7) : size}px ${FONT}`;
+    return w + ctx.measureText(t).width;
+  }, 0);
+
+/** Words wrapped to a width, one line under the other from y; returns the next line's y. */
+function wrapped(ctx: CanvasRenderingContext2D, words: string, x: number, y: number, max: number, size: number, colour: string, weight = "400"): number {
+  const lines: string[] = [];
+  for (const word of words.split(" ")) {
+    const longer = lines.length ? `${lines[lines.length - 1]} ${word}` : word;
+    if (lines.length && widthOf(ctx, longer, size, weight) <= max) lines[lines.length - 1] = longer;
+    else lines.push(word);
+  }
+  lines.forEach((l, k) => richText(ctx, l, x, y + k * size * 1.3, "left", size, colour, weight));
+  return y + lines.length * size * 1.3;
 }
 
 export function drawScene(ctx: CanvasRenderingContext2D, p: RefractionParams, look: Look) {
@@ -114,35 +163,42 @@ export function drawScene(ctx: CanvasRenderingContext2D, p: RefractionParams, lo
 // ---------- a boundary ----------
 
 export const FLAT_O: Pt = [500, 300];
+export const SMALL_FLAT_O: Pt = [225, 300];
 
 function drawFlat(ctx: CanvasRenderingContext2D, p: RefractionParams, look: Look) {
   const scr = look.screen;
   const q = look.question;
   const m1 = mediumById(p.top);
   const m2 = mediumById(p.bottom);
-  const O = FLAT_O;
+  const small = look.small;
+  const O = small ? SMALL_FLAT_O : FLAT_O;
+  const [W, H] = small ? [SMALL_APP_W, SMALL_APP_H.flat] : [APP_W, APP_H];
   ctx.fillStyle = scr ? TINT[m1.id] : "#fff";
-  ctx.fillRect(0, 0, APP_W, O[1]);
+  ctx.fillRect(0, 0, W, O[1]);
   ctx.fillStyle = scr ? TINT[m2.id] : "#f0f0f0";
-  ctx.fillRect(0, O[1], APP_W, APP_H - O[1]);
+  ctx.fillRect(0, O[1], W, H - O[1]);
   ctx.strokeStyle = INK;
   ctx.lineWidth = 2;
-  line(ctx, 0, O[1], APP_W, O[1]);
-  richText(ctx, `${m1.name}, n_1 = ${formatFixed(m1.n, 2)}`, 24, 34, "left", 18, INK, "700");
-  richText(ctx, `${m2.name}, n_2 = ${formatFixed(m2.n, 2)}`, 24, APP_H - 30, "left", 18, INK, "700");
+  line(ctx, 0, O[1], W, O[1]);
+  const names = [`${m1.name}, n_1 = ${formatFixed(m1.n, 2)}`, `${m2.name}, n_2 = ${formatFixed(m2.n, 2)}`];
+  if (small) names.forEach((s, k) => richText(ctx, s, 12, k ? H - 18 : 24, "left", 17, INK, "700"));
+  else names.forEach((s, k) => richText(ctx, s, 24, k ? APP_H - 30 : 34, "left", 18, INK, "700"));
 
-  dashed(ctx, [O[0], 50], [O[0], APP_H - 50], look);
-  text(ctx, "normal", O[0] + 8, 60, "left", 14, scr ? C.dim : INK);
+  dashed(ctx, [O[0], small ? 76 : 50], [O[0], small ? O[1] + 185 : APP_H - 50], look);
+  text(ctx, "normal", O[0] + 8, small ? 84 : 60, "left", 14, scr ? C.dim : INK);
 
   const t1 = p.angle;
   const t2 = snell(m1.n, m2.n, t1);
   const c = criticalAngle(m1.n, m2.n);
-  const L = 270;
+  const L = small ? 150 : 270;
   const S: Pt = [O[0] - L * Math.sin(rad(t1)), O[1] - L * Math.cos(rad(t1))];
   // The critical angle's ray, faint, so the class sees how close it is.
   if (c !== null && !q) {
-    dashed(ctx, [O[0] - L * Math.sin(rad(c)), O[1] - L * Math.cos(rad(c))], O, look, C.tir);
-    richText(ctx, `θ_c = ${a1(c)}`, O[0] - (L + 14) * Math.sin(rad(c)), O[1] - (L + 14) * Math.cos(rad(c)), "right", 15, scr ? C.tir : INK, "700");
+    // On a phone it runs on past the ray box, to its name.
+    const out = small ? L + 42 : L;
+    dashed(ctx, [O[0] - out * Math.sin(rad(c)), O[1] - out * Math.cos(rad(c))], O, look, C.tir);
+    if (small) richText(ctx, "θ_c", O[0] - (out + 18) * Math.sin(rad(c)), O[1] - (out + 18) * Math.cos(rad(c)), "center", 16, C.tir, "700");
+    else richText(ctx, `θ_c = ${a1(c)}`, O[0] - (L + 14) * Math.sin(rad(c)), O[1] - (L + 14) * Math.cos(rad(c)), "right", 15, scr ? C.tir : INK, "700");
   }
   rayBox(ctx, S, Math.atan2(O[1] - S[1], O[0] - S[0]), look);
   ray(ctx, S, O, look);
@@ -157,6 +213,26 @@ function drawFlat(ctx: CanvasRenderingContext2D, p: RefractionParams, look: Look
   if (t1 > 0.5) arc(ctx, O, up - rad(t1), up, 64, `θ_1 = ${a1(t1)}`, look);
   if (t1 > 0.5 && reflects) arc(ctx, O, up, up + rad(t1), 50, "θ_r", look, C.dim);
   if (t2 !== null && t2 > 0.5) arc(ctx, O, down - rad(t2), down, 64, q ? "θ_2 = ?" : `θ_2 = ${a1(t2)}`, look);
+  if (small) {
+    // The values stand still, each in the row of its medium; the names move with their arcs.
+    richText(ctx, `θ_1 = ${a1(t1)}`, 344, 24, "left", 17, C.arc, "700");
+    if (t2 !== null) richText(ctx, q ? "θ_2 = ?" : `θ_2 = ${a1(t2)}`, 344, H - 18, "left", 17, C.arc, "700");
+    if (t1 > 0.5) {
+      const [x, y] = besideArc(O, up, up - rad(t1), 64, 9, 8, 125);
+      // On the medium's own colour, so that the critical angle's line stops short of it.
+      ctx.fillStyle = TINT[m1.id];
+      ctx.fillRect(x - 13, y - 12, 26, 24);
+      richText(ctx, "θ_1", x, y, "center", 16, C.arc, "700");
+      if (reflects) richText(ctx, "θ_r", ...besideArc(O, up, up + rad(t1), 50, 9, 8, 125), "center", 16, C.dim, "700");
+    }
+    if (t2 !== null && t2 > 0.5) richText(ctx, "θ_2", ...besideArc(O, down, down - rad(t2), 64, 9, 8, 125), "center", 16, C.arc, "700");
+    text(ctx, "Drag the ray box to aim the ray", 12, 50, "left", 14, C.dim);
+    if (q) return;
+    if (c !== null) richText(ctx, `θ_c = ${a1(c)}`, 344, 50, "left", 17, C.tir, "700");
+    if (t2 === null) text(ctx, "Total internal reflection", W / 2, H - 54, "center", 18, C.tir, "700");
+    else if (c !== null && Math.abs(t1 - c) < 0.6) text(ctx, `Close to the critical angle, ${a1(c)}`, W / 2, H - 54, "center", 17, C.tir, "700");
+    return;
+  }
   if (!q) {
     if (t2 === null) text(ctx, "Total internal reflection", APP_W - 24, O[1] + 40, "right", 20, scr ? C.tir : INK, "700");
     else if (c !== null && Math.abs(t1 - c) < 0.6) text(ctx, `Close to the critical angle, ${a1(c)}`, APP_W - 24, O[1] + 84, "right", 18, scr ? C.tir : INK, "700");
@@ -168,14 +244,17 @@ function drawFlat(ctx: CanvasRenderingContext2D, p: RefractionParams, look: Look
 
 export const BLOCK_O: Pt = [500, 280];
 const BLOCK_R = 200;
+export const SMALL_BLOCK_O: Pt = [225, 250];
 
 function drawBlock(ctx: CanvasRenderingContext2D, p: RefractionParams, look: Look) {
   const scr = look.screen;
   const q = look.question;
-  const O = BLOCK_O;
+  const small = look.small;
+  const O = small ? SMALL_BLOCK_O : BLOCK_O;
+  const R0 = small ? 130 : BLOCK_R;
   const n = p.blockN;
   // The protractor, round the block's centre.
-  const P = 236;
+  const P = small ? 180 : 236;
   ctx.strokeStyle = scr ? "#b0bec5" : "#888";
   ctx.lineWidth = 1;
   ctx.beginPath();
@@ -188,25 +267,31 @@ function drawBlock(ctx: CanvasRenderingContext2D, p: RefractionParams, look: Loo
     line(ctx, O[0] + x * r1, O[1] + y * r1, O[0] + x * P, O[1] + y * P);
     if (a % 30 === 0) {
       const fromNormal = a <= 90 ? a : a <= 270 ? Math.abs(180 - a) : 360 - a;
-      text(ctx, `${fromNormal}°`, O[0] + x * (P + 16), O[1] + y * (P + 16), "center", 12, scr ? C.dim : INK);
+      text(ctx, `${fromNormal}°`, O[0] + x * (P + (small ? 19 : 16)), O[1] + y * (P + (small ? 19 : 16)), "center", small ? 14 : 12, scr ? C.dim : INK);
     }
   }
   // The block: a semicircle, its flat face along the top.
   ctx.beginPath();
-  ctx.moveTo(O[0] - BLOCK_R, O[1]);
-  ctx.arc(O[0], O[1], BLOCK_R, Math.PI, 0, true);
+  ctx.moveTo(O[0] - R0, O[1]);
+  ctx.arc(O[0], O[1], R0, Math.PI, 0, true);
   ctx.closePath();
   ctx.fillStyle = scr ? "rgba(178, 223, 219, 0.55)" : "#f2f2f2";
   ctx.fill();
   ctx.strokeStyle = INK;
   ctx.lineWidth = 2;
   ctx.stroke();
-  richText(ctx, `block, n = ${formatFixed(n, 2)}`, O[0] - BLOCK_R * 0.5, O[1] + 40, "center", 16, INK, "700");
-  text(ctx, "air", 24, 34, "left", 18, INK, "700");
+  if (small) {
+    text(ctx, "air", 12, 24, "left", 17, INK, "700");
+    text(ctx, `block, n = ${formatFixed(n, 2)}`, 12, 486, "left", 17, INK, "700");
+  } else {
+    richText(ctx, `block, n = ${formatFixed(n, 2)}`, O[0] - BLOCK_R * 0.5, O[1] + 40, "center", 16, INK, "700");
+    text(ctx, "air", 24, 34, "left", 18, INK, "700");
+  }
   dashed(ctx, [O[0], O[1] - P], [O[0], O[1] + P], look);
 
   // The ray box sits inside the protractor's ring; the rays run out to it.
-  const L = 170;
+  const L = small ? 120 : 170;
+  const RA = small ? 56 : 70;
   const OUT = P - 14;
   const up = -Math.PI / 2;
   const down = Math.PI / 2;
@@ -220,36 +305,59 @@ function drawBlock(ctx: CanvasRenderingContext2D, p: RefractionParams, look: Loo
     ray(ctx, S, O, look);
     ray(ctx, O, [O[0] + OUT * Math.sin(rad(air!)), O[1] - OUT * Math.cos(rad(air!))], look, Math.max(0.18, reflectance(1, n, air!)));
     ray(ctx, O, [O[0] + OUT * Math.sin(rad(glass)), O[1] + OUT * Math.cos(rad(glass))], look);
-    if (air! > 0.5) arc(ctx, O, up - rad(air!), up, 70, `θ_{air} = ${a1(air!)}`, look);
-    if (glass > 0.5) arc(ctx, O, down - rad(glass), down, 70, q ? "θ_{glass} = ?" : `θ_{glass} = ${a1(glass)}`, look);
+    if (air! > 0.5) arc(ctx, O, up - rad(air!), up, RA, `θ_{air} = ${a1(air!)}`, look);
+    if (glass > 0.5) arc(ctx, O, down - rad(glass), down, RA, q ? "θ_{glass} = ?" : `θ_{glass} = ${a1(glass)}`, look);
   } else {
     // In through the curved side, aimed at the centre: it meets the flat face from inside.
     // The ray box just outside the curved side.
-    const S: Pt = [O[0] - (BLOCK_R + 8) * Math.sin(rad(glass)), O[1] + (BLOCK_R + 8) * Math.cos(rad(glass))];
+    const S: Pt = [O[0] - (R0 + (small ? 4 : 8)) * Math.sin(rad(glass)), O[1] + (R0 + (small ? 4 : 8)) * Math.cos(rad(glass))];
     rayBox(ctx, S, Math.atan2(O[1] - S[1], O[0] - S[0]), look);
     ray(ctx, S, O, look);
     const R = reflectance(n, 1, glass);
     ray(ctx, O, [O[0] + OUT * Math.sin(rad(glass)), O[1] + OUT * Math.cos(rad(glass))], look, Math.max(0.18, R));
     if (air !== null) ray(ctx, O, [O[0] + OUT * Math.sin(rad(air)), O[1] - OUT * Math.cos(rad(air))], look, Math.max(0.25, 1 - R));
-    if (glass > 0.5) arc(ctx, O, down, down + rad(glass), 70, `θ_{glass} = ${a1(glass)}`, look);
-    if (air !== null && air > 0.5) arc(ctx, O, up, up + rad(air), 70, q ? "θ_{air} = ?" : `θ_{air} = ${a1(air)}`, look);
-    if (!q) {
+    if (glass > 0.5) arc(ctx, O, down, down + rad(glass), RA, `θ_{glass} = ${a1(glass)}`, look);
+    if (air !== null && air > 0.5) arc(ctx, O, up, up + rad(air), RA, q ? "θ_{air} = ?" : `θ_{air} = ${a1(air)}`, look);
+    if (!q && !small) {
       const c = criticalAngle(n, 1)!;
       if (air === null) text(ctx, "Total internal reflection", APP_W - 24, 34, "right", 20, scr ? C.tir : INK, "700");
       richText(ctx, `θ_c = ${a1(c)}`, APP_W - 24, 64, "right", 16, scr ? C.tir : INK, "700");
     }
   }
-  text(ctx, p.way === "flat" ? "The light enters the flat face" : "The light enters the curved side, aimed at the centre", 24, APP_H - 24, "left", 14, scr ? C.dim : INK);
+  const way = p.way === "flat" ? "The light enters the flat face" : "The light enters the curved side, aimed at the centre";
+  if (!small) return text(ctx, way, 24, APP_H - 24, "left", 14, scr ? C.dim : INK);
+  // The values stand still, each in the row of what it is an angle in; the names move with their arcs.
+  const turn = p.way === "flat" ? -1 : 1;
+  if (air !== null) richText(ctx, q && p.way === "curved" ? "θ_{air} = ?" : `θ_{air} = ${a1(air)}`, 330, 24, "left", 17, C.arc, "700");
+  richText(ctx, q && p.way === "flat" ? "θ_{glass} = ?" : `θ_{glass} = ${a1(glass)}`, 330, 486, "left", 17, C.arc, "700");
+  if (air !== null && air > 0.5) richText(ctx, "θ_{air}", ...besideArc(O, up, up + turn * rad(air), RA, 12, 8, 100), "center", 16, C.arc, "700");
+  if (glass > 0.5) richText(ctx, "θ_{glass}", ...besideArc(O, down, down + turn * rad(glass), RA, 20, 8, 104), "center", 16, C.arc, "700");
+  if (!q && p.way === "curved") {
+    richText(ctx, `θ_c = ${a1(criticalAngle(n, 1)!)}`, 330, 512, "left", 17, C.tir, "700");
+    if (air === null) text(ctx, "Total internal reflection", 12, 512, "left", 17, C.tir, "700");
+  }
+  text(ctx, way, 12, 542, "left", 15, C.dim);
 }
 
 // ---------- the optical fibre ----------
 
 const FIBRE = { left: 130, right: 940, axis: 300, core: 52, cladding: 84 };
+/** On a phone the fibre stands upright, light going up it: the laptop's, shrunk to 480 long, so the light bounces as there. */
+const SMALL_FIBRE = { left: 0, right: 480, axis: 0, core: 30.8, cladding: 49.8 };
+/** Where its entry is in the small scene. */
+export const SMALL_ENTRY: Pt = [225, 540];
 
 function drawFibre(ctx: CanvasRenderingContext2D, p: RefractionParams, look: Look) {
   const scr = look.screen;
   const q = look.question;
-  const F = FIBRE;
+  const small = look.small;
+  const F = small ? SMALL_FIBRE : FIBRE;
+  // On a phone the fibre is drawn as if lying down, then stood up; its writing comes after.
+  if (small) {
+    ctx.save();
+    ctx.translate(...SMALL_ENTRY);
+    ctx.rotate(-Math.PI / 2);
+  }
   const f = fibreOf(p.entry, p.core, p.cladding);
   ctx.fillStyle = scr ? "#e0f2f1" : "#f6f6f6";
   ctx.fillRect(F.left, F.axis - F.cladding, F.right - F.left, F.cladding * 2);
@@ -260,18 +368,22 @@ function drawFibre(ctx: CanvasRenderingContext2D, p: RefractionParams, look: Loo
   ctx.strokeRect(F.left, F.axis - F.cladding, F.right - F.left, F.cladding * 2);
   ctx.strokeRect(F.left, F.axis - F.core, F.right - F.left, F.core * 2);
   // The labels outside the fibre, clear of the zigzag.
-  richText(ctx, `core: n = ${formatFixed(p.core, 2)}`, F.right, F.axis + F.cladding + 24, "right", 15, INK, "700");
-  richText(ctx, `cladding: n = ${formatFixed(p.cladding, 2)}`, F.right, F.axis + F.cladding + 46, "right", 15, INK);
-  text(ctx, "air", 24, 34, "left", 18, INK, "700");
-  dashed(ctx, [40, F.axis], [F.left - 6, F.axis], look);
+  const names = [`core: n = ${formatFixed(p.core, 2)}`, `cladding: n = ${formatFixed(p.cladding, 2)}`];
+  if (!small) {
+    richText(ctx, names[0], F.right, F.axis + F.cladding + 24, "right", 15, INK, "700");
+    richText(ctx, names[1], F.right, F.axis + F.cladding + 46, "right", 15, INK);
+    text(ctx, "air", 24, 34, "left", 18, INK, "700");
+  }
+  dashed(ctx, [small ? -110 : 40, F.axis], [F.left - 6, F.axis], look);
 
   // In through the end, from below the axis, at the entry angle.
   const E: Pt = [F.left, F.axis];
-  const S: Pt = [E[0] - 150 * Math.cos(rad(p.entry)), E[1] + 150 * Math.sin(rad(p.entry))];
+  const reach = small ? 70 : 150;
+  const S: Pt = [E[0] - reach * Math.cos(rad(p.entry)), E[1] + reach * Math.sin(rad(p.entry))];
   rayBox(ctx, S, Math.atan2(E[1] - S[1], E[0] - S[0]), look);
   ray(ctx, S, E, look);
   if (p.entry > 0.5) arc(ctx, E, -rad(p.entry) + Math.PI, Math.PI, 44, "", look, C.arc, false);
-  richText(ctx, `${a1(p.entry)}`, E[0] - 70, E[1] + 22, "right", 15, scr ? C.arc : INK, "700");
+  if (!small) richText(ctx, `${a1(p.entry)}`, E[0] - 70, E[1] + 22, "right", 15, scr ? C.arc : INK, "700");
 
   // Inside: a zigzag between the walls, or out through the first wall.
   const b = rad(f.inside);
@@ -327,12 +439,32 @@ function drawFibre(ctx: CanvasRenderingContext2D, p: RefractionParams, look: Loo
     const nrm = up ? Math.PI / 2 : -Math.PI / 2;
     const back = up ? Math.PI - b : b - Math.PI;
     arc(ctx, firstHit, Math.min(nrm, back), Math.max(nrm, back), 30, "", look, C.arc, false);
-    richText(ctx, `θ = ${a1(f.wall)}`, firstHit[0] + 12, up ? F.axis - F.cladding - 18 : F.axis + F.cladding + 18, "left", 16, scr ? C.arc : INK, "700");
+    if (!small) richText(ctx, `θ = ${a1(f.wall)}`, firstHit[0] + 12, up ? F.axis - F.cladding - 18 : F.axis + F.cladding + 18, "left", 16, scr ? C.arc : INK, "700");
+  }
+  if (small) {
+    ctx.restore();
+    const right = SMALL_ENTRY[0] + F.cladding + 12;
+    richText(ctx, names[0], right, 96, "left", 15, INK, "700");
+    richText(ctx, names[1], right, 118, "left", 15, INK);
+    text(ctx, "air", SMALL_APP_W - 12, SMALL_APP_H.fibre - 24, "right", 17, INK, "700");
+    // At the end of the normal where the light first meets the wall (always the left-hand one).
+    if (firstHit) richText(ctx, `θ = ${a1(f.wall)}`, SMALL_ENTRY[0] - F.core - 46, SMALL_ENTRY[1] - firstHit[0], "right", 16, C.arc, "700");
+    // The entry angle: beside the ray box, and from about 45° between the normal and the ray.
+    const [x, y] = besideArc(SMALL_ENTRY, Math.PI / 2, Math.PI / 2 - rad(Math.max(0.01, p.entry)), 44, 15, 8, 90, { beam: 12, along: 70 });
+    text(ctx, a1(p.entry), x, y, "center", 16, C.arc, "700");
   }
   if (!q) {
     const verdict = p.entry === 0 ? "The light goes straight along the axis and never meets the wall" : f.critical === null ? "The cladding isn't optically less dense than the core: the light leaks out" : f.trapped ? "θ > θ_c: total internal reflection, so the light stays in" : "θ < θ_c: the light refracts out of the core and is lost";
-    richText(ctx, verdict, APP_W / 2, 470, "center", 19, scr ? (f.trapped || p.entry === 0 ? C.fit : C.tir) : INK, "700");
-    if (f.critical !== null) richText(ctx, `θ_c = ${a1(f.critical)}; light entering at up to ${a1(f.acceptance)} is kept in`, APP_W / 2, 504, "center", 15, scr ? C.dim : INK);
+    const colour = scr ? (f.trapped || p.entry === 0 ? C.fit : C.tir) : INK;
+    const kept = f.critical === null ? "" : `θ_c = ${a1(f.critical)}; light entering at up to ${a1(f.acceptance)} is kept in`;
+    if (small) {
+      // Beside the ray box, which only ever leans to the right.
+      const y = wrapped(ctx, verdict, 12, 574, 190, 15, colour, "700");
+      if (kept) wrapped(ctx, kept, 12, y + 6, 190, 15, C.dim);
+    } else {
+      richText(ctx, verdict, APP_W / 2, 470, "center", 19, colour, "700");
+      if (kept) richText(ctx, kept, APP_W / 2, 504, "center", 15, scr ? C.dim : INK);
+    }
   }
 }
 
@@ -351,6 +483,10 @@ export function prismRay(i: number): { start: Pt; dir: Pt; hit: Pt } {
   const dir: Pt = [inward[0] * Math.cos(rad(i)) + inward[1] * Math.sin(rad(i)), -inward[0] * Math.sin(rad(i)) + inward[1] * Math.cos(rad(i))];
   return { start: [hit[0] - dir[0] * 290, hit[1] - dir[1] * 290], dir, hit };
 }
+
+/** The small scene's prism: the laptop's, shrunk to this much, with this point of it at the small scene's (0, 70). */
+const SMALL_PRISM = { scale: 0.63, x: 150, y: 40, down: 70, card: 750 };
+const shrunk = ([x, y]: Pt): Pt => [(x - SMALL_PRISM.x) * SMALL_PRISM.scale, (y - SMALL_PRISM.y) * SMALL_PRISM.scale + SMALL_PRISM.down];
 
 export function prismColours(p: RefractionParams) {
   return p.light === "white" ? COLOURS : COLOURS.filter((c) => c.name === p.light);
@@ -377,9 +513,17 @@ export function prismDrawnTir(p: RefractionParams): number {
 function drawPrism(ctx: CanvasRenderingContext2D, p: RefractionParams, look: Look) {
   const scr = look.screen;
   const q = look.question;
+  const small = look.small;
   if (scr) {
     ctx.fillStyle = "#1c2230";
-    ctx.fillRect(0, 0, APP_W, APP_H);
+    ctx.fillRect(0, 0, small ? SMALL_APP_W : APP_W, small ? SMALL_APP_H.prism : APP_H);
+  }
+  // On a phone the same picture, the same angles, shrunk, with the card nearer and the writing added after.
+  const k = small ? SMALL_PRISM.scale : 1;
+  if (small) {
+    ctx.save();
+    ctx.translate(-SMALL_PRISM.x * k, SMALL_PRISM.down - SMALL_PRISM.y * k);
+    ctx.scale(k, k);
   }
   const fg = scr ? "#e8eaf0" : INK;
   ctx.beginPath();
@@ -388,11 +532,13 @@ function drawPrism(ctx: CanvasRenderingContext2D, p: RefractionParams, look: Loo
   ctx.fillStyle = scr ? "rgba(178, 223, 219, 0.22)" : "#f2f2f2";
   ctx.fill();
   ctx.strokeStyle = fg;
-  ctx.lineWidth = 2;
+  ctx.lineWidth = 2 / k;
   ctx.stroke();
-  text(ctx, "glass prism, 60°", PRISM[0][0], PRISM[2][1] + 26, "center", 15, fg, "700");
+  if (!small) text(ctx, "glass prism, 60°", PRISM[0][0], PRISM[2][1] + 26, "center", 15, fg, "700");
 
-  const { start, dir, hit } = prismRay(p.incidence);
+  const prism = prismRay(p.incidence);
+  const { dir, hit } = prism;
+  const start: Pt = small ? [hit[0] - dir[0] * 140, hit[1] - dir[1] * 140] : prism.start;
   // The normal at the left face, and the angle of incidence.
   const nOut: Pt = [-Math.cos(rad(30)), -Math.sin(rad(30))];
   dashed(ctx, [hit[0] + nOut[0] * 110, hit[1] + nOut[1] * 110], [hit[0] - nOut[0] * 80, hit[1] - nOut[1] * 80], look, scr ? "#90a4ae" : INK);
@@ -403,13 +549,14 @@ function drawPrism(ctx: CanvasRenderingContext2D, p: RefractionParams, look: Loo
   while (gap > Math.PI) gap -= 2 * Math.PI;
   while (gap <= -Math.PI) gap += 2 * Math.PI;
   const from = gap > 0 ? na : na + gap;
-  arc(ctx, hit, from, from + Math.abs(gap), 56, `i = ${a1(p.incidence)}`, look, scr ? "#ffd54f" : INK, false);
+  const iColour = scr ? "#ffd54f" : INK;
+  arc(ctx, hit, from, from + Math.abs(gap), 56, `i = ${a1(p.incidence)}`, look, iColour, false);
 
   rayBox(ctx, start, Math.atan2(dir[1], dir[0]), { ...look, screen: false });
   const white = p.light === "white";
-  ray(ctx, start, hit, look, 1, white ? "#ffffff" : COLOURS.find((c) => c.name === p.light)!.screen);
+  ray(ctx, start, hit, look, 1, white ? "#ffffff" : COLOURS.find((c) => c.name === p.light)!.screen, 3.4 / k);
   // Where the colours land: a white card on the right.
-  const card = { x: 930, top: 300, bottom: 590 };
+  const card = { x: small ? SMALL_PRISM.card : 930, top: small ? 150 : 300, bottom: 590 };
   ctx.fillStyle = scr ? "#f5f5f5" : "#fff";
   ctx.fillRect(card.x, card.top, 14, card.bottom - card.top);
   ctx.strokeStyle = fg;
@@ -421,16 +568,38 @@ function drawPrism(ctx: CanvasRenderingContext2D, p: RefractionParams, look: Loo
     const path = traceThrough(PRISM, prismIndex(c.nm, p.spread ? 4 : 1), start, dir);
     tirSeen ||= path.tir;
     const pts = path.points.slice(1);
-    for (let k = 0; k + 1 < pts.length; k++) ray(ctx, pts[k], pts[k + 1], look, 0.9, c.screen, 2.4);
+    for (let k = 0; k + 1 < pts.length; k++) ray(ctx, pts[k], pts[k + 1], look, 0.9, c.screen, small ? 3 : 2.4);
     if (path.out) {
       const last = pts[pts.length - 1];
       // On to the card, or off the picture.
       const tCard = path.out[0] > 1e-6 ? (card.x - last[0]) / path.out[0] : Infinity;
       const yCard = last[1] + path.out[1] * tCard;
       const reach = Number.isFinite(tCard) && yCard >= card.top && yCard <= card.bottom ? tCard : 700;
-      ray(ctx, last, [last[0] + path.out[0] * reach, last[1] + path.out[1] * reach], look, 0.95, c.screen, 2.6);
+      ray(ctx, last, [last[0] + path.out[0] * reach, last[1] + path.out[1] * reach], look, 0.95, c.screen, small ? 3.2 : 2.6);
       if (reach === tCard) ends.push({ name: c.name, y: yCard });
     }
+  }
+  const spreadNote = "The colours' spread is drawn 4 times bigger than it really is";
+  const tirNote = "Some light is totally internally reflected inside the prism";
+  if (small) {
+    ctx.restore();
+    if (p.spread) wrapped(ctx, spreadNote, 12, 18, SMALL_APP_W - 24, 14, "#b0bec5");
+    if (tirSeen && !q) wrapped(ctx, tirNote, 12, 44, SMALL_APP_W - 24, 15, "#ce93d8", "700");
+    // Over the corner it is the angle of: no light goes there.
+    const [apexX, apexY] = shrunk(PRISM[0]);
+    text(ctx, "glass prism, 60°", apexX, apexY - 20, "center", 15, fg, "700");
+    text(ctx, `i = ${a1(p.incidence)}`, ...besideArc(shrunk(hit), na, na - rad(p.incidence), 56 * k, 26, 8, 85, { along: 52 }), "center", 16, iColour, "700");
+    if (ends.length > 1 && !q) {
+      // Right of the card, where no ray goes; pushed apart when the colours land close together.
+      const [first, last] = [ends[0], ends[ends.length - 1]];
+      const [x, y1] = shrunk([card.x + 20, first.y]);
+      const y2 = shrunk([card.x, last.y])[1];
+      const apart = Math.max(0, 18 - Math.abs(y2 - y1)) / 2;
+      const up = y1 <= y2 ? 1 : -1;
+      text(ctx, first.name, x, y1 - up * apart, "left", 15, fg, "700");
+      text(ctx, last.name, x, y2 + up * apart, "left", 15, fg, "700");
+    }
+    return;
   }
   if (ends.length > 1 && !q) {
     const first = ends[0];
@@ -438,8 +607,8 @@ function drawPrism(ctx: CanvasRenderingContext2D, p: RefractionParams, look: Loo
     text(ctx, first.name, card.x - 8, first.y + (first.y < lastEnd.y ? -12 : 12), "right", 14, fg, "700");
     text(ctx, lastEnd.name, card.x - 8, lastEnd.y + (lastEnd.y > first.y ? 12 : -12), "right", 14, fg, "700");
   }
-  if (p.spread) text(ctx, "The colours' spread is drawn 4 times bigger than it really is", 24, APP_H - 24, "left", 14, scr ? "#b0bec5" : INK);
-  if (tirSeen && !q) text(ctx, "Some light is totally internally reflected inside the prism", 24, 34, "left", 16, scr ? "#ce93d8" : INK, "700");
+  if (p.spread) text(ctx, spreadNote, 24, APP_H - 24, "left", 14, scr ? "#b0bec5" : INK);
+  if (tirSeen && !q) text(ctx, tirNote, 24, 34, "left", 16, scr ? "#ce93d8" : INK, "700");
 }
 
 // ---------- the graphs ----------
@@ -458,13 +627,15 @@ export function graphTitle(d: { p: RefractionParams; o: RefractionOptions }): st
 }
 
 export function drawGraph(ctx: CanvasRenderingContext2D, d: GraphData, look: Look & { values: boolean }, small = false) {
-  const [W, H] = small ? [SMALL_W, SMALL_H] : [GRAPH_W, GRAPH_H];
+  const phone = !!look.small;
+  const [W, H] = phone ? [SMALL_GRAPH_W, SMALL_GRAPH_H] : small ? [SMALL_W, SMALL_H] : [GRAPH_W, GRAPH_H];
   const scr = look.screen;
   const q = look.question;
   const p = d.p;
   const left = small ? 62 : 90;
   const right = W - (small ? 30 : 60);
-  const top = small ? 34 : 46;
+  // On a phone a note about the graph stands above its axes' names.
+  const top = phone ? 48 : small ? 34 : 46;
   const bottom = H - (small ? 50 : 62);
   const col = (c: string) => (scr ? c : INK);
   const dot = (x: number, y: number) => {
@@ -475,6 +646,13 @@ export function drawGraph(ctx: CanvasRenderingContext2D, d: GraphData, look: Loo
     ctx.strokeStyle = INK;
     ctx.lineWidth = 1.2;
     ctx.stroke();
+  };
+  /** A note on a phone's graph: its own white ground, clear of the grid. */
+  const note = (words: string, x: number, y: number, size: number, colour: string, weight = "400") => {
+    const w = widthOf(ctx, words, size, weight);
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(x - w - 3, y - size * 0.7, w + 6, size * 1.45);
+    richText(ctx, words, x, y, "right", size, colour, weight);
   };
   const cross = (x: number, y: number) => {
     ctx.strokeStyle = col(C.point);
@@ -507,7 +685,9 @@ export function drawGraph(ctx: CanvasRenderingContext2D, d: GraphData, look: Loo
       ctx.fillRect(x, top, right - x, bottom - top);
       if (!q) {
         dashed(ctx, [x, top], [x, bottom], look, C.tir);
-        richText(ctx, `θ_c = ${a1(c)}: beyond it, TIR`, x + 6, top + 14, "left", small ? 12 : 14, col(C.tir), "700");
+        const words = `θ_c = ${a1(c)}: beyond it, TIR`;
+        if (phone) note(words, W - 6, 15, 13, col(C.tir), "700");
+        else richText(ctx, words, x + 6, top + 14, "left", small ? 12 : 14, col(C.tir), "700");
       }
     }
     const t2 = snell(n1, n2, p.angle);
@@ -523,12 +703,16 @@ export function drawGraph(ctx: CanvasRenderingContext2D, d: GraphData, look: Loo
     if (g !== null && !q) {
       const xEnd = Math.min(0.8, 1 / g);
       plot(ctx, f, [[0, 0], [xEnd, g * xEnd]], col(C.fit), 2.4);
-      richText(ctx, `gradient = n = ${formatNumber(g, 2)}`, f.X(xEnd * 0.55), f.Y(g * xEnd * 0.55) - 22, "right", small ? 13 : 16, col(C.fit), "700");
+      const words = `gradient = n = ${formatNumber(g, 2)}`;
+      // On a phone under the line, where neither it nor the readings go.
+      if (phone) note(words, right - 4, bottom - 30, 14, col(C.fit), "700");
+      else richText(ctx, words, f.X(xEnd * 0.55), f.Y(g * xEnd * 0.55) - 22, "right", small ? 13 : 16, col(C.fit), "700");
     }
     for (const r of d.readings) cross(f.X(Math.sin(rad(r.glass))), f.Y(Math.sin(rad(r.air))));
     const a = blockAngles(p.way, p.blockN, p.blockAngle);
     if (a.air !== null) dot(f.X(Math.sin(rad(a.glass))), f.Y(Math.sin(rad(a.air))));
-    if (!d.readings.length) text(ctx, "Record readings to plot them", (left + right) / 2, top + 24, "center", small ? 14 : 18, scr ? C.dim : INK);
+    if (!d.readings.length && phone) note("Record readings to plot them", right - 4, bottom - 30, 14, scr ? C.dim : INK);
+    else if (!d.readings.length) text(ctx, "Record readings to plot them", (left + right) / 2, top + 24, "center", small ? 14 : 18, scr ? C.dim : INK);
     return;
   }
 
@@ -541,11 +725,17 @@ export function drawGraph(ctx: CanvasRenderingContext2D, d: GraphData, look: Loo
       ctx.fillStyle = scr ? "rgba(46, 125, 50, 0.08)" : "rgba(0,0,0,0.05)";
       ctx.fillRect(left, top, right - left, y - top);
       dashed(ctx, [left, y], [right, y], look, C.tir);
-      richText(ctx, `θ_c = ${a1(fs.critical)}: above it, kept in by TIR`, right, y - 12, "right", small ? 12 : 14, col(C.tir), "700");
+      const words = `θ_c = ${a1(fs.critical)}: above it, kept in by TIR`;
+      if (phone) note(words, W - 6, 15, 13, col(C.tir), "700");
+      else richText(ctx, words, right, y - 12, "right", small ? 12 : 14, col(C.tir), "700");
       if (fs.acceptance < 80) {
         const x = f.X(fs.acceptance);
         dashed(ctx, [x, top], [x, bottom], look, C.dim);
-        text(ctx, `acceptance ${a1(fs.acceptance)}`, x + 6, bottom - 14, "left", small ? 11 : 13, scr ? C.dim : INK);
+        const words = `acceptance ${a1(fs.acceptance)}`;
+        const w = phone ? widthOf(ctx, words, 13, "400") : 0;
+        // Right of its line, or left of it where there is no room on the right.
+        if (phone) note(words, x + 8 + w < right ? x + 8 + w : x - 8, bottom - 16, 13, scr ? C.dim : INK);
+        else text(ctx, words, x + 6, bottom - 14, "left", small ? 11 : 13, scr ? C.dim : INK);
       }
     }
     const curve: Array<[number, number]> = [];
@@ -578,4 +768,30 @@ export function drawGraph(ctx: CanvasRenderingContext2D, d: GraphData, look: Loo
 export function angleFrom(o: Pt, x: number, y: number): number | null {
   if (y >= o[1] - 4) return null;
   return Math.max(0, Math.min(89, Math.round((Math.atan2(Math.abs(o[0] - x), o[1] - y) * 180) / Math.PI)));
+}
+
+/**
+ * The angle a finger or the mouse asks for at (fx, fy), shares of the width and
+ * height of the picture on the screen: the laptop's scene, or the phone's.
+ */
+export function aimAt(p: { setup: "flat" | "block"; way: RefractionParams["way"] }, small: boolean, fx: number, fy: number): number | null {
+  const x = fx * (small ? SMALL_APP_W : APP_W);
+  const y = fy * (small ? SMALL_APP_H[p.setup] : APP_H);
+  if (p.setup === "flat") return angleFrom(small ? SMALL_FLAT_O : FLAT_O, x, y);
+  // The ray box is above the block (flat face first) or below it (curved side first).
+  const o = small ? SMALL_BLOCK_O : BLOCK_O;
+  return angleFrom(o, x, p.way === "flat" ? y : 2 * o[1] - y);
+}
+
+/**
+ * On a phone, whether a finger that comes down at (fx, fy) takes hold of the ray: within a fingertip of it or its box.
+ * Anywhere else on the picture, which is most of the screen there, it scrolls the page; close to where the ray hits as
+ * well, where the smallest move would swing it right round.
+ */
+export function onRay(p: Pick<RefractionParams, "setup" | "way" | "angle" | "blockAngle">, fx: number, fy: number): boolean {
+  if (p.setup !== "flat" && p.setup !== "block") return false;
+  const [o, a] = p.setup === "flat" ? [SMALL_FLAT_O, rad(p.angle)] : [SMALL_BLOCK_O, rad(p.blockAngle)];
+  const left = o[0] - fx * SMALL_APP_W;
+  const off = (o[1] - fy * SMALL_APP_H[p.setup]) * (p.setup === "block" && p.way !== "flat" ? -1 : 1);
+  return left * Math.sin(a) + off * Math.cos(a) > 70 && Math.abs(left * Math.cos(a) - off * Math.sin(a)) < 44;
 }

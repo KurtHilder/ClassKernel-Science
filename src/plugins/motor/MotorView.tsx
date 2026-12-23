@@ -16,11 +16,12 @@ import Segmented from "../../components/Segmented";
 import { isNarrow, printCanvas, sizeCanvas } from "../shared/canvas";
 import { Memo, NumberField } from "../shared/SimControls";
 import { useRedraw } from "../shared/useRedraw";
+import { usePhone } from "../shared/usePhone";
 import TeacherMode, { TeacherReadout, TeacherSlider } from "../shared/TeacherMode";
 import TimeControls, { useStepKeys } from "../shared/TimeControls";
 import { stepTime } from "../shared/timeSteps";
 import { KEEP, MotorState, SLOWS, Sample, backEmf, current, memo, motorNow, motorTorque, rpm, run, sampleIndex, sampleOf, sideForce, startState, stateAt, turnedDeg, clockwise } from "./motor";
-import { APP_H, APP_W, GRAPH_H, GRAPH_W, GraphData, Look, SMALL_H, SMALL_W, drawGraph, drawMotor } from "./drawing";
+import { APP_H, APP_W, GRAPH_H, GRAPH_W, GraphData, Look, SMALL_APP_W, SMALL_H, SMALL_W, drawGraph, drawMotor, smallHeight } from "./drawing";
 import { GRAPHS, GraphKind, HandRule, useMotor } from "./motorStore";
 import "../shared/sim-controls.css";
 import "./motor.css";
@@ -74,6 +75,9 @@ export default function MotorView() {
   const redraw = useRedraw(sceneRef, graphRef);
   const classViewRef = useRef(classView);
   classViewRef.current = classView;
+  const phone = usePhone();
+  const phoneRef = useRef(phone);
+  phoneRef.current = phone;
   const sim = useRef<MotorState>(startState());
   /** The run so far (the last KEEP seconds of it), a sample every half millisecond, to draw the graphs and to step back through. */
   const samples = useRef<Sample[]>([]);
@@ -208,8 +212,10 @@ export default function MotorView() {
     const st = useMotor.getState();
     const fit = classViewRef.current;
     const look = lookOf(true);
-    const scene = sceneRef.current && sizeCanvas(sceneRef.current, APP_W, APP_H, fit);
-    if (scene) drawMotor(scene, st.params, sim.current.theta, sim.current.omega, st.on, look);
+    // On a phone: a narrower scene, with bigger writing.
+    const narrow = phoneRef.current;
+    const scene = sceneRef.current && (narrow ? sizeCanvas(sceneRef.current, SMALL_APP_W, smallHeight(look), fit) : sizeCanvas(sceneRef.current, APP_W, APP_H, fit));
+    if (scene) drawMotor(scene, st.params, sim.current.theta, sim.current.omega, st.on, { ...look, small: narrow });
     const small = fit || isNarrow(graphRef.current);
     const graph = graphRef.current && (small ? sizeCanvas(graphRef.current, SMALL_W, SMALL_H, fit) : sizeCanvas(graphRef.current, GRAPH_W, GRAPH_H, false));
     if (graph) drawGraph(graph, graphData(), { ...look, values: st.options.values }, small);
@@ -343,7 +349,7 @@ export default function MotorView() {
     </>
   );
 
-  const picture = <canvas ref={sceneRef} className="sim-canvas sim-picture" role="img" aria-label="A DC motor: a coil between the poles of a magnet, a split-ring commutator, brushes, a switch, an ammeter and a battery, and the coil seen along its axis" />;
+  const picture = <canvas ref={sceneRef} className={`sim-canvas sim-picture dm-picture${o.hand && !q ? " dm-hand" : ""}`} role="img" aria-label="A DC motor: a coil between the poles of a magnet, a split-ring commutator, brushes, a switch, an ammeter and a battery, and the coil seen along its axis" />;
   const graph = <canvas ref={graphRef} className="sim-canvas" role="img" aria-label={GRAPHS.find((g) => g.id === o.graph)!.name + " graph"} />;
 
   if (classView) {

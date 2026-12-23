@@ -18,6 +18,26 @@ describe("a continuous wave", () => {
     expect(displacementAt(s2, P, 1)).toBeCloseTo(displacementAt(s2, P, 5), 6);
   });
 
+  it("counts the whole waves sent, also when the frequency changes half-way", () => {
+    const waves = (s: ReturnType<typeof startState>) => s.sent + s.phase / (2 * Math.PI);
+    const s = startState();
+    expect(waves(s)).toBe(0);
+    let before = 0;
+    // 0,5 Hz for 8 s, then 2 Hz for 3 s, a frame at a time: 4 waves and 6 more, never one lost or counted twice.
+    for (const [f, frames] of [[0.5, 480], [2, 180]])
+      for (let k = 0; k < frames; k++) {
+        step(s, { ...P, f }, 1 / 60);
+        expect(waves(s) - before).toBeCloseTo(f / 60, 9);
+        expect(Number.isInteger(s.sent)).toBe(true);
+        before = waves(s);
+      }
+    expect(waves(s)).toBeCloseTo(10, 6);
+    // All of it in one step.
+    const far = startState();
+    step(far, P, 27);
+    expect(waves(far)).toBeCloseTo(13.5, 9);
+  });
+
   it("puts crests a wavelength apart, and troughs halfway between", () => {
     const s = run(P, 8);
     const { high, low } = features(s, P);

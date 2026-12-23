@@ -7,3 +7,9 @@
 .et-ask li { margin-bottom: 8px; }
 .et-ask details { margin-top: 2px; color: var(--text-dim); }
 .et-ask summary { cursor: pointer; font-size: 12px; }
+/* On a phone the stage is short: the track goes across the whole screen, at its small scene's shape (drawing.ts),
+   and the view scrolls. */
+@media (max-width: 600px) {
+  .tm-side .tm-stage:has(.et-scene) { height: auto; min-height: auto; }
+  .tm-side .tm-stage > .tm-picture-box:has(.et-scene) { flex: none; aspect-ratio: 440 / 402; }
+}

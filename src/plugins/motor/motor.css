@@ -10,3 +10,9 @@
 .dm-ask summary { cursor: pointer; font-size: 12px; }
 .dm-slow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 4px 0 8px; }
 .dm-slow .seg { flex-wrap: wrap; }
+/* A phone held upright: the motor's small scene (drawing.ts) across the screen, and the view scrolls. */
+@media (max-width: 600px) {
+  .tm-side .tm-stage:has(.dm-picture) { height: auto; min-height: auto; }
+  .tm-side .tm-stage:has(.dm-picture) > .tm-picture-box { flex: none; aspect-ratio: 480 / 936; }
+  .tm-side .tm-stage:has(.dm-hand) > .tm-picture-box { aspect-ratio: 480 / 1231; }
+}

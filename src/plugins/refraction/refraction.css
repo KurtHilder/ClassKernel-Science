@@ -18,3 +18,11 @@
 .rf-ask summary { cursor: pointer; font-size: 12px; }
 /* Teacher mode's panel is narrow: the four set-ups wrap onto two rows. */
 .rf-setups .seg { flex-wrap: wrap; }
+/* A phone held upright: each set-up's small scene (drawing.ts) across the screen, and the view scrolls. */
+@media (max-width: 600px) {
+  .tm-side .tm-stage:has(.sim-picture[class*="rf-"]) { height: auto; min-height: auto; }
+  .tm-side .tm-stage:has(.rf-flat) > .tm-picture-box { flex: none; aspect-ratio: 450 / 570; }
+  .tm-side .tm-stage:has(.rf-block) > .tm-picture-box { flex: none; aspect-ratio: 450 / 562; }
+  .tm-side .tm-stage:has(.rf-fibre) > .tm-picture-box { flex: none; aspect-ratio: 450 / 700; }
+  .tm-side .tm-stage:has(.rf-prism) > .tm-picture-box { flex: none; aspect-ratio: 450 / 432; }
+}

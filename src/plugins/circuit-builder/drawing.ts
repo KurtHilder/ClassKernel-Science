@@ -24,6 +24,7 @@ import {
   labelRuns,
   terminals,
 } from "./circuit";
+import { Box, Placed, Words, boxAt, layOut } from "./phone";
 import { PartReading, RATED_TEMP, ROOM, SHORT_CURRENT, Solution, meterValue } from "./solve";
 
 /** Scene units per grid step. */
@@ -63,6 +64,12 @@ export interface Look {
   looseEnds?: Pt[];
   /** The current, as moving dots. */
   flow?: { phase: Map<string, number>; electrons: boolean } | null;
+  /**
+   * On a phone: the writing is a set size on the screen and finds its own
+   * places (phone.ts). `unit` is the scene units in one pixel, `frame` the part
+   * of the scene on the screen.
+   */
+  small?: { unit: number; frame: { x: number; y: number; w: number; h: number } };
 }
 
 /** The extent of everything drawn, for cropping the saved picture. */
@@ -200,10 +207,10 @@ function drawText(
   text: string,
   x: number,
   y: number,
-  opts: { align: CanvasTextAlign; baseline: "top" | "middle" | "bottom"; size?: number; subs?: boolean; weight?: string; colour?: string; box?: Bounds },
+  opts: { align: CanvasTextAlign; baseline: "top" | "middle" | "bottom"; size?: number; subSize?: number; subs?: boolean; weight?: string; colour?: string; box?: Bounds },
 ): number {
   const size = opts.size ?? LABEL_SIZE;
-  const sub = Math.round(size * 0.68);
+  const sub = opts.subSize ?? Math.round(size * 0.68);
   const runs = opts.subs === false ? ([[text, false]] as Array<[string, boolean]>) : labelRuns(text);
   const weight = opts.weight ?? "400";
   const fontFor = (isSub: boolean) => `${weight} ${isSub ? sub : size}px ${FONT}`;
@@ -316,8 +323,9 @@ function drawSymbol(ctx: CanvasRenderingContext2D, p: Part, ink: string, reading
     }
     case "ammeter":
     case "voltmeter": {
-      leads(18);
-      circle(ctx, 0, 0, 18, PAPER);
+      const radius = look.small ? phoneMeter(ctx, p, look.small.unit).radius : 18;
+      leads(radius);
+      circle(ctx, 0, 0, radius, PAPER);
       break; // the letter goes on upright, after the frame is restored
     }
     case "cell": {
@@ -445,6 +453,19 @@ function drawReadout(ctx: CanvasRenderingContext2D, p: Part, text: string, look:
 
 // ---------- the whole circuit ----------
 
+/** How far a lamp's or an LED's glow reaches from its middle, at a brightness (1 is full). */
+export const glowRadius = (led: boolean, strength: number) => (led ? 12 + 26 * Math.sqrt(strength) : 18 + 34 * Math.sqrt(strength));
+
+const SELECTED_FILL = "rgba(21, 101, 192, 0.12)";
+
+/** The tinted frame round the selected part. */
+function selectionBox(ctx: CanvasRenderingContext2D, p: Part, look: Look): Box {
+  const h = isHorizontal(p.rot);
+  const meter = look.small && (p.type === "ammeter" || p.type === "voltmeter");
+  const half = (meter ? phoneMeter(ctx, p, look.small!.unit).radius : halfHeight(p.type)) + 8;
+  return boxAt(p.x * G, p.y * G, h ? 2 * G - 8 : 2 * half, h ? 2 * half : 2 * G - 8);
+}
+
 /** Where the dots are along one straight run of current (scene units), for a phase. */
 function dotsAlong(ctx: CanvasRenderingContext2D, a: { x: number; y: number }, b: { x: number; y: number }, phase: number, spacing: number) {
   const len = Math.hypot(b.x - a.x, b.y - a.y);
@@ -491,7 +512,7 @@ export function drawCircuit(ctx: CanvasRenderingContext2D, c: Circuit, solution:
       if (g < 0.005) continue;
       const strength = Math.min(1.5, g);
       const led = p.type === "led";
-      const radius = led ? 12 + 26 * Math.sqrt(strength) : 18 + 34 * Math.sqrt(strength);
+      const radius = glowRadius(led, strength);
       const [r, gr, b] = led ? LED_RGB[p.colour] : [255, 214, 51];
       const halo = ctx.createRadialGradient(p.x * G, p.y * G, led ? 6 : 10, p.x * G, p.y * G, radius);
       halo.addColorStop(0, `rgba(${r}, ${gr}, ${b}, ${(0.8 * Math.min(1, g)).toFixed(3)})`);
@@ -517,13 +538,12 @@ export function drawCircuit(ctx: CanvasRenderingContext2D, c: Circuit, solution:
   if (look.screen && look.selectedPart) {
     const p = c.parts.find((q) => q.id === look.selectedPart);
     if (p) {
-      const h = isHorizontal(p.rot);
-      const half = halfHeight(p.type) + 8;
-      ctx.fillStyle = "rgba(21, 101, 192, 0.12)";
+      const b = selectionBox(ctx, p, look);
+      ctx.fillStyle = SELECTED_FILL;
       ctx.strokeStyle = "rgba(21, 101, 192, 0.8)";
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.roundRect(p.x * G - (h ? G - 4 : half), p.y * G - (h ? half : G - 4), h ? 2 * G - 8 : 2 * half, h ? 2 * half : 2 * G - 8, 8);
+      ctx.roundRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0, 8);
       ctx.fill();
       ctx.stroke();
     }
@@ -594,7 +614,8 @@ export function drawCircuit(ctx: CanvasRenderingContext2D, c: Circuit, solution:
   }
 
   // Readouts last, so nothing covers them.
-  if (look.readings !== "none" && solution) {
+  if (look.small) drawPhoneWriting(ctx, c, solution, look);
+  else if (look.readings !== "none" && solution) {
     for (const p of c.parts) {
       if (p.type !== "ammeter" && p.type !== "voltmeter") continue;
       const unit = p.type === "ammeter" ? "A" : "V";
@@ -618,6 +639,14 @@ function drawPart(ctx: CanvasRenderingContext2D, p: Part, reading: PartReading |
   box?.add(p.x * G, p.y * G, half + 2);
 
   const s = sides(p);
+  if (look.small) {
+    // Only the meter's letter here: the rest is placed once everything is drawn.
+    if (p.type === "ammeter" || p.type === "voltmeter") {
+      const { letter, size, subSize } = phoneMeter(ctx, p, look.small.unit);
+      drawText(ctx, letter, p.x * G, p.y * G, { align: "center", baseline: "middle", size, subSize, colour: ink });
+    }
+    return;
+  }
   if (p.type === "ammeter" || p.type === "voltmeter") {
     const letter = p.label || (p.type === "ammeter" ? "A" : "V");
     drawText(ctx, letter, p.x * G, p.y * G, { align: "center", baseline: "middle", size: letter.length > 2 ? 14 : 18, colour: ink });
@@ -628,6 +657,230 @@ function drawPart(ctx: CanvasRenderingContext2D, p: Part, reading: PartReading |
     const v = valueText(p, nonOhmic);
     if (v) drawText(ctx, v, s.value.x, s.value.y, { align: s.value.align, baseline: s.value.baseline, subs: false, colour: ink, box });
   }
+}
+
+// ---------- on a phone ----------
+
+/** The writing's size on a phone, in px of the screen; where there is no room it may go down to the last. */
+const PHONE_PX = [11, 10, 9];
+/** A subscript is never smaller than this on the screen, px. */
+const PHONE_SUB_PX = 7;
+/** The biggest a meter's circle may grow to hold its letters, in scene units. */
+const PHONE_METER = 27;
+
+/** A text's width as drawText writes it. */
+function textWidth(ctx: CanvasRenderingContext2D, text: string, size: number, subSize: number, subs: boolean, weight = "400"): number {
+  return (subs ? labelRuns(text) : ([[text, false]] as Array<[string, boolean]>)).reduce((sum, [t, sub]) => {
+    ctx.font = `${weight} ${sub ? subSize : size}px ${FONT}`;
+    return sum + ctx.measureText(t).width;
+  }, 0);
+}
+
+const subSizeFor = (size: number, unit: number) => Math.max(size * 0.68, PHONE_SUB_PX * unit);
+
+/**
+ * A meter's letters and circle on a phone. The circle grows with the writing;
+ * a name too long for it goes beside the meter, which then shows A or V.
+ */
+function phoneMeter(ctx: CanvasRenderingContext2D, p: Part, unit: number) {
+  const plain = p.type === "ammeter" ? "A" : "V";
+  const fits = (letter: string) => {
+    for (const px of PHONE_PX) {
+      const size = px * unit;
+      const subSize = subSizeFor(size, unit);
+      const half = textWidth(ctx, letter, size, subSize, true) / 2;
+      const radius = Math.max(18, Math.hypot(half, 0.4 * size) + unit);
+      if (radius <= PHONE_METER) return { letter, size, subSize, radius };
+    }
+    return null;
+  };
+  const own = p.label && p.label.length <= 3 ? fits(p.label) : null;
+  const letters = own ?? fits(plain) ?? { letter: plain, size: PHONE_PX[2] * unit, subSize: PHONE_PX[2] * unit, radius: PHONE_METER };
+  return { ...letters, named: !!p.label && letters.letter !== p.label };
+}
+
+/** A part's symbol as a box on the sheet, without its leads. */
+function bodyOf(ctx: CanvasRenderingContext2D, p: Part, unit: number): Box {
+  let along = 23;
+  let across = halfHeight(p.type);
+  if (p.type === "ammeter" || p.type === "voltmeter") along = across = phoneMeter(ctx, p, unit).radius;
+  else if (p.type === "lamp") along = 16;
+  else if (p.type === "diode") along = 11;
+  else if (p.type === "led") [along, across] = [11, 23];
+  else if (p.type === "cell") along = (Math.max(1, Math.min(4, Math.round(p.cells))) * 18 - 10) / 2 + 3;
+  else if (p.type === "switch") along = 18;
+  else if (p.type === "rheostat") across = 20;
+  const h = isHorizontal(p.rot);
+  return boxAt(p.x * G, p.y * G, 2 * (h ? along : across), 2 * (h ? across : along));
+}
+
+/** The width kept for a reading, so that it doesn't move as the figure changes. */
+const ROOM_FOR = "00,00 V";
+
+function readoutText(p: Part, solution: Solution, look: Look): string {
+  const unit = p.type === "ammeter" ? "A" : "V";
+  return look.readings === "hide" ? "?" : `${readingText(meterValue(p, solution.parts[p.id]), look.precision)} ${unit}`;
+}
+
+/** Everything written beside the parts, with the ways each may be written. */
+function phoneWords(ctx: CanvasRenderingContext2D, c: Circuit, solution: Solution | null, look: Look, unit: number): Words[] {
+  const names: Words[] = [];
+  const readings: Words[] = [];
+  const values: Words[] = [];
+  const ways = (forms: string[][], subs: boolean) =>
+    PHONE_PX.flatMap((px) => {
+      const size = px * unit;
+      return forms.map((lines) => ({
+        lines,
+        px,
+        w: Math.max(...lines.map((t) => textWidth(ctx, t, size, subSizeFor(size, unit), subs))),
+        h: size * (lines.length + 0.05),
+      }));
+    });
+  for (const p of c.parts) {
+    const s = sides(p);
+    const meter = p.type === "ammeter" || p.type === "voltmeter";
+    if (p.label && (!meter || phoneMeter(ctx, p, unit).named))
+      names.push({ part: p.id, kind: "name", side: { x: s.label.dx, y: s.label.dy }, ways: ways([[p.label]], true) });
+    const v = p.showValue ? valueText(p, c.nonOhmic) : "";
+    // A cell's two figures may go on two lines.
+    const forms = v.includes("; ") ? [[v], v.replace("; ", ";\n").split("\n")] : [[v]];
+    if (v) values.push({ part: p.id, kind: "value", side: { x: s.value.dx, y: s.value.dy }, ways: ways(forms, false) });
+    if (meter && look.readings !== "none" && solution) {
+      const text = readoutText(p, solution, look);
+      readings.push({
+        part: p.id,
+        kind: "reading",
+        side: { x: s.value.dx, y: s.value.dy },
+        ways: PHONE_PX.map((px) => {
+          const size = px * unit;
+          const w = Math.max(textWidth(ctx, text, size, size, false, "700"), textWidth(ctx, ROOM_FOR, size, size, false, "700"));
+          return { lines: [text], px, w: w + 0.6 * size, h: 1.35 * size };
+        }),
+      });
+    }
+  }
+  return [...names, ...readings, ...values];
+}
+
+/** Where everything written goes on a phone. */
+export function phoneLayout(ctx: CanvasRenderingContext2D, c: Circuit, solution: Solution | null, look: Look): Placed[] {
+  const { unit, frame } = look.small!;
+  const words = phoneWords(ctx, c, solution, look, unit);
+  const bodies = new Map(c.parts.map((p) => [p.id, bodyOf(ctx, p, unit)]));
+  const lines: Box[] = [];
+  const stroke = (a: Pt, b: Pt) => lines.push({ x0: Math.min(a.x, b.x) * G - 3, y0: Math.min(a.y, b.y) * G - 3, x1: Math.max(a.x, b.x) * G + 3, y1: Math.max(a.y, b.y) * G + 3 });
+  for (const w of c.wires) stroke(...edgeEnds(w));
+  for (const p of c.parts) {
+    const t = terminals(p);
+    stroke(t.a.x + t.a.y < t.b.x + t.b.y ? t.a : t.b, t.a.x + t.a.y < t.b.x + t.b.y ? t.b : t.a);
+  }
+  if (look.junctionDots) for (const j of junctions(c)) lines.push(boxAt(j.x * G, j.y * G, 11, 11));
+  for (const e of look.looseEnds ?? []) lines.push(boxAt(e.x * G, e.y * G, 14, 14));
+  // The same question gets the same answer, and is asked at every frame while the current moves. A reading's
+  // figures don't matter to the places, only the room it takes.
+  const key = JSON.stringify([words.map((w) => (w.kind === "reading" ? { ...w, ways: w.ways.map((way) => way.w) } : w)), [...bodies], lines, frame, unit]);
+  let placed = remembered.get(key);
+  if (!placed) {
+    placed = layOut(words, { bodies, lines, unit, frame: { x0: frame.x, y0: frame.y, x1: frame.x + frame.w, y1: frame.y + frame.h } });
+    if (remembered.size > 40) remembered.clear();
+    remembered.set(key, placed);
+  }
+  // Today's figures in yesterday's places.
+  return placed.map((p) => (p.kind === "reading" ? { ...p, lines: words.find((w) => w.part === p.part && w.kind === "reading")!.ways[0].lines } : p));
+}
+
+const remembered = new Map<string, Placed[]>();
+
+function drawPhoneWriting(ctx: CanvasRenderingContext2D, c: Circuit, solution: Solution | null, look: Look) {
+  // A part being dragged takes its writing with it.
+  const ghost = look.moving ? look.ghost?.part : undefined;
+  const moved = ghost ? { ...c, parts: c.parts.map((p) => (p.id === ghost.id ? ghost : p)) } : c;
+  const unit = look.small!.unit;
+  const selected = look.screen ? moved.parts.find((p) => p.id === look.selectedPart) : undefined;
+  const chosen = selected && selectionBox(ctx, selected, look);
+  for (const w of phoneLayout(ctx, moved, solution, look)) {
+    const size = w.px * unit;
+    const x = (w.box.x0 + w.box.x1) / 2;
+    const y = (w.box.y0 + w.box.y1) / 2;
+    if (w.kind === "reading") {
+      ctx.font = `700 ${size}px ${FONT}`;
+      const width = ctx.measureText(w.lines[0]).width + 0.6 * size;
+      ctx.beginPath();
+      ctx.roundRect(x - width / 2, w.box.y0, width, w.box.y1 - w.box.y0, 0.3 * size);
+      ctx.fillStyle = look.screen ? "#1d2733" : PAPER;
+      ctx.fill();
+      ctx.fillStyle = look.screen ? "#b9f6ca" : INK;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(w.lines[0], x, y + 0.05 * size);
+    } else {
+      // Over the grid's dots while building, and over the selection's frame.
+      const b = w.box;
+      const framed = !!chosen && b.x0 < chosen.x1 && b.x1 > chosen.x0 && b.y0 < chosen.y1 && b.y1 > chosen.y0;
+      if (look.grid || framed) {
+        ctx.fillStyle = PAPER;
+        ctx.fillRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
+      }
+      w.lines.forEach((t, i) =>
+        drawText(ctx, t, x, y + (i - (w.lines.length - 1) / 2) * size - (w.kind === "name" ? 0.08 * size : 0), {
+          align: "center",
+          baseline: "middle",
+          size,
+          subSize: subSizeFor(size, unit),
+          subs: w.kind === "name",
+          colour: ghost && w.part === ghost.id ? (look.ghost!.ok ? "#2e7d32" : "#c62828") : INK,
+        }),
+      );
+    }
+  }
+}
+
+const views = new Map<string, { x: number; y: number; w: number; h: number }>();
+
+/** The view of a running circuit on a phone: as close as its drawing and writing allow, in a box of its own shape. */
+export function phoneView(ctx: CanvasRenderingContext2D, c: Circuit, solution: Solution, look: Look, width: number, tallest: number) {
+  // A slider moves a value many times a second: only what takes up room can change the view.
+  const takes = c.parts.map((p) => [p.type, p.x, p.y, p.rot, p.label, p.flip, p.cells, p.showValue ? valueText(p, c.nonOhmic).length : 0]);
+  const key = JSON.stringify([c.wires, takes, width, tallest]);
+  const known = views.get(key);
+  if (known) return known;
+  const xs: number[] = [];
+  const ys: number[] = [];
+  for (const p of [...c.wires.flatMap(edgeEnds), ...c.parts.flatMap((q) => Object.values(terminals(q)) as Pt[])]) {
+    xs.push(p.x * G);
+    ys.push(p.y * G);
+  }
+  const drawn: Box = { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
+  // The glow reaches the edge and no further. Its room is that of full brightness, lit or not, so that the view
+  // doesn't jump as a lamp gets brighter or dimmer.
+  const glows = c.parts
+    .filter((p) => p.type === "lamp" || p.type === "led")
+    .map((p) => {
+      const across = 2 * glowRadius(p.type === "led", 1);
+      return boxAt(p.x * G, p.y * G, across, across);
+    });
+  let view = { x: 0, y: 0, w: SCENE_W, h: SCENE_H };
+  let w = Math.max(SCENE_W / 3, drawn.x1 - drawn.x0);
+  // The writing's size follows the view, and the view must hold the writing: a few goes settle it.
+  for (let go = 0; go < 4; go++) {
+    const unit = w / width;
+    const room = { x: drawn.x0 - 3 * G, y: drawn.y0 - 3 * G, w: drawn.x1 - drawn.x0 + 6 * G, h: drawn.y1 - drawn.y0 + 6 * G };
+    const all = [...c.parts.map((p) => bodyOf(ctx, p, unit)), ...phoneLayout(ctx, c, solution, { ...look, small: { unit, frame: room } }).map((p) => p.box), drawn];
+    const pad = 6 * unit;
+    const x0 = Math.min(...all.map((b) => b.x0 - pad), ...glows.map((b) => b.x0));
+    const y0 = Math.min(...all.map((b) => b.y0 - pad), ...glows.map((b) => b.y0));
+    const x1 = Math.max(...all.map((b) => b.x1 + pad), ...glows.map((b) => b.x1));
+    const y1 = Math.max(...all.map((b) => b.y1 + pad), ...glows.map((b) => b.y1));
+    const shape = Math.min(tallest, Math.max(SCENE_H / SCENE_W, (y1 - y0) / Math.max(SCENE_W / 3, x1 - x0)));
+    w = Math.max(SCENE_W / 3, x1 - x0, (y1 - y0) / shape);
+    const settled = Math.abs(w - view.w) < 1;
+    view = { x: (x0 + x1) / 2 - w / 2, y: (y0 + y1) / 2 - (w * shape) / 2, w, h: w * shape };
+    if (settled) break;
+  }
+  if (views.size > 40) views.clear();
+  views.set(key, view);
+  return view;
 }
 
 /** Advance each wire's and part's dots by its current over `dt` seconds; the biggest current moves at `speed` units a second. */

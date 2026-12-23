@@ -9,6 +9,7 @@ import Segmented from "../../components/Segmented";
 import { printCanvas, sizeCanvas } from "../shared/canvas";
 import { Memo, NumberField } from "../shared/SimControls";
 import TeacherMode, { TeacherReadout, TeacherSlider } from "../shared/TeacherMode";
+import { usePhone } from "../shared/usePhone";
 import {
   APP_H,
   APP_W,
@@ -24,6 +25,13 @@ import {
   Photon,
   SPEC_H,
   SPEC_W,
+  SMALL_APP_H,
+  SMALL_APP_W,
+  SMALL_GRAPH_W,
+  SMALL_LEVELS_H,
+  SMALL_LEVELS_W,
+  SMALL_SPEC_H,
+  SMALL_SPEC_W,
   drawCell,
   drawFingerprints,
   drawGraph,
@@ -32,6 +40,8 @@ import {
   fingerprintsHeight,
   levelAt,
   photonPath,
+  smallFingerprintsHeight,
+  smallGraphHeight,
 } from "./drawing";
 import { CONSTANTS_NOTE, ev2, photoMemo, sci, sig3, transitionMemo } from "./memo";
 import {
@@ -94,6 +104,10 @@ export default function PhotoelectricView() {
   lightOnRef.current = lightOn;
   const classViewRef = useRef(classView);
   classViewRef.current = classView;
+  // On a phone: narrower, taller scenes, with bigger writing.
+  const phone = usePhone();
+  const phoneRef = useRef(phone);
+  phoneRef.current = phone;
   const dirty = useRef(true);
   dirty.current = true;
 
@@ -232,24 +246,28 @@ export default function PhotoelectricView() {
 
   const draw = () => {
     const st = usePhotons.getState();
-    const fit = classViewRef.current;
-    const look = { screen: true, question: st.options.question };
+    const small = phoneRef.current;
+    // On a phone a picture is as wide as its box and as high as it then comes out (photoelectric.css).
+    const fit = classViewRef.current && !small;
+    const look = { screen: true, question: st.options.question, small };
+    const size = (canvas: HTMLCanvasElement, big: [number, number], phoneScene: [number, number]) => sizeCanvas(canvas, ...(small ? phoneScene : big), fit);
     if (st.tab === "photoelectric") {
-      const cell = cellRef.current && sizeCanvas(cellRef.current, APP_W, APP_H, fit);
+      const cell = cellRef.current && size(cellRef.current, [APP_W, APP_H], [SMALL_APP_W, SMALL_APP_H]);
       if (cell) drawCell(cell, cellState(), photons.current, electrons.current, flashes.current, look);
-      const graph = graphRef.current && sizeCanvas(graphRef.current, GRAPH_W, GRAPH_H, fit);
-      if (graph) drawGraph(graph, st.options.graph, graphState(), st.options.unit, { ...look, values: st.options.values, extend: st.options.extend, gradient: st.options.gradient });
+      const data = graphState();
+      const graph = graphRef.current && size(graphRef.current, [GRAPH_W, GRAPH_H], [SMALL_GRAPH_W, smallGraphHeight(st.options.graph, !!data.compare, st.options.gradient)]);
+      if (graph) drawGraph(graph, st.options.graph, data, st.options.unit, { ...look, values: st.options.values, extend: st.options.extend, gradient: st.options.gradient });
     } else {
       const last = st.last ? transition(st.last.from, st.last.to) : null;
       if (st.mode === "hydrogen") {
-        const lev = levelsRef.current && sizeCanvas(levelsRef.current, LEVELS_W, LEVELS_H, fit);
+        const lev = levelsRef.current && size(levelsRef.current, [LEVELS_W, LEVELS_H], [SMALL_LEVELS_W, SMALL_LEVELS_H]);
         const falls = spectrumCounts().map((c) => c.t);
         if (lev) drawLevels(lev, st.electron, falls, last, st.excite, (performance.now() - st.photonAt) / 1000, { ...look, toScale: st.options.toScale, energies: st.options.energies });
-        const spec = specRef.current && sizeCanvas(specRef.current, SPEC_W, SPEC_H, fit);
+        const spec = specRef.current && size(specRef.current, [SPEC_W, SPEC_H], [SMALL_SPEC_W, SMALL_SPEC_H]);
         if (spec) drawHydrogenSpectrum(spec, spectrumCounts(), look);
       } else {
         const rows = fingerprintRows();
-        const spec = specRef.current && sizeCanvas(specRef.current, SPEC_W, fingerprintsHeight(rows.length), fit);
+        const spec = specRef.current && size(specRef.current, [SPEC_W, fingerprintsHeight(rows.length)], [SMALL_SPEC_W, smallFingerprintsHeight(rows.length)]);
         if (spec) drawFingerprints(spec, rows, look);
       }
     }
@@ -257,9 +275,10 @@ export default function PhotoelectricView() {
 
   const onLevelsClick = (ev: ReactMouseEvent<HTMLCanvasElement>) => {
     const rect = ev.currentTarget.getBoundingClientRect();
-    const x = ((ev.clientX - rect.left) / rect.width) * LEVELS_W;
-    const y = ((ev.clientY - rect.top) / rect.height) * LEVELS_H;
-    const n = levelAt(x, y, o.toScale);
+    const [w, h] = phone ? [SMALL_LEVELS_W, SMALL_LEVELS_H] : [LEVELS_W, LEVELS_H];
+    const x = ((ev.clientX - rect.left) / rect.width) * w;
+    const y = ((ev.clientY - rect.top) / rect.height) * h;
+    const n = levelAt(x, y, o.toScale, phone);
     if (n !== null) s.moveTo(n);
   };
 

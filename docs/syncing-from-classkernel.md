@@ -114,6 +114,26 @@ in `slope/drawing.ts`), and so do the notes on the pH graph (`titration/notes.ts
 one, *on a phone* in each `drawing.test.ts` and in `motion.test.ts`, *on a laptop* in `slope/drawing.test.ts`, and
 `notes.test.ts`. If a sync touches those lines, keep them, and run those tests.
 
+In a window up to 600 pixels wide, these physics tools draw pictures laid out for a phone too: Circuits, Energy on a
+Track, DC Motor, Faraday's Law, Photoelectric Effect, Refraction and TIR, and Wave Machine. The lines that do it are
+this site's: everything with `small`, `SMALL`, `phone` or `PHONE_` in the drawing and the view of `circuit-builder/`,
+`energy-track/`, `motor/`, `induction/`, `photoelectric/`, `refraction/` and `wave-machine/`, with a rule for 600 pixels
+in their `.css`. So are these:
+
+- `circuit-builder/`: `phone.ts`, `partNear` in `circuit.ts`, and `seen` and `shape` in `CircuitBuilder.tsx`.
+- `energy-track/drawing.ts`: `grabAt` and `fingerReach`.
+- `motor/`: `halo`, `around` and `fromArrow` in `drawing.ts`, and `narrow` in `MotorView.tsx`.
+- `induction/drawing.ts`: `place` and `axes`.
+- `photoelectric/drawing.ts`: *the graphs on a phone*, from `Box` to `drawSmallGraph`. `labeller` there finds each label
+  a place where it lies on nothing, and keeps it until a setting changes.
+- `refraction/drawing.ts`: `besideArc`, which keeps an angle's name beside its arc, `widthOf`, `wrapped`, `aimAt`,
+  which reads the finger's and the mouse's place on every screen, and `onRay`: where a phone's finger aims the ray.
+- `wave-machine/`: `sent` in `waveModel.ts`, which counts the waves; and in `drawing.ts` `Place`, which says where the
+  rope is, with the laptop's place in `WIDE`, and `dimension`, `numberOf` and `oneWave`.
+
+Their tests are *on a phone* in each `drawing.test.ts`, and `e2e/lettering.e2e.ts`. If a sync touches those lines, keep
+them, and run those tests.
+
 Plot Data reads "1 200", a true minus sign and "1,2E-3", outlines a reading that isn't a number, and tells one cell or
 one column copied from a spreadsheet from pairs of readings. The lines that do it are this site's: `parseReading`,
 `parseReadings` and `hasPairs` in `src/plugins/practical-graph/plot.ts`, `unreadable` and `handlePaste` in
@@ -195,11 +215,11 @@ this site's: `cellWorking` in `circuit-builder/solve.ts`; `motorNow` and `turnsC
 `ringExplanation` and `dropGraphText` in `induction/induction.ts`, and *steady flux* in its `drawing.ts`; `frictionNow`
 and the heading *The work done by friction* in `energy-track/trackModel.ts`; `restCaption` in `motion-sensor/motion.ts`;
 `dopplerNumbers` and the name of the Doppler equation in `pitch-meter/`; `battery` in `photoelectric/drawing.ts`, and
-`exact` and the threshold in `photons.ts`; the prism's true angles (`TRUE_PRISM`, `prismDrawnTir`), the words for 0° and
-for two of the same medium, *Close to the critical angle* and the fibre's arc in `refraction/`; and the words for pulses
-and reflections and the time axis after 10 s in `wave-machine/`. Their tests are in these folders' unit tests, such as
-`Refraction.test.ts` and `WaveMachine.test.ts`, which read the page. If a sync touches those lines, keep them, and run
-those tests.
+`exact` and the threshold in `photons.ts`; the prism's true angles (`TRUE_PRISM`, `prismDrawnTir`), the words for 0°
+and for two of the same medium, *Close to the critical angle* and the fibre's arc in `refraction/`; and the words for
+pulses and reflections and the time axis after 10 s in `wave-machine/`. Their tests are in these folders' unit tests,
+such as `Refraction.test.ts` and `WaveMachine.test.ts`, which read the page. If a sync touches those lines, keep them,
+and run those tests.
 
 In a box narrower than 560 pixels, seven graphs take the compact shape they have in teacher mode, with bigger lettering:
 `isNarrow` in `src/plugins/shared/canvas.ts`, and `small` in the `draw` of `EnergyTrack.tsx`, `MotorView.tsx`,
