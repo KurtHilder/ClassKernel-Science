@@ -95,9 +95,17 @@ in `drawing.ts`; and `sized` and the friction line for no normal force in `memo.
 and *looks all the way up to 90°* in `slope.test.ts`, *at 90°* in `examples.test.ts`, `drawing.test.ts`, and *at 90° the
 slope is a wall* in `e2e/tools.e2e.ts`. If a sync touches those lines, keep them, and run those tests.
 
+Four drawing faults are repaired on a laptop and in the saved files. The lines that do it are this site's: the place of
+the label θ in `drawEndView` (`generator/drawing.ts`); `arrowReach` and `forcesShown` (`slope/drawing.ts`), which
+`SlopeSimulator.tsx` passes on; `held` in `drawSketch` (`collisions/drawing.ts`); and `besideCaption`, `CLEAR_MM` and
+`measure` (`motion-graph/motion.ts`). Their tests are *on a laptop, in teacher mode and in the saved figure* in
+`generator/drawing.test.ts`, *the arrows on the block* in `slope/drawing.test.ts`, *at the picture's edge* in
+`collisions/drawing.test.ts` and *the axis's name in a saved figure* in `motion.test.ts`. If a sync touches those lines,
+keep them, and run those tests.
+
 On a phone, six tools draw a narrower picture, laid out so that its typical label is at least 9 pixels high. The lines
-that do it are this site's: everything with `small` or `SMALL_` in `drawing.ts` and in the view of `slope/`,
-`collisions/`, `generator/` and `reaction-rates/`, with a rule for 579 pixels at the end of the last three's `.css`;
+that do it are this site's: everything with `small`, `SMALL_` or `phone` in `drawing.ts` and in the view of `slope/`,
+`collisions/`, `generator/` and `reaction-rates/`, with a rule for 600 pixels at the end of the last three's `.css`;
 `forceArrow` in `slope/drawing.ts`; `onPhone` in `motion-graph/motion.ts`; and `phone` in `titration/PhGraph.tsx` and
 `Apparatus.tsx`. `both` in `GeneratorView.tsx` also gives the generator the whole width on a tablet. On every screen,
 the Inclined Plane's labels keep clear of each other and of the picture's edge (`placesRound`, `choose` and `placeLabel`
