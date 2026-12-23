@@ -291,7 +291,7 @@ test.describe("fingers on the pictures", () => {
     await page.getByRole("button", { name: "Emission spectra" }).click();
     const levels = page.locator("canvas[aria-label^=\"Hydrogen's energy levels\"]");
     const was = (await levels.getAttribute("aria-label"))!;
-    const onLevel5 = async () => (await onPicture(page, "canvas[aria-label^=\"Hydrogen's energy levels\"]", 1, 560))(0.3, 70 + 0.205 * 430);
+    const onLevel5 = async () => (await onPicture(page, "canvas[aria-label^=\"Hydrogen's energy levels\"]", 1, 646))(0.3, 60 + 0.2 * 460);
     spot = await onLevel5();
     before = await scrolled(page);
     await hand.drag(spot, { x: spot.x, y: spot.y - 90 });

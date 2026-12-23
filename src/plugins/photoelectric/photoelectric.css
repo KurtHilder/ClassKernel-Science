@@ -10,3 +10,10 @@
 .pe-tm-elements .pe-tm-second { flex: 1 1 0; }
 .pe-tm-seg { margin: 4px 0 10px; }
 .pe-tm-label { font-size: 13px; color: var(--md-on-surface-variant); margin: 4px 0 6px; }
+/* A phone held upright: the small scenes (drawing.ts) across the whole screen, at their own shapes; the view scrolls. */
+@media (max-width: 600px) {
+  .tm-side .tm-stage:has(.pe-tm) { height: auto; min-height: auto; }
+  .tm-side .tm-stage:has(.pe-tm) > .tm-picture-box { flex: none; }
+  .tm-side .pe-tm { height: auto; }
+  .tm-side .pe-tm-box { flex: none; }
+}
