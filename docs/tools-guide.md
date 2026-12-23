@@ -226,6 +226,8 @@ Type or paste a table of readings and get the plotted graph, a least-squares lin
 | **Labels** | The title, each axis's name and its unit (e.g. *Extension*, `m`). The gradient's unit is built from them (`N/m`). |
 | **The sheet** | Start both axes at zero, gridlines, the printed width and height in mm, and the colours of the points and the line. |
 
+A long title or axis name goes on to a second line, and on a small sheet the lettering gets a little smaller to fit.
+
 **Save PNG…** saves a 300 dpi image at the printed size, for a practical write-up or a memo. **Clear** empties the
 readings; **Reset** puts the labels, the line and the sheet back to how they started too.
 

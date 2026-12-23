@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cutOff, drawn, onEachOther, struck, written } from "../shared/writing.fixture";
-import { SMALL_SCENE_W, drawEnergy, paintEnergy, phoneLayout, pixelSize } from "./drawing";
+import { SMALL_SCENE_W, drawEnergy, paintEnergy, phoneLayout, pixelSize, sceneSize } from "./drawing";
 import { DEFAULT_ENERGY, EnergySettings, deltaH, problems } from "./energy";
 
 /** 336 pixels wide on a phone of 390. */
@@ -56,15 +56,13 @@ describe("on a phone", () => {
     }
   });
 
-  it("so are formulae, long names, a long unit and a title", () => {
-    const names: Array<Partial<EnergySettings>> = [
-      { reactantsLabel: "N_2 + 3H_2", productsLabel: "2NH_3", unit: "kJ·mol⁻¹", yLabel: "Potential energy (kJ·mol⁻¹)", title: "Question 5.3" },
-      { reactantsLabel: "CH_4 + 2O_2", productsLabel: "CO_2 + 2H_2O", title: "Exothermic reaction: the combustion of methane in oxygen" },
-      { reactantsLabel: "", productsLabel: "" },
-    ];
-    for (const patch of names)
-      for (const share of [0, 0.5])
-        for (const s of settings(share, { ...patch, eaArrow: true, dhArrow: true, arrowValues: true, axisValues: true })) expect(faults(s), `${patch.title}: ${naming(s)}`).toEqual([]);
+  const NAMES: Array<Partial<EnergySettings>> = [
+    { reactantsLabel: "N_2 + 3H_2", productsLabel: "2NH_3", unit: "kJ·mol⁻¹", yLabel: "Potential energy (kJ·mol⁻¹)", title: "Question 5.3" },
+    { reactantsLabel: "CH_4 + 2O_2", productsLabel: "CO_2 + 2H_2O", title: "Exothermic reaction: the combustion of methane in oxygen" },
+    { reactantsLabel: "", productsLabel: "" },
+  ];
+  it.each(NAMES.flatMap((patch) => [0, 0.5].map((share) => ({ patch, share }))))("so are formulae, long names, a long unit and a title: $patch.reactantsLabel, catalysed peak $share", ({ patch, share }) => {
+    for (const s of settings(share, { ...patch, eaArrow: true, dhArrow: true, arrowValues: true, axisValues: true })) expect(faults(s), naming(s)).toEqual([]);
   });
 
   it("says what the saved picture says", () => {
@@ -107,5 +105,22 @@ describe("on a phone", () => {
       expect(save(s)).toEqual({ width, height, sizes: written((ctx) => paintEnergy(ctx, s)).map((l) => l.size) });
       expect(width).toBe(Math.round((widthMm * 300) / 25.4));
     }
+  });
+});
+
+describe("on a laptop and in the saved picture", () => {
+  it.each([0, 0.08, 0.3, 0.6, 0.92])("every label is whole, and clear of other labels, arrows and lines, whatever the energies and options: catalysed peak %s", (share) => {
+    for (const s of settings(share)) {
+      const { labels, lines } = drawn((ctx) => paintEnergy(ctx, s));
+      const { w, h } = sceneSize(s);
+      expect([cutOff(labels, w, h), onEachOther(labels), struck(labels, lines, 0)], naming(s)).toEqual([[], [], []]);
+    }
+  });
+
+  it("a small activation energy has its label above its arrow, and an ordinary one beside it", () => {
+    const ea = (peak: number) => written((ctx) => paintEnergy(ctx, { ...DEFAULT_ENERGY, reactants: 50, peak, products: -90 })).find((l) => l.words === "E")!.corners[2][1];
+    const level = (peak: number) => written((ctx) => paintEnergy(ctx, { ...DEFAULT_ENERGY, reactants: 50, peak, products: -90, axisValues: true })).find((l) => l.words === String(peak))!.corners[0][1];
+    expect(ea(60)).toBeLessThan(level(60) + 5);
+    expect(ea(180)).toBeGreaterThan(level(180) + 50);
   });
 });

@@ -176,6 +176,24 @@ Motion Sensor, Pitch Meter and Plot Data do the same. The lines that do it are t
 `practical-graph/phonePlot.ts`. Their tests are `timeGraph.test.ts`, `phonePlot.test.ts` and `e2e/lettering.e2e.ts`. If
 a sync touches those lines, keep them, and run those tests.
 
+Fields does the same. The lines that do it are this site's: everything with `phone` or `PHONE_` in `fields/drawing.ts`
+and `FieldsView.tsx`, where the labels on a phone's board go through `mapOf` in `shared/labels.ts`; `titleAt`, `nameUp`,
+`under` and `vector` there; and the height of `.fi-tm-graphs` in `fields.css`. Their tests are `fields/phone.test.ts` and
+`e2e/lettering.e2e.ts`. If a sync touches those lines, keep them, and run those tests.
+
+On a laptop and in saved pictures too, some labels keep clear of lines and of each other. The lines that do it are this
+site's:
+
+- Plot Data: `words`, `wrap`, `numbered` and `fitText` in `practical-graph/plot.ts`, which put long names on more lines
+  and give the numbers room, and `tickText` and `minus`, which write a true minus;
+- Energy Profiles: `put`, `label` and `spread` in `energy-profile/drawing.ts`;
+- Gas Laws: in `gas-laws/drawing.ts`, the places of *cm³*, *clamped*, *water bath* and the temperature at which the line
+  meets the axis;
+- Pitch Meter: in `shared/timeGraph.ts`, an empty graph that starts at 0 and the white patch under its words.
+
+Their tests are *on a laptop* in `phonePlot.test.ts` and in the two `drawing.test.ts`, and *an empty graph of a pitch* in
+`timeGraph.test.ts`. If a sync touches those lines, keep them, and run those tests.
+
 A number box keeps the number typed, and one over its limit becomes the nearest number allowed when the box is left. The
 lines that do it are this site's: `onBlur` in the `NumberField` of `src/plugins/shared/SimControls.tsx`,
 `slope/SlopeSimulator.tsx`, `generator/GeneratorView.tsx` and `circuit-builder/CircuitBuilder.tsx`; the `DecimalInput`
