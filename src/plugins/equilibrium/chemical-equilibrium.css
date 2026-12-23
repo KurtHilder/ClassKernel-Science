@@ -54,3 +54,7 @@
 @media (max-width: 639px) {
   .tm-side .ce-tm-graphs { height: calc((100vw - 20px) * 1.834); }
 }
+/* A phone held upright: the shape of the picture's small scene (drawing.ts). */
+@media (max-width: 600px) {
+  .tm-side .ce-tm-scene { height: calc((100vw - 20px) * 570 / 480); }
+}
