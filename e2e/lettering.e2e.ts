@@ -25,6 +25,7 @@ const TOOLS: Array<[name: string, go: string, teacherMode: boolean, tabs?: strin
   ["Galvanic Cells", "Run the cell", true],
   ["Electrolytic Cells", "Switch on", true],
   ["Limiting Reactants", "React", true, ["Rowing crews"]],
+  ["Gas Laws", "Record a reading", true, ["Charles' law", "Pressure law"]],
   ["Kinematic Graphs", "+ Stage", false],
   ["pH Curves", "+5,00", true],
 ];

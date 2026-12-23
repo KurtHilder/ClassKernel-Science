@@ -15,11 +15,12 @@ import Icon from "../../components/Icon";
 import Segmented from "../../components/Segmented";
 import { isNarrow, printCanvas, seededRandom, sizeCanvas } from "../shared/canvas";
 import { Memo, NumberField } from "../shared/SimControls";
+import { usePhone } from "../shared/usePhone";
 import { useRedraw } from "../shared/useRedraw";
 import TeacherMode, { TeacherReadout, TeacherSlider } from "../shared/TeacherMode";
 import { keep } from "../shared/useKept";
 import { CONSTANT_NAME, GraphKind, KELVIN, LAWS, LIMITS, Law, constantOf, graphAxes, heldSame, memo, stateOf, unfair } from "./gasModel";
-import { APP_H, APP_W, GRAPH_H, GRAPH_W, GraphData, Look, Particle, SMALL_H, SMALL_W, drawApparatus, drawGraph, stepParticles } from "./drawing";
+import { APP_H, APP_W, GRAPH_H, GRAPH_W, GraphData, Look, Particle, SMALL_APP_H, SMALL_APP_W, SMALL_H, SMALL_W, drawApparatus, drawGraph, stepParticles } from "./drawing";
 import { MAX_READINGS, useGas } from "./gasStore";
 import "../shared/sim-controls.css";
 import "./gas-laws.css";
@@ -77,13 +78,16 @@ export default function GasLaws() {
   const sceneRef = useRef<HTMLCanvasElement | null>(null);
   const graphRef = useRef<HTMLCanvasElement | null>(null);
   const redraw = useRedraw(sceneRef, graphRef);
+  const phone = usePhone();
+  const phoneRef = useRef(phone);
+  phoneRef.current = phone;
   const classViewRef = useRef(classView);
   classViewRef.current = classView;
   const particles = useRef<Particle[]>(startParticles());
 
   const lookOf = (screen: boolean): Look => {
     const oo = useGas.getState().options;
-    return { screen, question: oo.question, particles: oo.particles };
+    return { screen, question: oo.question, particles: oo.particles, small: screen && phoneRef.current };
   };
   const graphData = (): GraphData => {
     const s = useGas.getState();
@@ -94,8 +98,7 @@ export default function GasLaws() {
     const s = useGas.getState();
     const fit = classViewRef.current;
     const look = lookOf(true);
-    const scene = sceneRef.current && sizeCanvas(sceneRef.current, APP_W, APP_H, fit);
-    if (scene) drawApparatus(scene, s.params, stateOf(s.params), particles.current, look);
+    drawPicture();
     const small = fit || isNarrow(graphRef.current);
     const graph = graphRef.current && (small ? sizeCanvas(graphRef.current, SMALL_W, SMALL_H, fit) : sizeCanvas(graphRef.current, GRAPH_W, GRAPH_H, false));
     if (graph) drawGraph(graph, graphData(), { ...look, values: s.options.values }, small);
@@ -104,8 +107,10 @@ export default function GasLaws() {
   /** The syringe without the graph, which stays the same while the particles move. */
   const drawPicture = () => {
     const { params } = useGas.getState();
-    const scene = sceneRef.current && sizeCanvas(sceneRef.current, APP_W, APP_H, classViewRef.current);
-    if (scene) drawApparatus(scene, params, stateOf(params), particles.current, lookOf(true));
+    const look = lookOf(true);
+    const [w, h] = look.small ? [SMALL_APP_W, SMALL_APP_H] : [APP_W, APP_H];
+    const scene = sceneRef.current && sizeCanvas(sceneRef.current, w, h, classViewRef.current);
+    if (scene) drawApparatus(scene, params, stateOf(params), particles.current, look);
   };
 
   // The particles keep moving, while they show.
@@ -230,7 +235,7 @@ export default function GasLaws() {
     </p>
   );
 
-  const picture = <canvas ref={sceneRef} className="sim-canvas sim-picture" role="img" aria-label={`A syringe of gas in a water bath, sealed to a pressure sensor, for ${LAWS.find((l) => l.id === law)!.name}`} />;
+  const picture = <canvas ref={sceneRef} className="sim-canvas sim-picture gl-picture" role="img" aria-label={`A syringe of gas in a water bath, sealed to a pressure sensor, for ${LAWS.find((l) => l.id === law)!.name}`} />;
   const graph = <canvas ref={graphRef} className="sim-canvas" role="img" aria-label={`${graphAxes(law, o.graph[law]).name} graph of the readings`} />;
 
   if (classView) {
