@@ -4,9 +4,9 @@
 // particle's displacement against time.
 
 import { formatNumber } from "../numbers";
-import { INK, arrow, line, richText, text } from "../shared/canvas";
-import { drawAxes, frame, plot } from "../shared/graph";
-import { LENGTH, WaveParams, WaveState, antinodes, displacementAt, drawnLongitudinalAmp, features, nodes, partsAt, standingWavelength, wavelength } from "./waveModel";
+import { FONT, INK, arrow, line, richText, text } from "../shared/canvas";
+import { AxesLook, Frame, drawAxes, frame, plot } from "../shared/graph";
+import { LENGTH, WaveMode, WaveParams, WaveState, antinodes, displacementAt, drawnLongitudinalAmp, features, nodes, partsAt, period, standingWavelength, wavelength } from "./waveModel";
 import type { WaveGraph } from "./waveStore";
 
 export const APP_W = 1000;
@@ -15,22 +15,38 @@ export const GRAPH_W = 1000;
 export const GRAPH_H = 400;
 export const SMALL_W = 420;
 export const SMALL_H = 330;
+/** On a phone each picture has a narrower, taller scene of its own, so that its writing is big enough to read. */
+export const SMALL_APP_W = 450;
+export const SMALL_APP_H: Record<WaveMode, number> = { waves: 440, pulses: 424, reflection: 450, standing: 490 };
 
 export interface Look {
   screen: boolean;
   question: boolean;
   labels: boolean;
   parts: boolean;
+  /** On a phone: drawn in the small scene, and the graph's λ and T named there instead of numbered. */
+  small?: boolean;
 }
 
-const X0 = 90;
-const X1 = 910;
-const AXIS = 270;
-/** Pixels per metre along the rope, and up and down. */
-const HS = (X1 - X0) / LENGTH;
-const VS = 120;
-const X = (x: number) => X0 + x * HS;
-const Y = (y: number) => AXIS - y * VS;
+/** Where the rope is in a picture: its ends, its rest position, and the pixels per metre along it, and up and down. */
+interface Place {
+  X0: number;
+  X1: number;
+  AXIS: number;
+  HS: number;
+  VS: number;
+  X: (x: number) => number;
+  Y: (y: number) => number;
+}
+const place = (X0: number, X1: number, AXIS: number, VS: number): Place => {
+  const HS = (X1 - X0) / LENGTH;
+  return { X0, X1, AXIS, HS, VS, X: (x) => X0 + x * HS, Y: (y) => AXIS - y * VS };
+};
+const WIDE = place(90, 910, 270, 120);
+/** On a phone, with room at the ends for what is there: the hand, the wall, or the amplitude's mark. */
+const SMALL: Record<WaveMode, Place> = { waves: place(44, 406, 226, 90), pulses: place(44, 406, 208, 90), reflection: place(44, 428, 196, 90), standing: place(22, 428, 206, 90) };
+/** The spring on a phone, with room for its piston, and for its last coil, to swing out 0,8 m. */
+const SMALL_SPRING = place(64, 412, 226, 90);
 
 const C = { rope: "#455a64", bead: "#78909c", mark: "#e53935", label: "#323276", lambda: "#8a6d1f", a: "#2e7d32", b: "#ef6c00", dim: "#5f6b76" };
 const n2 = (x: number) => formatNumber(x, 2);
@@ -55,7 +71,31 @@ function bracket(ctx: CanvasRenderingContext2D, x1: number, x2: number, y: numbe
   richText(ctx, label, (x1 + x2) / 2, y - 14, "center", 16, colour, "700");
 }
 
-function equilibrium(ctx: CanvasRenderingContext2D, look: Look) {
+/**
+ * On a phone: a dimension line from x1 to x2 at height y, with its name in the middle. Where it's too short for that the
+ * name goes right of it, or left of it at the edge of a picture W wide.
+ */
+function dimension(ctx: CanvasRenderingContext2D, x1: number, x2: number, y: number, name: string, colour: string, W = SMALL_APP_W) {
+  ctx.font = `700 16px ${FONT}`;
+  const w = ctx.measureText(name).width;
+  const long = x2 - x1;
+  const mid = (x1 + x2) / 2;
+  const inside = long >= w + 28;
+  ctx.strokeStyle = colour;
+  ctx.fillStyle = colour;
+  ctx.lineWidth = 1.6;
+  line(ctx, x1, y - 6, x1, y + 6);
+  line(ctx, x2, y - 6, x2, y + 6);
+  // Too short for two arrowheads: the arrows point at it from outside.
+  const out = long < 22;
+  arr(ctx, out ? x1 - 18 : mid - (inside ? w / 2 + 4 : 0), y, out ? x1 - 1 : x1 + 1, y, colour, 1.6, 8);
+  arr(ctx, out ? x2 + 18 : mid + (inside ? w / 2 + 4 : 0), y, out ? x2 + 1 : x2 - 1, y, colour, 1.6, 8);
+  const gap = out ? 24 : 8;
+  const right = x2 + gap + w < W - 4;
+  text(ctx, name, inside ? mid : right ? x2 + gap : x1 - gap, y, inside ? "center" : right ? "left" : "right", 16, colour, "700");
+}
+
+function equilibrium(ctx: CanvasRenderingContext2D, look: Look, { X0, X1, AXIS }: Place) {
   ctx.strokeStyle = look.screen ? "#b0bec5" : "#999";
   ctx.lineWidth = 1;
   ctx.setLineDash([6, 6]);
@@ -63,21 +103,21 @@ function equilibrium(ctx: CanvasRenderingContext2D, look: Look) {
   ctx.setLineDash([]);
 }
 
-function ruler(ctx: CanvasRenderingContext2D, look: Look) {
-  const y = 500;
+function ruler(ctx: CanvasRenderingContext2D, look: Look, { X0, X1, X }: Place, y = 500, size = 12) {
   ctx.strokeStyle = INK;
   ctx.lineWidth = 1.2;
   line(ctx, X0, y, X1, y);
   for (let m = 0; m <= LENGTH; m++) {
     line(ctx, X(m), y, X(m), y + (m % 5 === 0 ? 12 : 7));
-    text(ctx, `${m}`, X(m), y + 24, "center", 12, look.screen ? C.dim : INK);
+    text(ctx, `${m}`, X(m), y + 24, "center", size, look.screen ? C.dim : INK);
   }
   for (let m = 0.5; m < LENGTH; m += 1) line(ctx, X(m), y, X(m), y + 4);
-  text(ctx, "position along the rope (m)", X1, y + 44, "right", 12, look.screen ? C.dim : INK);
+  text(ctx, "position along the rope (m)", X1, y + 44, "right", size, look.screen ? C.dim : INK);
 }
 
 /** The hand or vibrator at an end: a box on a rod, at displacement y. */
-function driver(ctx: CanvasRenderingContext2D, side: "left" | "right", dy: number, look: Look, horizontal = false) {
+function driver(ctx: CanvasRenderingContext2D, side: "left" | "right", dy: number, look: Look, { X0, X1, AXIS, HS, VS }: Place, horizontal = false) {
+  const [rod, w, h] = look.small ? [8, 28, 24] : [22, 40, 32];
   const x = side === "left" ? X0 : X1;
   const dir = side === "left" ? -1 : 1;
   ctx.fillStyle = look.screen ? "#cfd8dc" : "#fff";
@@ -87,30 +127,32 @@ function driver(ctx: CanvasRenderingContext2D, side: "left" | "right", dy: numbe
     // A piston pushing the spring along: a plate at the first coil, with its handle behind it.
     const px = x + dy * HS;
     ctx.beginPath();
-    ctx.rect(px - 46, AXIS - 14, 40, 28);
+    ctx.rect(px - 6 - w, AXIS - (h - 4) / 2, w, h - 4);
     ctx.fill();
     ctx.stroke();
     ctx.lineWidth = 4;
-    line(ctx, px - 6, AXIS - 64, px - 6, AXIS + 64);
+    const plate = look.small ? 54 : 64;
+    line(ctx, px - 6, AXIS - plate, px - 6, AXIS + plate);
     return;
   }
   const y = AXIS - dy * VS;
-  line(ctx, x, y, x + dir * 22, y);
+  line(ctx, x, y, x + dir * rod, y);
   ctx.beginPath();
-  ctx.roundRect(x + dir * 22 + (dir < 0 ? -40 : 0), y - 16, 40, 32, 5);
+  ctx.roundRect(x + dir * rod + (dir < 0 ? -w : 0), y - h / 2, w, h, 5);
   ctx.fill();
   ctx.stroke();
 }
 
-function wall(ctx: CanvasRenderingContext2D, side: "left" | "right", look: Look) {
+function wall(ctx: CanvasRenderingContext2D, side: "left" | "right", look: Look, { X0, X1, AXIS }: Place) {
   const x = side === "left" ? X0 : X1;
   const dir = side === "left" ? -1 : 1;
+  const [thick, half] = look.small ? [14, 130] : [18, 150];
   ctx.fillStyle = look.screen ? "#b0bec5" : "#ddd";
-  ctx.fillRect(side === "left" ? x - 18 : x, AXIS - 150, 18, 300);
+  ctx.fillRect(side === "left" ? x - thick : x, AXIS - half, thick, 2 * half);
   ctx.strokeStyle = INK;
   ctx.lineWidth = 1.4;
-  ctx.strokeRect(side === "left" ? x - 18 : x, AXIS - 150, 18, 300);
-  for (let y = AXIS - 140; y < AXIS + 150; y += 16) line(ctx, x + dir * 18, y, x + dir * 6, y + 12);
+  ctx.strokeRect(side === "left" ? x - thick : x, AXIS - half, thick, 2 * half);
+  for (let y = AXIS - half + 10; y < AXIS + half - (look.small ? 12 : 0); y += 16) line(ctx, x + dir * thick, y, x + dir * (thick - 12), y + 12);
   // The clamp.
   ctx.fillStyle = INK;
   ctx.beginPath();
@@ -118,10 +160,11 @@ function wall(ctx: CanvasRenderingContext2D, side: "left" | "right", look: Look)
   ctx.fill();
 }
 
-function pole(ctx: CanvasRenderingContext2D, dy: number, look: Look) {
+function pole(ctx: CanvasRenderingContext2D, dy: number, look: Look, { X1, AXIS, VS }: Place) {
   ctx.strokeStyle = INK;
   ctx.lineWidth = 5;
-  line(ctx, X1 + 8, AXIS - 170, X1 + 8, AXIS + 170);
+  const half = look.small ? 156 : 170;
+  line(ctx, X1 + 8, AXIS - half, X1 + 8, AXIS + half);
   ctx.lineWidth = 3;
   ctx.strokeStyle = look.screen ? "#8a6d1f" : INK;
   ctx.beginPath();
@@ -132,32 +175,39 @@ function pole(ctx: CanvasRenderingContext2D, dy: number, look: Look) {
 export function drawScene(ctx: CanvasRenderingContext2D, p: WaveParams, s: WaveState, look: Look) {
   const scr = look.screen;
   const q = look.question;
-  ctx.fillStyle = "#fff";
-  ctx.fillRect(0, 0, APP_W, APP_H);
+  const small = look.small;
   const longitudinal = p.mode === "waves" && p.kind === "longitudinal";
-  if (!longitudinal) equilibrium(ctx, look);
-  ruler(ctx, look);
+  const at = !small ? WIDE : longitudinal ? SMALL_SPRING : SMALL[p.mode];
+  const { X1, AXIS } = at;
+  const [W, H] = small ? [SMALL_APP_W, SMALL_APP_H[p.mode]] : [APP_W, APP_H];
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, W, H);
+  if (!longitudinal) equilibrium(ctx, look, at);
+  if (small) ruler(ctx, look, at, H - 58, 14);
+  else ruler(ctx, look, at);
 
   // The ends.
   const yAt = (x: number) => displacementAt(s, p, x);
+  /** A word about the right end, under it. */
+  const atEnd = (words: string, x: number, y: number, size: number, weight: string) => text(ctx, words, small ? W - 10 : x, small ? H - 80 : y, "right", small ? 14 : size, scr ? C.dim : INK, weight);
   if (p.mode === "waves") {
-    driver(ctx, "left", longitudinal ? yAt(0) * (drawnLongitudinalAmp(p) / p.amp) : yAt(0), look, longitudinal);
-    text(ctx, longitudinal ? "The spring carries on: no reflection" : "The rope carries on: no reflection", X1 + 6, AXIS + (longitudinal ? 176 : 160), "right", 12, scr ? C.dim : INK);
+    driver(ctx, "left", longitudinal ? yAt(0) * (drawnLongitudinalAmp(p) / p.amp) : yAt(0), look, at, longitudinal);
+    atEnd(longitudinal ? "The spring carries on: no reflection" : "The rope carries on: no reflection", X1 + 6, AXIS + (longitudinal ? 176 : 160), 12, "400");
   } else if (p.mode === "pulses") {
-    driver(ctx, "left", yAt(0), look);
-    driver(ctx, "right", yAt(LENGTH), look);
+    driver(ctx, "left", yAt(0), look, at);
+    driver(ctx, "right", yAt(LENGTH), look, at);
   } else if (p.mode === "reflection") {
-    driver(ctx, "left", yAt(0), look);
-    if (p.end === "fixed") wall(ctx, "right", look);
-    else pole(ctx, yAt(LENGTH), look);
-    text(ctx, p.end === "fixed" ? "A fixed end: tied to the wall" : "A free end: a ring that slides on a pole", X1 - 10, AXIS + 196, "right", 14, scr ? C.dim : INK, "700");
+    driver(ctx, "left", yAt(0), look, at);
+    if (p.end === "fixed") wall(ctx, "right", look, at);
+    else pole(ctx, yAt(LENGTH), look, at);
+    atEnd(p.end === "fixed" ? "A fixed end: tied to the wall" : "A free end: a ring that slides on a pole", X1 - 10, AXIS + 196, 14, "700");
   } else {
-    wall(ctx, "left", look);
-    wall(ctx, "right", look);
+    wall(ctx, "left", look, at);
+    wall(ctx, "right", look, at);
   }
 
-  if (longitudinal) drawSpring(ctx, p, s, look);
-  else drawRope(ctx, p, s, look);
+  if (longitudinal) drawSpring(ctx, p, s, look, at);
+  else drawRope(ctx, p, s, look, at);
 
   // What it is, top left.
   let title: string;
@@ -165,15 +215,24 @@ export function drawScene(ctx: CanvasRenderingContext2D, p: WaveParams, s: WaveS
   else if (p.mode === "pulses") title = "Two pulses meet: superposition";
   else if (p.mode === "reflection") title = `A pulse reflected at a ${p.end} end`;
   else title = `A standing wave: harmonic ${p.harmonic}, v = ${n2(p.v)} m·s⁻¹`;
-  richText(ctx, title, 24, 34, "left", 18, INK, "700");
+  richText(ctx, title, small ? 12 : 24, small ? 22 : 34, "left", small ? 16 : 18, INK, "700");
   if (p.mode === "waves") {
+    const moves = "The red particle only moves " + (p.kind === "transverse" ? "up and down" : "back and forth");
+    const energy = "the energy travels, not the rope";
+    if (small) {
+      text(ctx, "the wave travels", 12, 48, "left", 14, C.label);
+      arr(ctx, 122, 48, 176, 48, C.label, 2.2, 11);
+      if (!q) [`${moves}:`, energy].forEach((words, k) => text(ctx, words, 12, 74 + 18 * k, "left", 14, C.dim));
+      return;
+    }
     arr(ctx, 700, 34, 800, 34, scr ? C.label : INK, 2.4, 12);
     text(ctx, "the wave travels", 690, 34, "right", 14, scr ? C.label : INK);
-    if (!q) text(ctx, "The red particle only moves " + (p.kind === "transverse" ? "up and down" : "back and forth") + ": the energy travels, not the rope", 24, 62, "left", 14, scr ? C.dim : INK);
+    if (!q) text(ctx, `${moves}: ${energy}`, 24, 62, "left", 14, scr ? C.dim : INK);
   }
 }
 
-function drawRope(ctx: CanvasRenderingContext2D, p: WaveParams, s: WaveState, look: Look) {
+function drawRope(ctx: CanvasRenderingContext2D, p: WaveParams, s: WaveState, look: Look, at: Place) {
+  const { AXIS, VS, X, Y } = at;
   const scr = look.screen;
   const q = look.question;
   // The parts that add up, dashed.
@@ -240,6 +299,7 @@ function drawRope(ctx: CanvasRenderingContext2D, p: WaveParams, s: WaveState, lo
   ctx.stroke();
 
   if (q || !look.labels) return;
+  if (look.small) return smallNames(ctx, p, s, at);
   if (p.mode === "waves") {
     const { high, low } = features(s, p);
     for (const x of high) text(ctx, "crest", X(x), Y(p.amp) - 16, "center", 14, scr ? C.label : INK, "700");
@@ -271,25 +331,106 @@ function drawRope(ctx: CanvasRenderingContext2D, p: WaveParams, s: WaveState, lo
   }
 }
 
+/**
+ * The names on a phone's picture. Those of a wave ride along with it; the values, and the amplitude, stand still. With
+ * many waves on the rope only every so many of them get a name, and each keeps it all the way along.
+ */
+function smallNames(ctx: CanvasRenderingContext2D, p: WaveParams, s: WaveState, { X0, X1, AXIS, HS, VS, X, Y }: Place) {
+  if (p.mode === "standing") {
+    // N under each node (nudged in off the walls at the ends), A over each antinode.
+    const swing = 2 * p.amp * VS;
+    const ns = nodes(p);
+    for (const x of ns) text(ctx, "N", X(x) + (x <= 0 ? 12 : x >= LENGTH ? -12 : 0), AXIS + swing + 20, "center", 16, C.label, "700");
+    for (const x of antinodes(p)) text(ctx, "A", X(x), AXIS - swing - 19, "center", 16, C.label, "700");
+    const [end, name] = ns.length >= 3 ? [ns[2], `λ = ${n2(standingWavelength(p))} m`] : [ns[1], `λ/2 = ${n2(standingWavelength(p) / 2)} m`];
+    return dimension(ctx, X(0), X(end), AXIS + swing + 46, name, C.lambda);
+  }
+  if (p.mode !== "waves") {
+    for (const pulse of s.pulses)
+      for (const [c, dir, amp] of reflectedOrNot(p, pulse)) {
+        if (c < 0.6 || c > LENGTH - 0.6) continue;
+        // Clear of the rope, which goes further out than this pulse where another one is on top of it.
+        const way = amp >= 0 ? 1 : -1;
+        const out = Math.max(way * amp, ...[-0.5, -0.25, 0, 0.25, 0.5].map((d) => way * displacementAt(s, p, c + d)));
+        const y = Y(way * out) - way * 22;
+        arr(ctx, X(c) - dir * 16, y, X(c) + dir * 16, y, C.label, 2, 10);
+      }
+    return;
+  }
+  const long = p.kind === "longitudinal";
+  const lambda = wavelength(p);
+  const { high, low } = features(s, p);
+  /** With room for a name every `gap` units: every how many waves one is named. */
+  const every = (gap: number) => Math.max(1, Math.ceil(gap / (lambda * HS)));
+  let top = AXIS - 50;
+  if (long) {
+    // C and R share a row, so R belongs halfway between two named C's: an odd number of waves apart.
+    const each = every(56) | 1;
+    for (const x of high) if (numberOf(s, p, x, each) === 0) text(ctx, "C", X(x), AXIS + 68, "center", 16, C.label, "700");
+    for (const x of low) if (numberOf(s, p, x, each) === (each - 1) / 2) text(ctx, "R", X(x), AXIS + 68, "center", 16, C.label, "700");
+    text(ctx, "C: compression   R: rarefaction", SMALL_APP_W - 10, AXIS + 100, "right", 14, C.dim);
+  } else {
+    const each = every(64);
+    top = Y(p.amp) - 17;
+    // Clear of the hand.
+    for (const x of high) if (x > 0.6 && numberOf(s, p, x, each) === 0) text(ctx, "crest", X(x), top, "center", 14, C.label, "700");
+    for (const x of low) if (x > 0.6 && numberOf(s, p, x, each) === 0) text(ctx, "trough", X(x), Y(-p.amp) + 19, "center", 14, C.label, "700");
+    // The amplitude, past the rope's end: from the rest position up to the height of the crests.
+    const x = X1 + 14;
+    ctx.strokeStyle = C.a;
+    ctx.lineWidth = 1;
+    ctx.setLineDash([2, 5]);
+    line(ctx, X0, Y(p.amp), x + 6, Y(p.amp));
+    ctx.setLineDash([]);
+    line(ctx, X1 + 4, AXIS, x + 6, AXIS);
+    if (p.amp * VS > 14) arr(ctx, x, AXIS, x, Y(p.amp) + 1, C.a, 1.8, 8);
+    text(ctx, "A", x + 9, (AXIS + Y(p.amp)) / 2, "left", 15, C.a, "700");
+    text(ctx, `A = ${n2(p.amp)} m`, SMALL_APP_W - 10, 48, "right", 15, C.a, "700");
+  }
+  text(ctx, `λ = ${n2(lambda)} m`, long ? SMALL_APP_W - 10 : 340, 48, "right", 15, C.lambda, "700");
+  const apart = oneWave(s, p, high);
+  if (apart) dimension(ctx, X(apart[0]), X(apart[1]), top - 22, "λ", C.lambda);
+}
+
+/** Which wave something at x belongs to, counted from the first one sent, over and over from 0 up to `each`. */
+function numberOf(s: WaveState, p: WaveParams, x: number, each: number): number {
+  const n = Math.floor(s.sent + s.phase / (2 * Math.PI) - x / wavelength(p) + 1e-6);
+  return ((n % each) + each) % each;
+}
+
+/**
+ * On a phone, the two crests (or compressions) that λ is marked between: the same two all the way along the rope, until
+ * the first of them leaves it, so that the mark doesn't jump back with every new wave.
+ */
+function oneWave(s: WaveState, p: WaveParams, crests: number[]): [number, number] | null {
+  // Never fewer than this many on the rope once it is full, so there is always a pair to go over to.
+  const pairs = Math.max(1, Math.floor((LENGTH - 0.1) / wavelength(p)) - 1);
+  for (let k = crests.length - 1; k > 0; k--) if (numberOf(s, p, crests[k], pairs) === 0) return [crests[k - 1], crests[k]];
+  return null;
+}
+
 /** A pulse as it appears on the rope: itself, and in Reflection its reflection once it has reached the end. */
 function reflectedOrNot(p: WaveParams, q: { c: number; dir: 1 | -1; amp: number }): Array<[number, 1 | -1, number]> {
   if (p.mode !== "reflection" || q.c <= LENGTH) return [[q.c, q.dir, q.amp]];
   return [[2 * LENGTH - q.c, -1, p.end === "fixed" ? -q.amp : q.amp]];
 }
 
-function drawSpring(ctx: CanvasRenderingContext2D, p: WaveParams, s: WaveState, look: Look) {
+function drawSpring(ctx: CanvasRenderingContext2D, p: WaveParams, s: WaveState, look: Look, at: Place) {
+  const { X1, AXIS, X } = at;
+  const half = look.small ? 50 : 60;
   const scr = look.screen;
   const q = look.question;
   const k = drawnLongitudinalAmp(p) / p.amp;
   const spacing = 0.125;
   for (let x = 0; x <= LENGTH + 1e-9; x += spacing) {
-    const at = X(x + displacementAt(s, p, x) * k);
+    const coil = X(x + displacementAt(s, p, x) * k);
     const marked = Math.abs(x - Math.round(p.mark / spacing) * spacing) < 1e-6;
     ctx.strokeStyle = marked ? (scr ? C.mark : INK) : scr ? C.rope : INK;
-    ctx.lineWidth = marked ? 4 : 1.8;
-    line(ctx, at, AXIS - 60, at, AXIS + 60);
+    ctx.lineWidth = marked ? 4 : look.small ? 1.4 : 1.8;
+    line(ctx, coil, AXIS - half, coil, AXIS + half);
   }
   if (q || !look.labels) return;
+  if (look.small) return smallNames(ctx, p, s, at);
   const { high, low } = features(s, p);
   for (const x of high) text(ctx, "C", X(x), AXIS + 84, "center", 16, scr ? C.label : INK, "700");
   for (const x of low) text(ctx, "R", X(x), AXIS + 84, "center", 16, scr ? C.label : INK, "700");
@@ -320,14 +461,29 @@ export function drawGraph(ctx: CanvasRenderingContext2D, d: GraphData, look: Loo
   const bottom = H - (small ? 46 : 58);
   ctx.fillStyle = "#fff";
   ctx.fillRect(0, 0, W, H);
-  const big = p.mode === "waves" ? 1 : 1.6;
-  const yScale = { min: -big, max: big, step: big === 1 ? (small ? 0.5 : 0.25) : small ? 0.8 : 0.4 };
+  // On a phone room is left above 1,6 m, so that no curve reaches the name of the axis.
+  const big = p.mode === "waves" ? 1 : look.small ? 2 : 1.6;
+  const yScale = { min: -big, max: big, step: big === 1 ? (small ? 0.5 : 0.25) : look.small ? 1 : small ? 0.8 : 0.4 };
   const longitudinal = p.mode === "waves" && p.kind === "longitudinal";
+  /** λ or T between two highest points; on a phone the value stands still beside the axis's name. */
+  const mark = (f: ReturnType<typeof frame>, a: number, b: number, name: string, value: string) => {
+    const colour = scr ? C.lambda : INK;
+    if (!look.small) return bracket(ctx, f.X(a), f.X(b), f.Y(p.amp) - 18, `${name} = ${value}`, colour);
+    dimension(ctx, f.X(a), f.X(b), f.Y(p.amp) - 14, name, colour, W);
+    text(ctx, `${name} = ${value}`, W - 10, top - 6, "right", 14, colour, "700");
+  };
   const yLabel = longitudinal ? "displacement along the spring (m)" : "displacement (m)";
+  const axes = (f: Frame, of: AxesLook) => {
+    if (!look.small) return drawAxes(ctx, f, of);
+    // On a phone the numbers and the name of the axis go under the plot, where the curve doesn't cross them.
+    drawAxes(ctx, f, { ...of, xLabel: "", xTick: () => "" });
+    if (of.values) for (let v = f.x.min; v <= f.x.max; v += f.x.step) text(ctx, `${v}`, f.X(v), bottom + 15, "center", 13, C.dim);
+    richText(ctx, of.xLabel, right + 12, bottom + (of.values ? 35 : 18), "right", 15, INK);
+  };
 
   if (d.kind === "position") {
     const f = frame(left, right, top, bottom, { min: 0, max: LENGTH, step: small ? 2 : 1 }, yScale);
-    drawAxes(ctx, f, { xLabel: "position (m)", yLabel, values: look.values, screen: scr, yTick: (v) => formatNumber(v, 2) });
+    axes(f, { xLabel: "position (m)", yLabel, values: look.values, screen: scr, yTick: (v) => formatNumber(v, 2) });
     const pts: Array<[number, number]> = [];
     for (let x = 0; x <= LENGTH + 1e-9; x += 0.05) pts.push([x, displacementAt(s, p, x)]);
     plot(ctx, f, pts, scr ? C.rope : INK, 2.6);
@@ -338,7 +494,8 @@ export function drawGraph(ctx: CanvasRenderingContext2D, d: GraphData, look: Loo
     if (!q && look.labels && p.mode === "waves") {
       const { high } = features(s, p);
       const hk = p.kind === "transverse" ? high : features(s, { ...p, kind: "transverse" }).high;
-      if (hk.length >= 2) bracket(ctx, f.X(hk[0]), f.X(hk[1]), f.Y(p.amp) - 18, `λ = ${n2(wavelength(p))} m`, scr ? C.lambda : INK);
+      const apart = look.small ? oneWave(s, p, hk) : hk.length >= 2 ? hk : null;
+      if (apart) mark(f, apart[0], apart[1], "λ", `${n2(wavelength(p))} m`);
     }
     if (longitudinal && !small) text(ctx, "A longitudinal wave's displacement is along the spring; the graph draws it up and down.", left + 10, bottom + 46, "left", 13, scr ? C.dim : INK);
     return;
@@ -349,7 +506,7 @@ export function drawGraph(ctx: CanvasRenderingContext2D, d: GraphData, look: Loo
   // The window starts at a whole second, so that the marks are whole seconds too; it moves on a second at a time.
   const t0 = Math.max(0, Math.ceil(t - span - 1e-9));
   const f = frame(left, right, top, bottom, { min: t0, max: t0 + span, step: small ? 2 : 1 }, yScale);
-  drawAxes(ctx, f, { xLabel: "time (s)", yLabel, values: look.values, screen: scr, yTick: (v) => formatNumber(v, 2), xTick: (v) => formatNumber(v, 0) });
+  axes(f, { xLabel: "time (s)", yLabel, values: look.values, screen: scr, yTick: (v) => formatNumber(v, 2), xTick: (v) => formatNumber(v, 0) });
   const pts = d.history.filter(([tt]) => tt >= t0);
   if (pts.length > 1) plot(ctx, f, pts, scr ? C.mark : INK, 2.6);
   if (!small) text(ctx, `The red particle, ${n2(p.mark)} m along the rope`, right, top - 14, "right", 13, scr ? C.dim : INK);
@@ -362,7 +519,9 @@ export function drawGraph(ctx: CanvasRenderingContext2D, d: GraphData, look: Loo
     }
     if (peaks.length >= 2) {
       const [a, b] = peaks.slice(-2);
-      bracket(ctx, f.X(a), f.X(b), f.Y(p.amp) - 18, `T = ${n2(b - a)} s`, scr ? C.lambda : INK);
+      // The peaks are read to a hundredth of a second; on a phone that doesn't show in the value.
+      const T = look.small && Math.abs(b - a - period(p)) < 0.02 ? period(p) : b - a;
+      mark(f, a, b, "T", `${n2(T)} s`);
     }
   }
 }

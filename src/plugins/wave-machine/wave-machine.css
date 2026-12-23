@@ -11,3 +11,11 @@
 .wm-modes .seg { flex-wrap: wrap; }
 .wm-slow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 4px 0 8px; }
 .wm-slow .seg { flex-wrap: wrap; }
+/* A phone held upright: each tab's small scene (drawing.ts) across the screen, and the view scrolls. */
+@media (max-width: 600px) {
+  .tm-side .tm-stage:has(.sim-picture[class*="wm-"]) { height: auto; min-height: auto; }
+  .tm-side .tm-stage:has(.wm-waves) > .tm-picture-box { flex: none; aspect-ratio: 450 / 440; }
+  .tm-side .tm-stage:has(.wm-pulses) > .tm-picture-box { flex: none; aspect-ratio: 450 / 424; }
+  .tm-side .tm-stage:has(.wm-reflection) > .tm-picture-box { flex: none; aspect-ratio: 450 / 450; }
+  .tm-side .tm-stage:has(.wm-standing) > .tm-picture-box { flex: none; aspect-ratio: 450 / 490; }
+}

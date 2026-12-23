@@ -53,12 +53,14 @@ export interface WaveState {
   t: number;
   /** The source's phase (rad), added up as it runs, so changing f doesn't jump. */
   phase: number;
+  /** How many whole waves the source has sent, so that a crest can be told from the ones before and after it. */
+  sent: number;
   /** How far the continuous wave has got from the source (m). */
   front: number;
   pulses: Pulse[];
 }
 
-export const startState = (): WaveState => ({ t: 0, phase: 0, front: 0, pulses: [] });
+export const startState = (): WaveState => ({ t: 0, phase: 0, sent: 0, front: 0, pulses: [] });
 
 export const wavelength = (p: Pick<WaveParams, "f" | "v">) => p.v / p.f;
 export const period = (p: Pick<WaveParams, "f">) => 1 / p.f;
@@ -82,7 +84,9 @@ export function sendPulse(from: "left" | "right", amp: number): Pulse {
 export function step(s: WaveState, p: WaveParams, dt: number) {
   s.t += dt;
   const f = p.mode === "standing" ? standingFrequency(p) : p.f;
-  s.phase = (s.phase + 2 * Math.PI * f * dt) % (2 * Math.PI);
+  const phase = s.phase + 2 * Math.PI * f * dt;
+  s.phase = phase % (2 * Math.PI);
+  s.sent += Math.round((phase - s.phase) / (2 * Math.PI));
   s.front = Math.min(LENGTH * 4, s.front + p.v * dt);
   for (const q of s.pulses) q.c += q.dir * p.v * dt;
   // Pulses gone for good: off the far end, or (reflected) back off the near one.

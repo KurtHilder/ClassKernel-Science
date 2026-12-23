@@ -14,12 +14,13 @@ import Icon from "../../components/Icon";
 import Segmented from "../../components/Segmented";
 import { isNarrow, printCanvas, sizeCanvas } from "../shared/canvas";
 import { Memo, MemoStep, NumberField, Sub } from "../shared/SimControls";
+import { usePhone } from "../shared/usePhone";
 import { useRedraw } from "../shared/useRedraw";
 import TeacherMode, { TeacherReadout, TeacherSlider } from "../shared/TeacherMode";
 import TimeControls, { useStepKeys } from "../shared/TimeControls";
 import { stepTime } from "../shared/timeSteps";
 import { EndKind, LENGTH, MODES, PULSE_WIDTH, WaveKind, WaveMode, WaveParams, WaveState, displacementAt, memo, sendPulse, standingFrequency, standingWavelength, startState, step, wavelength } from "./waveModel";
-import { APP_H, APP_W, GRAPH_H, GRAPH_W, Look, SMALL_H, SMALL_W, drawGraph, drawScene, graphTitle } from "./drawing";
+import { APP_H, APP_W, GRAPH_H, GRAPH_W, Look, SMALL_APP_H, SMALL_APP_W, SMALL_H, SMALL_W, drawGraph, drawScene, graphTitle } from "./drawing";
 import { LIMITS, SLOWS, WAVE_STEPS, WaveGraph, useWaves } from "./waveStore";
 import "../shared/sim-controls.css";
 import "./wave-machine.css";
@@ -108,6 +109,10 @@ export default function WaveMachine() {
   const reachRef = useRef(0);
   const classViewRef = useRef(classView);
   classViewRef.current = classView;
+  // By the window, not the box: a box is narrow on a laptop too.
+  const phone = usePhone();
+  const phoneRef = useRef(phone);
+  phoneRef.current = phone;
   const runningRef = useRef(running);
   runningRef.current = running;
 
@@ -119,10 +124,11 @@ export default function WaveMachine() {
   const draw = useCallback(() => {
     const s = useWaves.getState();
     const fit = classViewRef.current;
-    const look = lookOf(true);
-    const scene = sceneRef.current && sizeCanvas(sceneRef.current, APP_W, APP_H, fit);
+    const look: Look = { ...lookOf(true), small: phoneRef.current };
+    const [sceneW, sceneH] = look.small ? [SMALL_APP_W, SMALL_APP_H[s.params.mode]] : [APP_W, APP_H];
+    const scene = sceneRef.current && sizeCanvas(sceneRef.current, sceneW, sceneH, fit);
     if (scene) drawScene(scene, s.params, stateRef.current, look);
-    const small = fit || isNarrow(graphRef.current);
+    const small = look.small || fit || isNarrow(graphRef.current);
     const graph = graphRef.current && (small ? sizeCanvas(graphRef.current, SMALL_W, SMALL_H, fit) : sizeCanvas(graphRef.current, GRAPH_W, GRAPH_H, false));
     if (graph) drawGraph(graph, { kind: s.options.graph, p: s.params, s: stateRef.current, history: historyUpToNow() }, { ...look, values: s.options.values }, small);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -512,7 +518,7 @@ export default function WaveMachine() {
     );
   };
 
-  const picture = <canvas ref={sceneRef} className="sim-canvas sim-picture" role="img" aria-label={`The wave machine: ${MODES.find((m) => m.id === p.mode)!.name.toLowerCase()}`} />;
+  const picture = <canvas ref={sceneRef} className={`sim-canvas sim-picture wm-${p.mode}`} role="img" aria-label={`The wave machine: ${MODES.find((m) => m.id === p.mode)!.name.toLowerCase()}`} />;
   const graph = <canvas ref={graphRef} className="sim-canvas" role="img" aria-label={`${graphTitle(o.graph)} graph`} />;
   const shows = (
     <>
