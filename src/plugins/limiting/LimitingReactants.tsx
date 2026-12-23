@@ -15,7 +15,7 @@ import { isNarrow, printCanvas, sizeCanvas } from "../shared/canvas";
 import { usePhone } from "../shared/usePhone";
 import { Memo, NumberField, Sub } from "../shared/SimControls";
 import TeacherMode, { TeacherReadout, TeacherSlider } from "../shared/TeacherMode";
-import { Mode, Outcome, REACTIONS, Reaction, SPECIES, drawnFor, drawnParticles, equationText, memo, molarMass, num, percentYield, react } from "./limiting";
+import { Mode, Outcome, REACTIONS, Reaction, SPECIES, drawnFor, drawnParticles, equationText, memo, molarMass, nothing, num, percentYield, react, yieldTooBig, YIELD_TOO_BIG } from "./limiting";
 import { PIC_H, PIC_W, SMALL_SCENE_W, duration, frameAt } from "./scene";
 import { Bars, GRAPH_H, GRAPH_W, SMALL_H, SMALL_W, drawBars, drawScene } from "./drawing";
 import { MAX_COUNT, MAX_MOLES, MODES, TABS, Tab, amountsNow, current, useLimiting, wholeCounts } from "./limitingStore";
@@ -316,7 +316,7 @@ export default function LimitingReactants() {
     finished && prediction !== null && !q ? (
       <p className={predictionRight ? "sim-banner" : "sim-warn"}>
         {predictionRight ? "Right: " : "Not quite: "}
-        {out.exact ? "neither, the amounts were exactly in the ratio." : <><Sub text={names(r, out.limiting)} /> ran out first.</>}
+        {nothing(amounts) ? "neither, there was nothing to react." : out.exact ? "neither, the amounts were exactly in the ratio." : <><Sub text={names(r, out.limiting)} /> ran out first.</>}
       </p>
     ) : null;
 
@@ -360,6 +360,7 @@ export default function LimitingReactants() {
     now = rowing
       ? "Each crewed double takes 1 boat, 2 rowers and 4 oars."
       : `The particles react in the equation's ratio: ${r.reactants.map((t) => `${t.coef} ${SPECIES[t.species].formula}`).join(" for every ")}.`;
+  else if (nothing(amounts)) now = rowing ? "There are no parts, so no crews can be made." : "There is nothing to react: give an amount of each reactant.";
   else if (out.exact) now = rowing ? "Every part was used: the numbers were exactly right for the recipe." : "Both reactants were used up: the amounts were exactly in the mole ratio.";
   else if (rowing)
     now = `The ${partName(r.reactants[out.limiting[0]].species)} ran out first, so only ${out.extent} ${out.extent === 1 ? "crew" : "crews"} could be made. The other parts are left over.`;
@@ -377,6 +378,7 @@ export default function LimitingReactants() {
   const model = rowing
     ? "A crewed double scull: two rowers, each with a pair of oars. The arithmetic is the same as for particles."
     : "The relative atomic masses are those on the IEB data sheet (Mg 24,3; Cl 35,5; Zn 65,4; the rest whole numbers). Hydrochloric acid is drawn as HCl units to keep the counting simple: in water it is really H₃O⁺ and Cl⁻ ions. Ionic compounds (NaCl, AgNO₃, MgCl₂ and the rest) are drawn as formula units, not as the lattices they really are. " +
+      (r.reversible ? "This reaction is an equilibrium (⇌), so in practice less product forms than the most worked out here. " : "") +
       (whole ? "Each drawn particle is one particle." : `Each drawn particle stands for ${num(drawn.unit)} mol, rounded; the numbers and the working use the exact amounts.`);
 
   const pictureLabel = rowing ? "Boats, rowers and oars, and the crews made from them" : `The particles in ${equationText(r, false).replace(/_/g, "")}`;
@@ -486,6 +488,7 @@ export default function LimitingReactants() {
                 onChange={(v) => s.setActual(v)}
               />
             )}
+            {yieldTooBig(pct) && !q && finished && <p className="sim-warn">{YIELD_TOO_BIG}</p>}
           </div>
         )}
 

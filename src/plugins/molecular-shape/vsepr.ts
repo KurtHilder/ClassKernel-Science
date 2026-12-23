@@ -251,6 +251,9 @@ function finish(formula: string, name: string, central: string, ligands: Ligand[
   };
 }
 
+/** With one bond there are two atoms, and no angle between bonds. */
+export const NO_ANGLE = "none (one bond)";
+
 const degrees = (a: number) => `${formatNumber(a, 1)}°`;
 
 export function modelOf(m: MoleculeDef): Model {
@@ -269,7 +272,7 @@ export function modelOfBuilt(b: BuildParams): Model {
   const ligands = Array.from({ length: bonding }, () => L("X"));
   const builtEn = () => (b.polarBonds ? { difference: BUILT_EN.X - BUILT_EN.A, negative: "X", positive: "A", polar: true } : { difference: 0, negative: null, positive: null, polar: false });
   const formula = `AX${bonding > 1 ? `_${bonding}` : ""}${lone ? `E${lone > 1 ? `_${lone}` : ""}` : ""}`;
-  const text = bonding === 5 ? "90° and 120°" : lone && bonding > 1 && bonding + lone === 4 ? `about ${degrees(angle)} (less than 109,5°)` : lone && bonding + lone === 3 ? "a little less than 120°" : degrees(angle);
+  const text = bonding === 1 ? NO_ANGLE : bonding === 5 ? "90° and 120°" : lone && bonding > 1 && bonding + lone === 4 ? `about ${degrees(angle)} (less than 109,5°)` : lone && bonding + lone === 3 ? "a little less than 120°" : degrees(angle);
   const m = finish(formula, "a made-up molecule: A in the centre, X round it, E a lone pair", "A", ligands, lone, angle, text, builtEn);
   // Non-polar bonds: X is as electronegative as A.
   if (!b.polarBonds) m.elements = m.elements.map((e) => ({ ...e, en: BUILT_EN.A }));
@@ -278,14 +281,27 @@ export function modelOfBuilt(b: BuildParams): Model {
 
 // ---------- the working ----------
 
+/** Has the molecule a double or triple bond? Then its bonds are groups of electron pairs, not single pairs. */
+export function hasGroups(m: Model): boolean {
+  return m.bonds.some((b) => b.order > 1);
+}
+
+/** "4 electron pairs"; "2 groups of electrons" for CO₂, whose carbon has four pairs in two double bonds. */
+export function pairsWords(m: Model): string {
+  const n = m.bonding + m.lonePairs;
+  return hasGroups(m) ? `${n} groups of electrons` : `${n} electron pair${n === 1 ? "" : "s"}`;
+}
+
 /** Why the molecule is (or isn't) polar, in a sentence. */
 export function polarityWords(m: Model): string {
   const polarBonds = m.bonds.filter((b) => b.polar);
   if (!polarBonds.length) return "Non-polar: none of its bonds is polar.";
   if (m.polar)
-    return m.lonePairs || new Set(m.atoms.slice(1).map((a) => a.element)).size > 1
-      ? "Polar: its bonds are polar and the shape isn't symmetrical, so the bond dipoles don't cancel."
-      : "Polar: the bond dipoles don't cancel.";
+    return m.bonds.length === 1
+      ? "Polar: its one bond is polar, and there is no other to cancel it."
+      : m.lonePairs
+        ? "Polar: its bonds are polar and the shape isn't symmetrical, so the bond dipoles don't cancel."
+        : "Polar: the atoms round the central atom aren't all the same, so the bond dipoles don't cancel.";
   return "Non-polar: its bonds are polar, but the shape is symmetrical, so the bond dipoles cancel.";
 }
 
@@ -307,8 +323,8 @@ export function memo(m: Model, def: MoleculeDef | null): MemoStep[] {
   steps.push({
     head: "The shape",
     lines: [
-      `${pairs} electron pairs push as far apart as they can: ${arrangement(pairs)}.`,
-      m.lonePairs ? `With ${m.lonePairs} lone pair${m.lonePairs > 1 ? "s" : ""}, the atoms make ${/^[aeiou]/.test(m.shape) ? "an" : "a"} ${shapeWords(m.shape)} shape; lone pairs repel more, so the bond angle is ${m.angleText}.` : `No lone pairs: the shape is ${shapeWords(m.shape)}, with bond angles of ${m.angleText}.`,
+      pairs === 1 ? "One electron pair joins two atoms." : `${pairsWords(m)} push as far apart as they can: ${arrangement(pairs)}.`,
+      m.bonding === 1 ? "Two atoms always lie in a line, so the shape is linear. With one bond there is no bond angle." : m.lonePairs ? `With ${m.lonePairs} lone pair${m.lonePairs > 1 ? "s" : ""}, the atoms make ${/^[aeiou]/.test(m.shape) ? "an" : "a"} ${shapeWords(m.shape)} shape; lone pairs repel more, so the bond angle is ${m.angleText}.` : `No lone pairs: the shape is ${shapeWords(m.shape)}, with bond angles of ${m.angleText}.`,
     ],
   });
   const kinds = new Map<string, Bond>();

@@ -519,6 +519,7 @@ export default function ParticleModel() {
       `The model: ${formatNumber(100, 0)} g of ${sub.name.toLowerCase()} in a sealed box, so the gas stays in the picture, with a heater giving a steady ${sub.power} W. ` +
       "The specific heat capacities and the latent heats set the length of each slope and each flat part " +
       `(${sub.source}). The time is model time: ×${o.heatSpeed} plays it ${o.heatSpeed} times as fast. ` +
+      "The pressure is taken as staying at that of the air: in a real sealed box it would rise, and the boiling point with it. " +
       "Cooling takes energy out at the same steady rate, so the cooling curve mirrors the heating curve; a real test tube cooling in the air cools more and more slowly as it nears room temperature." +
       (boils(sub) ? "" : " Stearic acid boils far above 100 °C, so only its melting and freezing are shown, as in the school experiment with a water bath.");
   } else if (tab === "diffusion") {
@@ -552,7 +553,7 @@ export default function ParticleModel() {
     points = PRESSURE_POINTS;
     ask = PRESSURE_ASK;
     model =
-      "A flat (two-dimensional) model, with the scale set so the gas reads about 100 kPa at the start, about the pressure of the air around us. The pressure comes from the particles' own hits on the walls, averaged over about two seconds, so the needle wobbles a little. The particles hit only the walls, not each other (an ideal gas): that doesn't change the pressure.";
+      "A flat (two-dimensional) model, with the scale set so the gas reads about 100 kPa at the start, about the pressure of the air around us (with so few particles, anything from about 80 kPa to 120 kPa, depending on where they start). The pressure comes from the particles' own hits on the walls, averaged over about two seconds, so the needle wobbles a little. The particles hit only the walls, not each other (an ideal gas): that doesn't change the pressure.";
   }
 
   // ---------- the controls for each tab ----------

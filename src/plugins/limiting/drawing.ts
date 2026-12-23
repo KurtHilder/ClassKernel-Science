@@ -240,11 +240,16 @@ export function drawScene(ctx: CanvasRenderingContext2D, r: Reaction, d: Drawn, 
   }
 }
 
+/** "3 left over": as many as are drawn; an amount too small to draw one of is given in moles. */
+function leftOver(drawn: number, moles: number): string {
+  return drawn > 0 ? `${drawn} left over` : `${num(moles)} mol left over`;
+}
+
 /** The groups' labels and everything in them. */
 function drawContents(ctx: CanvasRenderingContext2D, d: Drawn, frame: Frame, o: Outcome, reacted: boolean, look: Look) {
   const done = reacted && frame.done >= d.sets;
   frame.before.groups.forEach((g, i) => {
-    const extra = done && !look.question ? (o.left[i] > 0 ? `${d.left[i]} left over` : "used up") : "";
+    const extra = done && !look.question ? (o.left[i] > 0 ? leftOver(d.left[i], o.left[i]) : d.before[i] > 0 ? "used up" : "") : "";
     groupLabel(ctx, g.species, g.labelX, g.labelY, extra, look);
   });
   if (reacted) frame.after.groups.forEach((g) => groupLabel(ctx, g.species, g.labelX, g.labelY, "", look));
@@ -364,7 +369,7 @@ export function drawBars(ctx: CanvasRenderingContext2D, b: Bars, look: Look & { 
       }
       if (!look.question && isReactant) {
         // Whole particles of the limiting reactant can be left over too; they aren't an excess.
-        const word = b.limiting.includes(i) ? (b.after[i] > 0 ? "" : "used up") : b.after[i] > 0 ? "excess" : "";
+        const word = b.limiting.includes(i) ? (b.after[i] > 0 || !(b.before[i] > 0) ? "" : "used up") : b.after[i] > 0 ? "excess" : "";
         const size = !small ? 14 : n > 3 ? 13 : 15;
         ctx.font = `700 ${size}px ${FONT}`;
         // Over its own bar, but clear of the open one beside it.

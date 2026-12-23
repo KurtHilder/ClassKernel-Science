@@ -100,3 +100,23 @@ describe("the memo", () => {
     expect(memo(gas({ law: "charles" }), [])[1].head).toBe("The law");
   });
 });
+
+describe("the law after an unfair change", () => {
+  const words = (law: GasParams["law"], change: Partial<GasParams>, errors = false) => {
+    const first = takeReading(gas({ law, errors }), 0);
+    return memo(gas({ law, errors, ...change }), [first])[1].lines.join(" ");
+  };
+  it("isn't used from the first reading when what it holds the same has changed", () => {
+    expect(words("boyle", { temp: 60 })).toMatch(/^The temperature has changed/);
+    expect(words("boyle", { n: 0.002 })).toMatch(/^The amount of gas has changed/);
+    expect(words("charles", { n: 0.002 })).toMatch(/^The amount of gas has changed/);
+    expect(words("pressure", { volume: 60 })).toMatch(/^The volume has changed/);
+  });
+  it("is used after a fair change, with small errors on too", () => {
+    for (const errors of [false, true]) {
+      expect(words("boyle", { volume: 20 }, errors)).toContain("the same");
+      expect(words("charles", { temp: 80 }, errors)).toContain("the same");
+      expect(words("pressure", { temp: 80 }, errors)).toContain("the same");
+    }
+  });
+});
