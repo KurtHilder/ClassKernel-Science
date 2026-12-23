@@ -114,9 +114,9 @@ one column copied from a spreadsheet from pairs of readings. The lines that do i
 them, and run those tests.
 
 In a window up to 600 pixels wide, these chemistry tools draw pictures laid out for a phone: Chemical Equilibrium,
-Particle Model and Molecular Shape. The lines that do it are this site's: everything with `small`, `SMALL_` or `phone`
-in the drawing and the view of `equilibrium/`, `particle-model/` and `molecular-shape/`, with a rule for 600 pixels in
-their `.css`; and besides:
+Particle Model, Molecular Shape and Galvanic Cells. The lines that do it are this site's: everything with `small`,
+`SMALL_` or `phone` in the drawing and the view of `equilibrium/`, `particle-model/`, `molecular-shape/` and
+`galvanic-cell/`, with a rule for 600 pixels in their `.css`; and besides:
 
 - `seen` in `equilibrium/particles.ts`;
 - in `particle-model/drawing.ts`, the parts that both layouts draw, moved into functions of their own: `stateContents`,
@@ -124,6 +124,8 @@ their `.css`; and besides:
 - in `molecular-shape/drawing.ts`, the parts that both layouts draw, moved into functions of their own: `electrons`,
   `arcOf`, `drawDial` and `facts`; the place and scale that `project` takes; everything under *on a phone: the marks
   turn with the model*, which finds each symbol, charge, dipole and angle its place; and `drawFacts` and `inRow`;
+- in `galvanic-cell/drawing.ts`, `solutes` in a `SideScene`, `ION_MARGIN`, and `sign` and `electronArrow`, which both
+  layouts use;
 - `src/plugins/shared/labels.ts`, a file of this site's own: it writes each name in a crowded graph at the free place
   nearest to what it names, with a thin line back from further off. Its test is `labels.test.ts`.
 

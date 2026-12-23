@@ -15,6 +15,7 @@ const TOOLS: Array<[name: string, go: string, teacherMode: boolean, tabs?: strin
   ["Chemical Equilibrium", "Run", true],
   ["Particle Model", "Try to squash them", true, ["Heating and cooling", "Diffusion", "Gas pressure"]],
   ["Molecular Shape", "Stop turning", true, ["Build one"]], // its model turns as it opens
+  ["Galvanic Cells", "Run the cell", true],
   ["Kinematic Graphs", "+ Stage", false],
   ["pH Curves", "+5,00", true],
 ];
@@ -27,7 +28,8 @@ function remember() {
   (window as unknown as { said: Said }).said = said;
   const { fillRect, fillText } = CanvasRenderingContext2D.prototype;
   CanvasRenderingContext2D.prototype.fillRect = function (x, y, w, h) {
-    if (w === this.canvas.width && h === this.canvas.height) said.set(this.canvas, []);
+    const { a, d } = this.getTransform();
+    if (Math.round(a * w) === this.canvas.width && Math.round(d * h) === this.canvas.height) said.set(this.canvas, []);
     fillRect.call(this, x, y, w, h);
   };
   CanvasRenderingContext2D.prototype.fillText = function (words, x, y) {

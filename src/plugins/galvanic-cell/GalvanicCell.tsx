@@ -5,6 +5,7 @@ import { canvasToPng } from "../png";
 import { formatFixed, formatNumber, formatSigFigs } from "../numbers";
 import DecimalInput from "../shared/DecimalInput";
 import { useKept } from "../shared/useKept";
+import { usePhone } from "../shared/usePhone";
 import { enterFullscreen, restoreWindow } from "../../lib/teachingWindow";
 import Icon from "../../components/Icon";
 import Segmented from "../../components/Segmented";
@@ -41,7 +42,7 @@ import {
   variableTerms,
   voltsText,
 } from "./cell";
-import { CellAnimator, SCENE_H, SCENE_W, buildScene } from "./drawing";
+import { CellAnimator, SCENE_H, SCENE_W, SMALL_SCENE_W, buildScene, smallSceneH } from "./drawing";
 import "./galvanic-cell.css";
 
 type Speed = 1 | 5 | 20;
@@ -157,9 +158,13 @@ export default function GalvanicCell() {
 
   const analysis = useMemo(() => analyse(state), [state]);
 
+  // On a phone: the small scene, as tall as the species under its beakers need.
+  const phone = usePhone();
+  const species = Math.max(variableTerms(halfCellById(state.left.cell)).length, variableTerms(halfCellById(state.right.cell)).length);
+  const smallH = smallSceneH(species);
   // The animation loop reads these, so it never restarts on a change.
-  const live = useRef({ state, analysis, running, speed, questionMode, discharged });
-  live.current = { state, analysis, running, speed, questionMode, discharged };
+  const live = useRef({ state, analysis, running, speed, questionMode, discharged, phone, smallH });
+  live.current = { state, analysis, running, speed, questionMode, discharged, phone, smallH };
 
   const patch = (change: Partial<CellState>) => setState((prev) => ({ ...prev, ...change }));
   const setAmount = (side: Side, formula: string, value: number) =>
@@ -186,8 +191,14 @@ export default function GalvanicCell() {
     const stage = stageRef.current;
     if (!canvas || !stage) return;
     const box = stage.getBoundingClientRect();
-    const width = Math.max(200, Math.min(box.width, (box.height * SCENE_W) / SCENE_H || Infinity));
-    const height = (width * SCENE_H) / SCENE_W;
+    let width = Math.max(200, Math.min(box.width, (box.height * SCENE_W) / SCENE_H || Infinity));
+    let height = (width * SCENE_H) / SCENE_W;
+    if (live.current.phone) {
+      // Across the stage, as tall as that makes it: the page scrolls.
+      const style = getComputedStyle(stage);
+      width = Math.max(200, stage.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight));
+      height = (width * live.current.smallH) / SMALL_SCENE_W;
+    }
     const dpr = Math.min(3, window.devicePixelRatio || 1);
     canvas.style.width = `${width}px`;
     canvas.style.height = `${height}px`;
@@ -202,7 +213,7 @@ export default function GalvanicCell() {
     const observer = new ResizeObserver(fit);
     observer.observe(stage);
     return () => observer.disconnect();
-  }, [fit, classView]);
+  }, [fit, classView, phone, smallH]);
 
   // The loop: move the cell on, move the particles, draw.
   // The electrons, ions and bubbles keep moving even when the computer asks
@@ -238,8 +249,9 @@ export default function GalvanicCell() {
       const canvas = canvasRef.current;
       const ctx = canvas?.getContext("2d");
       if (canvas && ctx) {
-        ctx.setTransform(canvas.width / SCENE_W, 0, 0, canvas.height / SCENE_H, 0, 0);
-        animator.current.draw(ctx, scene);
+        const { phone: small, smallH: h } = live.current;
+        ctx.setTransform(canvas.width / (small ? SMALL_SCENE_W : SCENE_W), 0, 0, canvas.height / (small ? h : SCENE_H), 0, 0);
+        animator.current.draw(ctx, scene, small);
       }
     };
     frame = requestAnimationFrame(tick);

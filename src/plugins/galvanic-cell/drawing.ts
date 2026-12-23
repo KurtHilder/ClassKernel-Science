@@ -24,6 +24,12 @@ import {
 /** The picture's own coordinates; a canvas scales them to its size. */
 export const SCENE_W = 1000;
 export const SCENE_H = 620;
+/**
+ * On a phone: a narrower, taller scene, in which the same writing comes out about twice as big. The key to the dots
+ * goes under its beaker, one species below the other, so the picture's height goes by the most species a beaker has.
+ */
+export const SMALL_SCENE_W = 480;
+export const smallSceneH = (species: number) => 688 + 46 * (species - 1);
 
 export type Drift = "in" | "out" | "none";
 
@@ -49,6 +55,8 @@ export interface SideScene {
   ions: IonSpec[];
   electrodeLabel: string;
   solutionLabel: string;
+  /** The same, species by species, for the small scene: there its dot (none for a gas) is the key. */
+  solutes: Array<{ name: string; amount: string; colour: string | null }>;
   gas: boolean;
 }
 
@@ -120,6 +128,7 @@ export function buildScene(
       ions,
       electrodeLabel: `${cell.electrode}(s)`,
       solutionLabel: variable.map((t) => `${termText({ ...t, coef: 1 })} ${amountText(t, amounts)}`).join("   "),
+      solutes: variable.map((t) => ({ name: termText({ ...t, coef: 1 }), amount: amountText(t, amounts), colour: t.phase === "aq" ? ionColour(t.formula) : null })),
       gas: variable.some((t) => t.phase === "g"),
     };
   };
@@ -199,6 +208,53 @@ export function layoutFor(scene: Scene): Layout {
   };
 }
 
+/**
+ * The small scene's places: the beakers closer together, the meter and the salt bridge over them. The solution is as
+ * deep as on a laptop, 40 units lower, and the electrodes are as thick.
+ */
+export function smallLayout(scene: Scene): Layout {
+  const wide = layoutFor(scene);
+  const beaker = { y: 305, w: 210, h: 295, solutionY: SOLUTION_Y + 40 };
+  const electrode = (side: Side, cx: number) => ({ ...wide.electrode[side], cx, top: 190, bottom: wide.electrode[side].bottom + 40 });
+  return {
+    beaker: { left: { x: 12, ...beaker }, right: { x: 258, ...beaker } },
+    electrode: { left: electrode("left", 96), right: electrode("right", 384) },
+    wireY: 118,
+    meter: { x: SMALL_SCENE_W / 2, y: 118 },
+    meterR: 44,
+    bridge: [
+      { x: 180, y: 430 },
+      { x: 180, y: 262 },
+      { x: 188, y: 243 },
+      { x: 205, y: 232 },
+      { x: 275, y: 232 },
+      { x: 292, y: 243 },
+      { x: 300, y: 262 },
+      { x: 300, y: 430 },
+    ],
+    bridgeW: wide.bridgeW,
+  };
+}
+
+/**
+ * Where an ion is in the small scene. The ions always move in the laptop's beakers, so a run (and a saved picture) is
+ * the same on every screen; here the room on each side of the electrode is narrowed to the small beaker's.
+ */
+export function inSmallBeaker(scene: Scene, side: Side, p: { x: number; y: number }): { x: number; y: number } {
+  const [from, to] = [layoutFor(scene), smallLayout(scene)];
+  const e = from.electrode[side];
+  const d = p.x - e.cx;
+  const room = (layout: Layout) => {
+    const b = layout.beaker[side];
+    const cx = layout.electrode[side].cx;
+    // Up to the nearest an ion goes to the wall.
+    return (d < 0 ? cx - b.x : b.x + b.w - cx) - ION_MARGIN;
+  };
+  const half = e.w / 2;
+  const out = Math.abs(d) <= half ? Math.abs(d) : half + ((Math.abs(d) - half) * (room(to) - half)) / (room(from) - half);
+  return { x: to.electrode[side].cx + Math.sign(d) * out, y: p.y + to.beaker[side].solutionY - from.beaker[side].solutionY };
+}
+
 /** The wire from the anode's electrode to the cathode's, the way the electrons go. */
 function wirePath(layout: Layout, anodeSide: Side): Pt[] {
   const cathodeSide: Side = anodeSide === "left" ? "right" : "left";
@@ -257,6 +313,7 @@ const BRIDGE_IONS = 5;
 const ELECTRON_SPEED = 95;
 const BRIDGE_SPEED = 38;
 const ION_SPEED = 26;
+const ION_MARGIN = 14;
 
 /**
  * Keeps the electrons, ions and bubbles between frames. update() moves them
@@ -293,11 +350,10 @@ export class CellAnimator {
   private updateIons(side: Side, scene: Scene, layout: Layout, dt: number): void {
     const beaker = layout.beaker[side];
     const electrode = layout.electrode[side];
-    const margin = 14;
-    const minX = beaker.x + margin;
-    const maxX = beaker.x + beaker.w - margin;
-    const minY = beaker.solutionY + margin;
-    const maxY = beaker.y + beaker.h - margin;
+    const minX = beaker.x + ION_MARGIN;
+    const maxX = beaker.x + beaker.w - ION_MARGIN;
+    const minY = beaker.solutionY + ION_MARGIN;
+    const maxY = beaker.y + beaker.h - ION_MARGIN;
     const map = this.ions[side];
     const seen = new Set<string>();
     for (const spec of scene[side].ions) {
@@ -370,23 +426,25 @@ export class CellAnimator {
     }
   }
 
-  /** Paint the whole picture into a context already scaled so SCENE_W × SCENE_H fills it. */
-  draw(ctx: CanvasRenderingContext2D, scene: Scene): void {
-    const layout = layoutFor(scene);
+  /** Paint the whole picture into a context already scaled so SCENE_W × SCENE_H (on a phone the small scene) fills it. */
+  draw(ctx: CanvasRenderingContext2D, scene: Scene, small = false): void {
+    const layout = small ? smallLayout(scene) : layoutFor(scene);
     ctx.save();
     ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, SCENE_W, SCENE_H);
+    if (small) ctx.fillRect(0, 0, SMALL_SCENE_W, smallSceneH(Math.max(scene.left.solutes.length, scene.right.solutes.length)));
+    else ctx.fillRect(0, 0, SCENE_W, SCENE_H);
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
-    for (const side of ["left", "right"] as Side[]) this.drawBeaker(ctx, scene, layout, side);
-    this.drawBridge(ctx, scene, layout);
-    this.drawWire(ctx, scene, layout);
-    this.drawMeter(ctx, scene, layout);
-    this.drawLabels(ctx, scene, layout);
+    for (const side of ["left", "right"] as Side[]) this.drawBeaker(ctx, scene, layout, side, small);
+    this.drawBridge(ctx, scene, layout, small);
+    this.drawWire(ctx, scene, layout, small);
+    this.drawMeter(ctx, scene, layout, small);
+    if (small) this.drawSmallLabels(ctx, scene, layout);
+    else this.drawLabels(ctx, scene, layout);
     ctx.restore();
   }
 
-  private drawBeaker(ctx: CanvasRenderingContext2D, scene: Scene, layout: Layout, side: Side): void {
+  private drawBeaker(ctx: CanvasRenderingContext2D, scene: Scene, layout: Layout, side: Side, small: boolean): void {
     const b = layout.beaker[side];
     const e = layout.electrode[side];
     const s = scene[side];
@@ -410,15 +468,12 @@ export class CellAnimator {
     const ions = this.ions[side];
     for (const spec of s.ions) {
       for (const p of ions.get(spec.formula) ?? []) {
+        const { x, y } = small ? inSmallBeaker(scene, side, p) : p;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, 7, 0, Math.PI * 2);
+        ctx.arc(x, y, small ? 8 : 7, 0, Math.PI * 2);
         ctx.fillStyle = spec.colour;
         ctx.fill();
-        ctx.fillStyle = "#ffffff";
-        ctx.font = "bold 10px Roboto, 'Segoe UI', sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(spec.positive ? "+" : "−", p.x, p.y + 0.5);
+        sign(ctx, spec.positive, x, y, small);
       }
     }
     ctx.restore();
@@ -436,9 +491,13 @@ export class CellAnimator {
       ctx.strokeStyle = "rgba(60, 90, 120, 0.7)";
       ctx.fillStyle = "rgba(255, 255, 255, 0.7)";
       ctx.lineWidth = 1;
+      // In the small scene a bubble keeps its place beside the electrode.
+      const wide = layoutFor(scene);
+      const dx = e.cx - wide.electrode[side].cx;
+      const dy = b.solutionY - wide.beaker[side].solutionY;
       for (const bubble of this.bubbles[side]) {
         ctx.beginPath();
-        ctx.arc(bubble.x, bubble.y, bubble.r, 0, Math.PI * 2);
+        ctx.arc(bubble.x + dx, bubble.y + dy, bubble.r, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
       }
@@ -455,7 +514,8 @@ export class CellAnimator {
     ctx.strokeStyle = "rgba(59, 70, 81, 0.5)";
     ctx.lineWidth = 1.5;
     ctx.stroke();
-    // A key to the dots, inside the beaker.
+    // A key to the dots, inside the beaker; in the small scene it is under the beaker.
+    if (small) return;
     let keyY = b.solutionY + 18;
     const keyX = side === "left" ? b.x + 14 : b.x + b.w - 14;
     for (const spec of s.ions) {
@@ -472,7 +532,7 @@ export class CellAnimator {
     }
   }
 
-  private drawBridge(ctx: CanvasRenderingContext2D, scene: Scene, layout: Layout): void {
+  private drawBridge(ctx: CanvasRenderingContext2D, scene: Scene, layout: Layout, small: boolean): void {
     if (!scene.saltBridge) {
       // Where it would go, so its absence is the point of the picture.
       ctx.save();
@@ -517,16 +577,12 @@ export class CellAnimator {
         ctx.arc(x, y, 8, 0, Math.PI * 2);
         ctx.fillStyle = positive ? "#5b6ee1" : "#d9772f";
         ctx.fill();
-        ctx.fillStyle = "#ffffff";
-        ctx.font = "bold 10px Roboto, 'Segoe UI', sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(positive ? "+" : "−", x, y + 0.5);
+        sign(ctx, positive, x, y, small);
       }
     }
   }
 
-  private drawWire(ctx: CanvasRenderingContext2D, scene: Scene, layout: Layout): void {
+  private drawWire(ctx: CanvasRenderingContext2D, scene: Scene, layout: Layout, small: boolean): void {
     const path = wirePath(layout, scene.anodeSide);
     ctx.beginPath();
     path.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
@@ -539,13 +595,13 @@ export class CellAnimator {
     for (let i = 0; i < ELECTRONS; i++) {
       const at = along(path, wrap(i * spacing + this.electronOffset, length));
       ctx.beginPath();
-      ctx.arc(at.x, at.y, 5, 0, Math.PI * 2);
+      ctx.arc(at.x, at.y, small ? 6 : 5, 0, Math.PI * 2);
       ctx.fillStyle = "#1f4fd1";
       ctx.fill();
     }
   }
 
-  private drawMeter(ctx: CanvasRenderingContext2D, scene: Scene, layout: Layout): void {
+  private drawMeter(ctx: CanvasRenderingContext2D, scene: Scene, layout: Layout, small: boolean): void {
     const { meter, meterR } = layout;
     ctx.beginPath();
     ctx.arc(meter.x, meter.y, meterR, 0, Math.PI * 2);
@@ -557,11 +613,11 @@ export class CellAnimator {
     ctx.fillStyle = "#1d2733";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.font = "bold 13px Roboto, 'Segoe UI', sans-serif";
-    ctx.fillText("V", meter.x, meter.y - 14);
-    ctx.font = "bold 17px Roboto, 'Segoe UI', sans-serif";
-    ctx.fillText(scene.reading, meter.x, meter.y + 8);
-    if (scene.load) {
+    ctx.font = `bold ${small ? 16 : 13}px Roboto, 'Segoe UI', sans-serif`;
+    ctx.fillText("V", meter.x, meter.y - (small ? 18 : 14));
+    ctx.font = `bold ${small ? 20 : 17}px Roboto, 'Segoe UI', sans-serif`;
+    ctx.fillText(scene.reading, meter.x, meter.y + (small ? 9 : 8));
+    if (scene.load && !small) {
       ctx.font = "bold 14px Roboto, 'Segoe UI', sans-serif";
       ctx.fillStyle = "#6f5c2e";
       // Beside the meter, above the wire: below it the salt bridge's label sits.
@@ -626,24 +682,107 @@ export class CellAnimator {
       const path = wirePath(layout, scene.anodeSide);
       const at = along(path, polylineLength(path) * 0.3);
       const dir = Math.sign(at.tx) || 1;
-      ctx.strokeStyle = "#1f4fd1";
-      ctx.fillStyle = "#1f4fd1";
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(at.x - dir * 30, at.y - 16);
-      ctx.lineTo(at.x + dir * 30, at.y - 16);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(at.x + dir * 30, at.y - 16);
-      ctx.lineTo(at.x + dir * 20, at.y - 22);
-      ctx.lineTo(at.x + dir * 20, at.y - 10);
-      ctx.closePath();
-      ctx.fill();
-      ctx.textAlign = "center";
-      ctx.font = "bold 14px Roboto, 'Segoe UI', sans-serif";
-      ctx.fillText("e⁻", at.x, at.y - 32);
+      electronArrow(ctx, at.x, at.y, dir, 14);
     }
   }
+
+  /** The small scene's writing, each piece at a place of its own. */
+  private drawSmallLabels(ctx: CanvasRenderingContext2D, scene: Scene, layout: Layout): void {
+    const write = (words: string, x: number, y: number, size: number, align: CanvasTextAlign = "center", colour = "#1d2733", weight = "") => {
+      ctx.font = `${weight} ${size}px Roboto, 'Segoe UI', sans-serif`.trim();
+      ctx.fillStyle = colour;
+      ctx.textAlign = align;
+      ctx.textBaseline = "middle";
+      ctx.fillText(words, x, y);
+    };
+    const middle = SMALL_SCENE_W / 2;
+    // Over the wire: the temperature, what is wrong, and the resistor.
+    write(scene.temperatureLabel, 12, 18, 15, "left", "#414942");
+    if (scene.note) write(scene.note, 12, 40, 15, "left", "#8a2f22", "bold");
+    if (scene.load) write(scene.load, middle, 62, 15, "center", "#6f5c2e", "bold");
+    for (const side of ["left", "right"] as Side[]) {
+      const e = layout.electrode[side];
+      const b = layout.beaker[side];
+      const s = scene[side];
+      const centre = b.x + b.w / 2;
+      const out = side === "left" ? -1 : 1;
+      write(s.electrodeLabel, e.cx + out * (e.w / 2 + 8), e.top + 14, 17, side === "left" ? "right" : "left", "#1d2733", "bold");
+      if (scene.showAnswers) {
+        const what = s.role === "cathode" ? "reduction" : "oxidation";
+        write(`${s.role === "cathode" ? "Cathode" : "Anode"} (${polarity(s.role)}) · ${what}`, centre, b.y + b.h + 24, 16, "center", s.role === "cathode" ? "#1f6b3f" : "#9c2f1f", "bold");
+      }
+      // What is in the solution, species under species, each with its dot: the key.
+      s.solutes.forEach((solute, i) => {
+        const y = b.y + b.h + 50 + 46 * i;
+        ctx.font = "16px Roboto, 'Segoe UI', sans-serif";
+        const dot = solute.colour ? 20 : 0;
+        const left = centre - (dot + ctx.measureText(solute.name).width) / 2;
+        if (solute.colour) {
+          ctx.beginPath();
+          ctx.arc(left + 7, y, 7, 0, Math.PI * 2);
+          ctx.fillStyle = solute.colour;
+          ctx.fill();
+        }
+        write(solute.name, left + dot, y, 16, "left");
+        write(solute.amount, centre, y + 21, 16);
+      });
+    }
+    if (scene.saltBridge) {
+      write(`Salt bridge (${scene.electrolyte})`, middle, 196, 15);
+      if (scene.showAnswers) {
+        const toRight = scene.anodeSide === "left";
+        write(toRight ? `${scene.cation} →` : `← ${scene.cation}`, middle, 266, 16, "center", "#5b6ee1", "bold");
+        write(toRight ? `← ${scene.anion}` : `${scene.anion} →`, middle, 288, 16, "center", "#d9772f", "bold");
+      }
+    }
+    if (scene.showAnswers) {
+      // Halfway between the anode and the meter.
+      const dir = scene.anodeSide === "left" ? 1 : -1;
+      electronArrow(ctx, (layout.electrode[scene.anodeSide].cx + layout.meter.x - dir * layout.meterR) / 2, layout.wireY, dir, 17);
+    }
+  }
+}
+
+/** An ion's white + or −. In the small scene it is drawn as strokes, part of the ion and not writing that moves about. */
+function sign(ctx: CanvasRenderingContext2D, positive: boolean, x: number, y: number, small: boolean): void {
+  if (!small) {
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 10px Roboto, 'Segoe UI', sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(positive ? "+" : "−", x, y + 0.5);
+    return;
+  }
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x - 4.5, y);
+  ctx.lineTo(x + 4.5, y);
+  if (positive) {
+    ctx.moveTo(x, y - 4.5);
+    ctx.lineTo(x, y + 4.5);
+  }
+  ctx.stroke();
+}
+
+/** Which way the electrons go: an arrow over the wire at (x, y), with "e⁻" above it. */
+function electronArrow(ctx: CanvasRenderingContext2D, x: number, y: number, dir: number, size: number): void {
+  ctx.strokeStyle = "#1f4fd1";
+  ctx.fillStyle = "#1f4fd1";
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(x - dir * 30, y - 16);
+  ctx.lineTo(x + dir * 30, y - 16);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x + dir * 30, y - 16);
+  ctx.lineTo(x + dir * 20, y - 22);
+  ctx.lineTo(x + dir * 20, y - 10);
+  ctx.closePath();
+  ctx.fill();
+  ctx.textAlign = "center";
+  ctx.font = `bold ${size}px Roboto, 'Segoe UI', sans-serif`;
+  ctx.fillText("e⁻", x, y - 32);
 }
 
 /** "#2f86d6" with an alpha. */

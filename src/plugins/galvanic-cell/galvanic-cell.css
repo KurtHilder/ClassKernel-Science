@@ -59,3 +59,11 @@
   .galvanic-cell { grid-template-columns: 1fr; overflow-y: auto; }
   .gc-controls, .gc-main { overflow: visible; }
 }
+
+/* A phone held upright: the cell's small scene (drawing.ts) across the screen, and the view scrolls. */
+@media (max-width: 600px) {
+  .gc-stage { aspect-ratio: auto; }
+  .tm-side .tm-stage:has(.gc-tm) { height: auto; min-height: auto; }
+  .tm-side .tm-stage:has(.gc-tm) > .tm-picture-box { flex: none; }
+  .gc-tm { height: auto; }
+}
