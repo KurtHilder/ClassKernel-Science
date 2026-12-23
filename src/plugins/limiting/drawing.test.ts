@@ -246,6 +246,8 @@ describe("on a phone", () => {
     const c: Case = { r, mode: "particles", amounts: [12, 11] };
     const T = duration(drawn(c).d);
     let left = 0;
+    // Gathered here and looked at once: an expect for every pair of atoms takes seconds.
+    const faults: string[] = [];
     for (let n = 0; n <= 150; n++) {
       const { frame, draw } = scene(c, (T * n) / 150, true);
       const { fills, letters } = painted(draw);
@@ -260,11 +262,12 @@ describe("on a phone", () => {
         if (l) {
           // Written: whole, under none of the atoms painted later.
           const [x1, y1, x2, y2] = boxOf(l);
-          for (const o of circles.slice(i + 1)) expect(Math.hypot(Math.max(x1 - o.x, 0, o.x - x2), Math.max(y1 - o.y, 0, o.y - y2))).toBeGreaterThan(o.r - 1.5);
+          const under = circles.slice(i + 1).filter((o) => !(Math.hypot(Math.max(x1 - o.x, 0, o.x - x2), Math.max(y1 - o.y, 0, o.y - y2)) > o.r - 1.5));
+          if (under.length) faults.push(`${n}: a letter of atom ${i} is under ${under.length} others`);
         } else {
           // Left out: a later atom lies close over its middle.
           left++;
-          expect(circles.slice(i + 1).some((o) => Math.hypot(o.x - a.x, o.y - a.y) < o.r + a.r)).toBe(true);
+          if (!circles.slice(i + 1).some((o) => Math.hypot(o.x - a.x, o.y - a.y) < o.r + a.r)) faults.push(`${n}: atom ${i} has no letter, and nothing covers it`);
         }
       });
       expect(onEachOther([...own.values()])).toEqual([]);
@@ -273,6 +276,7 @@ describe("on a phone", () => {
       expect(headings.length).toBe(2);
       for (const h of headings) expect(circles.filter((o) => over(h, [o.x - o.r, o.y - o.r, o.x + o.r, o.y + o.r]))).toEqual([]);
     }
+    expect(faults).toEqual([]);
     // Particles do cross on the way.
     expect(left).toBeGreaterThan(0);
   });
