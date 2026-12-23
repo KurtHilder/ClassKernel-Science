@@ -726,5 +726,8 @@ describe("on a phone, what is drawn", () => {
       expect(has(p, [X - 6, Y - 6, X + 6, Y + 6]) && has(p, [X - 6, Y + 6, X + 6, Y - 6]), `${t.turns}`).toBe(true);
     }
     expect(struck(p)).toEqual([]);
+    // After an unfair test: the crosses, but no line and no gradient.
+    const unfair = pictured((ctx) => drawResults(ctx, trials.map((t, i) => (i ? t : { ...t, height: 0.1 })), SEEN));
+    expect(words(unfair)).toEqual(sorted([...x, ...y, "average peak emf (V)", "N"]));
   });
 });

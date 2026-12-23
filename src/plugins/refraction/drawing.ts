@@ -411,7 +411,9 @@ function drawFibre(ctx: CanvasRenderingContext2D, p: RefractionParams, look: Loo
     if (!f.trapped) {
       // Out into the cladding, and on through it into the air.
       const inClad = snell(p.core, p.cladding, f.wall);
-      ray(ctx, next, [next[0] + 120 * Math.cos(b), next[1] + dy * 120 * Math.sin(b)], look, 0.25);
+      // A little is reflected back into the core.
+      const weak = Math.min(120, (2 * F.core) / Math.sin(b));
+      ray(ctx, next, [next[0] + weak * Math.cos(b), next[1] - dy * weak * Math.sin(b)], look, 0.25);
       if (inClad !== null) {
         const c = rad(90 - inClad);
         const outY = F.axis + dy * F.cladding;
@@ -420,6 +422,8 @@ function drawFibre(ctx: CanvasRenderingContext2D, p: RefractionParams, look: Loo
         ray(ctx, next, o, look);
         const inAir = snell(p.cladding, 1, inClad);
         if (inAir !== null) ray(ctx, o, [o[0] + 140 * Math.sin(rad(inAir)), o[1] + dy * 140 * Math.cos(rad(inAir))], look);
+        // Or totally internally reflected at the cladding's outer edge, back towards the core.
+        else ray(ctx, o, [o[0] + t2 * Math.cos(c), next[1]], look, 0.6);
       }
       pos = next;
       break;

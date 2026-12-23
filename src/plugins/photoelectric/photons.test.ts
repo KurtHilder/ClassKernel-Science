@@ -18,6 +18,9 @@ import {
   thresholdFrequency,
   thresholdWavelength,
   transition,
+  currentEquals,
+  microamps,
+  spectrumColour,
   wavelengthColour,
   wavelengthOf,
 } from "./photons";
@@ -234,5 +237,19 @@ describe("a filament lamp's continuous spectrum (PE-04)", () => {
 
   it("is never the mystery tube: only the gases are", () => {
     expect(ELEMENTS.some((e) => e.continuous)).toBe(false);
+  });
+});
+
+describe("light the eye can't see, and a current too small to read", () => {
+  it("is drawn grey outside 400 to 700 nm, as the tool calls it invisible there", () => {
+    expect([wavelengthColour(390), wavelengthColour(399)]).toEqual(["#9e8fb8", "#9e8fb8"]);
+    expect([wavelengthColour(701), wavelengthColour(720)]).toEqual(["#a1887f", "#a1887f"]);
+    for (const l of [400, 550, 700]) expect(wavelengthColour(l)).toBe(spectrumColour(l));
+    expect(spectrumColour(720)).toMatch(/^rgb/);
+  });
+
+  it("isn't 0,0 µA while some electrons still reach the collector", () => {
+    expect([0, 3e-8, 5.1e-8, 1.24e-6].map(microamps)).toEqual(["0,0", "< 0,05", "0,1", "1,2"]);
+    expect([3e-8, 1.24e-6].map(currentEquals)).toEqual(["< 0,05", "= 1,2"]);
   });
 });

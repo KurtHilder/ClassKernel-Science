@@ -247,7 +247,7 @@ export default function Refraction() {
         ? "The cladding isn't optically less dense than the core, so there is no critical angle: the light leaks straight out of the core."
         : f.trapped
           ? `Inside the core the light meets the wall at ${deg(f.wall)}, more than the critical angle of ${deg(f.critical)}, so it is totally internally reflected each time it hits the wall: it zigzags all the way along.`
-          : `Entering at ${deg(p.entry, 0)}, the light meets the wall at only ${deg(f.wall)}, less than the critical angle of ${deg(f.critical)}: it refracts out into the cladding and is lost. Light entering at up to ${deg(f.acceptance)} is kept in.`;
+          : `Entering at ${deg(p.entry, 0)}, the light meets the wall at only ${deg(f.wall)}, less than the critical angle of ${deg(f.critical)}: it refracts out into the cladding and is lost${snell(p.core, 1, f.wall) === null ? " (at the cladding's outer edge it is totally internally reflected, but in a real fibre the coating round it absorbs it)" : ""}. Light entering at up to ${deg(f.acceptance)} is kept in.`;
     steps = fibreMemo(p.entry, p.core, p.cladding);
   } else {
     const devs = prismDeviations(p);
@@ -263,7 +263,7 @@ export default function Refraction() {
           { id: "incidence", label: "Angle of incidence", value: deg(p.incidence, 0) },
           { id: "red", label: "Red deviated by", value: q ? "?" : deg(red?.dev ?? null) },
           { id: "violet", label: "Violet deviated by", value: q ? "?" : deg(violet?.dev ?? null) },
-          { id: "spread", label: "Spread", value: q ? "?" : red?.dev != null && violet?.dev != null ? deg(shown(violet.dev) - shown(red.dev)) : "—" },
+          { id: "spread", label: "Spread", value: q ? "?" : red?.dev != null && violet?.dev != null && red.tir === violet.tir ? deg(shown(violet.dev) - shown(red.dev)) : "—" },
         ];
     // How much is totally internally reflected: in real glass, and as drawn (the bigger spread moves the limits).
     const howMuch = (n: number) => (n === 0 ? "none" : n === devs.length ? "all" : "some");
@@ -294,7 +294,7 @@ export default function Refraction() {
               ? "At this angle some colours are totally internally reflected at the second face and leave through the bottom; the others go straight out."
               : `White light enters the prism and each colour bends by a slightly different amount, because glass's refractive index is larger for shorter wavelengths. ${spectrum}`;
     }
-    steps = prismMemo(p.incidence, 1);
+    steps = prismMemo(p.incidence, 1, real);
   }
 
   const model =

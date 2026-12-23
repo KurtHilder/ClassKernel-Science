@@ -9,6 +9,7 @@ import {
   fileNameFor,
   fitLine,
   fitSegment,
+  crossesZero,
   gradientUnit,
   hasPairs,
   parseReading,
@@ -237,10 +238,12 @@ describe("the gradient's unit", () => {
     expect(gradientUnit("m", "s^2")).toBe("m·(s^2)⁻¹");
   });
 
-  it("is left off until both axes have a unit", () => {
-    expect(gradientUnit("N", "")).toBe("");
-    expect(gradientUnit("", "m")).toBe("");
-    expect(gradientUnit(" ", "m")).toBe("");
+  it("takes an axis without a unit as a pure number", () => {
+    expect(gradientUnit("N", "")).toBe("N");
+    expect(gradientUnit("", "m")).toBe("m⁻¹");
+    expect(gradientUnit(" ", "m/s")).toBe("(m/s)⁻¹");
+    expect(gradientUnit("m/s", " ")).toBe("m/s");
+    expect(gradientUnit("", "")).toBe("");
   });
 });
 
@@ -325,5 +328,13 @@ describe("pasted readings", () => {
     for (const single of ["0,55\r\n", "0,55\n0,98\n1,53", "1 200\n1 300", "Force\n200\n400", "Extension\tForce"]) {
       expect([single, hasPairs(single)]).toEqual([single, false]);
     }
+  });
+});
+
+describe("the line at zero", () => {
+  it("is drawn only when zero lies inside an axis", () => {
+    expect(crossesZero({ min: -5, max: 10 })).toBe(true);
+    expect(crossesZero({ min: 0, max: 10 })).toBe(false);
+    expect(crossesZero({ min: -10, max: 0 })).toBe(false);
   });
 });
