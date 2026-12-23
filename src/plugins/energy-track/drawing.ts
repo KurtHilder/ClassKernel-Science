@@ -293,19 +293,26 @@ export function drawGraph(ctx: CanvasRenderingContext2D, d: GraphData, look: Loo
     if (g12) bars.push(["|W_{nc}|", -e.wnc, C.wnc, q]);
     const f = frame(left, right, top, bottom, { min: 0, max: bars.length, step: 1 }, yScale);
     drawAxes(ctx, f, { xLabel: "", yLabel: "Energy (J)", values: look.values, screen: scr, xTick: () => "", yTick: jTick });
-    // The mechanical energy it was let go with.
-    ctx.strokeStyle = col(C.em);
-    ctx.lineWidth = 1.6;
-    ctx.setLineDash([7, 5]);
-    line(ctx, left, f.Y(d.run.E0), right, f.Y(d.run.E0));
-    ctx.setLineDash([]);
-    ctx.setLineDash([7, 5]);
-    line(ctx, right - (small ? 190 : 250), top - 22, right - (small ? 166 : 226), top - 22);
-    ctx.setLineDash([]);
-    richText(ctx, `E_m at the start: ${formatNumber(d.run.E0, 1)} J`, right, top - 22, "right", keySize, col(C.em));
+    // The mechanical energy it was let go with: an answer, like the hidden bars' heights.
+    if (!q) {
+      ctx.strokeStyle = col(C.em);
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([7, 5]);
+      line(ctx, left, f.Y(d.run.E0), right, f.Y(d.run.E0));
+      ctx.setLineDash([]);
+      ctx.setLineDash([7, 5]);
+      line(ctx, right - (small ? 190 : 250), top - 22, right - (small ? 166 : 226), top - 22);
+      ctx.setLineDash([]);
+      richText(ctx, `E_m at the start: ${formatNumber(d.run.E0, 1)} J`, right, top - 22, "right", keySize, col(C.em));
+    }
     bars.forEach(([label, v, c, hide], i) => {
       const x = f.X(i + 0.5);
       const bw = Math.min(small ? 46 : 110, ((right - left) / bars.length) * 0.55);
+      if (hide) {
+        richText(ctx, label, x, bottom + 18, "center", small ? 14 : 16, INK, "700");
+        text(ctx, "?", x, f.Y(0) - 12, "center", small ? 13 : 15, INK, "700");
+        return;
+      }
       ctx.fillStyle = scr ? c : i % 2 ? "#ddd" : "#999";
       ctx.fillRect(x - bw / 2, f.Y(v), bw, f.Y(0) - f.Y(v));
       ctx.strokeStyle = INK;
@@ -314,8 +321,8 @@ export function drawGraph(ctx: CanvasRenderingContext2D, d: GraphData, look: Loo
       richText(ctx, label, x, bottom + 18, "center", small ? 14 : 16, INK, "700");
       // On a phone a number the dashed line would cross stands just above the line.
       const above = f.Y(v) - 12;
-      const crossed = look.small && Math.abs(above - f.Y(d.run.E0)) < 9;
-      text(ctx, hide ? "?" : `${formatNumber(v, 1)} J`, x, crossed ? f.Y(d.run.E0) - 10 : above, "center", small ? 13 : 15, INK, "700");
+      const crossed = look.small && !q && Math.abs(above - f.Y(d.run.E0)) < 9;
+      text(ctx, `${formatNumber(v, 1)} J`, x, crossed ? f.Y(d.run.E0) - 10 : above, "center", small ? 13 : 15, INK, "700");
     });
     if (g12 && !small) richText(ctx, "E_p + E_k + |W_{nc}| = E_m at the start", left + 10, bottom + 42, "left", 13, scr ? C.dim : INK);
     return;

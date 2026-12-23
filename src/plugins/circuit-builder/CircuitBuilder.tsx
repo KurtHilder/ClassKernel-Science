@@ -794,10 +794,12 @@ export default function CircuitBuilder() {
   const others = circuit.parts.filter((p) => p.type !== "ammeter" && p.type !== "voltmeter" && p.type !== "cell");
   const hidden = options.hideReadings;
 
-  const warnings: ReactNode[] = [];
+  // In Question mode the warnings would give answers away: only the ones about the building itself stay, while building.
+  const answers: ReactNode[] = [];
+  const building: ReactNode[] = [];
   for (const id of solution.shorted) {
     const p = circuit.parts.find((q) => q.id === id)!;
-    warnings.push(
+    answers.push(
       p.r > 0 ? (
         <>
           Short circuit: nothing but wire across {partName(circuit, p)}. Only its internal resistance limits the current: emf ÷ r ={" "}
@@ -808,14 +810,14 @@ export default function CircuitBuilder() {
       ),
     );
   }
-  for (const f of blownNow) warnings.push(<>Fuse {partName(circuit, f)} has blown. Tap it to replace it (open a switch first, or it will blow again).</>);
+  for (const f of blownNow) answers.push(<>Fuse {partName(circuit, f)} has blown. Tap it to replace it (open a switch first, or it will blow again).</>);
   for (const l of burntNow) {
-    warnings.push(<>{partName(circuit, l)} has burnt out: more than {formatNumber(LED_MAX * 1000, 0)} mA went through it. Tap it to replace it (with a resistor in series, or it will burn out again).</>);
+    answers.push(<>{partName(circuit, l)} has burnt out: more than {formatNumber(LED_MAX * 1000, 0)} mA went through it. Tap it to replace it (with a resistor in series, or it will burn out again).</>);
   }
   for (const id of solution.overloaded) {
     const l = circuit.parts.find((q) => q.id === id);
     if (!l) continue;
-    warnings.push(
+    answers.push(
       <>
         {partName(circuit, l)} is carrying {fmt((solution.parts[id]?.I ?? 0) * 1000)} mA, more than the {formatNumber(LED_MAX * 1000, 0)} mA it can take: it burns out as soon as
         time runs. An LED needs a resistor in series.
@@ -826,7 +828,7 @@ export default function CircuitBuilder() {
     if (p.type !== "resistor" && p.type !== "rheostat") continue;
     const P = Math.abs(solution.parts[p.id]?.P ?? 0);
     if (P > p.watts * (1 + 1e-9)) {
-      warnings.push(
+      answers.push(
         <>
           {partName(circuit, p)} is converting {fmt(P)} W, more than its {formatNumber(p.watts, 3)} W rating: it heads for over {RATED_TEMP} °C (a real one might
           burn out). Give it a higher rating, or more resistance.
@@ -834,9 +836,10 @@ export default function CircuitBuilder() {
       );
     }
   }
-  if (loose.length) warnings.push(<>{loose.length === 1 ? "A wire end or terminal is" : `${loose.length} wire ends or terminals are`} joined to nothing (circled in red while building).</>);
-  if (!cells.length && circuit.parts.length) warnings.push(<>There's no cell, so nothing flows. Add a cell or battery.</>);
-  if (!solution.settled) warnings.push(<>The diodes or LEDs in this circuit never settled on a consistent state; the readings may be wrong.</>);
+  if (loose.length) building.push(<>{loose.length === 1 ? "A wire end or terminal is" : `${loose.length} wire ends or terminals are`} joined to nothing (circled in red while building).</>);
+  if (!cells.length && circuit.parts.length) building.push(<>There's no cell, so nothing flows. Add a cell or battery.</>);
+  if (!solution.settled) answers.push(<>The diodes or LEDs in this circuit never settled on a consistent state; the readings may be wrong.</>);
+  const warnings = hidden ? (running ? [] : building) : [...answers, ...building];
 
   const ariaSummary = useMemo(() => {
     const bits = meters.map((p) => `${p.label || PART_INFO[p.type].name} reads ${hidden || !running ? "?" : readingText(meterValue(p, solution.parts[p.id]), options.precision)} ${p.type === "ammeter" ? "A" : "V"}`);
@@ -1266,7 +1269,7 @@ export default function CircuitBuilder() {
           {!running ? (
             <p className="muted cb-hidden">Switch to Run to see the readings, the glow and the current. Each change is checked as you build.</p>
           ) : hidden ? (
-            <p className="muted cb-hidden">Question mode: the readings are hidden. Switch it off to show the memo.</p>
+            <p className="muted cb-hidden">Question mode: the readings and any warnings are hidden. Switch it off to show them and the memo.</p>
           ) : (
             <>
               <h3>The memo</h3>

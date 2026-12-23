@@ -558,6 +558,7 @@ of real speed.
   **energy–position** (the track's shape as Eₚ = mgh, a level Eₘ with no friction or a falling one with it, and Eₖ
   the gap between them at the cart); and **energy–time**.
 - **The readings**: h, v, Eₚ, Eₖ, and Eₘ (G10) or friction's work W_nc (G12).
+- **Question mode** hides every answer: v, Eₖ, Eₘ and W_nc are **?**, without their bars, the dashed line or their curves.
 
 g = 9,8 m·s⁻². Friction is μmg·cos θ along the track, so it takes μmg for every metre the cart moves sideways (the part
 of the normal force that curves the cart's path is left out), and the cart bounces off the buffers at the ends without
@@ -765,7 +766,8 @@ the resistors warm up from blue to red, and the current moves round the wires.
 - A **fuse** blows when the current is over its rating and stays blown until you tap it to replace it.
 - **Show the current moving** animates conventional current (orange dots, + to −) or, ticked, electron flow (blue,
   − to +), faster where the current is bigger. It moves even when the device is set to show fewer animations.
-- **Question mode** turns every reading into “?” for the class to predict; **Show to class** opens [teacher mode](#teacher-mode):
+- **Question mode** turns every reading into “?” for the class to predict, and hides the warnings (a short
+  circuit, a blown fuse…) until you show the readings again; **Show to class** opens [teacher mode](#teacher-mode):
   the meters are the readouts, a tapped resistor or the cell gets a slider, and **Pause**, the clock and the speed are
   in the bar along the bottom.
 
@@ -874,8 +876,8 @@ candidate gets.
   with no gaps, brighter towards the red. **Mystery tube** adds an unnamed spectrum (always a gas) for the class to
   identify; **Reveal** names it.
 
-**Question mode** hides the photon energy, Eₖ(max), v_max, the stopping voltage, the current, the battery's value
-and the memos; **Show to class** opens
+**Question mode** hides the photon energy, Eₖ(max), v_max, the stopping voltage, the current, the battery's value,
+the graphs' notes and the memos; **Show to class** opens
 [teacher mode](#teacher-mode): the photocell above its graph with sliders for the light and the battery, or hydrogen's
 levels with the fall in big numbers. **Save the photocell…**, **Save the graph…**, **Save the levels…** and
 **Save the spectrum…** save black-and-white 300 dpi PNGs. Photons and electrons keep moving even when the device is set to
