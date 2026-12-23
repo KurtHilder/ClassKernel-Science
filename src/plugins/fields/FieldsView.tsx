@@ -29,14 +29,14 @@ import {
   bodyName,
   contributions,
   fieldLines,
-  gAt,
+  gFor,
   heightFor,
   isZero,
   planetById,
   sceneOf,
   sum,
 } from "./fields";
-import { ans, constantsNote, direction, fieldsMemo, the } from "./memo";
+import { ans, constantsNote, direction, fieldsMemo, gText, the } from "./memo";
 import { MAX_BODIES, useFields } from "./fieldsStore";
 import "../shared/sim-controls.css";
 import "./fields.css";
@@ -58,9 +58,9 @@ function linesFor(setup: Setup): FieldLine[] {
 function summary(setup: Setup): string {
   if (setup.kind === "planet") {
     const p = planetById(setup.planet);
-    const g = gAt(p, p.radius + setup.height);
+    const g = gFor(p, setup.height);
     const where = setup.height === 0 ? `On the surface of ${the(p.name)}` : `${formatNumber(setup.height / 1000, 0)} km above ${the(p.name)}`;
-    return `${where}, g = ${ans(g)} m·s⁻²: the ${formatNumber(setup.mass, 3)} kg object weighs ${ans(setup.mass * g)} N.`;
+    return `${where}, g = ${gText(p, setup.height)} m·s⁻²: the ${formatNumber(setup.mass, 3)} kg object weighs ${ans(setup.mass * g)} N.`;
   }
   const scene = sceneOf(setup);
   const cs = contributions(scene);
@@ -259,12 +259,12 @@ export default function Fields() {
   let readouts;
   if (setup.kind === "planet") {
     const p = planetById(setup.planet);
-    const g = gAt(p, p.radius + setup.height);
+    const g = gFor(p, setup.height);
     readouts = (
       <div className="sim-readouts">
         <div className="sim-readout">
           <span className="sim-readout-label">g where the object is</span>
-          <span className="sim-readout-value">{hidden(`${ans(g)} m·s⁻²`)}</span>
+          <span className="sim-readout-value">{hidden(`${gText(p, setup.height)} m·s⁻²`)}</span>
         </div>
         <div className="sim-readout">
           <span className="sim-readout-label">Its weight</span>
@@ -556,9 +556,9 @@ export default function Fields() {
     let controls: ReactNode;
     if (setup.kind === "planet") {
       const pl = planetById(setup.planet);
-      const g = gAt(pl, pl.radius + setup.height);
+      const g = gFor(pl, setup.height);
       readoutList = [
-        { id: "g", label: "g where the object is", value: q ? "?" : big(ans(g), "m·s⁻²") },
+        { id: "g", label: "g where the object is", value: q ? "?" : big(gText(pl, setup.height), "m·s⁻²") },
         { id: "w", label: "Its weight", value: q ? "?" : big(ans(setup.mass * g), "N") },
         { id: "m", label: "Its mass", value: big(formatNumber(setup.mass, 3), "kg") },
         { id: "r", label: "r = R + h", value: setup.height === 0 ? "R" : `${ans((pl.radius + setup.height) / pl.radius)}R` },

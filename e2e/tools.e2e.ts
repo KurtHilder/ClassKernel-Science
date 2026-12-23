@@ -1431,19 +1431,20 @@ test.describe("fields", () => {
   test("gravitational: the Earth and the Moon; then g, weight and mass on a planet", async ({ page }) => {
     await page.getByRole("button", { name: "Gravitational", exact: true }).click();
     await page.getByLabel("The set-up").first().selectOption("earth-moon");
-    await expect(readout(page, "on the Moon")).toHaveText("1,99 × 10²⁰ N");
+    await expect(readout(page, "on the Moon")).toHaveText("2,00 × 10²⁰ N");
     await expect(page.locator(".sim-notes")).toContainText("Newton's law of universal gravitation");
 
     await page.getByLabel("The set-up").first().selectOption("planet");
-    await expect(readout(page, "g where the object is")).toHaveText("9,80 m·s⁻²");
+    await expect(readout(page, "g where the object is")).toHaveText("9,8 m·s⁻²");
+    await expect(page.locator(".sim-notes")).toContainText("g = 9,8 m·s⁻² (N·kg⁻¹), from the data sheet");
     await expect(readout(page, "Its weight")).toHaveText("588 N");
     await page.getByLabel("The planet").selectOption("moon");
-    await expect(readout(page, "g where the object is")).toHaveText("1,62 m·s⁻²");
+    await expect(readout(page, "g where the object is")).toHaveText("1,63 m·s⁻²");
     await expect(readout(page, "Its mass")).toHaveText("60 kg");
     await page.getByLabel("The planet").selectOption("earth");
     // One radius up: twice as far from the centre, a quarter of g.
     await page.getByLabel("Height above the surface in km", { exact: true }).fill("6380");
-    await expect(readout(page, "g where the object is")).toHaveText("2,45 m·s⁻²");
+    await expect(readout(page, "g where the object is")).toHaveText("2,46 m·s⁻²");
     await expect(readout(page, "r = R + h")).toHaveText("2,00R");
     await expect(page.locator(".sim-notes")).toContainText("r = 2,00R: g is 1/4,00 of g at the surface");
   });
@@ -1474,7 +1475,7 @@ test.describe("fields", () => {
     await tm.getByRole("button", { name: "Gravitational", exact: true }).click();
     await tm.getByLabel("The set-up").selectOption("planet");
     await tm.getByLabel("The planet").selectOption("moon");
-    await expect(reading("g")).toHaveText("1,62 m·s⁻²");
+    await expect(reading("g")).toHaveText("1,63 m·s⁻²");
     await page.keyboard.press("Escape");
     await expect(tm).toHaveCount(0);
   });

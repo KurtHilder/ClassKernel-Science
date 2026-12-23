@@ -883,7 +883,7 @@ show fewer animations. The set-up is remembered by this browser; nothing is uplo
 
 Electric and gravitational fields for Paper 1, in two tabs, **Electric** and **Gravitational**, for the questions
 that add forces and fields as vectors. Every number is worked with the data sheet's constants,
-k = 9,0 × 10⁹ N·m²·C⁻² and G = 6,67 × 10⁻¹¹ N·m²·kg⁻², and given to three significant figures, so it matches what a
+k = 9,0 × 10⁹ N·m²·C⁻² and G = 6,7 × 10⁻¹¹ N·m²·kg⁻², and given to three significant figures, so it matches what a
 candidate gets.
 
 ![Three charges at right angles: the forces on Q₂, added tail to head, with the field lines](images/fields.png)
@@ -948,7 +948,8 @@ Newton's law of universal gravitation, a gravitational field, and weight and mas
 adding vectors, the inverse-square law and Newton's third law.
 
 **It is a model.** The Earth's mass and radius are the data sheet's; the other planets' come from NASA's planetary
-fact sheet. For the giant planets, R is to the cloud tops, and each planet's spin is ignored.
+fact sheet. For the giant planets, R is to the cloud tops, and each planet's spin is ignored. On the Earth's
+surface g is the data sheet's 9,8 m·s⁻². Everywhere else it is worked out from GM/r².
 
 **Question mode** hides the vectors, the field lines, the answers, the memo and the marks on the graphs. The charges,
 masses and distances stay, so the board is the question. **Show to class** opens [teacher mode](#teacher-mode): the board beside

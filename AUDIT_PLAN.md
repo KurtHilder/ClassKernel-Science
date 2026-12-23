@@ -70,9 +70,9 @@ and the offline copy. I read every tool's code as well.
 4. Compare the constants and the *E*° values with the current IEB data sheet. The code uses *h* = 6,6 × 10⁻³⁴ J·s,
    *m*ₑ = 9,1 × 10⁻³¹ kg, *k* = 9,0 × 10⁹ N·m²·C⁻², *F* = 96 500 C·mol⁻¹ and *V*ₘ = 22,4 dm³·mol⁻¹. **Done for the
    simulations** on 23 December 2026, with the sheets of November 2025: these five agree, and four *E*° values and two
-   relative atomic masses have been put right, with six *E*° in the Periodic Table's data sheet. The constants there,
-   in Question Variants and in Fields still have some values of their own, such as *G* = 6,67 × 10⁻¹¹ N·m²·kg⁻² where
-   the IEB gives 6,7 × 10⁻¹¹.
+   relative atomic masses have been put right, with six *E*° in the Periodic Table's data sheet. *G* is now the IEB's,
+   6,7 × 10⁻¹¹ N·m²·kg⁻², in Question Variants and in Fields. Still different: *h* and *m*ₑ in Question Variants, and
+   some constants in the Periodic Table's data sheet, *G* among them.
 5. Check which ions are marked as in the syllabus: `src/plugins/chemistry/ions.ts:6` asks for this.
 6. Decide how Question Variants' memo should round. It shows rounded values but calculates with the full ones, so a
    memo can read "2,67 × 5 = 13,33". That may be what you want.
