@@ -15,8 +15,10 @@ import {
   parseReading,
   parseReadings,
 } from "./plot";
+import { drawPhonePlot } from "./phonePlot";
 import DecimalInput from "../shared/DecimalInput";
 import { useKept } from "../shared/useKept";
+import { usePhone } from "../shared/usePhone";
 import Icon from "../../components/Icon";
 import "../shared/tool-layout.css";
 import "./practical-graph.css";
@@ -102,6 +104,7 @@ export default function PracticalGraph() {
   const [v, setV] = useKept<PlotSettings>("plot-data", "sheet", DEFAULT_PLOT);
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
+  const phone = usePhone();
 
   const set = <K extends keyof PlotSettings>(key: K, value: PlotSettings[K]) =>
     setV((prev) => ({ ...prev, [key]: value }));
@@ -113,9 +116,9 @@ export default function PracticalGraph() {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || layout.tooLarge) return;
-    const timer = setTimeout(() => drawPlot(canvas, readings, v), 90);
+    const timer = setTimeout(() => (phone ? drawPhonePlot : drawPlot)(canvas, readings, v), 90);
     return () => clearTimeout(timer);
-  }, [readings, v, layout.tooLarge]);
+  }, [readings, v, phone, layout.tooLarge]);
 
   const setRow = (i: number, patch: Partial<Row>) =>
     setRows((prev) => {
@@ -152,8 +155,15 @@ export default function PracticalGraph() {
   };
 
   const save = async () => {
-    const canvas = canvasRef.current;
-    if (!canvas || layout.tooLarge || layout.empty) return;
+    const shown = canvasRef.current;
+    if (!shown || layout.tooLarge || layout.empty) return;
+    // On a phone the picture on the page is laid out differently from the one to save, which gets a canvas of its own:
+    // in the page too, unseen, because a canvas outside it writes its letters a little differently.
+    const canvas = phone ? document.createElement("canvas") : shown;
+    if (phone) {
+      canvas.hidden = true;
+      shown.after(canvas);
+    }
     setBusy(true);
     setStatus("Saving…");
     try {
@@ -171,6 +181,7 @@ export default function PracticalGraph() {
       console.error("Practical graph save failed", e);
       setStatus(`Could not save the file: ${e}`);
     } finally {
+      if (phone) canvas.remove();
       setBusy(false);
     }
   };
@@ -213,7 +224,7 @@ export default function PracticalGraph() {
           <p className="muted pg-note">
             {layout.empty
               ? "Type or paste your readings below — two columns, x then y."
-              : `${readings.length} readings · saved at 300 dpi, ${formatNumber(v.widthMm)} × ${formatNumber(v.heightMm)} mm on the page.`}
+              : `${readings.length} readings · saved at 300 dpi, ${formatNumber(v.widthMm)} × ${formatNumber(v.heightMm)} mm on the page.${phone ? " On this small screen it is drawn narrower, so that you can read it." : ""}`}
           </p>
         </div>
 

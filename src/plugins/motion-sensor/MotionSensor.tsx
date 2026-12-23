@@ -9,7 +9,8 @@ import { sameShape, useKept } from "../shared/useKept";
 import { printCanvas, sizeCanvas } from "../shared/canvas";
 import { SensorLayout, SensorMessage, StartStop, useSensor } from "../shared/SensorKit";
 import { lowPass } from "../shared/sensors";
-import { GRAPH_H, GRAPH_W, TimeGraph, drawTimeGraph } from "../shared/timeGraph";
+import { GRAPH_H, GRAPH_W, SMALL_GRAPH_H, SMALL_GRAPH_W, TimeGraph, drawTimeGraph } from "../shared/timeGraph";
+import { usePhone } from "../shared/usePhone";
 import {
   G,
   LIFT_SMOOTHING,
@@ -65,6 +66,7 @@ export default function MotionSensor() {
   const [, setTick] = useState(0);
   const run = useRef<Run>({ ...freshRun(), samples: kept });
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const phone = usePhone();
   const settings = useRef({ mode, flip });
   settings.current = { mode, flip };
 
@@ -123,8 +125,8 @@ export default function MotionSensor() {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = sizeCanvas(canvas, GRAPH_W, GRAPH_H, false);
-    if (ctx) drawTimeGraph(ctx, graph());
+    const ctx = phone ? sizeCanvas(canvas, SMALL_GRAPH_W, SMALL_GRAPH_H, false) : sizeCanvas(canvas, GRAPH_W, GRAPH_H, false);
+    if (ctx) drawTimeGraph(ctx, graph(), true, phone);
   });
 
   const start = () => {

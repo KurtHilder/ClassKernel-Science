@@ -7,7 +7,8 @@ import DecimalInput from "../shared/DecimalInput";
 import { printCanvas, sizeCanvas } from "../shared/canvas";
 import { SensorLayout, StartStop } from "../shared/SensorKit";
 import { keepScreenOn } from "../shared/sensors";
-import { GRAPH_H, GRAPH_W, TimeGraph, drawTimeGraph } from "../shared/timeGraph";
+import { GRAPH_H, GRAPH_W, SMALL_GRAPH_H, SMALL_GRAPH_W, TimeGraph, drawTimeGraph } from "../shared/timeGraph";
+import { usePhone } from "../shared/usePhone";
 import {
   DEFAULT_RANGE,
   Extremes,
@@ -66,6 +67,7 @@ export default function PitchMeter() {
   const rangeRef = useRef(range);
   rangeRef.current = range;
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const phone = usePhone();
 
   /** Counts the Starts and Stops: a Start that is no longer the latest gives the microphone back. */
   const turn = useRef(0);
@@ -181,8 +183,8 @@ export default function PitchMeter() {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const c = sizeCanvas(canvas, GRAPH_W, GRAPH_H, false);
-    if (c) drawTimeGraph(c, graph());
+    const c = phone ? sizeCanvas(canvas, SMALL_GRAPH_W, SMALL_GRAPH_H, false) : sizeCanvas(canvas, GRAPH_W, GRAPH_H, false);
+    if (c) drawTimeGraph(c, graph(), true, phone);
   });
 
   const measureRest = () => {

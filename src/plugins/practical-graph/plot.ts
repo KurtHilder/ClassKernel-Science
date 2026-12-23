@@ -274,8 +274,8 @@ export function gradientUnit(yUnit: string, xUnit: string): string {
   return `${over ? y : `(${y})`}·${under ? writeUnit(under) : `(${x})⁻¹`}`;
 }
 
-/** "gradient = 2,45 N·m⁻¹ · intercept = 0,10 N · R² = 0,998" */
-export function describeFit(fit: FitResult, v: PlotSettings): string {
+/** What is written about the line: "gradient = 2,45 N·m⁻¹", "intercept = 0,10 N", "R² = 0,998", "n = 6". */
+export function fitParts(fit: FitResult, v: PlotSettings): string[] {
   const unit = gradientUnit(v.yUnit, v.xUnit);
   const parts = [`gradient = ${formatSigFigs(fit.gradient)}${unit ? ` ${unit}` : ""}`];
   if (!fit.throughOrigin) {
@@ -285,7 +285,12 @@ export function describeFit(fit: FitResult, v: PlotSettings): string {
   }
   parts.push(`R² = ${formatFixed(fit.r2, 4)}`);
   parts.push(`n = ${fit.n}`);
-  return parts.join("   ·   ");
+  return parts;
+}
+
+/** "gradient = 2,45 N·m⁻¹ · intercept = 0,10 N · R² = 0,998" */
+export function describeFit(fit: FitResult, v: PlotSettings): string {
+  return fitParts(fit, v).join("   ·   ");
 }
 
 /** Clip the fitted line to the plot area, or null if it never crosses it. */
