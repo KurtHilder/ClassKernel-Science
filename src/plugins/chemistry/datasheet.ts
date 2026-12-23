@@ -1,8 +1,8 @@
 // The data sheet's tables as data: the constants, the chemistry formulae and
 // the standard reduction potentials (Table 4A), so they can be searched and
-// clicked on the board. Values as printed on the DBE / IEB Physical Sciences
-// data sheet; a value here that differs from your copy is a one-line fix.
-// The E° are the IEB's (November 2025) for every couple its sheet lists.
+// clicked on the board. The constants and the E° are the IEB's (data sheets of
+// November 2025); a value here that differs from your copy is a one-line fix.
+// The mass and radius of the Earth, R and six of the couples aren't on them.
 
 export interface Constant {
   name: string;
@@ -13,17 +13,17 @@ export interface Constant {
 
 export const CONSTANTS: Constant[] = [
   { name: "Acceleration due to gravity", symbol: "g", value: "9,8", unit: "m·s⁻²" },
-  { name: "Universal gravitational constant", symbol: "G", value: "6,67 × 10⁻¹¹", unit: "N·m²·kg⁻²" },
+  { name: "Universal gravitational constant", symbol: "G", value: "6,7 × 10⁻¹¹", unit: "N·m²·kg⁻²" },
   { name: "Speed of light in a vacuum", symbol: "c", value: "3,0 × 10⁸", unit: "m·s⁻¹" },
-  { name: "Planck's constant", symbol: "h", value: "6,63 × 10⁻³⁴", unit: "J·s" },
+  { name: "Planck's constant", symbol: "h", value: "6,6 × 10⁻³⁴", unit: "J·s" },
   { name: "Coulomb's constant", symbol: "k", value: "9,0 × 10⁹", unit: "N·m²·C⁻²" },
-  { name: "Charge on electron", symbol: "e", value: "−1,6 × 10⁻¹⁹", unit: "C" },
-  { name: "Electron mass", symbol: "mₑ", value: "9,11 × 10⁻³¹", unit: "kg" },
+  { name: "Magnitude of charge on electron", symbol: "e", value: "1,6 × 10⁻¹⁹", unit: "C" },
+  { name: "Electron mass", symbol: "mₑ", value: "9,1 × 10⁻³¹", unit: "kg" },
   { name: "Mass of the Earth", symbol: "M", value: "5,98 × 10²⁴", unit: "kg" },
   { name: "Radius of the Earth", symbol: "Rₑ", value: "6,38 × 10⁶", unit: "m" },
   { name: "Avogadro's constant", symbol: "Nₐ", value: "6,02 × 10²³", unit: "mol⁻¹" },
   { name: "Molar gas constant", symbol: "R", value: "8,31", unit: "J·K⁻¹·mol⁻¹" },
-  { name: "Standard pressure", symbol: "pᶿ", value: "1,013 × 10⁵", unit: "Pa" },
+  { name: "Standard pressure", symbol: "pᶿ", value: "1,01 × 10⁵", unit: "Pa" },
   { name: "Molar gas volume at STP", symbol: "Vₘ", value: "22,4", unit: "dm³·mol⁻¹" },
   { name: "Standard temperature", symbol: "Tᶿ", value: "273", unit: "K" },
   { name: "Ion product of water at 298 K", symbol: "Kw", value: "1,0 × 10⁻¹⁴", unit: "" },

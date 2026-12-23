@@ -16,7 +16,9 @@ import {
   scriptRuns,
   showAnswer,
   textToBlocks,
+  workOut,
 } from "./variants";
+import { parse } from "./expr";
 
 const newton = fromExample("newton");
 
@@ -34,6 +36,30 @@ describe("numbers", () => {
     expect(showAnswer(0.012345, "sf3")).toBe("0,0123");
     expect(showAnswer(-2.5, "dp1")).toBe("−2,5");
     expect(showAnswer(NaN, "dp2")).toBe("—");
+  });
+});
+
+describe("the constants in the working", () => {
+  it("are written as on the data sheet, and worked with as written", () => {
+    const answers = [
+      { label: "1", symbol: "w", formula: "m × g", unit: "N", rounding: "dp2" as const },
+      { label: "2", symbol: "E", formula: "h × f", unit: "J", rounding: "sf3" as const },
+      { label: "3", symbol: "F", formula: "G × m × M / r^2", unit: "N", rounding: "sf3" as const },
+      { label: "4", symbol: "p", formula: "m_e × v", unit: "kg·m·s⁻¹", rounding: "sf3" as const },
+      { label: "5", symbol: "λ", formula: "c / f", unit: "m", rounding: "sf3" as const },
+    ];
+    const names = { m: 5, f: 5e14, M: 10, r: 2, v: 2e6 };
+    const t: Template = { ...newton, answers, variables: Object.entries(names).map(([name, x]) => ({ name, min: x, max: x, step: 1, unit: "" })) };
+    const [w, E, F, p, l] = workOut(t, answers.map((a) => parse(a.formula)), new Map(Object.entries(names))).map((a) => a.working);
+    expect(w).toBe("w = m × g = 5 × 9,8 = 49 N");
+    expect(E).toContain("6,6 × 10⁻³⁴");
+    expect(E).toMatch(/= 3,3 × 10⁻¹⁹ J$/);
+    expect(F).toContain("6,7 × 10⁻¹¹");
+    // (6,7 × 10⁻¹¹)(5)(10)/2² = 8,375 × 10⁻¹⁰
+    expect(F).toMatch(/= 8,3[78] × 10⁻¹⁰ N$/);
+    expect(p).toContain("9,1 × 10⁻³¹");
+    expect(p).toMatch(/= 1,82 × 10⁻²⁴ kg·m·s⁻¹$/);
+    expect(l).toContain("3,0 × 10⁸");
   });
 });
 

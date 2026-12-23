@@ -2098,6 +2098,11 @@ test("chemistry reference: quiz, data sheet and equations", async ({ page }) => 
   await expect(page.locator(".ds-cell")).toContainText("Zn → Zn²⁺ + 2e⁻");
   await page.getByLabel("Search the table").fill("mno");
   await expect(page.locator(".ds-table tbody tr")).toHaveCount(2);
+  // The constants, as on the IEB's sheet.
+  await page.getByLabel("Search the table").fill("");
+  await page.getByRole("button", { name: "Constants" }).click();
+  for (const [symbol, value] of [["G", "6,7 × 10⁻¹¹"], ["h", "6,6 × 10⁻³⁴"], ["e", "1,6 × 10⁻¹⁹"], ["mₑ", "9,1 × 10⁻³¹"], ["pᶿ", "1,01 × 10⁵"]])
+    await expect(page.locator(".ds-constants tr", { has: page.getByRole("cell", { name: symbol, exact: true }) }).locator(".ds-num")).toHaveText(value);
   // Equations: the propane example, then a typed one, then question mode.
   await page.locator("main .md-tab", { hasText: "Equations" }).click();
   await expect(page.locator(".eq-balanced")).toHaveText("C₃H₈ + 5O₂ → 3CO₂ + 4H₂O");

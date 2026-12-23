@@ -178,7 +178,7 @@ export function workOut(t: Template, trees: Array<Node | null>, values: Map<stri
     let working = withUnit;
     if (tree) {
       const symbolic = writeOut(tree, (n) => n);
-      const numeric = writeOut(tree, (n) => inWorking(shown.get(n) ?? (n in CONSTANTS ? formatSigFigs(CONSTANTS[n].value, 3) : n)));
+      const numeric = writeOut(tree, (n) => inWorking(shown.get(n) ?? (n in CONSTANTS ? CONSTANTS[n].written : n)));
       const steps = [symbolic, numeric].filter((s, k, all) => all.indexOf(s) === k && s !== rounded);
       working = [symbol, ...steps, withUnit].filter(Boolean).join(" = ");
     }

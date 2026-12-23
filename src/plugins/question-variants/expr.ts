@@ -44,19 +44,22 @@ export const FUNCTIONS: Record<string, { args: number; fn: (...xs: number[]) => 
   max: { args: 2, fn: Math.max },
 };
 
-/** The constants a formula may use, from the data sheet (a number of the version's with the same name wins). */
-export const CONSTANTS: Record<string, { value: number; about: string }> = {
-  g: { value: 9.8, about: "g = 9,8 m·s⁻²" },
-  G: { value: 6.7e-11, about: "G = 6,7 × 10⁻¹¹ N·m²·kg⁻²" },
-  c: { value: 3e8, about: "c = 3,0 × 10⁸ m·s⁻¹" },
-  h: { value: 6.63e-34, about: "h = 6,63 × 10⁻³⁴ J·s" },
-  k: { value: 9e9, about: "k = 9,0 × 10⁹ N·m²·C⁻²" },
-  e: { value: 1.6e-19, about: "e = 1,6 × 10⁻¹⁹ C" },
-  m_e: { value: 9.11e-31, about: "m_e = 9,11 × 10⁻³¹ kg" },
-  N_A: { value: 6.02e23, about: "N_A = 6,02 × 10²³ mol⁻¹" },
-  V_m: { value: 22.4, about: "V_m = 22,4 dm³·mol⁻¹" },
-  pi: { value: Math.PI, about: "pi = π" },
-  π: { value: Math.PI, about: "π" },
+/**
+ * The constants a formula may use, from the IEB data sheet (a number of the version's with the same name wins).
+ * The memo writes them as the sheet does: 3,0 × 10⁸, not 3 × 10⁸.
+ */
+export const CONSTANTS: Record<string, { value: number; written: string; about: string }> = {
+  g: { value: 9.8, written: "9,8", about: "g = 9,8 m·s⁻²" },
+  G: { value: 6.7e-11, written: "6,7 × 10⁻¹¹", about: "G = 6,7 × 10⁻¹¹ N·m²·kg⁻²" },
+  c: { value: 3e8, written: "3,0 × 10⁸", about: "c = 3,0 × 10⁸ m·s⁻¹" },
+  h: { value: 6.6e-34, written: "6,6 × 10⁻³⁴", about: "h = 6,6 × 10⁻³⁴ J·s" },
+  k: { value: 9e9, written: "9,0 × 10⁹", about: "k = 9,0 × 10⁹ N·m²·C⁻²" },
+  e: { value: 1.6e-19, written: "1,6 × 10⁻¹⁹", about: "e = 1,6 × 10⁻¹⁹ C" },
+  m_e: { value: 9.1e-31, written: "9,1 × 10⁻³¹", about: "m_e = 9,1 × 10⁻³¹ kg" },
+  N_A: { value: 6.02e23, written: "6,02 × 10²³", about: "N_A = 6,02 × 10²³ mol⁻¹" },
+  V_m: { value: 22.4, written: "22,4", about: "V_m = 22,4 dm³·mol⁻¹" },
+  pi: { value: Math.PI, written: "3,14", about: "pi = π" },
+  π: { value: Math.PI, written: "3,14", about: "π" },
 };
 
 /** A name a teacher can give a number: a letter, then letters, digits or _ (m, F, v_i, θ, m1). */
