@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MOLECULES, directions, idealAngle, lonePairs, maxLone, memo, modelOf, modelOfBuilt, moleculeById, shapeOf, valenceElectrons } from "./vsepr";
+import { MOLECULES, directions, idealAngle, lonePairs, maxLone, memo, modelOf, modelOfBuilt, moleculeById, polarityWords, shapeOf, valenceElectrons } from "./vsepr";
 
 const angleBetween = (a: number[], b: number[]) => (Math.acos(a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) * 180) / Math.PI;
 
@@ -91,5 +91,27 @@ describe("the settings", () => {
     expect(validParams({ bonding: 2, lone: 2 }).lone).toBe(2);
     expect(validParams({ molecule: "xyz" }).molecule).toBe("ch4");
     expect(validParams({ mode: "build", bonding: 9 }).bonding).toBe(3);
+  });
+});
+
+describe("the words for bonds that aren't single, and for two atoms", () => {
+  const all = (id: string) => memo(modelOf(moleculeById(id)), moleculeById(id)).flatMap((s) => s.lines).join(" ");
+  it("counts CO₂'s double bonds as groups of electrons, and water's as pairs", () => {
+    expect(all("co2")).toContain("2 groups of electrons push");
+    expect(all("h2o")).toContain("4 electron pairs push");
+  });
+  it("gives CH₃Cl's different atoms as the reason it is polar, and water's shape as its", () => {
+    expect(polarityWords(modelOf(moleculeById("ch3cl")))).toBe("Polar: the atoms round the central atom aren't all the same, so the bond dipoles don't cancel.");
+    expect(polarityWords(modelOf(moleculeById("h2o")))).toContain("the shape isn't symmetrical");
+  });
+  it("gives no bond angle for two atoms", () => {
+    for (const lone of [0, 1, 3]) {
+      const m = modelOfBuilt({ bonding: 1, lone, polarBonds: true });
+      expect(m.angleText).toBe("none (one bond)");
+      const words = memo(m, null).flatMap((s) => s.lines).join(" ");
+      expect(words).not.toContain("°");
+      expect(words).toContain("no bond angle");
+      expect(words).toContain("its one bond is polar");
+    }
   });
 });

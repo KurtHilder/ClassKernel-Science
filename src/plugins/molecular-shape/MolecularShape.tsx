@@ -16,7 +16,7 @@ import { Memo, NumberField } from "../shared/SimControls";
 import { useRedraw } from "../shared/useRedraw";
 import TeacherMode, { TeacherReadout, TeacherSlider } from "../shared/TeacherMode";
 import { useTouchDrag } from "../shared/useTouchDrag";
-import { MOLECULES, Model, maxLone, memo, modelOf, modelOfBuilt, moleculeById, plainFormula, shapeWords } from "./vsepr";
+import { MOLECULES, Model, hasGroups, maxLone, memo, modelOf, modelOfBuilt, moleculeById, pairsWords, plainFormula, shapeWords } from "./vsepr";
 import { APP_H, APP_W, GRAPH_H, GRAPH_W, Look, ModelView, SMALL_APP_H, SMALL_APP_W, SMALL_CHART_H, SMALL_H, SMALL_W, START_VIEW, drawChart, drawModel, holdsModel } from "./drawing";
 import { usePhone } from "../shared/usePhone";
 import { ShapeMode, useShape } from "./shapeStore";
@@ -180,7 +180,7 @@ export default function MolecularShape() {
 
   const pairs = m.bonding + m.lonePairs;
   const readoutList: TeacherReadout[] = [
-    { id: "pairs", label: "Bonding + lone pairs", value: `${m.bonding} + ${m.lonePairs}` },
+    { id: "pairs", label: hasGroups(m) ? "Bonding groups + lone pairs" : "Bonding + lone pairs", value: `${m.bonding} + ${m.lonePairs}` },
     { id: "shape", label: "Shape", value: q ? "?" : shapeWords(m.shape) },
     { id: "angle", label: "Bond angle", value: q ? "?" : m.angleText },
     { id: "polarity", label: "The molecule", value: q ? "?" : m.polar ? "polar" : "non-polar" },
@@ -188,13 +188,13 @@ export default function MolecularShape() {
 
   const centre = m.atoms[0].element;
   const polarBonds = m.bonds.some((b) => b.polar);
-  const now = `${centre} has ${m.bonding} bonding pair${m.bonding > 1 ? "s" : ""} and ${m.lonePairs} lone pair${m.lonePairs === 1 ? "" : "s"}: ${pairs} electron pairs, pushed as far apart as they can go. ${
-    m.lonePairs ? `The lone pairs repel more, so the atoms make ${anA(shapeWords(m.shape))} shape at ${m.angleText}.` : `With no lone pairs the atoms take that ${shapeWords(m.shape)} arrangement themselves, at ${m.angleText}.`
-  } ${polarBonds ? (m.polar ? "The bond dipoles don't cancel, so the molecule is polar." : "The bond dipoles are equal and point symmetrically, so they cancel: the molecule is non-polar.") : "Its bonds are non-polar, so the molecule is too."}`;
+  const now = `${centre} has ${m.bonding} bonding ${hasGroups(m) ? "group" : "pair"}${m.bonding > 1 ? "s" : ""}${hasGroups(m) ? " (a double or triple bond counts as one)" : ""} and ${m.lonePairs} lone pair${m.lonePairs === 1 ? "" : "s"}: ${pairsWords(m)}${pairs > 1 ? ", pushed as far apart as they can go" : ""}. ${
+    m.bonding === 1 ? "Two atoms always lie in a line, so the molecule is linear and has no bond angle." : m.lonePairs ? `The lone pairs repel more, so the atoms make ${anA(shapeWords(m.shape))} shape at ${m.angleText}.` : `With no lone pairs the atoms take that ${shapeWords(m.shape)} arrangement themselves, at ${m.angleText}.`
+  } ${polarBonds ? (m.bonding === 1 ? "Its one bond is polar, so the molecule is polar." : m.polar ? "The bond dipoles don't cancel, so the molecule is polar." : "The bond dipoles are equal and point symmetrically, so they cancel: the molecule is non-polar.") : "Its bonds are non-polar, so the molecule is too."}`;
 
   const steps = memo(m, def);
   const model =
-    "Bond angles are the measured ones for the listed molecules (PCl₃'s is 100°, OF₂'s 103°); for a made-up molecule they are VSEPR's estimates. Electronegativities are the data sheet's. The net dipole adds the bond dipoles, each as big as its ΔEN; lone pairs' own contribution is left out.";
+    "Bond angles are the measured ones for the listed molecules (PCl₃'s is 100°, OF₂'s 103°), but CH₂O's, CH₃Cl's and CHCl₃'s are VSEPR's 120° and 109,5°: measured, they differ from those by a degree or two. For a made-up molecule they are VSEPR's estimates. Electronegativities are the data sheet's. The net dipole adds the bond dipoles, each as big as its ΔEN; lone pairs' own contribution is left out.";
 
   const modePicker = (
     <Segmented<ShapeMode>

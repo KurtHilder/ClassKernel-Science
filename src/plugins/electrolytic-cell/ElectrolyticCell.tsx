@@ -102,7 +102,7 @@ function FaradayLine({ product, shared, molten }: { product: Product; shared: bo
       ) : product.molarMass > 0 ? (
         <>
           , m({f}) = nM = {n} × {formatFixed(product.molarMass, 1)} = <strong>{three(product.grams)} g</strong>
-          {molten ? " (liquid)" : ""}
+          {f === "Br₂" ? " (a gas in the hot cell, but a liquid at STP)" : molten ? " (liquid)" : ""}
         </>
       ) : null}
       {share}
@@ -114,6 +114,8 @@ function FaradayLine({ product, shared, molten }: { product: Product; shared: bo
 function IndicatorMemo({ setup, progress }: { setup: Setup; progress: Progress }) {
   const r = indicatorReading(setup, progress);
   const acid = analyse(setup, progress).cathode.couple.id === "H";
+  const el = electrolyteById(setup.electrolyte);
+  const saltIsAcidic = r.bulk > 6.5 && el.ions.some((i) => i.formula === "Cu²⁺" || i.formula === "Ni²⁺");
   const word = (pH: number) => (pH < 6.5 ? "acidic" : pH > 7.5 ? "basic" : "neutral");
   const colourWord = (pH: number) => (pH < 4 ? "red" : pH < 6 ? "orange-yellow" : pH < 7.5 ? "green" : pH < 10 ? "blue" : "purple");
   return (
@@ -121,21 +123,22 @@ function IndicatorMemo({ setup, progress }: { setup: Setup; progress: Progress }
       <dt>Universal indicator</dt>
       <dd>
         <div>
-          Round the cathode: pH about {formatFixed(r.cathode, 1)}, {colourWord(r.cathode)} — {word(r.cathode)}
-          {r.cathode > 7.5
+          Round the cathode: pH about {formatFixed(r.cathode, 1).replace("-", "−")}, {colourWord(r.cathode)} — {word(r.cathode)}
+          {r.cathode > (acid ? 6.5 : 7.5)
             ? acid
               ? ": H⁺ is reduced there, 2H⁺ + 2e⁻ → H₂, so the solution there loses its acid."
               : ": water is reduced there, 2H₂O + 2e⁻ → H₂ + 2OH⁻, and the OH⁻ makes it basic."
             : "."}
         </div>
         <div>
-          Round the anode: pH about {formatFixed(r.anode, 1)}, {r.bleach > 0.6 ? "bleached almost colourless" : colourWord(r.anode)} — {word(r.anode)}
+          Round the anode: pH about {formatFixed(r.anode, 1).replace("-", "−")}, {r.bleach > 0.6 ? "bleached almost colourless" : colourWord(r.anode)} — {word(r.anode)}
           {r.bleach > 0.02
             ? ": chlorine dissolves to form HCl and HOCl, which is acidic and bleaches the indicator."
             : r.anode < 6.5
               ? ": water is oxidised there, 2H₂O → O₂ + 4H⁺ + 4e⁻, and the H⁺ makes it acidic."
               : "."}
         </div>
+        {saltIsAcidic && <div>A solution of {el.formula} is itself slightly acidic (the metal ion reacts with water): that is left out here.</div>}
       </dd>
     </>
   );
@@ -371,6 +374,7 @@ export default function ElectrolyticCell() {
   };
 
   const a = analysis;
+  const anodeGone = progress.stopped === "anode-gone";
   const el = a.electrolyte;
   const molten = el.molten;
   const products = productsOf(setup, progress);
@@ -767,7 +771,7 @@ export default function ElectrolyticCell() {
             />
           </div>
           <p className="muted gc-note">
-            A steady current, whatever the voltage it takes. Q = It, so the current and the time decide how much is
+            A steady current, whatever the voltage it takes. q = It, so the current and the time decide how much is
             made.
           </p>
           </>
@@ -777,6 +781,9 @@ export default function ElectrolyticCell() {
         <div className="panel">
           <h3>Standard electrode potentials</h3>
           <p className="muted gc-note">The half-reactions these cells can use, as on the data sheet. Those that could happen in this cell are shaded; the two that do are in bold.</p>
+          <p className="muted gc-note">
+            In this model no current flows with the supply at 0 V. A real cell whose E°cell is positive would deliver a current by itself.
+          </p>
           <table className="data gc-table">
             <thead>
               <tr>
@@ -837,6 +844,10 @@ export default function ElectrolyticCell() {
                 </dd>
                 <dt>At the anode (+)</dt>
                 <dd>
+                  {anodeGone ? (
+                    <div>The {a.anodeMaterial.symbol} anode has dissolved away, so nothing is oxidised: the circuit is broken and the cell has stopped.</div>
+                  ) : (
+                  <>
                   <div>
                     {a.anodeList.length > 1 ? (
                       <>
@@ -864,7 +875,11 @@ export default function ElectrolyticCell() {
                   <div>
                     <span className="gc-role gc-anode">Oxidation:</span> {oxidationText(a.anode.couple, meltOf(el))}
                   </div>
+                  </>
+                  )}
                 </dd>
+                {!anodeGone && (
+                <>
                 <dt>Net reaction</dt>
                 <dd>{netText(a)}</dd>
                 <dt>E°cell</dt>
@@ -886,8 +901,8 @@ export default function ElectrolyticCell() {
                         `No gas forms, so there is no overpotential to overcome: a current flows as soon as ${a.minVoltage > 0.005 ? `the pd is more than ${voltsText(a.minVoltage).replace("+", "")}` : "there is a pd"}.`
                       ) : (
                         <>
-                      Bubbles first appear at about <strong>{formatFixed(decompositionVoltage(a), 1)} V</strong>, more than the{" "}
-                      {voltsText(a.minVoltage).replace("+", "")} that E° predicts. Gases need an extra voltage to form at the electrodes (their overpotential: here{" "}
+                      Bubbles first appear at about <strong>{formatFixed(decompositionVoltage(a), 1)} V</strong>,{" "}
+                      {a.minVoltage > 0.005 ? `more than the ${voltsText(a.minVoltage).replace("+", "")} that E° predicts` : "although E° predicts that no pd is needed"}. Gases need an extra voltage to form at the electrodes (their overpotential: here{" "}
                       {[...new Set([...a.cathode.couple.red, ...a.anode.couple.ox].map((t) => t.formula))]
                         .filter((f) => OVERPOTENTIAL[f])
                         .map((f) => `${f} about ${formatFixed(OVERPOTENTIAL[f], 1)} V`)
@@ -897,6 +912,8 @@ export default function ElectrolyticCell() {
                       )}
                     </dd>
                   </>
+                )}
+                </>
                 )}
                 {setup.indicator && !molten && <IndicatorMemo setup={setup} progress={progress} />}
                 <dt>Faraday's law</dt>
@@ -908,17 +925,17 @@ export default function ElectrolyticCell() {
                       <div>
                         {progress.currentChanged || Math.abs(amps * progress.time - progress.charge) > 0.005 * progress.charge ? (
                           <>
-                            Q = <strong>{three(progress.charge)} C</strong> (the total that has passed: the current changed
+                            q = <strong>{three(progress.charge)} C</strong> (the total that has passed: the current changed
                             during the run)
                           </>
                         ) : (
                           <>
-                            Q = It = {formatFixed(amps, 2)} A × {three(progress.time)} s = <strong>{three(progress.charge)} C</strong>
+                            q = It = {formatFixed(amps, 2)} A × {three(progress.time)} s = <strong>{three(progress.charge)} C</strong>
                           </>
                         )}
                       </div>
                       <div>
-                        n(e⁻) = Q / F = {three(progress.charge)} / {formatFixed(F, 0)} ={" "}
+                        n(e⁻) = q / F = {three(progress.charge)} / {formatFixed(F, 0)} ={" "}
                         <strong>{three(progress.charge / F)} mol</strong>
                       </div>
                       {products.map((p) => (

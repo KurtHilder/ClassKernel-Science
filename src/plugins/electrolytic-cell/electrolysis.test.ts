@@ -322,6 +322,22 @@ describe("universal indicator (EL-03)", () => {
     expect(r.cathode).toBeGreaterThan(10);
   });
 
+  it("an acid is used up round the cathode, but its H⁺ alone can't make the solution there basic", () => {
+    const acid: Setup = { ...presetSetup("nacl-dilute"), electrolyte: "h2so4", concentration: 0.5, anode: "pt", cathode: "pt", indicator: true };
+    for (const seconds of [60, 600, 2400, 7200]) {
+      const r = indicatorReading(acid, run(acid, 5, seconds));
+      expect(r.cathode).toBeLessThanOrEqual(7.01);
+      expect(r.cathode).toBeGreaterThan(indicatorReading(acid, freshProgress(acid)).cathode);
+    }
+  });
+
+  it("bromine from the melt is given by its mass: it is a liquid at STP", () => {
+    const melt = presetSetup("pbbr2-molten");
+    const br = productsOf(melt, run(melt, 5, 600)).find((x) => x.formula === "Br₂")!;
+    expect(br.volume).toBeNull();
+    expect(br.grams).toBeCloseTo(br.moles * 160, 6);
+  });
+
   it("pH from an excess of acid or base, with water's own ions", () => {
     expect(pHFromExcess(0)).toBeCloseTo(7, 9);
     expect(pHFromExcess(0.01)).toBeCloseTo(2, 3);
