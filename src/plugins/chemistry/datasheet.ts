@@ -52,6 +52,8 @@ export const FORMULAE: Formula[] = [
   { topic: "Acids and bases", formula: "Kw = [H₃O⁺][OH⁻] = 1 × 10⁻¹⁴ at 298 K", meaning: "ion product of water" },
   { topic: "Equilibrium", formula: "Kc = [C]ᶜ[D]ᵈ / [A]ᵃ[B]ᵇ", meaning: "for aA + bB ⇌ cC + dD, solids and pure liquids left out", offSheet: true },
   { topic: "Electrochemistry", formula: "E°cell = E°cathode − E°anode", meaning: "also written E°reduction − E°oxidation, or E°oxidising agent − E°reducing agent" },
+  { topic: "Electrochemistry", formula: "q = It", meaning: "charge in C from a current in A and a time in s" },
+  { topic: "Electrochemistry", formula: "q = nF", meaning: "charge carried by n moles of electrons" },
   { topic: "Energy", formula: "ΔH = H(products) − H(reactants)", meaning: "negative for exothermic", offSheet: true },
   { topic: "Energy", formula: "ΔH ≈ Σ(bonds broken) − Σ(bonds formed)", meaning: "from average bond enthalpies", offSheet: true },
   { topic: "Gases", formula: "pV = nRT", meaning: "ideal gas equation, p in Pa, V in m³, T in K", offSheet: true },

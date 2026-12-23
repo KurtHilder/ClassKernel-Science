@@ -74,8 +74,8 @@ describe("the data sheet", () => {
   });
 
   it("marks the formulae that aren't on the IEB's data sheets (November 2025)", () => {
-    // Paper II, Table 2: n = m/M, n = N/N_A, n = V/V_m, c = n/V, Kw, the titration's ratio and E°cell.
-    expect(FORMULAE.filter((f) => !f.offSheet).map((f) => f.formula.split(" ")[0])).toEqual(["n", "n", "n", "c", "cₐVₐ", "Kw", "E°cell"]);
+    // Paper II, Table 2: n = m/M, n = N/N_A, n = V/V_m, c = n/V, Kw, the titration's ratio, E°cell, q = It and q = nF.
+    expect(FORMULAE.filter((f) => !f.offSheet).map((f) => f.formula.split(" ")[0])).toEqual(["n", "n", "n", "c", "cₐVₐ", "Kw", "E°cell", "q", "q"]);
     expect(FORMULAE.filter((f) => f.offSheet).map((f) => f.formula.split(" ")[0])).toEqual(["pH", "Kc", "ΔH", "ΔH", "pV", "rate"]);
   });
 
