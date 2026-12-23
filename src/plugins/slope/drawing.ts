@@ -279,7 +279,7 @@ interface Reach {
  * How far the arrows on the block reach, with the block at either end of the slope: the applied force's, and with the
  * forces shown in the picture theirs too, in every state the block can get into.
  */
-function arrowReach(p: SlopeParams, forcesShown: boolean): Reach[] {
+function arrowReach(p: SlopeParams, forcesShown: boolean, small: boolean): Reach[] {
   const { u, n } = axes(p);
   const out: Reach[] = [];
   const add = (from: Spot, to: Spot, head: number) => {
@@ -297,6 +297,12 @@ function arrowReach(p: SlopeParams, forcesShown: boolean): Reach[] {
       if (p.forceAngle >= 0) add(face, free, 14);
       else add(free, face, 14);
     }
+    // The velocity's arrow, above the block, either way, and higher over a mass that is written there.
+    const lift = BLOCK_H + 0.22 + (forcesShown || small ? 0.3 : 0);
+    const middle = x + (onOuterFace(p) ? -0.4 * forceSide(p) : 0);
+    const over = (d: number) => ({ x: (middle + d) * u.x + n.x * lift, y: (middle + d) * u.y + n.y * lift });
+    add(over(-0.25), over(0.25), 11);
+    add(over(0.25), over(-0.25), 11);
     const centre = { x: x * u.x + n.x * (BLOCK_H / 2), y: x * u.y + n.y * (BLOCK_H / 2) };
     for (const f of states) {
       const arrows = fbdArrows(p, f, false);
@@ -343,7 +349,7 @@ export function layoutFor(p: SlopeParams, small = false, forcesShown = false): L
   const ox = (W - beside - w * scale) / 2 - Math.min(...xs) * scale;
   const oy = (H + h * scale) / 2 + Math.min(...ys) * scale;
   const fits = { scale, ox, oy, w: W, h: H };
-  const reach = arrowReach(p, forcesShown);
+  const reach = arrowReach(p, forcesShown, small);
   const out = ({ at, dx, dy }: Reach) => {
     const [x, y] = [ox + at.x * scale + dx, oy - at.y * scale + dy];
     return x < 0 || y < 0 || x > W || y > H;
@@ -595,7 +601,8 @@ export function drawSketch(ctx: CanvasRenderingContext2D, p: SlopeParams, m: Mot
   const along = p.angle > (phone ? 40 : 60) && (width / 2 + 3) * Math.sin(theta) + 6 * Math.cos(theta) > (BLOCK_H / 2) * L.scale;
   const size = along ? Math.min(16, Math.max(phone ? 15 : 12, (16 * (block - 8)) / width)) : 16;
   // On a phone a long slope's block is small: a mass that would cover it is written over it instead, further down.
-  const over = phone && (width * size) / 16 > block;
+  // So it is wherever the forces are drawn: they start at the block's middle.
+  const over = (phone && (width * size) / 16 > block) || (look.forces && screen);
   blockPts.forEach((q, i) => lines.push([q, blockPts[(i + 1) % 4]]));
   if (!over) {
     ctx.save();
