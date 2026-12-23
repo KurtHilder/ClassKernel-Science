@@ -190,8 +190,8 @@ export function memo(p: WaveParams): MemoStep[] {
         head: p.end === "fixed" ? "A fixed end" : "A free end",
         lines:
           p.end === "fixed"
-            ? ["The pulse pulls up on the wall; by Newton's third law the wall pulls down on the rope.", "So the pulse is reflected inverted: a phase change of 180°."]
-            : ["The ring slides freely up the pole and the rope's end flicks back.", "So the pulse is reflected the same way up: no phase change."],
+            ? [`The pulse pulls ${p.left < 0 ? "down" : "up"} on the wall; by Newton's third law the wall pulls ${p.left < 0 ? "up" : "down"} on the rope.`, "So the pulse is reflected inverted: a phase change of 180°."]
+            : [`The ring slides freely ${p.left < 0 ? "down" : "up"} the pole and the rope's end flicks back.`, "So the pulse is reflected the same way up: no phase change."],
       },
       { head: "Speed", lines: [`The reflected pulse travels back at the same speed, ${n2(p.v)} m·s⁻¹, in the same rope.`] },
     ];

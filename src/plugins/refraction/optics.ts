@@ -259,15 +259,16 @@ export function blockMemo(n: number, readings: BlockReading[]): MemoStep[] {
 
 export function fibreMemo(entry: number, core: number, cladding: number): MemoStep[] {
   const f = fibreOf(entry, core, cladding);
+  const never = "The light goes straight along the axis and never meets the wall.";
   return [
     { head: "Into the core", lines: [`(1,00) sin ${a1(entry)} = (${n2d(core)}) sin θ, so θ = ${a1(f.inside)} from the axis`] },
-    { head: "At the wall", lines: [`The light meets the wall at 90° − ${a1(f.inside)} = ${a1(f.wall)} from its normal.`] },
+    { head: "At the wall", lines: [entry === 0 ? never : `The light meets the wall at 90° − ${a1(f.inside)} = ${a1(f.wall)} from its normal.`] },
     {
       head: "The critical angle",
       lines:
         f.critical === null
-          ? ["The cladding isn't optically less dense than the core, so there is no critical angle: the light leaks out."]
-          : [`sin θ_c = n_{cladding}/n_{core} = ${n2d(cladding)}/${n2d(core)}, so θ_c = ${a1(f.critical)}`, f.trapped ? `${a1(f.wall)} > θ_c: total internal reflection, every time. The light stays in.` : `${a1(f.wall)} < θ_c: the light refracts out into the cladding and is lost.`],
+          ? [`The cladding isn't optically less dense than the core, so there is no critical angle${entry === 0 ? "." : ": the light leaks out."}`]
+          : [`sin θ_c = n_{cladding}/n_{core} = ${n2d(cladding)}/${n2d(core)}, so θ_c = ${a1(f.critical)}`, entry === 0 ? never : f.trapped ? `${a1(f.wall)} > θ_c: total internal reflection, every time. The light stays in.` : `${a1(f.wall)} < θ_c: the light refracts out into the cladding and is lost.`],
     },
   ];
 }

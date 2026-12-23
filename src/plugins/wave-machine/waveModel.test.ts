@@ -113,6 +113,14 @@ describe("the working", () => {
     expect(memo({ ...P, mode: "reflection" }).flatMap((m) => m.lines).join(" ")).toContain("phase change of 180°");
   });
 
+  it("turns the words of a reflection round for a trough", () => {
+    const words = (end: "fixed" | "free", left: number) => memo({ ...P, mode: "reflection", end, left }).flatMap((m) => m.lines).join(" ");
+    expect(words("fixed", -0.5)).toContain("The pulse pulls down on the wall; by Newton's third law the wall pulls up on the rope.");
+    expect(words("fixed", 0.5)).toContain("The pulse pulls up on the wall; by Newton's third law the wall pulls down on the rope.");
+    expect(words("free", -0.5)).toContain("The ring slides freely down the pole");
+    expect(words("free", 0.5)).toContain("The ring slides freely up the pole");
+  });
+
   it("remembers a time scale only if it is one it offers; the old slow-motion switch was a quarter speed", async () => {
     const { validOptions } = await import("./waveStore");
     expect(validOptions({}).slow).toBe(1);

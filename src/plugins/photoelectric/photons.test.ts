@@ -40,6 +40,14 @@ describe("light", () => {
     expect(colourName(250)).toBe("ultraviolet");
   });
 
+  it("keeps 400 and 700 nm visible after the trip through the frequency and back", () => {
+    for (let nm = 100; nm <= 1000; nm++) {
+      const back = wavelengthOf(frequencyOf(nm));
+      expect([nm, band(back), colourName(back)]).toEqual([nm, band(nm), colourName(nm)]);
+    }
+    expect(colourName(wavelengthOf(frequencyOf(700)))).toBe("red");
+  });
+
   it("draws red light red, green light green and UV as a grey", () => {
     const rgb = (s: string) => s.match(/\d+/g)!.map(Number);
     const [r1, g1, b1] = rgb(wavelengthColour(650));
@@ -87,6 +95,13 @@ describe("the photoelectric effect", () => {
     const at = emission(f0, zinc.workFunction);
     expect(at.emitted).toBe(true);
     expect(at.ekMax).toBeCloseTo(0, 30);
+  });
+
+  it("leaves nothing over exactly at the threshold, whatever the work function", () => {
+    for (let k = 10; k <= 70; k++) {
+      const e = emission(thresholdFrequency(k / 10), k / 10);
+      expect([k / 10, e.emitted, e.ekMax, e.vMax, stoppingVoltage(e)]).toEqual([k / 10, true, 0, 0, 0]);
+    }
   });
 
   it("λ₀ is the longest wavelength that still ejects electrons", () => {

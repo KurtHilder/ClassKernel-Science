@@ -976,6 +976,7 @@ Light crossing from one medium into another, for G11 optics, in four set-ups cho
 - **Prism.** White light enters a 60° glass prism and leaves as a spectrum on a card, violet deviated most and red
   least; choose one colour instead and it isn't split. The graph is the refractive index against wavelength. The
   spread is drawn 4 times bigger than it really is (a check box turns that off), as it's hard to see otherwise.
+  The readouts and the working always give the real values; only the picture and the graph use the bigger spread.
 
 ![Snell's law at a boundary between air and glass](images/refraction.png)
 

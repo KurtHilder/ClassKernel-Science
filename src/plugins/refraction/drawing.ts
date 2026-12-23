@@ -147,17 +147,19 @@ function drawFlat(ctx: CanvasRenderingContext2D, p: RefractionParams, look: Look
   rayBox(ctx, S, Math.atan2(O[1] - S[1], O[0] - S[0]), look);
   ray(ctx, S, O, look);
   const R = reflectance(m1.n, m2.n, t1);
-  ray(ctx, O, [O[0] + L * Math.sin(rad(t1)), O[1] - L * Math.cos(rad(t1))], look, Math.max(0.18, R));
+  // Nothing reflects where the two media are the same (R is 0 but for the computer's error).
+  const reflects = R > 1e-12;
+  if (reflects) ray(ctx, O, [O[0] + L * Math.sin(rad(t1)), O[1] - L * Math.cos(rad(t1))], look, Math.max(0.18, R));
   if (t2 !== null) ray(ctx, O, [O[0] + L * Math.sin(rad(t2)), O[1] + L * Math.cos(rad(t2))], look, Math.max(0.25, 1 - R));
 
   const up = -Math.PI / 2;
   const down = Math.PI / 2;
   if (t1 > 0.5) arc(ctx, O, up - rad(t1), up, 64, `θ_1 = ${a1(t1)}`, look);
-  if (t1 > 0.5) arc(ctx, O, up, up + rad(t1), 50, "θ_r", look, C.dim);
+  if (t1 > 0.5 && reflects) arc(ctx, O, up, up + rad(t1), 50, "θ_r", look, C.dim);
   if (t2 !== null && t2 > 0.5) arc(ctx, O, down - rad(t2), down, 64, q ? "θ_2 = ?" : `θ_2 = ${a1(t2)}`, look);
   if (!q) {
     if (t2 === null) text(ctx, "Total internal reflection", APP_W - 24, O[1] + 40, "right", 20, scr ? C.tir : INK, "700");
-    else if (c !== null && Math.abs(t1 - c) < 0.6) text(ctx, "At the critical angle: θ₂ = 90°", APP_W - 24, O[1] + 40, "right", 18, scr ? C.tir : INK, "700");
+    else if (c !== null && Math.abs(t1 - c) < 0.6) text(ctx, `Close to the critical angle, ${a1(c)}`, APP_W - 24, O[1] + 84, "right", 18, scr ? C.tir : INK, "700");
   }
   if (scr) text(ctx, "Drag in the top half to aim the ray", APP_W - 24, 34, "right", 13, C.dim);
 }
@@ -323,13 +325,13 @@ function drawFibre(ctx: CanvasRenderingContext2D, p: RefractionParams, look: Loo
     const up = firstHit[1] < F.axis;
     dashed(ctx, [firstHit[0], firstHit[1] - 40], [firstHit[0], firstHit[1] + 40], look);
     const nrm = up ? Math.PI / 2 : -Math.PI / 2;
-    const back = Math.PI + (up ? b : -b);
+    const back = up ? Math.PI - b : b - Math.PI;
     arc(ctx, firstHit, Math.min(nrm, back), Math.max(nrm, back), 30, "", look, C.arc, false);
     richText(ctx, `θ = ${a1(f.wall)}`, firstHit[0] + 12, up ? F.axis - F.cladding - 18 : F.axis + F.cladding + 18, "left", 16, scr ? C.arc : INK, "700");
   }
   if (!q) {
-    const verdict = f.critical === null ? "The cladding isn't optically less dense than the core: the light leaks out" : f.trapped ? "θ > θ_c: total internal reflection, so the light stays in" : "θ < θ_c: the light refracts out of the core and is lost";
-    richText(ctx, verdict, APP_W / 2, 470, "center", 19, scr ? (f.trapped ? C.fit : C.tir) : INK, "700");
+    const verdict = p.entry === 0 ? "The light goes straight along the axis and never meets the wall" : f.critical === null ? "The cladding isn't optically less dense than the core: the light leaks out" : f.trapped ? "θ > θ_c: total internal reflection, so the light stays in" : "θ < θ_c: the light refracts out of the core and is lost";
+    richText(ctx, verdict, APP_W / 2, 470, "center", 19, scr ? (f.trapped || p.entry === 0 ? C.fit : C.tir) : INK, "700");
     if (f.critical !== null) richText(ctx, `θ_c = ${a1(f.critical)}; light entering at up to ${a1(f.acceptance)} is kept in`, APP_W / 2, 504, "center", 15, scr ? C.dim : INK);
   }
 }
@@ -354,9 +356,22 @@ export function prismColours(p: RefractionParams) {
   return p.light === "white" ? COLOURS : COLOURS.filter((c) => c.name === p.light);
 }
 
-export function prismDeviations(p: RefractionParams): Array<{ name: string; dev: number | null }> {
+/** A true 60° prism for the numbers: the drawn one's corners are whole units, which makes it 59,97°. */
+const TRUE_PRISM: Pt[] = [PRISM[0], [PRISM[0][0] + 180, PRISM[0][1] + 180 * Math.sqrt(3)], [PRISM[0][0] - 180, PRISM[0][1] + 180 * Math.sqrt(3)]];
+
+/** Each colour in real glass, however big the spread is drawn: its deviation, and whether it was totally internally reflected. */
+export function prismDeviations(p: RefractionParams): Array<{ name: string; dev: number | null; tir: boolean }> {
   const { start, dir } = prismRay(p.incidence);
-  return prismColours(p).map((c) => ({ name: c.name, dev: deviation(dir, traceThrough(PRISM, prismIndex(c.nm, p.spread ? 4 : 1), start, dir).out) }));
+  return prismColours(p).map((c) => {
+    const path = traceThrough(TRUE_PRISM, prismIndex(c.nm), start, dir);
+    return { name: c.name, dev: deviation(dir, path.out), tir: path.tir };
+  });
+}
+
+/** How many of the colours as they are drawn are totally internally reflected. */
+export function prismDrawnTir(p: RefractionParams): number {
+  const { start, dir } = prismRay(p.incidence);
+  return prismColours(p).filter((c) => traceThrough(PRISM, prismIndex(c.nm, p.spread ? 4 : 1), start, dir).tir).length;
 }
 
 function drawPrism(ctx: CanvasRenderingContext2D, p: RefractionParams, look: Look) {
@@ -423,7 +438,7 @@ function drawPrism(ctx: CanvasRenderingContext2D, p: RefractionParams, look: Loo
     text(ctx, first.name, card.x - 8, first.y + (first.y < lastEnd.y ? -12 : 12), "right", 14, fg, "700");
     text(ctx, lastEnd.name, card.x - 8, lastEnd.y + (lastEnd.y > first.y ? 12 : -12), "right", 14, fg, "700");
   }
-  if (p.spread && white) text(ctx, "The colours' spread is drawn 4 times bigger than it really is", 24, APP_H - 24, "left", 14, scr ? "#b0bec5" : INK);
+  if (p.spread) text(ctx, "The colours' spread is drawn 4 times bigger than it really is", 24, APP_H - 24, "left", 14, scr ? "#b0bec5" : INK);
   if (tirSeen && !q) text(ctx, "Some light is totally internally reflected inside the prism", 24, 34, "left", 16, scr ? "#ce93d8" : INK, "700");
 }
 

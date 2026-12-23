@@ -30,8 +30,12 @@ export function photonEnergy(frequency: number): number {
 
 export type Band = "ultraviolet" | "visible" | "infrared";
 
+/** λ without the computer's error: 700 nm comes back from its frequency as 700,000 000 000 000 1. */
+const exact = (wavelengthNm: number) => Math.round(wavelengthNm * 1e6) / 1e6;
+
 /** Where a wavelength sits: visible light taken as 400–700 nm, as the course does. */
 export function band(wavelengthNm: number): Band {
+  wavelengthNm = exact(wavelengthNm);
   if (wavelengthNm < 400) return "ultraviolet";
   if (wavelengthNm > 700) return "infrared";
   return "visible";
@@ -39,6 +43,7 @@ export function band(wavelengthNm: number): Band {
 
 /** A colour name for visible light; the band's name otherwise. */
 export function colourName(wavelengthNm: number): string {
+  wavelengthNm = exact(wavelengthNm);
   const b = band(wavelengthNm);
   if (b !== "visible") return b;
   if (wavelengthNm < 450) return "violet";
@@ -148,7 +153,7 @@ export function emission(frequency: number, workFunctionEv: number): Emission {
   const w = workFunctionEv * EV;
   // Equal to within rounding counts as at the threshold: emitted, with no kinetic energy to spare.
   const emitted = energy >= w * (1 - 1e-9);
-  const ekMax = emitted ? Math.max(0, energy - w) : 0;
+  const ekMax = emitted && energy - w > w * 1e-9 ? energy - w : 0;
   return { energy, workFunction: w, threshold: thresholdFrequency(workFunctionEv), emitted, ekMax, vMax: Math.sqrt((2 * ekMax) / ME) };
 }
 
