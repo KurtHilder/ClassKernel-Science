@@ -5,6 +5,7 @@ import { canvasToPng } from "../png";
 import { formatFixed, formatNumber, formatSigFigs } from "../numbers";
 import DecimalInput from "../shared/DecimalInput";
 import { useKept } from "../shared/useKept";
+import { usePhone } from "../shared/usePhone";
 import { enterFullscreen, restoreWindow } from "../../lib/teachingWindow";
 import Icon from "../../components/Icon";
 import Segmented from "../../components/Segmented";
@@ -44,7 +45,7 @@ import {
   timeText,
   voltsText,
 } from "./electrolysis";
-import { CellAnimator, SCENE_H, SCENE_W, buildScene } from "./drawing";
+import { CellAnimator, SCENE_H, SCENE_W, SMALL_SCENE_W, buildScene, smallSceneH } from "./drawing";
 import "../galvanic-cell/galvanic-cell.css";
 import "./electrolytic-cell.css";
 
@@ -179,8 +180,10 @@ export default function ElectrolyticCell() {
   // moves the progress on itself and shows React a copy now and then, so the
   // progress is only ever changed through commit(). typedAt is when a
   // switch-off time was last typed, until its box is left.
-  const live = useRef({ setup, progress, amperes, running, speed, stopAt, questionMode, supplyMode, volts, typedAt: -Infinity });
-  live.current = { ...live.current, setup, amperes, running, speed, stopAt, questionMode, supplyMode, volts };
+  const phone = usePhone();
+  // On a phone the picture is the small scene; its height (smallH) goes by what it has to list, and is set by the loop.
+  const live = useRef({ setup, progress, amperes, running, speed, stopAt, questionMode, supplyMode, volts, typedAt: -Infinity, phone, smallH: 826 });
+  live.current = { ...live.current, setup, amperes, running, speed, stopAt, questionMode, supplyMode, volts, phone };
   /** The current the loop runs the cell at, from the supply as it is set. */
   const ampsNow = (cur: typeof live.current, p: Progress) =>
     cur.supplyMode === "voltage" ? currentAt(analyse(cur.setup, p), cur.volts, MAX_AMPS) : cur.amperes;
@@ -237,8 +240,14 @@ export default function ElectrolyticCell() {
     const stage = stageRef.current;
     if (!canvas || !stage) return;
     const box = stage.getBoundingClientRect();
-    const width = Math.max(200, Math.min(box.width, (box.height * SCENE_W) / SCENE_H || Infinity));
-    const height = (width * SCENE_H) / SCENE_W;
+    let width = Math.max(200, Math.min(box.width, (box.height * SCENE_W) / SCENE_H || Infinity));
+    let height = (width * SCENE_H) / SCENE_W;
+    if (live.current.phone) {
+      // Across the stage, as tall as that makes it: the page scrolls.
+      const style = getComputedStyle(stage);
+      width = Math.max(200, stage.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight));
+      height = (width * live.current.smallH) / SMALL_SCENE_W;
+    }
     const dpr = Math.min(3, window.devicePixelRatio || 1);
     canvas.style.width = `${width}px`;
     canvas.style.height = `${height}px`;
@@ -253,7 +262,7 @@ export default function ElectrolyticCell() {
     const observer = new ResizeObserver(fit);
     observer.observe(stage);
     return () => observer.disconnect();
-  }, [fit, classView]);
+  }, [fit, classView, phone]);
 
   // The loop: run the cell on, move the particles, draw. Everything moves on
   // every computer, even one set to show fewer animations: the movement is
@@ -299,8 +308,14 @@ export default function ElectrolyticCell() {
       const canvas = canvasRef.current;
       const ctx = canvas?.getContext("2d");
       if (canvas && ctx) {
-        ctx.setTransform(canvas.width / SCENE_W, 0, 0, canvas.height / SCENE_H, 0, 0);
-        animator.current.draw(ctx, scene);
+        const small = live.current.phone;
+        const h = small ? smallSceneH(scene) : SCENE_H;
+        if (small && h !== live.current.smallH) {
+          live.current.smallH = h;
+          fit();
+        }
+        ctx.setTransform(canvas.width / (small ? SMALL_SCENE_W : SCENE_W), 0, 0, canvas.height / h, 0, 0);
+        animator.current.draw(ctx, scene, small);
       }
     };
     frame = requestAnimationFrame(tick);

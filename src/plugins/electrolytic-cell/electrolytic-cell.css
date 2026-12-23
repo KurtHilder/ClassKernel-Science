@@ -13,3 +13,11 @@
 .ec-tm-note { font-size: 14px; color: var(--md-on-surface-variant); }
 /* The time ("3 min 25 s") and what formed at each electrode ("0,0402 dm³ Cl₂"), each on a row of its own. */
 .teacher-mode:has(.ec-tm-pair) :is([data-readout="t"], [data-readout="cathode"], [data-readout="anode"]) { grid-column: 1 / -1; }
+
+/* A phone held upright: the cell's small scene (drawing.ts) across the screen, and the view scrolls. */
+@media (max-width: 600px) {
+  .gc-stage.ec-stage { aspect-ratio: auto; }
+  .tm-side:has(.ec-tm-pair) .tm-stage { height: auto; min-height: auto; }
+  .tm-side:has(.ec-tm-pair) .tm-stage > .tm-picture-box { flex: none; }
+  .tm-side:has(.ec-tm-pair) .gc-tm { height: auto; }
+}
