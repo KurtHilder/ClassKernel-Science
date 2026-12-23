@@ -142,8 +142,8 @@ one column copied from a spreadsheet from pairs of readings. The lines that do i
 them, and run those tests.
 
 In a window up to 600 pixels wide, these chemistry tools draw pictures laid out for a phone: Chemical Equilibrium,
-Particle Model, Molecular Shape, Galvanic Cells, Electrolytic Cells, Limiting Reactants and Gas Laws. The lines that
-do it are this site's: everything with `small`, `SMALL_`, `SMALL` or `phone` in the drawing and the view of `equilibrium/`,
+Particle Model, Molecular Shape, Galvanic Cells, Electrolytic Cells, Limiting Reactants, Gas Laws and Energy Profiles.
+The lines that do it are this site's: everything with `small`, `SMALL_`, `SMALL` or `phone` in the drawing and the view of `equilibrium/`,
 `particle-model/`, `molecular-shape/`, `galvanic-cell/`, `electrolytic-cell/`, `limiting/` and `gas-laws/`, with a
 rule for 600 pixels in their `.css`; and besides:
 
@@ -159,6 +159,8 @@ rule for 600 pixels in their `.css`; and besides:
   laptop's places in `WIDE`; `inSmallBeaker`, which puts the ions in the narrower beaker; and `sign`;
 - in `limiting/scene.ts`, `Stage`, which says where the reactants and the products are; in `limiting/drawing.ts`,
   `jiggled` and `drawContents`, which both layouts use, and `uncovered`, which leaves out a letter under another atom;
+- in `energy-profile/`, everything under "on a phone" in `drawing.ts`, the `course` of `energyAt` and `curvePoints`, the
+  size and width of `vArrow`, and the canvas of its own that a phone's Save uses;
 - in `gas-laws/drawing.ts`, `Layout`, which says where the syringe, the thermometer and the bath are, with the laptop's
   places in `WIDE`; `drawNotes`, the sensor and the words beside the bath, moved into a function of its own; and `steep`
   and `zeroUnder` in the graph;

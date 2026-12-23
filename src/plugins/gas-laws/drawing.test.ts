@@ -1,56 +1,12 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { Label, cutOff, onEachOther, written } from "../shared/writing.fixture";
+import { Label, cutOff, drawn, onEachOther, struck, written } from "../shared/writing.fixture";
 import { GraphData, SMALL_APP_H, SMALL_APP_W, SMALL_H, SMALL_W, drawApparatus, drawGraph } from "./drawing";
 import { DEFAULT_PARAMS, GasParams, LIMITS, Law, stateOf, takeReading } from "./gasModel";
 import { MAX_READINGS } from "./gasStore";
 
 const PHONE = { screen: true, question: false, particles: true, small: true, values: true };
 const LAWS: Law[] = ["boyle", "charles", "pressure"];
-
-/** What a picture writes, and every straight piece it strokes (a box is four), in scene units. */
-function drawn(draw: (ctx: CanvasRenderingContext2D) => void) {
-  const lines: number[][] = [];
-  let path: number[][] = [];
-  const box = (x: number, y: number, w: number, h: number) => path.push([x, y, x + w, y], [x, y + h, x + w, y + h], [x, y, x, y + h], [x + w, y, x + w, y + h]);
-  let at = [0, 0];
-  const seen: Record<string | symbol, unknown> = {
-    beginPath: () => (path = []),
-    moveTo: (x: number, y: number) => (at = [x, y]),
-    lineTo: (x: number, y: number) => {
-      path.push([...at, x, y]);
-      at = [x, y];
-    },
-    roundRect: box,
-    stroke: () => lines.push(...path),
-    strokeRect: (...r: [number, number, number, number]) => {
-      path = [];
-      box(...r);
-      lines.push(...path);
-    },
-  };
-  const labels = written((ctx) => draw(new Proxy(ctx, { get: (c, key) => seen[key] ?? Reflect.get(c, key), set: (c, key, v) => Reflect.set(c, key, v) })));
-  return { labels, lines };
-}
-
-/** The labels with a line through them, or nearer than `room` units. */
-function struck(labels: Label[], lines: number[][], room: number): string[] {
-  return labels
-    .filter(({ corners }) => {
-      const [a, b, c, d] = [corners[0][0] - room, corners[0][1] - room, corners[2][0] + room, corners[2][1] + room];
-      return lines.some(([x1, y1, x2, y2]) => {
-        // The share of the piece inside the box.
-        let [t0, t1] = [0, 1];
-        for (const [p, q] of [[x1 - x2, x1 - a], [x2 - x1, c - x1], [y1 - y2, y1 - b], [y2 - y1, d - y1]]) {
-          if (p === 0 && q < 0) return false;
-          if (p < 0) t0 = Math.max(t0, q / p);
-          if (p > 0) t1 = Math.min(t1, q / p);
-        }
-        return t0 <= t1;
-      });
-    })
-    .map((l) => l.words);
-}
 
 /** Each law's settings from one end of the sliders to the other. */
 function* settings(law: Law): Generator<GasParams> {
@@ -64,18 +20,14 @@ const middle = ({ corners }: Label) => [(corners[0][0] + corners[2][0]) / 2, (co
 describe("on a phone", () => {
   const apparatus = (g: GasParams, question = false) => drawn((ctx) => drawApparatus(ctx, g, stateOf(g), [], { ...PHONE, question }));
 
-  it("the apparatus's lettering is big enough, whole, and clear of other lettering and of lines, at every setting", () => {
+  it.each(LAWS)("the apparatus's lettering is big enough, whole, and clear of other lettering and of lines, at every setting: %s", (law) => {
     // 336 pixels wide on a phone of 390.
     const pixels = 336 / SMALL_APP_W;
-    for (const law of LAWS)
-      for (const g of settings(law)) {
-        const { labels, lines } = apparatus(g);
-        const when = `${law} ${g.temp} °C ${g.volume} cm³ ${g.n} mol`;
-        expect(Math.min(...labels.map((l) => l.size)) * pixels, when).toBeGreaterThanOrEqual(10);
-        expect(cutOff(labels, SMALL_APP_W, SMALL_APP_H), when).toEqual([]);
-        expect(onEachOther(labels), when).toEqual([]);
-        expect(struck(labels, lines, 1.5), when).toEqual([]);
-      }
+    for (const g of settings(law)) {
+      const { labels, lines } = apparatus(g);
+      const wrong = [cutOff(labels, SMALL_APP_W, SMALL_APP_H), onEachOther(labels), struck(labels, lines, 1.5), labels.filter((l) => l.size * pixels < 10).map((l) => l.words)];
+      expect(wrong, `${g.temp} °C ${g.volume} cm³ ${g.n} mol`).toEqual([[], [], [], []]);
+    }
   });
 
   it("says everything that the laptop's picture says", () => {

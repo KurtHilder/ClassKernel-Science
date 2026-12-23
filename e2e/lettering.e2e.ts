@@ -26,6 +26,7 @@ const TOOLS: Array<[name: string, go: string, teacherMode: boolean, tabs?: strin
   ["Electrolytic Cells", "Switch on", true],
   ["Limiting Reactants", "React", true, ["Rowing crews"]],
   ["Gas Laws", "Record a reading", true, ["Charles' law", "Pressure law"]],
+  ["Energy Profiles", "Endothermic", false],
   ["Kinematic Graphs", "+ Stage", false],
   ["pH Curves", "+5,00", true],
 ];
@@ -129,6 +130,25 @@ test.describe("on a phone", () => {
     await page.getByRole("button", { name: "Save PNG…" }).click();
     const png = await readFile(await (await download).path());
     expect(png.readUInt32BE(16)).toBe(1772); // 150 mm at 300 dpi
+  });
+
+  test("Energy Profiles: a figure saved on a phone is the laptop's, to the last pixel", async ({ page, browser }) => {
+    const save = async (on: Page) => {
+      await openTool(on, "Energy Profiles");
+      await expect(on.locator(".ep-canvas")).toBeVisible();
+      const download = on.waitForEvent("download");
+      await on.getByRole("button", { name: "Save PNG…" }).click();
+      const png = await readFile(await (await download).path());
+      await expect(on.locator(".ep-preview canvas")).toHaveCount(1);
+      return png;
+    };
+    const small = await save(page);
+    expect(small.readUInt32BE(16)).toBe(1417); // 120 mm at 300 dpi
+    const context = await browser.newContext({ ...device, viewport: { width: 1366, height: 768 }, isMobile: false, storageState: await page.context().storageState(), baseURL: new URL(page.url()).origin });
+    const laptop = await context.newPage();
+    await laptop.goto(page.url());
+    expect(small.equals(await save(laptop))).toBe(true);
+    await context.close();
   });
 });
 

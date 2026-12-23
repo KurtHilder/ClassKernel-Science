@@ -117,8 +117,8 @@ export const COURSE = { start: 0.03, climb: 0.3, peak: 0.5, fall: 0.7, end: 0.97
 const ease = (t: number) => (1 - Math.cos(Math.PI * Math.min(1, Math.max(0, t)))) / 2;
 
 /** The energy along the course of reaction, at `x` (0 to 1), for a hump that tops out at `top`. */
-export function energyAt(x: number, s: EnergySettings, top: number): number {
-  const { climb, peak, fall } = COURSE;
+export function energyAt(x: number, s: EnergySettings, top: number, course = COURSE): number {
+  const { climb, peak, fall } = course;
   if (x <= climb) return s.reactants;
   if (x <= peak) return s.reactants + (top - s.reactants) * ease((x - climb) / (peak - climb));
   if (x <= fall) return s.products + (top - s.products) * ease((fall - x) / (fall - peak));
@@ -126,11 +126,11 @@ export function energyAt(x: number, s: EnergySettings, top: number): number {
 }
 
 /** Points along the curve from start to end, `n` of them. */
-export function curvePoints(s: EnergySettings, top: number, n = 200): Array<{ x: number; e: number }> {
+export function curvePoints(s: EnergySettings, top: number, n = 200, course = COURSE): Array<{ x: number; e: number }> {
   const out: Array<{ x: number; e: number }> = [];
   for (let i = 0; i <= n; i++) {
-    const x = COURSE.start + ((COURSE.end - COURSE.start) * i) / n;
-    out.push({ x, e: energyAt(x, s, top) });
+    const x = course.start + ((course.end - course.start) * i) / n;
+    out.push({ x, e: energyAt(x, s, top, course) });
   }
   return out;
 }

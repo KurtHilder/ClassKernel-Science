@@ -603,13 +603,13 @@ These need no work. They're listed so that nobody has to check them again.
     Molecular Shape, Photoelectric Effect, Energy on a Track and Wave Machine. There, move the side notes out of the
     picture and into the page on narrow screens. AC Generator, both cells and parts of Inclined Plane set their own
     lettering, so each needs its own change.
-  - **Done, step 3 for the locked chemistry tools:** so far Chemical Equilibrium (typical label 10,5 pixels high in
+  - **Done, step 3 for the locked chemistry tools:** Chemical Equilibrium (typical label 10,5 pixels high in
     place of 9,1, and the smallest 9,1 in place of 3,7), Particle Model (10,5 to 11,2 in place of 8,1, and the smallest
     9,9 in place of 7), Molecular Shape (11,2 in place of 7,1, and the smallest 10,3 in place of 4,4), Galvanic Cells
     and Electrolytic Cells (both 11,2 in place of 4,7, and the smallest 10,5 in place of 3,4), Limiting Reactants
-    (9,8 in place of 5,7, and the smallest, a subscript, 8,4 in place of 3,7) and Gas Laws (11,2 in place of 5,4, and
-    the smallest 10,4 in place of 4,0). They have their own pictures for a phone, as the six open tools do. Still to do
-    here: Energy Profiles.
+    (9,8 in place of 5,7, and the smallest, a subscript, 8,4 in place of 3,7), Gas Laws (11,2 in place of 5,4, and
+    the smallest 10,4 in place of 4,0) and Energy Profiles (11,1 in place of 7,7, and the smallest, a subscript, 8,1 in
+    place of 5,5). They have their own pictures for a phone, as the six open tools do.
   - **Check it:** On a real phone, two fingers zoom every picture and dragging still works. In a browser test at
     390 × 844, the typical label is at least 9 pixels high.
   - **Done, step 3 for the locked physics tools:** Circuits (typical label 11,1 pixels high in place of 6,2),
