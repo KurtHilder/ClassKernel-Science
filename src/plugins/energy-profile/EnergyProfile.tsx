@@ -5,6 +5,7 @@ import { canvasToPng } from "../png";
 import { formatNumber } from "../numbers";
 import DecimalInput from "../shared/DecimalInput";
 import { useKept } from "../shared/useKept";
+import { usePhone } from "../shared/usePhone";
 import { subscriptRuns } from "../shared/canvas";
 import Segmented from "../../components/Segmented";
 import { DEFAULT_ENERGY, EnergySettings, describeReaction, fileNameFor, isExothermic, problems } from "./energy";
@@ -60,6 +61,7 @@ export default function EnergyProfile() {
   const [s, setS] = useKept<EnergySettings>("energy-profiles", "figure", DEFAULT_ENERGY);
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
+  const phone = usePhone();
 
   const set = <K extends keyof EnergySettings>(key: K, value: EnergySettings[K]) => setS((prev) => ({ ...prev, [key]: value }));
   const wrong = problems(s);
@@ -67,13 +69,20 @@ export default function EnergyProfile() {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const timer = setTimeout(() => drawEnergy(canvas, s), 90);
+    const timer = setTimeout(() => drawEnergy(canvas, s, phone), 90);
     return () => clearTimeout(timer);
-  }, [s]);
+  }, [s, phone]);
 
   const save = async () => {
-    const canvas = canvasRef.current;
-    if (!canvas || wrong.length) return;
+    const shown = canvasRef.current;
+    if (!shown || wrong.length) return;
+    // On a phone the picture on the page is laid out differently from the one to save, which gets a canvas of its own:
+    // in the page too, unseen, because a canvas outside it writes its letters a little differently.
+    const canvas = phone ? document.createElement("canvas") : shown;
+    if (phone) {
+      canvas.hidden = true;
+      shown.after(canvas);
+    }
     setBusy(true);
     setStatus("Saving…");
     try {
@@ -87,6 +96,7 @@ export default function EnergyProfile() {
       console.error("Energy profile save failed", e);
       setStatus(`Could not save the file: ${e}`);
     } finally {
+      if (phone) canvas.remove();
       setBusy(false);
     }
   };
@@ -226,7 +236,10 @@ export default function EnergyProfile() {
             <span className="ep-field-label">Curve colour</span>
             <input type="color" value={s.curveColor} onChange={(e) => set("curveColor", e.target.value)} />
           </label>
-          <p className="muted ep-note tail">Saved at 300 dpi, {formatNumber(s.widthMm)} mm wide on the page.</p>
+          <p className="muted ep-note tail">
+            Saved at 300 dpi, {formatNumber(s.widthMm)} mm wide on the page.
+            {phone && " On this small screen it is drawn narrower, so that you can read it."}
+          </p>
         </div>
       </div>
 

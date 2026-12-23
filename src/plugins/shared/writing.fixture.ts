@@ -73,3 +73,47 @@ export function onEachOther(labels: Label[]): string[] {
     );
   return labels.flatMap((p, i) => labels.slice(i + 1).filter((q) => !apart(p, q)).map((q) => `${p.words} × ${q.words}`));
 }
+
+/** What a picture writes, and every straight piece it strokes (a box is four), in scene units. */
+export function drawn(draw: (ctx: CanvasRenderingContext2D) => void) {
+  const lines: number[][] = [];
+  let path: number[][] = [];
+  const box = (x: number, y: number, w: number, h: number) => path.push([x, y, x + w, y], [x, y + h, x + w, y + h], [x, y, x, y + h], [x + w, y, x + w, y + h]);
+  let at = [0, 0];
+  const seen: Record<string | symbol, unknown> = {
+    beginPath: () => (path = []),
+    moveTo: (x: number, y: number) => (at = [x, y]),
+    lineTo: (x: number, y: number) => {
+      path.push([...at, x, y]);
+      at = [x, y];
+    },
+    roundRect: box,
+    stroke: () => lines.push(...path),
+    strokeRect: (...r: [number, number, number, number]) => {
+      path = [];
+      box(...r);
+      lines.push(...path);
+    },
+  };
+  const labels = written((ctx) => draw(new Proxy(ctx, { get: (c, key) => seen[key] ?? Reflect.get(c, key), set: (c, key, v) => Reflect.set(c, key, v) })));
+  return { labels, lines };
+}
+
+/** The labels with a line through them, or nearer than `room` units. */
+export function struck(labels: Label[], lines: number[][], room: number): string[] {
+  return labels
+    .filter(({ corners }) => {
+      const [a, b, c, d] = [corners[0][0] - room, corners[0][1] - room, corners[2][0] + room, corners[2][1] + room];
+      return lines.some(([x1, y1, x2, y2]) => {
+        // The share of the piece inside the box.
+        let [t0, t1] = [0, 1];
+        for (const [p, q] of [[x1 - x2, x1 - a], [x2 - x1, c - x1], [y1 - y2, y1 - b], [y2 - y1, d - y1]]) {
+          if (p === 0 && q < 0) return false;
+          if (p < 0) t0 = Math.max(t0, q / p);
+          if (p > 0) t1 = Math.min(t1, q / p);
+        }
+        return t0 <= t1;
+      });
+    })
+    .map((l) => l.words);
+}

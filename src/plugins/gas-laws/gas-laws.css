@@ -13,3 +13,8 @@
 .gl-ask li { margin-bottom: 8px; }
 .gl-ask details { margin-top: 2px; color: var(--text-dim); }
 .gl-ask summary { cursor: pointer; font-size: 12px; }
+/* A phone held upright: the apparatus as tall as its small scene (drawing.ts), across the whole screen. */
+@media (max-width: 600px) {
+  .tm-side .tm-stage:has(.gl-picture) { height: auto; min-height: auto; }
+  .tm-side .tm-stage:has(.gl-picture) > .tm-picture-box { flex: none; aspect-ratio: 450 / 762; }
+}
