@@ -212,7 +212,7 @@ test.describe("fingers on the pictures", () => {
     await drags(readout("Volume"), ".sim-picture", [1000, 460], [750, 230], [550, 260]);
     // The ray.
     await openTool(page, "Refraction and TIR");
-    await drags(() => angle(page), ".rf-aim", [1000, 600], [300, 120], [120, 200]);
+    await drags(() => angle(page), ".rf-aim", [450, 570], [90, 178], [30, 248]);
     // The molecule.
     await openTool(page, "Molecular Shape");
     await drags(() => page.locator(".ms-model").evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL()), ".ms-model", [1, 1], [0.5, 0.5], [0.7, 0.8]);
@@ -237,7 +237,7 @@ test.describe("fingers on the pictures", () => {
     // One finger aims the ray at once, so the first of two has its press taken back.
     await openTool(page, "Refraction and TIR");
     const aimed = await angle(page);
-    await hand.spread((await onPicture(page, ".rf-aim", 1000, 600))(150, 240));
+    await hand.spread((await onPicture(page, ".rf-aim", 450, 570))(60, 240));
     await expect.poll(() => zoom(page)).toBeGreaterThan(1.5);
     expect(await angle(page)).toBe(aimed);
   });

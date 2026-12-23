@@ -107,9 +107,10 @@ one, *on a phone* in each `drawing.test.ts` and in `motion.test.ts`, *on a lapto
 `notes.test.ts`. If a sync touches those lines, keep them, and run those tests.
 
 In a window up to 600 pixels wide, these physics tools draw pictures laid out for a phone too: Circuits, Energy on a
-Track, DC Motor, Faraday's Law and Photoelectric Effect. The lines that do it are this site's: everything with `small`,
-`SMALL_`, `phone` or `PHONE_` in the drawing and the view of `circuit-builder/`, `energy-track/`, `motor/`, `induction/`
-and `photoelectric/`, with a rule for 600 pixels in their `.css`. So are these:
+Track, DC Motor, Faraday's Law, Photoelectric Effect and Refraction and TIR. The lines that do it are this site's:
+everything with `small`, `SMALL_`, `phone` or `PHONE_` in the drawing and the view of `circuit-builder/`,
+`energy-track/`, `motor/`, `induction/`, `photoelectric/` and `refraction/`, with a rule for 600 pixels in their `.css`.
+So are these:
 
 - `circuit-builder/`: `phone.ts`, `partNear` in `circuit.ts`, and `seen` and `shape` in `CircuitBuilder.tsx`.
 - `energy-track/drawing.ts`: `grabAt` and `fingerReach`.
@@ -117,6 +118,8 @@ and `photoelectric/`, with a rule for 600 pixels in their `.css`. So are these:
 - `induction/drawing.ts`: `place` and `axes`.
 - `photoelectric/drawing.ts`: *the graphs on a phone*, from `Box` to `drawSmallGraph`. `labeller` there finds each label
   a place where it lies on nothing, and keeps it until a setting changes.
+- `refraction/drawing.ts`: `besideArc`, which keeps an angle's name beside its arc, `widthOf`, `wrapped`, `aimAt`,
+  which reads the finger's and the mouse's place on every screen, and `onRay`: where a phone's finger aims the ray.
 
 Their tests are *on a phone* in each `drawing.test.ts`, and `e2e/lettering.e2e.ts`. If a sync touches those lines, keep
 them, and run those tests.

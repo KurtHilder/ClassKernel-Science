@@ -14,6 +14,7 @@ const TOOLS: Array<[name: string, go: string, teacherMode: boolean, tabs?: strin
   ["DC Motor", "Close the switch", true],
   ["Faraday's Law", "Push it in", true, ["Drop", "Mutual"]],
   ["Photoelectric Effect", "Light off", true, ["Emission spectra", "Element fingerprints"]], // its light is on as it opens
+  ["Refraction and TIR", "sin θ₂ against sin θ₁", true, ["Semicircular block", "Optical fibre", "Prism"]], // its other graph
   ["Collisions", "Run", true],
   ["AC Generator", "Turn it", true],
   ["Collision Theory", "Run", true],

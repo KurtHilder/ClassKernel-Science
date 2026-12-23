@@ -12,12 +12,13 @@ import { enterFullscreen, restoreWindow } from "../../lib/teachingWindow";
 import Icon from "../../components/Icon";
 import Segmented from "../../components/Segmented";
 import { isNarrow, printCanvas, sizeCanvas } from "../shared/canvas";
+import { usePhone } from "../shared/usePhone";
 import { Memo, MemoStep, NumberField, Sub } from "../shared/SimControls";
 import TeacherMode, { TeacherReadout, TeacherSlider } from "../shared/TeacherMode";
 import { keep } from "../shared/useKept";
 import { useTouchDrag } from "../shared/useTouchDrag";
 import { BlockWay, COLOURS, MEDIA, SETUPS, Setup, blockAngles, blockGradient, blockMemo, criticalAngle, fibreMemo, fibreOf, flatMemo, mediumById, prismMemo, reflectance, snell } from "./optics";
-import { APP_H, APP_W, BLOCK_O, FLAT_O, GRAPH_H, GRAPH_W, Look, SMALL_H, SMALL_W, angleFrom, drawGraph, drawScene, graphTitle, prismDeviations, prismDrawnTir } from "./drawing";
+import { APP_H, APP_W, GRAPH_H, GRAPH_W, Look, SMALL_APP_H, SMALL_APP_W, SMALL_GRAPH_H, SMALL_GRAPH_W, SMALL_H, SMALL_W, aimAt, drawGraph, drawScene, graphTitle, onRay, prismDeviations, prismDrawnTir } from "./drawing";
 import { FlatGraph, LIMITS, MAX_READINGS, RefractionParams, useRefraction } from "./refractionStore";
 import "../shared/sim-controls.css";
 import "./refraction.css";
@@ -85,6 +86,10 @@ export default function Refraction() {
   const graphRef = useRef<HTMLCanvasElement | null>(null);
   const classViewRef = useRef(classView);
   classViewRef.current = classView;
+  // By the window, not the box: a box is narrow on a laptop too.
+  const phone = usePhone();
+  const phoneRef = useRef(phone);
+  phoneRef.current = phone;
   /** While the ray is being aimed: the angles from before the press, until the finger or the mouse has moved. */
   const aiming = useRef<{ undo: { angle: number; blockAngle: number } | null } | null>(null);
 
@@ -93,11 +98,13 @@ export default function Refraction() {
   const draw = useCallback(() => {
     const s = useRefraction.getState();
     const fit = classViewRef.current;
-    const look = lookOf(true);
-    const scene = sceneRef.current && sizeCanvas(sceneRef.current, APP_W, APP_H, fit);
+    const look: Look = { ...lookOf(true), small: phoneRef.current };
+    const [sceneW, sceneH] = look.small ? [SMALL_APP_W, SMALL_APP_H[s.params.setup]] : [APP_W, APP_H];
+    const scene = sceneRef.current && sizeCanvas(sceneRef.current, sceneW, sceneH, fit);
     if (scene) drawScene(scene, s.params, look);
-    const small = fit || isNarrow(graphRef.current);
-    const graph = graphRef.current && (small ? sizeCanvas(graphRef.current, SMALL_W, SMALL_H, fit) : sizeCanvas(graphRef.current, GRAPH_W, GRAPH_H, false));
+    const small = look.small || fit || isNarrow(graphRef.current);
+    const [smallW, smallH] = look.small ? [SMALL_GRAPH_W, SMALL_GRAPH_H] : [SMALL_W, SMALL_H];
+    const graph = graphRef.current && (small ? sizeCanvas(graphRef.current, smallW, smallH, fit) : sizeCanvas(graphRef.current, GRAPH_W, GRAPH_H, false));
     if (graph) drawGraph(graph, { p: s.params, o: s.options, readings: s.readings }, { ...look, values: s.options.values }, small);
   }, []);
 
@@ -118,23 +125,17 @@ export default function Refraction() {
     const s = useRefraction.getState().params;
     if (s.setup !== "flat" && s.setup !== "block") return false;
     const r = e.currentTarget.getBoundingClientRect();
-    const x = ((e.clientX - r.left) * APP_W) / r.width;
-    const y = ((e.clientY - r.top) * APP_H) / r.height;
-    if (s.setup === "flat") {
-      const a = angleFrom(FLAT_O, x, y);
-      if (a === null) return false;
-      st.setParams({ angle: a });
-    } else {
-      // The ray box is above the block (flat face first) or below it (curved side first).
-      const a = s.way === "flat" ? angleFrom(BLOCK_O, x, y) : angleFrom([BLOCK_O[0], BLOCK_O[1]], x, 2 * BLOCK_O[1] - y);
-      if (a === null) return false;
-      st.setParams({ blockAngle: a });
-    }
+    const a = aimAt({ setup: s.setup, way: s.way }, phoneRef.current, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+    if (a === null) return false;
+    st.setParams(s.setup === "flat" ? { angle: a } : { blockAngle: a });
     return true;
   };
   const onDown = (e: PointerEvent<HTMLCanvasElement>) => {
     if (aiming.current && !e.isPrimary) return;
-    const { angle, blockAngle } = useRefraction.getState().params;
+    const s = useRefraction.getState().params;
+    const { angle, blockAngle } = s;
+    const r = e.currentTarget.getBoundingClientRect();
+    if (phoneRef.current && !onRay(s, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height)) return;
     if (aim(e)) {
       aiming.current = { undo: { angle, blockAngle } };
       e.currentTarget.setPointerCapture(e.pointerId);
@@ -406,7 +407,7 @@ export default function Refraction() {
   const picture = (
     <canvas
       ref={sceneRef}
-      className={`sim-canvas sim-picture${p.setup === "flat" || p.setup === "block" ? " rf-aim" : ""}`}
+      className={`sim-canvas sim-picture rf-${p.setup}${p.setup === "flat" || p.setup === "block" ? " rf-aim" : ""}`}
       role="img"
       aria-label={`${SETUPS.find((s) => s.id === p.setup)!.name}: a ray of light refracting${p.setup === "flat" || p.setup === "block" ? ". Drag to aim the ray." : ""}`}
       onPointerDown={onDown}
@@ -518,7 +519,7 @@ export default function Refraction() {
           <h3>The set-up</h3>
           {setupPicker}
           {settings(false)}
-          {(p.setup === "flat" || p.setup === "block") && <p className="muted sim-note">Or drag on the picture to aim the ray.</p>}
+          {(p.setup === "flat" || p.setup === "block") && <p className="muted sim-note">{phone ? "Or drag the ray box in the picture." : "Or drag on the picture to aim the ray."}</p>}
           {p.setup === "block" && (
             <button className="small" disabled={!readings.length} onClick={st.clear}>
               <Icon name="delete" size={18} /> Clear the readings
