@@ -639,8 +639,8 @@ export function drawDiffusionGraph(
   const [W, H] = graphSize(look, narrow);
   const longest = Math.max(30, sim.t, held?.history[held.history.length - 1]?.[0] ?? 0);
   const xs = niceScale(0, longest, true, narrow ? 5 : 8);
-  // Evenly mixed is 50 %, and by chance more: on a phone the highest readings stay clear of the axis's name too.
-  const ys = { min: 0, max: look.small ? 70 : 60, step: 10 };
+  // Evenly mixed is 50 %, and by chance more: the highest readings stay clear of the axis's name.
+  const ys = { min: 0, max: look.small ? 70 : 80, step: 10 };
   const f = look.small ? frame(54, W - 52, 32, H - 64, xs, ys) : frame(narrow ? 78 : 96, W - 60, 56, H - 64, xs, ys);
   const what = sim.setup === "gases" ? "bromine particles on the right (%)" : "ink particles in the bottom half (%)";
   drawAxes(ctx, f, { xLabel: "time (s)", yLabel: what, values: look.values, screen: look.screen });
@@ -651,7 +651,7 @@ export function drawDiffusionGraph(
   ctx.setLineDash([]);
   // At the left, where the curves are still low: the end labels sit at the right.
   if (!look.small) text(ctx, "evenly mixed", f.left + 10, f.Y(50) - 12, "left", 13, DIM);
-  if (look.small) ctx.lineJoin = "round"; // a sharp corner would stick out far past its reading
+  ctx.lineJoin = "round"; // a sharp corner would stick out far past its reading
   if (held) {
     plot(ctx, f, held.history.map(([t, s]) => [t, s * 100] as [number, number]), look.screen ? "#90a4ae" : "#777", 2.2, [7, 5]);
     const last = held.history[held.history.length - 1];
@@ -666,8 +666,8 @@ export function drawDiffusionGraph(
       if (held && !look.small) text(ctx, `now (${formatNumber(sim.temperature, 0)} °C)`, f.X(last[0]) + 8, f.Y(last[1] * 100) - 14, "left", 13, DIM);
     }
   }
-  if (!look.small) return;
   ctx.lineJoin = "miter";
+  if (!look.small) return;
   // A phone: the names stand still outside the plot. Beside a jagged curve they would hop about as it grows.
   text(ctx, "evenly", f.right + 6, f.Y(50) - 8, "left", 14, DIM);
   text(ctx, "mixed", f.right + 6, f.Y(50) + 8, "left", 14, DIM);

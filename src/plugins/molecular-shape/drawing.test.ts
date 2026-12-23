@@ -147,3 +147,38 @@ describe("on a phone", () => {
     }
   });
 });
+
+describe("the bond dipoles on a laptop", () => {
+  /** Where each bond's crossed arrow starts, bond by bond. */
+  const tails = (m: Model, yaw: number, pitch: number) => {
+    const at: Array<[number, number]> = [];
+    written((ctx) =>
+      drawModel(
+        new Proxy(ctx, {
+          get: (c, key) => (key === "moveTo" ? (x: number, y: number) => c.lineWidth === 2.6 && at.push([x, y]) : Reflect.get(c, key)),
+          set: (c, key, v) => Reflect.set(c, key, v),
+        }),
+        m,
+        { yaw, pitch },
+        { screen: true, question: false, lone: true, dipoles: true },
+      ),
+    );
+    return at;
+  };
+
+  it.each(["co2", "becl2", "hcn", "sf6"])("keep to their side of the bond while the model spins: %s", (id) => {
+    const m = NAMED.find(([name]) => name === id)![1];
+    for (const pitch of [0, 0.3]) {
+      let jumps = 0;
+      let before = tails(m, 0, pitch);
+      expect(before.length).toBeGreaterThan(0);
+      for (let i = 1; i < 400; i++) {
+        const now = tails(m, i * 0.0157, pitch);
+        if (now.length === before.length && now.some(([x, y], k) => Math.hypot(x - before[k][0], y - before[k][1]) > 40)) jumps++;
+        before = now;
+      }
+      // Once in a while an arrow has to change sides; it must not flicker.
+      expect(jumps, `seen at ${pitch}`).toBeLessThanOrEqual(id === "sf6" ? 24 : 0);
+    }
+  });
+});

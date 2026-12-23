@@ -75,7 +75,9 @@ export interface Scene {
   flow: number;
   /** Labels that give the answers away: anode / cathode, electron and ion directions. */
   showAnswers: boolean;
-  /** Measured against hydrogen, with nothing flowing: no electrons, no directions and no signs. */
+  /** Is there a current? Without the salt bridge, with a flat cell or when only measuring there are no electrons on the move and no directions. */
+  flowing: boolean;
+  /** Measured against hydrogen: the electrodes get no signs. */
   measuredOnly: boolean;
   large: boolean;
   /** Said under the voltmeter when the cell is flat or the circuit open. */
@@ -155,6 +157,7 @@ export function buildScene(
     anodeSide: a.anodeSide,
     flow: options.showAnswers ? a.flow : 0,
     showAnswers: options.showAnswers,
+    flowing: a.running,
     measuredOnly: a.measuredOnly,
     large: state.area !== "strip",
     load: state.load && options.showAnswers && state.saltBridge ? `${formatNumber(state.loadOhms, 2)} Ω load: I = ${formatNumber(a.current * 1000, 2)} mA` : state.load ? `${formatNumber(state.loadOhms, 2)} Ω load connected` : "",
@@ -594,7 +597,7 @@ export class CellAnimator {
     ctx.strokeStyle = "#3b4651";
     ctx.lineWidth = 3;
     ctx.stroke();
-    if (!scene.showAnswers || scene.measuredOnly) return;
+    if (!scene.showAnswers || !scene.flowing) return;
     const length = polylineLength(path);
     const spacing = length / ELECTRONS;
     for (let i = 0; i < ELECTRONS; i++) {
@@ -673,7 +676,7 @@ export class CellAnimator {
       ctx.fillStyle = "#1d2733";
       ctx.font = "14px Roboto, 'Segoe UI', sans-serif";
       ctx.fillText(`Salt bridge (${scene.electrolyte})`, SCENE_W / 2, 160);
-      if (scene.showAnswers && !scene.measuredOnly) {
+      if (scene.showAnswers && scene.flowing) {
         const toRight = scene.anodeSide === "left";
         ctx.font = "bold 13px Roboto, 'Segoe UI', sans-serif";
         ctx.fillStyle = "#5b6ee1";
@@ -682,7 +685,7 @@ export class CellAnimator {
         ctx.fillText(toRight ? `← ${scene.anion}` : `${scene.anion} →`, SCENE_W / 2, 236);
       }
     }
-    if (scene.showAnswers && !scene.measuredOnly) {
+    if (scene.showAnswers && scene.flowing) {
       // The electrons' direction, on the top run of the wire near the anode.
       const path = wirePath(layout, scene.anodeSide);
       const at = along(path, polylineLength(path) * 0.3);
@@ -734,13 +737,13 @@ export class CellAnimator {
     }
     if (scene.saltBridge) {
       write(`Salt bridge (${scene.electrolyte})`, middle, 196, 15);
-      if (scene.showAnswers && !scene.measuredOnly) {
+      if (scene.showAnswers && scene.flowing) {
         const toRight = scene.anodeSide === "left";
         write(toRight ? `${scene.cation} →` : `← ${scene.cation}`, middle, 266, 16, "center", "#5b6ee1", "bold");
         write(toRight ? `← ${scene.anion}` : `${scene.anion} →`, middle, 288, 16, "center", "#d9772f", "bold");
       }
     }
-    if (scene.showAnswers && !scene.measuredOnly) {
+    if (scene.showAnswers && scene.flowing) {
       // Halfway between the anode and the meter.
       const dir = scene.anodeSide === "left" ? 1 : -1;
       electronArrow(ctx, (layout.electrode[scene.anodeSide].cx + layout.meter.x - dir * layout.meterR) / 2, layout.wireY, dir, 17);
