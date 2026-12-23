@@ -189,6 +189,11 @@ describe("Faraday's law", () => {
     expect(Object.keys(done.plated)).toEqual(["Cu"]);
     // Some of the charge went to Zn and Fe, so a little more Cu²⁺ is used than made.
     expect(done.moles["Cu²⁺"]).toBeLessThan(freshProgress(setup).moles["Cu²⁺"]);
+    // The working says so too; with a pure copper anode it says that [Cu²⁺] stays the same.
+    const says = (id: string) => talkingPoints(presetSetup(id), run(presetSetup(id), 2, 3600), analyse(presetSetup(id), run(presetSetup(id), 2, 3600))).join(" ");
+    expect(says("refining")).toContain("[Cu²⁺] decreases slowly");
+    expect(says("refining")).not.toContain("[Cu²⁺] doesn't change");
+    expect(says("cuso4-cu")).toContain("[Cu²⁺] doesn't change");
     // Every electron is accounted for.
     expect(done.plated.Cu / MOLAR_MASS.Cu * 2).toBeCloseTo(3600 * 2 / F, 9);
   });

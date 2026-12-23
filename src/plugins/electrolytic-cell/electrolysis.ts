@@ -818,7 +818,9 @@ export function talkingPoints(current: Setup, progress: Progress, a: Analysis): 
   if (tinted && !el.molten) {
     const replenished = a.anode.electrode && anodeMain && METALS[anodeMain].ion === tinted;
     points.push(
-      replenished
+      replenished && a.anodeMaterial.id === "cu-impure"
+        ? "[Cu²⁺] decreases slowly, so the blue colour fades a little: only Cu²⁺ is reduced at the cathode, but at the anode the impurities (Zn, Fe) are oxidised as well as Cu. In the same time more Cu²⁺ is used up than is formed."
+        : replenished
         ? `The ${TINT_NAME[tinted]} colour stays the same: every ${tinted} ion reduced at the cathode is replaced by one formed at the anode, so [${tinted}] doesn't change.`
         : `The ${TINT_NAME[tinted]} colour of the solution fades as ${tinted} ions are used up.`,
     );
