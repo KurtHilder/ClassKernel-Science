@@ -34,10 +34,27 @@ describe("working out a formula", () => {
 
   it("uses the data sheet's constants, unless a number has the same name", () => {
     expect(calc("m * g")).toBeCloseTo(39.2);
-    // The IEB data sheet's: 6,7 × 10⁻¹¹ N·m²·kg⁻².
-    expect(calculate("G", new Map())).toBe(6.7e-11);
-    expect(CONSTANTS.G.about).toBe("G = 6,7 × 10⁻¹¹ N·m²·kg⁻²");
     expect(calculate("g", new Map([["g", 10]]))).toBe(10);
+  });
+
+  it("has the values of the IEB's data sheets (November 2025), and writes them the same way", () => {
+    const sheet: Record<string, [number, string]> = {
+      g: [9.8, "g = 9,8 m·s⁻²"],
+      G: [6.7e-11, "G = 6,7 × 10⁻¹¹ N·m²·kg⁻²"],
+      c: [3e8, "c = 3,0 × 10⁸ m·s⁻¹"],
+      h: [6.6e-34, "h = 6,6 × 10⁻³⁴ J·s"],
+      k: [9e9, "k = 9,0 × 10⁹ N·m²·C⁻²"],
+      e: [1.6e-19, "e = 1,6 × 10⁻¹⁹ C"],
+      m_e: [9.1e-31, "m_e = 9,1 × 10⁻³¹ kg"],
+      N_A: [6.02e23, "N_A = 6,02 × 10²³ mol⁻¹"],
+      V_m: [22.4, "V_m = 22,4 dm³·mol⁻¹"],
+    };
+    expect(Object.keys(CONSTANTS).sort()).toEqual([...Object.keys(sheet), "pi", "π"].sort());
+    for (const [name, [value, about]] of Object.entries(sheet)) {
+      expect(calculate(name, new Map()), name).toBe(value);
+      expect(CONSTANTS[name].about).toBe(about);
+      expect(about.startsWith(`${name} = ${CONSTANTS[name].written} `), name).toBe(true);
+    }
   });
 
   it("takes angles in degrees, and two inputs separated by a semicolon", () => {

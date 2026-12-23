@@ -61,6 +61,17 @@ describe("the data sheet", () => {
     expect(perm.agents).toMatch(/^MnO₄⁻ \+ 8H⁺ is the stronger oxidising agent; Fe²⁺/);
   });
 
+  it("has the constants of the IEB's data sheets (November 2025)", () => {
+    const sheet: Record<string, string> = {
+      g: "9,8", G: "6,7 × 10⁻¹¹", c: "3,0 × 10⁸", h: "6,6 × 10⁻³⁴", k: "9,0 × 10⁹", e: "1,6 × 10⁻¹⁹", "mₑ": "9,1 × 10⁻³¹",
+      "Nₐ": "6,02 × 10²³", "pᶿ": "1,01 × 10⁵", "Vₘ": "22,4", "Tᶿ": "273", F: "96 500",
+    };
+    const here = Object.fromEntries(CONSTANTS.map((c) => [c.symbol, c.value]));
+    for (const [symbol, value] of Object.entries(sheet)) expect(here[symbol], symbol).toBe(value);
+    // The Earth's mass and radius and R aren't on the IEB's sheets; Kw stands among its formulae.
+    expect(Object.keys(here).filter((s) => !(s in sheet)).sort()).toEqual(["Kw", "M", "R", "Rₑ"]);
+  });
+
   it("has the constants and formulae a paper needs", () => {
     expect(CONSTANTS.find((c) => c.symbol === "R")?.value).toBe("8,31");
     expect(CONSTANTS.find((c) => c.symbol === "Vₘ")?.value).toBe("22,4");
