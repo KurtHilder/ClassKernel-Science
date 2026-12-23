@@ -1435,7 +1435,8 @@ test.describe("fields", () => {
     await expect(page.locator(".sim-notes")).toContainText("Newton's law of universal gravitation");
 
     await page.getByLabel("The set-up").first().selectOption("planet");
-    await expect(readout(page, "g where the object is")).toHaveText("9,80 m·s⁻²");
+    await expect(readout(page, "g where the object is")).toHaveText("9,8 m·s⁻²");
+    await expect(page.locator(".sim-notes")).toContainText("g = 9,8 m·s⁻² (N·kg⁻¹), from the data sheet");
     await expect(readout(page, "Its weight")).toHaveText("588 N");
     await page.getByLabel("The planet").selectOption("moon");
     await expect(readout(page, "g where the object is")).toHaveText("1,63 m·s⁻²");

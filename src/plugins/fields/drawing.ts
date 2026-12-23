@@ -33,7 +33,7 @@ import {
   strengthAt,
   sum,
 } from "./fields";
-import { ans, given } from "./memo";
+import { ans, gText, given } from "./memo";
 
 /** Scene pixels a square. */
 export const SQ = 50;
@@ -801,7 +801,7 @@ function planetGraphs(ctx: CanvasRenderingContext2D, setup: PlanetSetup, look: G
     label(ctx, "the object", f1.X(r) + 10, f1.Y(g) + (high ? 14 : -13), "left", 14, point, "700");
     if (2 * r <= xs.max) label(ctx, "2r", f1.X(2 * r) + 10, f1.Y(g2) - 12, "left", 14, point, "700");
   }
-  const cap = show ? `g = ${ans(g)} m·s⁻² where the object is; at 2r, ${ans(g2)} m·s⁻²` : "Twice as far from the centre: a quarter of g";
+  const cap = show ? `g = ${gText(p, setup.height)} m·s⁻² where the object is; at 2r, ${ans(g2)} m·s⁻²` : "Twice as far from the centre: a quarter of g";
   text(ctx, cap, l1, layout.captions[0], "left", 14, look.screen ? "#37474f" : INK);
 
   // g on the surface of each, as bars.
@@ -825,7 +825,7 @@ function planetGraphs(ctx: CanvasRenderingContext2D, setup: PlanetSetup, look: G
       ctx.strokeRect(f2.X(0) + 1, y - h / 2, f2.X(gs[i]) - f2.X(0), h);
     }
     text(ctx, q.name.replace(/^the /, ""), f2.X(0) - 8, y, "right", 13, look.screen ? (mine ? "#000" : "#455a64") : INK, mine ? "700" : "400");
-    if (!look.question || !mine) text(ctx, ans(gs[i]), f2.X(gs[i]) + 6, y, "left", 12, look.screen ? "#455a64" : INK, mine ? "700" : "400");
+    if (!look.question || !mine) text(ctx, gText(q, 0), f2.X(gs[i]) + 6, y, "left", 12, look.screen ? "#455a64" : INK, mine ? "700" : "400");
   });
   text(ctx, "R and M from the data sheet (the Earth) and NASA (the rest)", l2, layout.captions[1], "left", 13, look.screen ? "#546e7a" : INK);
 }

@@ -949,8 +949,7 @@ adding vectors, the inverse-square law and Newton's third law.
 
 **It is a model.** The Earth's mass and radius are the data sheet's; the other planets' come from NASA's planetary
 fact sheet. For the giant planets, R is to the cloud tops, and each planet's spin is ignored. On the Earth's
-surface g is the data sheet's 9,8 m·s⁻²; the memo shows that GM/R² gives 9,84 m·s⁻² with the sheet's rounded values.
-Everywhere else g is worked out from GM/r².
+surface g is the data sheet's 9,8 m·s⁻². Everywhere else it is worked out from GM/r².
 
 **Question mode** hides the vectors, the field lines, the answers, the memo and the marks on the graphs. The charges,
 masses and distances stay, so the board is the question. **Show to class** opens [teacher mode](#teacher-mode): the board beside

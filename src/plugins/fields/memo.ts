@@ -7,7 +7,7 @@
 
 import type { MemoStep } from "../shared/SimControls";
 import { formatFixed, formatNumber, superscript } from "../numbers";
-import { Contribution, PlanetSetup, Scene, Setup, Tab, Vec, bodyName, contributions, gAt, gFor, isGiven, isZero, planetById, sceneOf, sum } from "./fields";
+import { Contribution, Planet, PlanetSetup, Scene, Setup, Tab, Vec, bodyName, contributions, gFor, isGiven, isZero, planetById, sceneOf, sum } from "./fields";
 
 /** An answer to three significant figures, keeping the zeros: 0,600, 1,80, 8,00 × 10⁵. */
 export function ans(v: number): string {
@@ -165,6 +165,12 @@ export function fieldsMemo(setup: Setup): MemoStep[] {
   return steps;
 }
 
+/** g for an object at this height, as it is written: 9,8 as on the data sheet, or an answer to three figures. */
+export function gText(planet: Planet, height: number): string {
+  const g = gFor(planet, height);
+  return isGiven(planet, height) ? given(g) : ans(g);
+}
+
 /** g where the object is, its weight, and its mass, which doesn't change. */
 export function planetMemo(s: PlanetSetup): MemoStep[] {
   const planet = planetById(s.planet);
@@ -178,8 +184,7 @@ export function planetMemo(s: PlanetSetup): MemoStep[] {
     {
       head: `g ${s.height === 0 ? "at the surface" : "there"}`,
       lines: fromSheet ? [
-        `g = ${given(g)} m·s⁻² (N·kg⁻¹), from the data sheet, towards the centre of the Earth`,
-        `g = GM/R² = (6,7 × 10⁻¹¹)(${given(planet.mass)})/(${given(R)})² = ${ans(gAt(planet, R))} m·s⁻²: a little more, because G, M and R are rounded on the data sheet.`,
+        `g = ${gText(planet, 0)} m·s⁻² (N·kg⁻¹), from the data sheet, towards the centre of the Earth`,
       ] : [
         s.height === 0 ? `r = R = ${given(R)} m` : `r = R + h = ${given(R)} + ${given(s.height)} = ${ans(r)} m`,
         `g = GM/r² = (6,7 × 10⁻¹¹)(${given(planet.mass)})/(${s.height === 0 ? given(R) : ans(r)})²`,
@@ -188,14 +193,14 @@ export function planetMemo(s: PlanetSetup): MemoStep[] {
     },
     {
       head: "The weight",
-      lines: [`w = mg = (${given(s.mass)})(${fromSheet ? given(g) : ans(g)})`, `= ${ans(w)} N, towards the centre of ${the(planet.name)} (downwards)`],
+      lines: [`w = mg = (${given(s.mass)})(${gText(planet, s.height)})`, `= ${ans(w)} N, towards the centre of ${the(planet.name)} (downwards)`],
     },
   ];
   if (s.height > 0) {
     const ratio = r / R;
     steps.push({
       head: "Further out",
-      lines: [`r = ${ans(ratio)}R: g is 1/${ans(ratio * ratio)} of g at the surface (${ans(gAt(planet, R))} m·s⁻²${planet.id === "earth" ? " from GM/R²" : ""}), by the inverse-square law.`],
+      lines: [`r = ${ans(ratio)}R: g is 1/${ans(ratio * ratio)} of g at the surface${planet.id === "earth" ? "" : ` (${gText(planet, 0)} m·s⁻²)`}, by the inverse-square law.`],
     });
   }
   const earth = planetById("earth");
@@ -204,7 +209,7 @@ export function planetMemo(s: PlanetSetup): MemoStep[] {
     steps.push({
       head: "Compared with the Earth",
       lines: [
-        `On the Earth's surface, w = (${given(s.mass)})(${given(gE)}) = ${ans(s.mass * gE)} N.`,
+        `On the Earth's surface, w = (${given(s.mass)})(${gText(earth, 0)}) = ${ans(s.mass * gE)} N.`,
         `${s.height === 0 ? `On the surface of ${the(planet.name)}` : "Here"} it weighs ${ans(g / gE)} times as much as on the Earth.`,
       ],
     });

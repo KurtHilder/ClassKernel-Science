@@ -133,7 +133,8 @@ describe("the planet memo", () => {
   it("gives g and the weight on the Earth's surface", () => {
     const memo = text(planetMemo(earth));
     expect(memo).toContain("g = 9,8 m·s⁻² (N·kg⁻¹), from the data sheet, towards the centre of the Earth");
-    expect(memo).toContain("g = GM/R² = (6,7 × 10⁻¹¹)(5,98 × 10²⁴)/(6,38 × 10⁶)² = 9,84 m·s⁻²: a little more");
+    // The sheet's value alone, not the 9,84 its rounded G, M and R give.
+    expect(memo).not.toMatch(/9,84|GM/);
     expect(memo).toContain("w = mg = (60)(9,8)");
     expect(memo).toContain("= 588 N");
     expect(memo).not.toContain("Compared with the Earth");
@@ -143,13 +144,16 @@ describe("the planet memo", () => {
   it("quarters g one radius above the surface", () => {
     const memo = text(planetMemo({ ...earth, height: 6.38e6 }));
     expect(memo).toContain("r = R + h = 6,38 × 10⁶ + 6,38 × 10⁶ = 1,28 × 10⁷ m");
-    expect(memo).toContain("r = 2,00R: g is 1/4,00 of g at the surface (9,84 m·s⁻² from GM/R²)");
+    expect(memo).toContain("r = 2,00R: g is 1/4,00 of g at the surface, by the inverse-square law.");
+    expect(memo).toContain("g = GM/r² = (6,7 × 10⁻¹¹)(5,98 × 10²⁴)/(1,28 × 10⁷)²");
+    expect(memo).not.toContain("9,84");
     expect(memo).toContain("= 2,46 m·s⁻²");
   });
 
   it("compares the weight with the Earth's on the Moon", () => {
     const memo = text(planetMemo({ ...earth, planet: "moon" }));
     expect(memo).toContain("towards the centre of the Moon");
+    expect(text(planetMemo({ ...earth, planet: "moon", height: 1.74e6 }))).toContain("of g at the surface (1,63 m·s⁻²), by");
     expect(memo).toContain("On the Earth's surface, w = (60)(9,8) = 588 N.");
     expect(memo).toMatch(/On the surface of the Moon it weighs 0,1\d\d times as much as on the Earth\./);
   });
