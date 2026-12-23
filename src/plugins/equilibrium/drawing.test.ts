@@ -196,6 +196,28 @@ describe("on a phone", () => {
 });
 
 describe("on a laptop", () => {
+  it("finds a place for every number wherever the changes were made, up to the graph's right-hand edge", () => {
+    const f = frame(90, 400, 40, 300, { min: 0, max: 20, step: 5 }, { min: 0, max: 1, step: 1 });
+    for (const from of [90, 250, 380, 399, 400, 415, 1000])
+      for (let n = 1; n <= 30; n++) {
+        const places = numberPlaces(f, Array.from({ length: n }, (_, i) => from + i * 20), 54);
+        expect(places).toHaveLength(n);
+        for (const [i, [x, y]] of places.entries()) {
+          expect(x).toBeLessThanOrEqual(408);
+          for (const [x2, y2] of places.slice(i + 1)) expect(Math.hypot(x - x2, y - y2)).toBeGreaterThanOrEqual(18);
+        }
+      }
+    // Changes at the end of a run, as a class makes them: heated, then more gas added at once.
+    for (const id of REACTION_IDS)
+      for (const seconds of [0, 1, 7, 19, 20]) {
+        const sim = createSim(id);
+        for (let i = 0; i < seconds * 60; i++) stepSim(sim, FRAME);
+        for (let i = 0; i < 6; i++) applyChange(sim, { kind: i % 2 ? "cool" : "heat" });
+        const labels = written((ctx) => drawGraphs(ctx, sim, { screen: true, values: true, question: false }));
+        expect({ id, seconds, cut: cutOff(labels, 1000, 700) }).toEqual({ id, seconds, cut: [] });
+      }
+  });
+
   it("numbers the changes clear of the axis's number and name, also when they are all made at the start", () => {
     for (const id of REACTION_IDS)
       for (const times of [1, 3, 6]) {

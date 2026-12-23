@@ -546,7 +546,8 @@ function endLabels(ctx: CanvasRenderingContext2D, f: Frame, labels: Array<{ text
 export function numberPlaces(f: Frame, wanted: number[], top: number): Array<[number, number]> {
   const last: number[] = [];
   return wanted.map((x) => {
-    const want = Math.max(x, f.left + 11);
+    // Never past the right-hand edge: no row would have room for it there.
+    const want = Math.min(Math.max(x, f.left + 11), f.right + 8);
     let row = 0;
     while (Math.max(want, (last[row] ?? -Infinity) + 20) > f.right + 8) row++;
     last[row] = Math.max(want, (last[row] ?? -Infinity) + 20);
@@ -564,7 +565,12 @@ function markers(ctx: CanvasRenderingContext2D, f: Frame, sim: EqSim, look: Grap
     else groups.push([i]);
   });
   const beside: number[] = [];
-  for (const g of groups) g.forEach((i, j) => (beside[i] = f.X(sim.changes[g[0]].t) + (j - (g.length - 1) / 2) * 20));
+  for (const g of groups) {
+    const half = ((g.length - 1) / 2) * 20;
+    // Side by side round their line, or as far to the left as the graph's right-hand edge asks.
+    const middle = Math.min(f.X(sim.changes[g[0]].t), f.right + 8 - half);
+    g.forEach((i, j) => (beside[i] = middle - half + j * 20));
+  }
   const at = look.small ? numberPlaces(f, sim.changes.map((c) => f.X(c.t)), f.top + 12) : numberPlaces(f, beside, f.top + 14);
   sim.changes.forEach((c, i) => {
     const x = f.X(c.t);
