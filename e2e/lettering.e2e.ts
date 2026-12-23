@@ -6,9 +6,10 @@ import { expect, openTool, test } from "./fixtures";
 // The lettering in the pictures on a phone (AUDIT_PLAN.md, HIGH-09): big enough to read, whole, and none of it on other
 // lettering. These tools draw their pictures for a phone; add a tool here once it does too.
 
-/** The tool, the button that sets it going, and whether it has a teacher mode. */
-const TOOLS: Array<[name: string, go: string, teacherMode: boolean]> = [
+/** The tool, the button that sets it going, whether it has a teacher mode, and its other tabs. */
+const TOOLS: Array<[name: string, go: string, teacherMode: boolean, tabs?: string[]]> = [
   ["Inclined Plane", "Run", true],
+  ["Energy on a Track", "Let go", true],
   ["Collisions", "Run", true],
   ["AC Generator", "Turn it", true],
   ["Collision Theory", "Run", true],
@@ -83,7 +84,7 @@ test.describe("on a phone", () => {
   delete device.defaultBrowserType; // Chromium, not the phone's own browser
   test.use({ ...device, viewport: { width: 390, height: 844 } });
 
-  for (const [name, go, teacherMode] of TOOLS) {
+  for (const [name, go, teacherMode, tabs = []] of TOOLS) {
     test(`${name}: the pictures' lettering is big enough to read, whole and clear of other lettering`, async ({ page }) => {
       await page.evaluate(remember);
       await openTool(page, name);
@@ -93,6 +94,11 @@ test.describe("on a phone", () => {
       for (const at of [1, 2, 3]) {
         await page.waitForTimeout(400);
         await check(page, ".plugin-body", `at work, look ${at}`);
+      }
+      for (const tab of tabs) {
+        await page.locator(".plugin-body").getByRole("button", { name: tab, exact: true }).click();
+        await page.waitForTimeout(400);
+        await check(page, ".plugin-body", `on the tab ${tab}`);
       }
       if (!teacherMode) return;
       await page.getByRole("button", { name: "Show to class" }).click();

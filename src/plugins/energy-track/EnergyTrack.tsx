@@ -14,10 +14,11 @@ import Segmented from "../../components/Segmented";
 import { isNarrow, printCanvas, sizeCanvas } from "../shared/canvas";
 import { Memo, NumberField, Sub } from "../shared/SimControls";
 import { useRedraw } from "../shared/useRedraw";
+import { usePhone } from "../shared/usePhone";
 import TeacherMode, { TeacherReadout, TeacherSlider } from "../shared/TeacherMode";
 import { useTouchDrag } from "../shared/useTouchDrag";
 import { Grade, LENGTH, LIMITS, PRESETS, PresetId, Run, Track, energiesOf, frictionNow, frictionOf, makeTrack, memo, signed, startRun, step } from "./trackModel";
-import { APP_H, APP_W, GRAPH_H, GRAPH_W, Look, SMALL_H, SMALL_W, drawGraph, drawScene, fromScene, graphName, handleAt, sx, sy } from "./drawing";
+import { APP_H, APP_W, GRAPH_H, GRAPH_W, Look, SMALL_APP_H, SMALL_APP_W, SMALL_H, SMALL_W, drawGraph, drawScene, fingerReach, fromScene, grabAt, graphName, handleAt } from "./drawing";
 import { GraphKind, useTrack } from "./trackStore";
 import "../shared/sim-controls.css";
 import "./energy-track.css";
@@ -72,6 +73,9 @@ export default function EnergyTrack() {
   classViewRef.current = classView;
   const runningRef = useRef(running);
   runningRef.current = running;
+  const phone = usePhone();
+  const phoneRef = useRef(phone);
+  phoneRef.current = phone;
 
   // The track is rebuilt when its points change; the run starts again whenever the set-up does.
   const trackCache = useRef<{ key: string; track: Track } | null>(null);
@@ -88,7 +92,8 @@ export default function EnergyTrack() {
     setFrame((f) => f + 1);
   }, [setupKey]);
 
-  const drag = useRef<{ kind: "point"; i: number } | { kind: "cart" } | null>(null);
+  /** What is being dragged; `dx` and `dh` are how far from it the finger took hold, m. */
+  const drag = useRef<(({ kind: "point"; i: number } | { kind: "cart" }) & { dx: number; dh: number }) | null>(null);
   const hover = useRef<number | null>(null);
 
   const lookOf = (screen: boolean): Look => {
@@ -101,11 +106,13 @@ export default function EnergyTrack() {
     const track = trackOf(s.params.heights);
     const fit = classViewRef.current;
     const look = lookOf(true);
-    const scene = sceneRef.current && sizeCanvas(sceneRef.current, APP_W, APP_H, fit);
-    if (scene) drawScene(scene, s.params, track, runRef.current, look);
+    // On a phone: a narrower, taller scene, with bigger writing.
+    const onPhone = phoneRef.current;
+    const scene = sceneRef.current && (onPhone ? sizeCanvas(sceneRef.current, SMALL_APP_W, SMALL_APP_H, fit) : sizeCanvas(sceneRef.current, APP_W, APP_H, fit));
+    if (scene) drawScene(scene, s.params, track, runRef.current, { ...look, small: onPhone });
     const small = fit || isNarrow(graphRef.current);
     const graph = graphRef.current && (small ? sizeCanvas(graphRef.current, SMALL_W, SMALL_H, fit) : sizeCanvas(graphRef.current, GRAPH_W, GRAPH_H, false));
-    if (graph) drawGraph(graph, { kind: s.options.graph, p: s.params, track, run: runRef.current }, { ...look, values: s.options.values }, small);
+    if (graph) drawGraph(graph, { kind: s.options.graph, p: s.params, track, run: runRef.current }, { ...look, values: s.options.values, small: onPhone }, small);
   };
 
   // The cart moves while running; the readouts follow a few times a second.
@@ -140,34 +147,37 @@ export default function EnergyTrack() {
 
   const scenePoint = (e: PointerEvent<HTMLCanvasElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
-    return { x: ((e.clientX - r.left) * APP_W) / r.width, y: ((e.clientY - r.top) * APP_H) / r.height };
+    const small = phoneRef.current;
+    const [w, h] = small ? [SMALL_APP_W, SMALL_APP_H] : [APP_W, APP_H];
+    return { x: ((e.clientX - r.left) * w) / r.width, y: ((e.clientY - r.top) * h) / r.height, small, width: r.width };
   };
   const onDown = (e: PointerEvent<HTMLCanvasElement>) => {
     const pt = scenePoint(e);
     const s = useTrack.getState().params;
-    const i = handleAt(s.heights, pt.x, pt.y);
     const run = runRef.current;
-    const cart = Math.hypot(pt.x - sx(run.x), pt.y - (sy(trackOf(s.heights).y(run.x)) - 26)) < 44;
-    if (i !== null && !runningRef.current) drag.current = { kind: "point", i };
-    else if (cart) {
-      drag.current = { kind: "cart" };
-      setRunning(false);
-    } else return;
+    const cart = { x: run.x, h: trackOf(s.heights).y(run.x) };
+    const grab = grabAt(s.heights, cart, pt.x, pt.y, !runningRef.current, pt.small, pt.width);
+    if (!grab) return;
+    // A finger may take hold well off the middle: on a phone it doesn't jump to the finger.
+    const at = fromScene(pt.x, pt.y, pt.small);
+    const [dx, dh] = !pt.small ? [0, 0] : grab.kind === "point" ? [0, s.heights[grab.i] - at.h] : [cart.x - at.x, 0];
+    drag.current = { ...grab, dx, dh };
+    if (grab.kind === "cart") setRunning(false);
     redraw.mark();
     e.currentTarget.setPointerCapture(e.pointerId);
   };
   const onMove = (e: PointerEvent<HTMLCanvasElement>) => {
     const pt = scenePoint(e);
     const d = drag.current;
-    const at = fromScene(pt.x, pt.y);
+    const at = fromScene(pt.x, pt.y, pt.small);
     if (!d) {
-      const over = runningRef.current ? null : handleAt(useTrack.getState().params.heights, pt.x, pt.y);
+      const over = runningRef.current ? null : handleAt(useTrack.getState().params.heights, pt.x, pt.y, pt.small, pt.small ? fingerReach(pt.width) : undefined);
       if (over !== hover.current) redraw.mark();
       hover.current = over;
       return;
     }
-    if (d.kind === "point") st.setHeight(d.i, at.h);
-    else st.setParams({ release: Math.round(Math.max(0, Math.min(LENGTH, at.x)) * 10) / 10 });
+    if (d.kind === "point") st.setHeight(d.i, at.h + d.dh);
+    else st.setParams({ release: Math.round(Math.max(0, Math.min(LENGTH, at.x + d.dx)) * 10) / 10 });
   };
   const onUp = () => {
     redraw.mark();

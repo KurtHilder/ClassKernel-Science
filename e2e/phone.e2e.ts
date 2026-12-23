@@ -194,7 +194,7 @@ test.describe("fingers on the pictures", () => {
 
     // The track's middle point.
     await openTool(page, "Energy on a Track");
-    await drags(() => page.getByLabel("The track", { exact: true }).inputValue(), ".et-scene", [1000, 600], [500, 515], [500, 376]);
+    await drags(() => page.getByLabel("The track", { exact: true }).inputValue(), ".et-scene", [440, 402], [233, 288], [233, 222]);
     // The crank, a quarter turn.
     await openTool(page, "AC Generator");
     const { x, y, dx, dy } = await handle(page, ".gen-app");
