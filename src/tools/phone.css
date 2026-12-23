@@ -33,6 +33,39 @@
 }
 .tools-site .toast { bottom: calc(24px + env(safe-area-inset-bottom)); }
 
+/* ---------- what fills the whole screen: "Show to class" and the Fullscreen buttons ----------
+   The camera at the top of a phone's screen (a notch or a hole) would sit on the picture. The strip beside it stays
+   empty: as a border, so that nothing scrolls under the camera either. Held upright in full screen, a phone gets at
+   least 32 pixels, because not every browser says where its camera is. On a screen without one all of this is 0.
+   The rules with :fullscreen stand apart: a browser that doesn't know the word leaves out the whole rule. */
+.tools-site { --camera-top: env(safe-area-inset-top, 0px); }
+.tools-site :is(.teacher-mode, .chemistry.class-view) {
+  border: 0 solid transparent;
+  border-top-width: var(--camera-top);
+}
+.tools-site .chemistry.class-view {
+  border-left-width: env(safe-area-inset-left, 0px);
+  border-right-width: env(safe-area-inset-right, 0px);
+}
+/* Teacher mode's floating panels are placed from its left edge, so at the sides its room is padding instead. */
+.tools-site .teacher-mode {
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+/* The Noise Meter's coloured frame stays along the edge of the screen; what is inside it moves clear. */
+.tools-site .nm-display.class-view { padding-top: calc(24px + var(--camera-top)); }
+.tools-site .nm-display.class-view .nm-close { top: calc(14px + var(--camera-top)); }
+.tools-site :is(.stopwatch-plugin, .timer-run, .clock-plugin):fullscreen {
+  border: 0 solid transparent;
+  border-top-width: var(--camera-top);
+  border-left-width: env(safe-area-inset-left, 0px);
+  border-right-width: env(safe-area-inset-right, 0px);
+}
+@media (max-width: 600px) and (orientation: portrait) and (hover: none) {
+  :root:fullscreen .tools-site,
+  .tools-site :is(.stopwatch-plugin, .timer-run, .clock-plugin):fullscreen { --camera-top: max(32px, env(safe-area-inset-top, 0px)); }
+}
+
 /* A tap on a touch screen leaves the "hover" look on what was tapped: only where there is a mouse. */
 @media (hover: none) {
   .tools-site .pt-cell.shown:hover { transform: none; box-shadow: none; }
