@@ -423,10 +423,10 @@ test("a cell left running comes back paused, as far as it had run", async ({ pag
   await openTool(page, "Electrolytic Cells");
   const clock = page.locator(".ec-clock").first();
   await click(page, "Switch on");
-  await expect(clock).toContainText("t = 1 min");
+  await expect(clock).toContainText(/t = [1-9]\d* min/); // or more: it runs a minute a second, as often as this looks
   await page.reload();
   await expect(page.getByRole("button", { name: "Switch on" })).toBeEnabled();
-  await expect(clock).toContainText(/t = [1-9] min/);
+  await expect(clock).toContainText(/t = [1-9]\d* min/);
   const stopped = await clock.textContent();
   await click(page, "Switch on");
   await expect(clock).not.toHaveText(stopped!);
