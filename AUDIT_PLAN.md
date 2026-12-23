@@ -541,7 +541,7 @@ These need no work. They're listed so that nobody has to check them again.
     refuses the old one; the check in Word itself is still to do. I had marked this as shared code, but Question
     Variants was built for this site, so the page about ClassKernel needs no new line.
 
-- [ ] **HIGH-09: On a phone, picture labels are too small to read and can't be zoomed** (Medium, then Large; tried in
+- [x] **HIGH-09: On a phone, picture labels are too small to read and can't be zoomed** (Medium, then Large; tried in
   part; shared code)
   - **Where:**
     - Touch: `src/plugins/shared/sim-controls.css:34`, `src/plugins/shared/teacher-mode.css:22`,
@@ -592,8 +592,8 @@ These need no work. They're listed so that nobody has to check them again.
        **Done for the six tools open to every visitor:** Inclined Plane, Collisions, AC Generator, Collision Theory,
        Kinematic Graphs and pH Curves. Not with the code above: letters that only grow run into each other, so each of
        these has a narrower picture on a phone, laid out for it. The typical label is now 9,8 to 12,5 pixels high there,
-       in place of 4,4 to 6,8, and the browser test is `e2e/lettering.e2e.ts`. **Still to do:** the 15 locked tools
-       named above.
+       in place of 4,4 to 6,8, and the browser test is `e2e/lettering.e2e.ts`. The locked tools and Plot Data
+       followed in the same way, as told below.
 
   - **Also repaired, on every screen:** four small drawing faults that step 3 turned up, in the saved files too: a label
     on an arc (AC Generator), arrows cut off (Inclined Plane, Collisions) and an axis's name on its numbers (Kinematic
@@ -610,6 +610,9 @@ These need no work. They're listed so that nobody has to check them again.
     (9,8 in place of 5,7, and the smallest, a subscript, 8,4 in place of 3,7), Gas Laws (11,2 in place of 5,4, and
     the smallest 10,4 in place of 4,0) and Energy Profiles (11,1 in place of 7,7, and the smallest, a subscript, 8,1 in
     place of 5,5). They have their own pictures for a phone, as the six open tools do.
+  - **Done, step 3 for the last three:** Motion Sensor (typical label 12,1 pixels high in place of 5,4, and the smallest
+    10,5 in place of 4,7), Pitch Meter (10,5 in place of 4,7) and Plot Data (10,3 in place of 7,0). The files they save
+    are the same as from a laptop.
   - **Check it:** On a real phone, two fingers zoom every picture and dragging still works. In a browser test at
     390 × 844, the typical label is at least 9 pixels high.
   - **Done, step 3 for the locked physics tools:** Circuits (typical label 11,1 pixels high in place of 6,2),
@@ -623,7 +626,7 @@ These need no work. They're listed so that nobody has to check them again.
     (`src/plugins/shared/useTouchDrag.ts`) keeps the page still only while something is being dragged; Molecular Shape's
     model still turns under a finger anywhere on it. The seven graphs take their compact shape in a box narrower than
     560 pixels, and their axis titles and words now keep clear of the numbers and bars. Tried with touches in
-    Chromium's phone screen, not yet on a real phone. Step 3 is still to do, so this box stays open.
+    Chromium's phone screen, not yet on a real phone.
 
 - [x] **HIGH-10: Six simulations keep redrawing when nothing moves** (Medium, tried in five, shared code)
   - **Where:** The `draw()` in each loop: `src/plugins/energy-track/EnergyTrack.tsx:128`,

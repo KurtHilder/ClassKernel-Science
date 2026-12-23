@@ -168,18 +168,35 @@ test.describe("on a phone", () => {
     expect(png.readUInt32BE(16)).toBe(1772); // 150 mm at 300 dpi
   });
 
-  test("Energy Profiles: a figure saved on a phone is the laptop's, to the last pixel", async ({ page, browser }) => {
+  test("Plot Data: the graph can be read, with short names and long ones", async ({ page }) => {
+    await page.evaluate(remember);
+    await openTool(page, "Plot Data");
+    await page.getByRole("button", { name: "Try an example" }).click();
+    await expect.poll(async () => (await pictures(page, ".plugin-body")).flatMap((p) => p.labels).length).toBeGreaterThan(5);
+    await check(page, ".plugin-body", "the example");
+    await page.getByLabel("Title").fill("The potential difference across a resistor against the current through it");
+    await page.getByLabel("y-axis").fill("Potential difference across the resistor and the connecting wires");
+    await page.waitForTimeout(400);
+    await check(page, ".plugin-body", "long names");
+  });
+
+  const FIGURES: Array<[name: string, canvas: string, first: string | null, wide: number]> = [
+    ["Energy Profiles", ".ep-canvas", null, 1417], // 120 mm at 300 dpi
+    ["Plot Data", ".pg-canvas", "Try an example", 1890], // 160 mm
+  ];
+  for (const [name, canvas, first, wide] of FIGURES) test(`${name}: a figure saved on a phone is the laptop's, to the last pixel`, async ({ page, browser }) => {
     const save = async (on: Page) => {
-      await openTool(on, "Energy Profiles");
-      await expect(on.locator(".ep-canvas")).toBeVisible();
+      await openTool(on, name);
+      if (first) await on.getByRole("button", { name: first }).click();
+      await expect(on.locator(canvas)).toBeVisible();
       const download = on.waitForEvent("download");
       await on.getByRole("button", { name: "Save PNG…" }).click();
       const png = await readFile(await (await download).path());
-      await expect(on.locator(".ep-preview canvas")).toHaveCount(1);
+      await expect(on.locator(".plugin-body canvas")).toHaveCount(1);
       return png;
     };
     const small = await save(page);
-    expect(small.readUInt32BE(16)).toBe(1417); // 120 mm at 300 dpi
+    expect(small.readUInt32BE(16)).toBe(wide);
     const context = await browser.newContext({ ...device, viewport: { width: 1366, height: 768 }, isMobile: false, storageState: await page.context().storageState(), baseURL: new URL(page.url()).origin });
     const laptop = await context.newPage();
     await laptop.goto(page.url());
