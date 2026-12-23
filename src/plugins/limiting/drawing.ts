@@ -2,13 +2,13 @@
 // and the products on the right, the particles atom by atom (with each atom's
 // symbol, so black and white still reads), the rowing parts, and the bar chart
 // of each amount before and after. On screen in colour; saved in black and
-// white.
+// white. A phone has the reactants over the products (scene.ts).
 
 import { FONT, INK, arrow, line, richText, text, widest } from "../shared/canvas";
 import { niceScale, tickValues } from "../scale";
 import { formatNumber } from "../numbers";
 import { Drawn, Mode, Outcome, Reaction, SPECIES, num } from "./limiting";
-import { Bit, Frame, LEFT, MEET, PIC_H, PIC_W, RADIUS, RIGHT, SHAPES, cellSize } from "./scene";
+import { Bit, Frame, LEFT, MEET, PIC_H, PIC_W, RADIUS, RIGHT, SHAPES, SMALL_SCENE_W, SMALL_SHAPES, Stage, cellSize, smallCell } from "./scene";
 
 export const GRAPH_W = 1000;
 export const GRAPH_H = 460;
@@ -40,7 +40,9 @@ const ATOM: Record<string, [string, string]> = {
   Ag: ["#cfd8dc", "#263238"],
 };
 
-function drawAtom(ctx: CanvasRenderingContext2D, el: string, x: number, y: number, s: number, screen: boolean) {
+const smallLetter = (el: string, r: number) => Math.max(13.5, Math.round(r * (el.length > 1 ? 0.9 : 1.05)));
+
+function drawAtom(ctx: CanvasRenderingContext2D, el: string, x: number, y: number, s: number, screen: boolean, small: boolean, lettered = true) {
   const r = RADIUS[el] * s;
   const [fill, ink] = screen ? ATOM[el] : ["#ffffff", INK];
   ctx.beginPath();
@@ -50,11 +52,15 @@ function drawAtom(ctx: CanvasRenderingContext2D, el: string, x: number, y: numbe
   ctx.lineWidth = 1.3;
   ctx.strokeStyle = screen ? "rgba(38, 50, 56, 0.55)" : INK;
   ctx.stroke();
-  if (r >= 7) text(ctx, el, x, y + r * 0.36, "center", Math.max(8, Math.round(r * (el.length > 1 ? 0.9 : 1.05))), ink, "700");
+  const size = Math.round(r * (el.length > 1 ? 0.9 : 1.05));
+  // A phone's letters are never under 13,5 (9,4 px at 390), which the smallest atom there, H, still holds.
+  if (small) {
+    if (lettered) text(ctx, el, x, y + 1, "center", smallLetter(el, r), ink, "700");
+  } else if (r >= 7) text(ctx, el, x, y + r * 0.36, "center", Math.max(8, size), ink, "700");
 }
 
-function drawParticle(ctx: CanvasRenderingContext2D, species: string, x: number, y: number, s: number, screen: boolean) {
-  for (const a of SHAPES[species]) drawAtom(ctx, a.el, x + a.dx * s, y + a.dy * s, s, screen);
+function drawParticle(ctx: CanvasRenderingContext2D, species: string, x: number, y: number, s: number, screen: boolean, small: boolean, lettered?: () => boolean) {
+  for (const a of (small ? SMALL_SHAPES : SHAPES)[species]) drawAtom(ctx, a.el, x + a.dx * s, y + a.dy * s, s, screen, small, lettered?.());
 }
 
 // ---------- the rowing parts ----------
@@ -148,24 +154,48 @@ function drawPart(ctx: CanvasRenderingContext2D, species: string, x: number, y: 
   }
 }
 
-function drawBit(ctx: CanvasRenderingContext2D, b: Bit, s: number, look: Look, k: number) {
-  // A gentle jiggle on screen, so the particles look alive; none while saved.
+/** Where a particle or part is painted: a gentle jiggle on screen, so the particles look alive; none while saved. */
+function jiggled(b: Bit, look: Look, k: number): { x: number; y: number } {
   const j = look.screen && !SPECIES[b.species].part ? 1.6 : 0;
-  const x = b.x + j * Math.sin(look.clock * 2.1 + k * 1.7);
-  const y = b.y + j * Math.cos(look.clock * 1.7 + k * 2.3);
+  return { x: b.x + j * Math.sin(look.clock * 2.1 + k * 1.7), y: b.y + j * Math.cos(look.clock * 1.7 + k * 2.3) };
+}
+
+/** How wide each symbol is in bold, as a share of the letters' size. */
+const LETTERS_WIDE: Record<string, number> = { H: 0.71, C: 0.65, N: 0.71, O: 0.69, Cl: 0.93, Na: 1.25, Mg: 1.45, Zn: 1.16, Ag: 1.23 };
+
+/**
+ * For a phone, whether each atom's letter is to be written, asked in the order the atoms are painted: not where an
+ * atom painted later reaches into it, as happens while particles cross. Half a letter under another reads as neither.
+ */
+function uncovered(bits: Bit[], s: number, look: Look): () => boolean {
+  const atoms = bits.flatMap((b, k) => {
+    const { x, y } = jiggled(b, look, k);
+    return (SMALL_SHAPES[b.species] ?? []).map((a) => ({ el: a.el, x: x + a.dx * s, y: y + a.dy * s, r: RADIUS[a.el] * s }));
+  });
+  const free = atoms.map((a, i) => {
+    const size = smallLetter(a.el, a.r);
+    const half = { w: (LETTERS_WIDE[a.el] * size) / 2, h: 0.36 * size };
+    return atoms.every((o, j) => j <= i || Math.hypot(Math.max(Math.abs(o.x - a.x) - half.w, 0), Math.max(Math.abs(o.y - a.y - 1) - half.h, 0)) >= o.r - 0.5);
+  });
+  let next = 0;
+  return () => free[next++];
+}
+
+function drawBit(ctx: CanvasRenderingContext2D, b: Bit, s: number, look: Look, k: number, small: boolean, lettered?: () => boolean) {
+  const { x, y } = jiggled(b, look, k);
   if (SPECIES[b.species].part) drawPart(ctx, b.species, x, y, s, look.screen);
-  else drawParticle(ctx, b.species, x, y, s, look.screen);
+  else drawParticle(ctx, b.species, x, y, s, look.screen, small, lettered);
   if (b.leftover) {
     ctx.save();
     ctx.setLineDash([5, 4]);
     ctx.lineWidth = 2;
     ctx.strokeStyle = look.screen ? "#b9821b" : INK;
     // Round its own cell, so the outline never runs into a label or a neighbour.
-    const c = cellSize(b.species);
+    const c = small ? smallCell(b.species) : { ...cellSize(b.species), dx: 0, dy: 0 };
     const w = c.w * s - 4;
     const h = c.h * s - 4;
     ctx.beginPath();
-    ctx.roundRect(x - w / 2, y - h / 2, w, h, Math.min(12, h / 3));
+    ctx.roundRect(x + c.dx * s - w / 2, y + c.dy * s - h / 2, w, h, Math.min(12, h / 3));
     ctx.stroke();
     ctx.restore();
   }
@@ -180,6 +210,7 @@ function groupLabel(ctx: CanvasRenderingContext2D, species: string, x: number, y
 
 export function drawScene(ctx: CanvasRenderingContext2D, r: Reaction, d: Drawn, frame: Frame, o: Outcome, mode: Mode, reacted: boolean, look: Look) {
   const parts = r.id === "rowing";
+  if (frame.stage) return drawSmallScene(ctx, frame.stage, parts, d, frame, o, mode, reacted, look);
   // The container: a tray for the parts, a vessel for the particles.
   ctx.lineWidth = 3;
   ctx.strokeStyle = look.screen ? WALL : INK;
@@ -201,6 +232,16 @@ export function drawScene(ctx: CanvasRenderingContext2D, r: Reaction, d: Drawn, 
   text(ctx, parts ? "Parts" : "Reactants", LEFT.x + LEFT.w / 2, 36, "center", 18, look.screen ? "#263238" : INK, "700");
   text(ctx, parts ? "Crews" : "Products", RIGHT.x + RIGHT.w / 2, 36, "center", 18, look.screen ? "#263238" : INK, "700");
 
+  drawContents(ctx, d, frame, o, reacted, look);
+
+  // The scale, when each drawn particle stands for an amount.
+  if (!parts && mode !== "particles") {
+    text(ctx, `Each drawn particle stands for ${num(d.unit)} mol`, PIC_W / 2, PIC_H - 7, "center", 15, look.screen ? DIM : INK);
+  }
+}
+
+/** The groups' labels and everything in them. */
+function drawContents(ctx: CanvasRenderingContext2D, d: Drawn, frame: Frame, o: Outcome, reacted: boolean, look: Look) {
   const done = reacted && frame.done >= d.sets;
   frame.before.groups.forEach((g, i) => {
     const extra = done && !look.question ? (o.left[i] > 0 ? `${d.left[i]} left over` : "used up") : "";
@@ -208,15 +249,42 @@ export function drawScene(ctx: CanvasRenderingContext2D, r: Reaction, d: Drawn, 
   });
   if (reacted) frame.after.groups.forEach((g) => groupLabel(ctx, g.species, g.labelX, g.labelY, "", look));
 
+  const lettered = frame.stage && uncovered(frame.bits, frame.before.scale, look);
   frame.bits.forEach((b, k) => {
     const s = b.x >= MEET.x + 20 ? frame.after.scale : frame.before.scale;
-    drawBit(ctx, b, s, look, k);
+    drawBit(ctx, b, s, look, k, !!frame.stage, lettered);
   });
+}
 
-  // The scale, when each drawn particle stands for an amount.
-  if (!parts && mode !== "particles") {
-    text(ctx, `Each drawn particle stands for ${num(d.unit)} mol`, PIC_W / 2, PIC_H - 7, "center", 15, look.screen ? DIM : INK);
-  }
+/** A phone's scene: the reactants, an arrow down, the products. */
+function drawSmallScene(ctx: CanvasRenderingContext2D, stage: Stage, parts: boolean, d: Drawn, frame: Frame, o: Outcome, mode: Mode, reacted: boolean, look: Look) {
+  const { h, meet } = stage;
+  const scaled = !parts && mode !== "particles";
+  const bottom = h - (parts ? 6 : 32);
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = look.screen ? WALL : INK;
+  ctx.fillStyle = look.screen ? "#fafcfd" : "#fff";
+  ctx.beginPath();
+  ctx.roundRect(4, 4, SMALL_SCENE_W - 8, bottom - 4, 18);
+  ctx.fill();
+  ctx.stroke();
+  ctx.save();
+  ctx.setLineDash([7, 6]);
+  ctx.lineWidth = 1.4;
+  ctx.strokeStyle = look.screen ? "#b0bec5" : "#888";
+  line(ctx, 18, meet.y, meet.x - 30, meet.y);
+  line(ctx, meet.x + 30, meet.y, SMALL_SCENE_W - 18, meet.y);
+  ctx.restore();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = look.screen ? DIM : INK;
+  ctx.fillStyle = look.screen ? DIM : INK;
+  arrow(ctx, meet.x, meet.y - 16, meet.x, meet.y + 18, 10);
+  const ink = look.screen ? "#263238" : INK;
+  // At the side: what is made leaves the middle downwards, and would fly over a heading there.
+  text(ctx, parts ? "Parts" : "Reactants", SMALL_SCENE_W - 18, 26, "right", 18, ink, "700");
+  text(ctx, parts ? "Crews" : "Products", SMALL_SCENE_W - 18, meet.y + 22, "right", 18, ink, "700");
+  drawContents(ctx, d, frame, o, reacted, look);
+  if (scaled) text(ctx, `Each drawn particle stands for ${num(d.unit)} mol`, meet.x, h - 14, "center", 15, look.screen ? DIM : INK);
 }
 
 // ---------- the bar chart ----------

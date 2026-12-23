@@ -11,3 +11,8 @@
 .lr-ask li { margin-bottom: 8px; }
 .lr-ask details { margin-top: 2px; color: var(--text-dim); }
 .lr-ask summary { cursor: pointer; font-size: 12px; }
+/* A phone held upright: the small scene (drawing.ts) across the screen, and the view scrolls. */
+@media (max-width: 600px) {
+  .tm-side .tm-stage:has(.lr-picture) { height: auto; min-height: auto; }
+  .tm-side .tm-stage:has(.lr-picture) > .tm-picture-box { flex: none; }
+}
