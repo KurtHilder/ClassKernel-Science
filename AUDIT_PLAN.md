@@ -597,8 +597,9 @@ These need no work. They're listed so that nobody has to check them again.
     lettering, so each needs its own change.
   - **Check it:** On a real phone, two fingers zoom every picture and dragging still works. In a browser test at
     390 × 844, the typical label is at least 9 pixels high.
-  - **Done, step 3 for the locked physics tools:** so far Energy on a Track (typical label 10,7 pixels high in place of
-    4,4) and Faraday's Law (10,4 to 11,7 in place of 4,7).
+  - **Done, step 3 for the locked physics tools:** so far Circuits (typical label 11,1 pixels high in place of 6,2),
+    Energy on a Track (10,7 in place of 4,4) and Faraday's Law (10,4 to 11,7 in place of 4,7). In Circuits the boy's own
+    layout stays as he built it: each piece of writing takes the clear place nearest its own part.
   - **Done, steps 1 and 2:** One finger scrolls the page from all 17 pictures, and two zoom in, in teacher mode on a
     phone too. `pinch-zoom` alone would still have kept one finger from scrolling, so a small shared hook
     (`src/plugins/shared/useTouchDrag.ts`) keeps the page still only while something is being dragged; Molecular Shape's

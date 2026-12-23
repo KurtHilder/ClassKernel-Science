@@ -379,6 +379,16 @@ export function partAt(c: Circuit, gx: number, gy: number): Part | null {
   return null;
 }
 
+/** The part nearest a point within a finger's reach (grid units), for a small picture on which the parts are tiny. */
+export function partNear(c: Circuit, gx: number, gy: number, reach: number): Part | null {
+  let best: Part | null = null;
+  for (const p of c.parts) {
+    const d = Math.hypot(gx - p.x, gy - p.y);
+    if (d <= reach) [best, reach] = [p, d];
+  }
+  return best;
+}
+
 /** Points a wire can start from: part terminals and points on wire. */
 export function connectionPoints(c: Circuit): Set<string> {
   return new Set(degrees(c).keys());
