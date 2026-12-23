@@ -40,6 +40,7 @@
 // settles, once everything has warmed up; solveNow() the circuit at a moment,
 // with the parts as warm as they are then (heat.ts moves the time on).
 
+import { formatNumber } from "../numbers";
 import { Circuit, LedColour, Part, edgeEnds, ptKey, terminals } from "./circuit";
 
 /** What a cell with no internal resistance is given, so a short circuit stays solvable. */
@@ -737,6 +738,50 @@ export function solveNow(c: Circuit, w: Warmth, vj: Record<string, number> = {},
 export function meterValue(p: Part, r: PartReading | undefined): number {
   if (!r) return 0;
   return p.type === "ammeter" ? Math.abs(r.I) : Math.abs(r.V);
+}
+
+/**
+ * The memo's three lines for a cell. `fmt` writes a value as the readings do, with `more` figures beyond them: the numbers
+ * inside a line get as many more as it needs to give its printed answer. A negative current: a stronger cell drives this
+ * one backwards, so it takes energy in.
+ */
+export function cellWorking(p: Pick<Part, "emf" | "r">, f: ReturnType<typeof cellFigures>, delivered: number, alone: boolean, fmt: (v: number, more: number) => string) {
+  const show = (v: number) => fmt(v, 0);
+  const read = (s: string) => Number(s.replace(/\s/g, "").replace(",", ".").replace("−", "-"));
+  // Does a calculator's result round to the printed answer, a half going up as a learner rounds it? The 1e-6 makes up
+  // for the computer holding 7,385 as 7,38499999….
+  const gives = (result: number, answer: string) => {
+    const scale = 10 ** (answer.split(",")[1]?.length ?? 0);
+    return Math.sign(result) * Math.round(Math.abs(result) * scale + 1e-6) === Math.round(read(answer) * scale);
+  };
+  const back = f.current < -EPS;
+  const emf = formatNumber(p.emf, 3);
+  const r = formatNumber(p.r, 3);
+  const external = Math.abs(f.external);
+  // Does the pair of lines work out, with the numbers in them given `more` figures, and the answers `v` and `o` more?
+  const multipliesOut = (more: number, v: number, o: number) => {
+    const I = read(fmt(Math.abs(f.current), more));
+    const R = fmt(external, o);
+    const sum = gives(read(emf) + (back ? 1 : -1) * I * read(r), fmt(f.terminal, v));
+    // No R line, or none to check: no current, or R printed as ∞.
+    return sum && (!alone || I === 0 || !Number.isFinite(read(R)) || gives(read(fmt(f.terminal, more)) / I, R));
+  };
+  // The answers stay as the readings give them unless no figures inside will do: a reading that rounded an exact half down.
+  const [more, v, o] = [[0, 0], [1, 0], [0, 1], [1, 1]].flatMap(([v, o]) => [0, 1, 2, 3, 4].map((m) => [m, v, o])).find((c) => multipliesOut(c[0], c[1], c[2])) ?? [0, 0, 0];
+  const V = fmt(f.terminal, v);
+  const R = fmt(external, o);
+  const I = fmt(Math.abs(f.current), more);
+  const lost = p.r > 0 ? ` — ${show(f.lost)} V are “lost” inside the cell` : "";
+  const why = back ? ": a stronger cell drives the current backwards through this one" : lost;
+  return {
+    terminal: `V = ε ${back ? "+" : "−"} Ir = ${emf} ${back ? "+" : "−"} (${I})(${r}) = ${V} V${why}`,
+    external: alone ? `R = V ÷ I = ${fmt(f.terminal, more)} ÷ ${I} = ${R} Ω` : "",
+    power: back
+      ? `${show(Math.abs(delivered))} W taken in from the circuit (VI): ${show(Math.abs(f.total))} W stored (εI) and ${show(f.current ** 2 * p.r)} W heats the cell (I²r)`
+      : f.terminal < -EPS
+        ? `${show(Math.abs(f.total))} W made by the emf (εI) and ${show(Math.abs(delivered))} W taken in from the circuit (VI): all ${show(f.current ** 2 * p.r)} W heats the cell (I²r)`
+        : `${show(Math.abs(f.total))} W made by the emf (εI); ${show(Math.abs(delivered))} W delivered to the circuit (VI)`,
+  };
 }
 
 /** The cell's own figures for the memo: terminal voltage, lost volts and the external resistance it sees. */

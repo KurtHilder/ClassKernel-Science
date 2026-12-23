@@ -158,6 +158,17 @@ and `onLevelsClick` in `PhotoelectricView.tsx` answer a click, not the first tou
 needs the hook as well. Their tests are *fingers on the pictures* in `e2e/phone.e2e.ts`. If a sync touches those lines,
 keep them, and run those tests.
 
+Nine physics tools are corrected here where they contradicted the IEB data sheet or themselves. The lines that do it are
+this site's: `cellWorking` in `circuit-builder/solve.ts`; `motorNow` and `turnsClockwise` in `motor/motor.ts`;
+`ringExplanation` and `dropGraphText` in `induction/induction.ts`, and *steady flux* in its `drawing.ts`; `frictionNow`
+and the heading *The work done by friction* in `energy-track/trackModel.ts`; `restCaption` in `motion-sensor/motion.ts`;
+`dopplerNumbers` and the name of the Doppler equation in `pitch-meter/`; `battery` in `photoelectric/drawing.ts`, and
+`exact` and the threshold in `photons.ts`; the prism's true angles (`TRUE_PRISM`, `prismDrawnTir`), the words for 0° and
+for two of the same medium, *Close to the critical angle* and the fibre's arc in `refraction/`; and the words for pulses
+and reflections and the time axis after 10 s in `wave-machine/`. Their tests are in these folders' unit tests, such as
+`Refraction.test.ts` and `WaveMachine.test.ts`, which read the page. If a sync touches those lines, keep them, and run
+those tests.
+
 In a box narrower than 560 pixels, seven graphs take the compact shape they have in teacher mode, with bigger lettering:
 `isNarrow` in `src/plugins/shared/canvas.ts`, and `small` in the `draw` of `EnergyTrack.tsx`, `MotorView.tsx`,
 `Refraction.tsx`, `WaveMachine.tsx`, `LimitingReactants.tsx`, `GasLaws.tsx` and `MolecularShape.tsx`. So that nothing

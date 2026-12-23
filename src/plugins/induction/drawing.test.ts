@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { PUSH_COIL, PUSH_TURNS, SHOWN_EMF, chargeCount, chargeRate, emfAt } from "./induction";
-import { PUSH_COIL_X, chargeAlpha, chargeArrowReach, chargeShowsArrow, chargeSlot, chargeSpot, loopsFor, magnetLabelX, pushBands, pushMagnetX } from "./drawing";
+import { PUSH_COIL, PUSH_TURNS, RING, SHOWN_EMF, acCurrent, acCurrentRate, chargeCount, chargeRate, dcCurrent, dcCurrentRate, emfAt, secondaryEmf } from "./induction";
+import { PUSH_COIL_X, RingScene, chargeAlpha, chargeArrowReach, chargeShowsArrow, chargeSlot, chargeSpot, drawRing, loopsFor, magnetLabelX, pushBands, pushMagnetX } from "./drawing";
+import { written } from "../shared/writing.fixture";
 
 // The coil's leads sit at its two ends, as drawPush places them.
 const HALF_COIL = (PUSH_COIL.length * 2000) / 2;
@@ -177,6 +178,35 @@ describe("magnetLabelX", () => {
   it("follows the magnet exactly while the magnet is clear of the coil", () => {
     const mx = pushMagnetX(-0.2);
     expect(magnetLabelX(mx, NAME_HALF.medium)).toBe(mx);
+  });
+});
+
+describe("the ring's flux label (P2)", () => {
+  const label = (scene: Pick<RingScene, "supply" | "closed" | "current" | "emf">, question = false) =>
+    written((ctx) => drawRing(ctx, { ...scene, maxCurrent: RING.current, fullScale: 3, needle: 0 }, { screen: true, question }))
+      .map((l) => l.words)
+      .filter((w) => / flux$/.test(w))
+      .join();
+  const dc = (closed: boolean, since: number, from: number) => ({ supply: "dc" as const, closed, current: dcCurrent(closed, since, from), emf: secondaryEmf(dcCurrentRate(closed, since, from)) });
+
+  it("says changing only while the flux changes: just after closing or opening", () => {
+    expect(label(dc(true, 0, 0))).toBe("changing flux");
+    expect(label(dc(true, 0.5, 0))).toBe("changing flux");
+    expect(label(dc(true, 3, 0))).toBe("steady flux");
+    expect(label(dc(false, 0.1, RING.current))).toBe("changing flux");
+    // The current has almost gone, but the emf is still there to be seen.
+    expect(label(dc(false, 0.17, RING.current))).toBe("changing flux");
+    expect(label(dc(false, 1, RING.current))).toBe("");
+    expect(label(dc(false, 100, 0))).toBe("");
+  });
+
+  it("says changing all the time with AC, at the peaks and at no current too", () => {
+    for (let t = 0; t <= 2; t += 0.01) expect(label({ supply: "ac", closed: false, current: acCurrent(t), emf: secondaryEmf(acCurrentRate(t)) })).toBe("changing flux");
+  });
+
+  it("stays away in question mode", () => {
+    expect(label(dc(true, 0, 0), true)).toBe("");
+    expect(label(dc(true, 3, 0), true)).toBe("");
   });
 });
 

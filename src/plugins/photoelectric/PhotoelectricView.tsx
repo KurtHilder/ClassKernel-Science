@@ -190,6 +190,7 @@ export default function PhotoelectricView() {
       frequency: st.params.frequency,
       workFunction: m.workFunction,
       intensity: lightOnRef.current ? st.params.intensity : 0,
+      battery: st.params.battery,
       metalName: m.name,
       compare: cmp && cmp.name !== m.name ? { name: cmp.name, workFunction: cmp.workFunction } : null,
     };

@@ -346,7 +346,8 @@ export function drawGraph(ctx: CanvasRenderingContext2D, d: GraphData, look: Loo
 
   const t = s.t;
   const span = 10;
-  const t0 = Math.max(0, t - span);
+  // The window starts at a whole second, so that the marks are whole seconds too; it moves on a second at a time.
+  const t0 = Math.max(0, Math.ceil(t - span - 1e-9));
   const f = frame(left, right, top, bottom, { min: t0, max: t0 + span, step: small ? 2 : 1 }, yScale);
   drawAxes(ctx, f, { xLabel: "time (s)", yLabel, values: look.values, screen: scr, yTick: (v) => formatNumber(v, 2), xTick: (v) => formatNumber(v, 0) });
   const pts = d.history.filter(([tt]) => tt >= t0);

@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { Circuit, edgeKey, updatePart } from "./circuit";
 import { build } from "./presets";
+import { Precision, readingText } from "./drawing";
+import { seededRandom } from "../shared/canvas";
 import {
   ALPHA,
   LED_MAX,
   LED_RS,
   ROOM,
   cellFigures,
+  cellWorking,
   ledCurrent,
   meterValue,
   settledTemperature,
@@ -240,6 +243,81 @@ describe("cells", () => {
       1,
     );
     expect(Math.abs(reading(opposing, 2).I)).toBeLessThan(1e-9);
+  });
+
+  const working = (c: Circuit, i: number, precision: Precision, alone: boolean) => {
+    const r = reading(c, i);
+    return cellWorking(c.parts[i], cellFigures(c.parts[i], r), r.P, alone, (v, more) => readingText(v, precision, more));
+  };
+
+  it("a cell driven backwards by a stronger one takes energy in (P3)", () => {
+    const c = build(
+      [
+        { t: "cell", at: [4, 2], emf: 12, r: 1 },
+        { t: "cell", at: [7, 2], emf: 6, r: 1, rev: true } as never,
+        { t: "resistor", at: [10, 4], v: true, R: 4 },
+      ],
+      [[[5, 2], [6, 2]], [[8, 2], [10, 2], [10, 3]], [[10, 5], [10, 6], [2, 6], [2, 2], [3, 2]]],
+      1,
+    );
+    const weak = working(c, 1, "dp2", false);
+    expect(weak.terminal).toBe("V = ε + Ir = 6 + (1,00)(1) = 7,00 V: a stronger cell drives the current backwards through this one");
+    expect(weak.power).toBe("7,00 W taken in from the circuit (VI): 6,00 W stored (εI) and 1,00 W heats the cell (I²r)");
+    const strong = working(c, 0, "dp2", false);
+    expect(strong.terminal).toBe("V = ε − Ir = 12 − (1,00)(1) = 11,00 V — 1,00 V are “lost” inside the cell");
+    expect(strong.power).toBe("12,00 W made by the emf (εI); 11,00 W delivered to the circuit (VI)");
+  });
+
+  it("says a cell whose lost volts are more than its emf takes energy in, though the current goes its way (P3)", () => {
+    const c = build(
+      [
+        { t: "cell", at: [4, 2], emf: 12 },
+        { t: "cell", at: [7, 2], emf: 1.5, r: 2 },
+        { t: "resistor", at: [10, 4], v: true, R: 2.5 },
+      ],
+      [[[5, 2], [6, 2]], [[8, 2], [10, 2], [10, 3]], [[10, 5], [10, 6], [2, 6], [2, 2], [3, 2]]],
+      1,
+    );
+    const w = working(c, 1, "dp2", false);
+    expect(w.terminal).toMatch(/^V = ε − Ir = 1,5 − \(3,00\)\(2\) = −4,50 V — /);
+    expect(w.power).toBe("4,50 W made by the emf (εI) and 13,50 W taken in from the circuit (VI): all 18,00 W heats the cell (I²r)");
+  });
+
+  it("gives the numbers in the working enough figures to multiply out (P21)", () => {
+    const one = loop({ emf: 12, r: 5 }, { t: "resistor", R: 8 });
+    const w = working(one, 0, "dp2", true);
+    // 12 − (0,923)(5) is 7,385, which rounds to 7,39: one figure more again.
+    expect(w.terminal).toMatch(/^V = ε − Ir = 12 − \(0,9231\)\(5\) = 7,38 V — /);
+    expect(w.external).toBe("R = V ÷ I = 7,3846 ÷ 0,9231 = 8,00 Ω");
+    // Where the readings already multiply out, they stay as they are.
+    expect(working(loop({ emf: 12, r: 2 }, { t: "resistor", R: 4 }), 0, "dp2", true).external).toBe("R = V ÷ I = 8,00 ÷ 2,00 = 4,00 Ω");
+  });
+
+  it("shows the answer to one figure more where the reading rounds an exact half down (P21)", () => {
+    // 1,5 − (0,030)(0,5) is exactly 1,485, which the computer's readings round to 1,48.
+    const w = working(loop({ emf: 1.5, r: 0.5 }, { t: "resistor", R: 49.5 }), 0, "dp2", true);
+    expect(w.terminal).toMatch(/^V = ε − Ir = 1,5 − \(0,030\)\(0,5\) = 1,485 V — /);
+    expect(w.external).toBe("R = V ÷ I = 1,485 ÷ 0,030 = 49,50 Ω");
+  });
+
+  it("every printed line gives its printed answer, in 200 random circuits of one cell and one resistor (P21)", () => {
+    const rand = seededRandom(21);
+    const num = (s: string) => Number(s.replace(/\s/g, "").replace(",", ".").replace("−", "-"));
+    // What a calculator shows for the line, rounded as a boy rounds it (a half goes up), to the answer's decimals.
+    const rounded = (x: number, answer: string) => (Math.sign(x) * Math.round(Math.abs(x) * 10 ** (answer.split(",")[1]?.length ?? 0) + 1e-6)) / 10 ** (answer.split(",")[1]?.length ?? 0);
+    const wrong: string[] = [];
+    for (let n = 0; n < 200; n++) {
+      const cell = { emf: (3 + Math.floor(rand() * 46)) / 2, r: Math.floor(rand() * 51) / 10 };
+      const c = loop(cell, { t: "resistor", R: (1 + Math.floor(rand() * 200)) / 2 });
+      for (const precision of ["dp2", "sf3"] as const) {
+        const w = working(c, 0, precision, true);
+        const [, emf, I, r, V] = /= (\S+) − \((.+?)\)\((.+?)\) = (.+?) V/.exec(w.terminal)!;
+        if (rounded(num(emf) - num(I) * num(r), V) !== num(V)) wrong.push(w.terminal);
+        const [, top, under, R] = /V ÷ I = (.+?) ÷ (.+?) = (.+?) Ω/.exec(w.external)!;
+        if (rounded(num(top) / num(under), R) !== num(R)) wrong.push(w.external);
+      }
+    }
+    expect(wrong).toEqual([]);
   });
 
   it("a cell with no internal resistance shorted by a wire is reported, not solved to a number", () => {

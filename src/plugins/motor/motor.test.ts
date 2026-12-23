@@ -7,6 +7,7 @@ import {
   direction,
   forceOnP,
   memo,
+  motorNow,
   motorTorque,
   position,
   rpm,
@@ -21,6 +22,7 @@ import {
   thetaAt,
   torqueCurve,
   turnedDeg,
+  turnsClockwise,
 } from "./motor";
 import { validOptions } from "./motorStore";
 
@@ -91,6 +93,61 @@ describe("the DC motor", () => {
     expect(spin(P({ load: 0.08 }), 0.2).omega).toBe(0);
     const stuck = run(P(), { t: 0, theta: 0, omega: 0 }, true, 0.1).state;
     expect(stuck.omega).toBe(0);
+  });
+
+  const stalls = "The load and friction are bigger than the turning effect: the motor stalls. Lower the load or raise the voltage.";
+  const noVolts = "The battery gives 0 V: no current flows, so there is no force on the coil. Raise the voltage.";
+  const noField = "There is no magnetic field, so there is no force on the coil, however big the current. Raise the field.";
+  const waiting = "The switch is closed and the current flows: the forces are about to turn the coil.";
+
+  it("says it stalls only when the turning effect is less than the load and friction (P4)", () => {
+    const at = Math.PI / 2;
+    expect(motorNow(P({ load: 0.08 }), at, 0, true, false)).toBe(stalls);
+    expect(motorNow(P({ voltage: 0 }), at, 0, true, false)).toBe(noVolts);
+    expect(motorNow(P({ voltage: 0 }), 0, 0, true, true)).toBe(noVolts);
+    expect(motorNow(P({ voltage: 0 }), at, -100, true, false)).toBe(noVolts);
+    expect(motorNow(P({ field: 0 }), at, 0, true, false)).toBe(noField);
+    expect(motorNow(P({ field: 0 }), at, -100, true, false)).toBe(noField);
+    expect(motorNow(P(), at, 0, true, true)).toBe(`${waiting} Carry on to see it start.`);
+    expect(motorNow(P(), at, 0, true, false)).toBe(waiting);
+    expect(motorNow(P(), at, 0, false, false)).toMatch(/^The switch is open: /);
+  });
+
+  it("after reversing while it spins, the coil still turns the old way (P5)", () => {
+    const at = Math.PI / 2;
+    const back = P({ reversed: true });
+    // omega < 0 is clockwise.
+    expect(motorNow(back, at, -200, true, false)).toBe(
+      "The current in side P is into the page, so the forces now turn the coil anticlockwise, but it is still turning clockwise: it slows down first, then turns the other way.",
+    );
+    expect(motorNow(P(), at, 200, true, false)).toMatch(/so the forces now turn the coil clockwise, but it is still turning anticlockwise: /);
+    expect(motorNow(P({ reversed: true, load: 0.08 }), at, -200, true, false)).toMatch(/still turning clockwise: it slows down and stops, as the load and friction are bigger than the turning effect\.$/);
+    expect(memo(back, at, -200, true)[2].lines[1]).toBe("It turns clockwise, seen from the commutator end.");
+    expect(memo(back, at, 0, true)[2].lines[1]).toBe("It turns anticlockwise, seen from the commutator end.");
+    expect(turnsClockwise(back, -200, 3)).toBe(true);
+    expect(turnsClockwise(back, 0, 3)).toBe(false);
+    // The usual case, word for word.
+    expect(motorNow(P(), at, -200, true, false)).toBe(
+      "The current in side P is out of the page, so the force on P is up and on Q down: the coil turns clockwise. Each half turn the split ring reverses the current, so it keeps turning the same way.",
+    );
+  });
+
+  it("says the forces slow the coil when its back emf drives the current the other way (P5)", () => {
+    const at = Math.PI / 2;
+    for (const [voltage, words] of [
+      [1, "The coil turns so fast that its back emf is bigger than the battery's voltage: the current flows the other way, and the forces slow the coil down."],
+      [0, "The battery gives 0 V, but the turning coil's back emf still drives a current: the forces it makes slow the coil down."],
+    ] as const) {
+      const p = P({ backEmf: true, voltage });
+      // Lowered while it spins clockwise (ω < 0): the turning effect is against the turning.
+      const i = current(p, at, -300, true);
+      expect(motorTorque(p, at, i) * -300).toBeLessThan(0);
+      expect(motorNow(p, at, -300, true, false)).toBe(words);
+      // The same with everything the other way round.
+      expect(motorNow(P({ backEmf: true, voltage, reversed: true }), at, 300, true, false)).toBe(words);
+    }
+    // At the usual voltage it drives the coil, and says so as before.
+    expect(motorNow(P({ backEmf: true }), at, -100, true, false)).toMatch(/: the coil turns clockwise\. .* so the current falls\.$/);
   });
 
   it("draws less current as it speeds up, with back emf on", () => {

@@ -57,6 +57,7 @@ import {
   chargeRate,
   dcCurrent,
   dcCurrentRate,
+  dropGraphText,
   dropRun,
   dropZ,
   emfAt,
@@ -68,6 +69,7 @@ import {
   movePosition,
   pushCoil,
   restingPlace,
+  ringExplanation,
   secondaryEmf,
   trialSetup,
   trialTable,
@@ -1055,9 +1057,7 @@ export default function InductionView() {
             <dd>The magnet is still accelerating: it leaves the coil faster than it entered, so the flux changes faster and the emf is bigger.</dd>
             <dt>The graph</dt>
             <dd>
-              {gradient !== null && averages.length >= 2
-                ? `A straight line through the origin: the peak emf is directly proportional to N. Gradient ${formatFixed(gradient * 1000, 2)} × 10⁻³ V per turn.`
-                : "Plot the average peak emf against N: a straight line through the origin shows the peak emf is directly proportional to N."}
+              {dropGraphText(fair, gradient, averages.length)}
             </dd>
             <dt>Parts 2 and 3</dt>
             <dd>
@@ -1077,15 +1077,7 @@ export default function InductionView() {
     </>
   );
 
-  const ringExplain = (o: Observation | undefined): string | null => {
-    if (!o) return null;
-    if (/closed$/.test(o.action))
-      return "Closing the switch: the current in the primary grows from zero, so the flux in the iron ring grows. The changing flux passes through the secondary, inducing an emf (Faraday's law): the needle kicks one way, then returns to zero.";
-    if (/held/.test(o.action)) return "With the switch held closed the primary's current is steady, so the flux in the ring is steady: no change of flux, no emf. The needle stays at zero.";
-    if (/opened/.test(o.action))
-      return "Opening the switch: the current — and the flux in the ring — collapses, so the flux through the secondary decreases. The needle kicks the other way, and harder, because the flux dies away faster than it grew.";
-    return "With AC the primary's current, and so the flux in the ring, changes all the time and keeps reversing: the emf in the secondary never stops, and the needle swings from side to side. That is why a transformer needs AC: steady DC makes no changing flux.";
-  };
+  const ringExplain = (o: Observation | undefined): string | null => (o ? ringExplanation(o.action) : null);
   const lastRing = s.ringLog[s.ringLog.length - 1];
 
   const ringNotes = (

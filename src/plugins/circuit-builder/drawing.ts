@@ -87,13 +87,13 @@ const px = (p: Pt) => ({ x: p.x * G, y: p.y * G });
 // ---------- numbers ----------
 
 /** A meter's figure: two decimal places, or three significant figures with the trailing zeros kept. */
-export function readingText(value: number, precision: Precision): string {
+export function readingText(value: number, precision: Precision, more = 0): string {
   if (!Number.isFinite(value) || Math.abs(value) >= SHORT_CURRENT) return "∞";
-  if (precision === "dp2") return formatFixedComma(value, 2);
+  if (precision === "dp2") return formatFixedComma(value, 2 + more);
   const a = Math.abs(value);
   if (a < 5e-5) return "0,00";
   const decimals = Math.max(0, 2 - Math.floor(Math.log10(a)));
-  return formatFixedComma(value, decimals);
+  return formatFixedComma(value, decimals + more);
 }
 
 function formatFixedComma(n: number, decimals: number): string {

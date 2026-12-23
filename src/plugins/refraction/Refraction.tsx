@@ -17,13 +17,15 @@ import TeacherMode, { TeacherReadout, TeacherSlider } from "../shared/TeacherMod
 import { keep } from "../shared/useKept";
 import { useTouchDrag } from "../shared/useTouchDrag";
 import { BlockWay, COLOURS, MEDIA, SETUPS, Setup, blockAngles, blockGradient, blockMemo, criticalAngle, fibreMemo, fibreOf, flatMemo, mediumById, prismMemo, reflectance, snell } from "./optics";
-import { APP_H, APP_W, BLOCK_O, FLAT_O, GRAPH_H, GRAPH_W, Look, SMALL_H, SMALL_W, angleFrom, drawGraph, drawScene, graphTitle, prismDeviations } from "./drawing";
+import { APP_H, APP_W, BLOCK_O, FLAT_O, GRAPH_H, GRAPH_W, Look, SMALL_H, SMALL_W, angleFrom, drawGraph, drawScene, graphTitle, prismDeviations, prismDrawnTir } from "./drawing";
 import { FlatGraph, LIMITS, MAX_READINGS, RefractionParams, useRefraction } from "./refractionStore";
 import "../shared/sim-controls.css";
 import "./refraction.css";
 
 const PRINT_MM_PER_UNIT = 0.15;
 const deg = (x: number | null, d = 1) => (x === null ? "—" : `${formatNumber(x, d)}°`);
+/** A deviation as its readout shows it: the spread is worked out from these, so that the three agree. */
+const shown = (x: number) => Math.round(x * 10) / 10;
 
 const POINTS: Record<Setup, Array<[string, string]>> = {
   flat: [
@@ -202,11 +204,13 @@ export default function Refraction() {
       { id: "critical", label: <Sub text="Critical angle, θ_c" />, value: q ? "?" : c === null ? "none" : deg(c) },
       { id: "reflected", label: "Light reflected", value: q ? "?" : `${formatNumber(reflectance(n1, n2, p.angle) * 100, 0)} %` },
     ];
-    const towards = n2 > n1 ? "slows down and bends towards the normal" : n2 < n1 ? "speeds up and bends away from the normal" : "doesn't change speed, so it doesn't bend";
+    const speed = n2 > n1 ? "slows down" : n2 < n1 ? "speeds up" : "doesn't change speed";
+    const bend = n2 > n1 ? " and bends towards the normal" : n2 < n1 ? " and bends away from the normal" : ", so it doesn't bend";
+    const towards = p.angle === 0 ? `${speed} ${n1 === n2 ? "and" : "but"} goes straight on, along the normal` : `${speed}${bend}`;
     now =
       t2 === null
         ? `The light meets the boundary at ${deg(p.angle, 0)}, more than the critical angle of ${deg(c)}: none of it can get out, so all of it reflects. That is total internal reflection.`
-        : `Going from ${mediumById(p.top).name.toLowerCase()} into ${mediumById(p.bottom).name.toLowerCase()}, the light ${towards}: θ_2 = ${deg(t2)}. A little of it reflects at the same angle as it arrived.${c !== null ? ` Past θ_c = ${deg(c)} it would all reflect.` : ""}`;
+        : `Going from ${mediumById(p.top).name.toLowerCase()} into ${mediumById(p.bottom).name.toLowerCase()}, the light ${towards}: θ_2 = ${deg(t2)}.${n1 === n2 ? "" : " A little of it reflects at the same angle as it arrived."}${c !== null ? ` Past θ_c = ${deg(c)} it would all reflect.` : ""}`;
     steps = flatMemo(n1, n2, p.angle);
   } else if (p.setup === "block") {
     const a = blockAngles(p.way, p.blockN, p.blockAngle);
@@ -219,22 +223,26 @@ export default function Refraction() {
       { id: "critical", label: <Sub text="Critical angle, θ_c" />, value: q ? "?" : deg(c) },
     ];
     now =
-      p.way === "flat"
+      p.way === "flat" && p.blockAngle === 0
+        ? "The ray enters the flat face at 0° and goes straight through, without bending. Read both angles off the protractor for each angle of incidence."
+        : p.way === "flat"
         ? `The ray enters the flat face at ${deg(a.air, 0)} and bends towards the normal, to ${deg(a.glass)} in the glass; it leaves through the curved side along a radius, without bending. Read both angles off the protractor for each angle of incidence.`
         : a.air === null
           ? `Inside the glass the light meets the flat face at ${deg(a.glass, 0)}, more than the critical angle of ${deg(c)}: it is totally internally reflected back through the block.`
-          : `Inside the glass the light meets the flat face at ${deg(a.glass, 0)} and bends away from the normal into the air, at ${deg(a.air)}. Turn it towards ${deg(c)}, the critical angle, and the refracted ray swings round to skim the face.`;
+          : `Inside the glass the light meets the flat face at ${deg(a.glass, 0)} and ${p.blockAngle === 0 ? "goes straight through into the air" : `bends away from the normal into the air, at ${deg(a.air)}`}. Turn it towards ${deg(c)}, the critical angle, and the refracted ray swings round to skim the face.`;
     steps = blockMemo(p.blockN, readings);
   } else if (p.setup === "fibre") {
     const f = fibreOf(p.entry, p.core, p.cladding);
     readoutList = [
-      { id: "wall", label: "Angle at the wall, θ", value: deg(f.wall) },
+      { id: "wall", label: "Angle at the wall, θ", value: p.entry === 0 ? "—" : deg(f.wall) },
       { id: "critical", label: <Sub text="Critical angle, θ_c" />, value: q ? "?" : deg(f.critical) },
       { id: "acceptance", label: "Acceptance angle", value: q ? "?" : deg(f.acceptance) },
-      { id: "light", label: "The light", value: q ? "?" : f.trapped ? "kept in" : "leaks out" },
+      { id: "light", label: "The light", value: q ? "?" : f.trapped || p.entry === 0 ? "kept in" : "leaks out" },
     ];
     now =
-      f.critical === null
+      p.entry === 0
+        ? "The light goes straight along the axis and never meets the wall."
+        : f.critical === null
         ? "The cladding isn't optically less dense than the core, so there is no critical angle: the light leaks straight out of the core."
         : f.trapped
           ? `Inside the core the light meets the wall at ${deg(f.wall)}, more than the critical angle of ${deg(f.critical)}, so it is totally internally reflected each time it hits the wall: it zigzags all the way along.`
@@ -254,12 +262,38 @@ export default function Refraction() {
           { id: "incidence", label: "Angle of incidence", value: deg(p.incidence, 0) },
           { id: "red", label: "Red deviated by", value: q ? "?" : deg(red?.dev ?? null) },
           { id: "violet", label: "Violet deviated by", value: q ? "?" : deg(violet?.dev ?? null) },
-          { id: "spread", label: "Spread", value: q ? "?" : red?.dev != null && violet?.dev != null ? deg(violet.dev - red.dev) : "—" },
+          { id: "spread", label: "Spread", value: q ? "?" : red?.dev != null && violet?.dev != null ? deg(shown(violet.dev) - shown(red.dev)) : "—" },
         ];
-    now = one
-      ? `Light of one colour isn't split: the ${one.name} ray bends at both faces and is deviated by ${deg(one.dev)}.`
-      : `White light enters the prism and each colour bends by a slightly different amount, because glass's refractive index is larger for shorter wavelengths. Violet is deviated most (${deg(violet?.dev ?? null)}), red least (${deg(red?.dev ?? null)}): a spectrum.`;
-    steps = prismMemo(p.incidence, p.spread ? 4 : 1);
+    // How much is totally internally reflected: in real glass, and as drawn (the bigger spread moves the limits).
+    const howMuch = (n: number) => (n === 0 ? "none" : n === devs.length ? "all" : "some");
+    const real = howMuch(devs.filter((x) => x.tir).length);
+    const drawn = howMuch(prismDrawnTir(p));
+    const bigger = "The spread is drawn 4 times bigger than it really is, so in the picture";
+    if (one)
+      now =
+        drawn !== real
+          ? `${bigger} the ${one.name} ray ${drawn === "all" ? "is totally internally reflected at" : "leaves through"} the second face. In real glass it ${real === "all" ? "is totally internally reflected there and leaves through the bottom" : "leaves through the second face"}, deviated by ${deg(one.dev)}.`
+          : real === "all"
+            ? `At this angle the ${one.name} ray is totally internally reflected at the prism's second face: it leaves through the bottom, deviated by ${deg(one.dev)}.`
+            : `Light of one colour isn't split: the ${one.name} ray bends at both faces and is deviated by ${deg(one.dev)}.`;
+    else {
+      const spectrum = `Violet is deviated most (${deg(violet?.dev ?? null)}), red least (${deg(red?.dev ?? null)}): a spectrum.`;
+      const inPicture = { none: "no colour is totally internally reflected", some: "some colours are totally internally reflected at the second face and others are not", all: "all the colours are totally internally reflected at the second face" }[drawn];
+      const inGlass = {
+        none: `all the colours leave through the second face. ${spectrum}`,
+        some: "some colours are totally internally reflected there and leave through the bottom; the others go straight out.",
+        all: "all of them are totally internally reflected there: the light leaves through the bottom without a spectrum.",
+      }[real];
+      now =
+        drawn !== real
+          ? `${bigger} ${inPicture}. In real glass ${inGlass}`
+          : real === "all"
+            ? "At this angle all the light is totally internally reflected at the prism's second face: it leaves through the bottom without a spectrum."
+            : real === "some"
+              ? "At this angle some colours are totally internally reflected at the second face and leave through the bottom; the others go straight out."
+              : `White light enters the prism and each colour bends by a slightly different amount, because glass's refractive index is larger for shorter wavelengths. ${spectrum}`;
+    }
+    steps = prismMemo(p.incidence, 1);
   }
 
   const model =

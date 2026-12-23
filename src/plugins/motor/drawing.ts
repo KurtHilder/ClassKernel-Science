@@ -15,7 +15,6 @@ import {
   MotorParams,
   Sample,
   current,
-  direction,
   fieldSign,
   forceOnP,
   sideCurrent,
@@ -23,6 +22,7 @@ import {
   thetaAt,
   torqueCurve,
   turnedDeg,
+  turnsClockwise,
 } from "./motor";
 import { HandRule } from "./motorStore";
 
@@ -343,7 +343,7 @@ export function drawMotor(ctx: CanvasRenderingContext2D, p: MotorParams, theta: 
   line(ctx, coilAt.x + 2, coilAt.y + 6, coilCorner.x, coilCorner.y);
   if (look.screen) text(ctx, look.paused ? `Slowed down ${look.slow} times: paused` : `Slowed down ${look.slow} times`, 16, APP_H - 14, "left", 14, grey);
 
-  drawEndView(ctx, p, theta, i, on, look);
+  drawEndView(ctx, p, theta, omega, i, on, look);
 }
 
 /** A force arrow's length in the picture, growing with the force but kept within reason. */
@@ -354,7 +354,7 @@ function forceLength(f: number): number {
 const END = { cx: 812, cy: 205, r: 66 };
 
 /** The coil seen along its axis from the commutator end, with the forces and which way it turns. */
-function drawEndView(ctx: CanvasRenderingContext2D, p: MotorParams, theta: number, i: number, on: boolean, look: Look) {
+function drawEndView(ctx: CanvasRenderingContext2D, p: MotorParams, theta: number, omega: number, i: number, on: boolean, look: Look) {
   const { cx, cy, r } = END;
   const grey = look.screen ? "#455a64" : INK;
   ctx.lineCap = "round";
@@ -404,7 +404,7 @@ function drawEndView(ctx: CanvasRenderingContext2D, p: MotorParams, theta: numbe
 
   // Which way it turns: a curved arrow round the axis, while it is driven.
   if (on && i !== 0 && Math.abs(Math.sin(theta)) > 1e-6) {
-    const cw = direction(p) * Math.sign(i) < 0;
+    const cw = turnsClockwise(p, omega, i);
     ctx.strokeStyle = look.screen ? "#6d4c41" : INK;
     ctx.fillStyle = ctx.strokeStyle;
     ctx.lineWidth = 2;

@@ -15,6 +15,7 @@ import {
   NO_EXTREMES,
   SPEED_OF_SOUND,
   dopplerFromExtremes,
+  dopplerNumbers,
   loudestPitch,
   showHz,
   speedFromApproach,
@@ -150,6 +151,7 @@ export default function PitchMeter() {
   const { max: fMax, min: fMin } = R.extremes;
   const spread = fMax !== null && fMin !== null && fMax - fMin > 0.5;
   const doppler = spread ? dopplerFromExtremes(fMax, fMin, v) : null;
+  const sum = dopplerNumbers(v, fMax ?? 0, fMin ?? 0);
 
   const graph = (): TimeGraph => {
     const end = last ? last.t : 0;
@@ -222,8 +224,9 @@ export default function PitchMeter() {
         </li>
       </ol>
       <p>
-        The phone is the listener, standing still, so the data sheet's equation becomes f<sub>max</sub> = v·f<sub>s</sub> /
-        (v − v<sub>s</sub>) approaching and f<sub>min</sub> = v·f<sub>s</sub> / (v + v<sub>s</sub>) moving away.
+        The phone is the listener, standing still, so the Doppler equation, f<sub>L</sub> = (v ± v<sub>L</sub>) / (v ±
+        v<sub>s</sub>) · f<sub>s</sub>, becomes f<sub>max</sub> = v·f<sub>s</sub> / (v − v<sub>s</sub>) approaching and f<sub>min</sub> =
+        v·f<sub>s</sub> / (v + v<sub>s</sub>) moving away.
       </p>
       <p className="muted">
         It reads the loudest steady note: a tuning fork, a buzzer or a signal generator, not speech. It works with this
@@ -294,7 +297,7 @@ export default function PitchMeter() {
           <div className="pm-working">
             <p className="pm-line">
               From the highest and lowest pitch: v<sub>s</sub> = v (f<sub>max</sub> − f<sub>min</sub>) / (f<sub>max</sub> + f
-              <sub>min</sub>) = {formatFixed(v, 0)} × ({showHz(fMax)} − {showHz(fMin)}) / ({showHz(fMax)} + {showHz(fMin)}) ={" "}
+              <sub>min</sub>) = {sum.v} × ({sum.fMax} − {sum.fMin}) / ({sum.fMax} + {sum.fMin}) ={" "}
               <b className="pm-vs">{ms1(doppler.vs)}</b>
             </p>
             <p className="pm-line">

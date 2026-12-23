@@ -13,6 +13,7 @@ import {
   chargeRate,
   dcCurrent,
   dcCurrentRate,
+  dropGraphText,
   dropRun,
   emfAt,
   fairTest,
@@ -25,6 +26,7 @@ import {
   nearEndPole,
   pushCoil,
   restingPlace,
+  ringExplanation,
   secondaryEmf,
   trialSetup,
   trialTable,
@@ -240,6 +242,14 @@ describe("EM-05: a magnet dropped through a coil", () => {
     expect(fairTest([...trials, t(800, 1.3, "standard", 0.1)])).toBe(false);
   });
 
+  it("claims no proportion from trials that weren't a fair test (P6)", () => {
+    const unfair = "The trials weren't a fair test, so this graph shows nothing about N alone: use the same magnet and drop height.";
+    expect(dropGraphText(false, 0.00155, 3)).toBe(unfair);
+    expect(dropGraphText(false, 0.00155, 1)).toBe(unfair);
+    expect(dropGraphText(true, 0.00155, 3)).toBe("A straight line through the origin: the peak emf is directly proportional to N. Gradient 1,55 × 10⁻³ V per turn.");
+    expect(dropGraphText(true, null, 0)).toBe("Plot the average peak emf against N: a straight line through the origin shows the peak emf is directly proportional to N.");
+  });
+
   it("the book's exam data lie on a line through the origin", () => {
     const m = gradientThroughOrigin([
       [200, 0.31],
@@ -253,6 +263,14 @@ describe("EM-05: a magnet dropped through a coil", () => {
 });
 
 describe("EM-06: mutual induction", () => {
+  it("explains holding the switch closed as holding it, not as closing it (P1)", () => {
+    expect(ringExplanation("Switch held closed")).toBe("With the switch held closed the primary's current is steady, so the flux in the ring is steady: no change of flux, no emf. The needle stays at zero.");
+    expect(ringExplanation("Switch closed")).toMatch(/^Closing the switch: /);
+    expect(ringExplanation("Switch opened")).toMatch(/^Opening the switch: /);
+    expect(ringExplanation("AC")).toMatch(/^With AC /);
+    expect(ringExplanation("First coil connected to an AC supply instead")).toMatch(/^With AC /);
+  });
+
   it("closing the switch: the current grows to its steady value, and the emf dies away while it is held", () => {
     expect(dcCurrent(true, 0, 0)).toBe(0);
     expect(dcCurrent(true, 10, 0)).toBeCloseTo(RING.current, 9);

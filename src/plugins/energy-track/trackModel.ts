@@ -254,6 +254,11 @@ export const signed = (x: number, decimals = 1) => formatFixed(x, decimals).repl
 const J = (e: number) => `${signed(e)} J`;
 const f2 = (x: number) => formatFixed(x, 2);
 
+/** The words under the picture while friction takes energy (G12); the numbers as they are to be printed. */
+export function frictionNow(wnc: string, E0: string, em: string): string {
+  return `Friction does negative work all the way: so far W_{nc} = ${wnc} J, so E_m has fallen from ${E0} J to ${em} J. That follows from the work–energy theorem: W_{nc} = ΔE_k + ΔE_p. Each swing ends lower, until friction holds the cart in a dip.`;
+}
+
 export function memo(run: Run, p: TrackParams, track: Track): MemoStep[] {
   const e = energiesOf(run, p, track);
   const m = formatNumber(p.mass, 2);
@@ -278,7 +283,7 @@ export function memo(run: Run, p: TrackParams, track: Track): MemoStep[] {
       lines: [`h = ${f2(e.h)} m, v = ${formatNumber(e.v, 2)} m·s⁻¹`, `E_p = mgh = ${J(e.ep)}, E_k = ½mv² = ${J(e.ek)}`],
     });
     steps.push({
-      head: "The work–energy theorem",
+      head: "The work done by friction",
       lines: [
         "W_{nc} = ΔE_k + ΔE_p",
         `ΔE_k = ½mv_f² − ½mv_i² = ${J(e.ek)} − 0 = ${J(e.ek)}`,

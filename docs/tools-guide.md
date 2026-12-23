@@ -788,7 +788,8 @@ the resistors warm up from blue to red, and the current moves round the wires.
   resistor and lamp keeps its resistance however hot it gets. LEDs and diodes are never ohmic.
 
 **The memo** under the circuit: every meter's reading; for each cell the current, the terminal voltage worked as
-V = ε − Ir with the lost volts, the external resistance V ÷ I and the power; and R, V, I and P for every other part,
+V = ε − Ir with the lost volts (V = ε + Ir if a stronger cell drives it backwards), the external resistance
+V ÷ I and the power; and R, V, I and P for every other part,
 with each resistor's temperature, each lamp's and LED's brightness, and each switch, fuse and diode's state, all at
 the moment on the clock. Warnings name a short circuit, a blown fuse, a burnt-out or overloaded LED, a resistor over
 its power rating, loose ends or a missing cell.
@@ -976,6 +977,7 @@ Light crossing from one medium into another, for G11 optics, in four set-ups cho
 - **Prism.** White light enters a 60° glass prism and leaves as a spectrum on a card, violet deviated most and red
   least; choose one colour instead and it isn't split. The graph is the refractive index against wavelength. The
   spread is drawn 4 times bigger than it really is (a check box turns that off), as it's hard to see otherwise.
+  The readouts and the working always give the real values; only the picture and the graph use the bigger spread.
 
 ![Snell's law at a boundary between air and glass](images/refraction.png)
 
@@ -1778,7 +1780,7 @@ with a laptop's microphone.
 1. Hold the buzzer still near the phone for a few seconds and press **Measure the source at rest**: f<sub>s</sub>.
 2. Press **Reset the highest and lowest**, then swing the buzzer in a circle on a string, well clear of everyone (or walk
    quickly past the phone with it).
-3. The phone is a listener standing still. The data sheet's equation gives f<sub>max</sub> = v·f<sub>s</sub> /
+3. The phone is a listener standing still. The Doppler equation then gives f<sub>max</sub> = v·f<sub>s</sub> /
    (v − v<sub>s</sub>) approaching and f<sub>min</sub> = v·f<sub>s</sub> / (v + v<sub>s</sub>) moving away, so the
    **Doppler sums** work out the buzzer's speed, with the working:
    - from the highest and lowest pitch alone: v<sub>s</sub> = v (f<sub>max</sub> − f<sub>min</sub>) / (f<sub>max</sub> +

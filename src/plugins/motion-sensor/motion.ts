@@ -9,7 +9,7 @@
 // - Along the phone (a trolley): the acceleration along the phone's length,
 //   with gravity taken out (by the phone, using its gyroscope).
 
-import { formatFixed } from "../numbers";
+import { formatFixed, formatNumber } from "../numbers";
 import { MotionReading, vecLength } from "../shared/sensors";
 
 export type MotionMode = "lift" | "along";
@@ -113,12 +113,17 @@ export function runStats(samples: Sample[]): RunStats | null {
   return { duration, max, min, count: samples.length, rate: duration > 0 ? (samples.length - 1) / duration : 0 };
 }
 
+/** The line under the apparent weight: the person's mass, and their weight at rest. */
+export function restCaption(massKg: number): string {
+  return `A person of ${formatNumber(massKg, 3)} kg; at rest, mg = ${formatFixed(massKg * G, 0)} N.`;
+}
+
 /**
  * The run as a CSV a South African spreadsheet opens: semicolons between the
  * columns, decimal commas. In a lift, the apparent weight too.
  */
 export function toCsv(samples: Sample[], mode: MotionMode, massKg: number): string {
-  const head = mode === "lift" ? ["t (s)", "a, upwards positive (m·s⁻²)", `apparent weight of ${formatFixed(massKg, 0)} kg (N)`] : ["t (s)", "a along the phone (m·s⁻²)"];
+  const head = mode === "lift" ? ["t (s)", "a, upwards positive (m·s⁻²)", `apparent weight of ${formatNumber(massKg, 3)} kg (N)`] : ["t (s)", "a along the phone (m·s⁻²)"];
   const rows = samples.map((s) => {
     const cells = [formatFixed(s.t, 3), formatFixed(s.a, 3)];
     if (mode === "lift") cells.push(formatFixed(apparentWeight(massKg, s.a), 1));

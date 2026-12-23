@@ -23,7 +23,9 @@ import {
   Transition,
   band,
   colourName,
+  emission,
   filamentBrightness,
+  photocurrent,
   thresholdFrequency,
   wavelengthColour,
 } from "./photons";
@@ -327,7 +329,7 @@ function inUnit(j: number, unit: EnergyUnit) {
 export function drawGraph(
   ctx: CanvasRenderingContext2D,
   kind: GraphKind,
-  s: { frequency: number; workFunction: number; intensity: number; metalName: string; compare: { name: string; workFunction: number } | null },
+  s: { frequency: number; workFunction: number; intensity: number; battery: number; metalName: string; compare: { name: string; workFunction: number } | null },
   unit: EnergyUnit,
   look: GraphLook,
 ) {
@@ -339,12 +341,14 @@ export function drawGraph(
   if (kind !== "ek-f") {
     // Against intensity, 0–100 %.
     const isCurrent = kind === "i-i";
-    const yNow = isCurrent ? (emitted ? (10 * s.intensity) / 100 : 0) : inUnit(ek(s.frequency, s.workFunction), unit);
+    // The ammeter's current, in µA: the battery turns some or all of the electrons back.
+    const uA = (intensity: number) => photocurrent(intensity, emission(s.frequency, s.workFunction), s.battery) * 1e6;
+    const yNow = isCurrent ? uA(s.intensity) : inUnit(ek(s.frequency, s.workFunction), unit);
     const yMax = isCurrent ? 10 : Math.max(inUnit(ek(s.frequency, s.workFunction), unit) * 1.5, unit === "J" ? 2 : 1);
     const f = frame(96, GRAPH_W - 56, 60, GRAPH_H - 70, niceScale(0, 100, true, 5), niceScale(0, yMax, true, 5));
     drawAxes(ctx, f, { xLabel: "intensity (%)", yLabel: isCurrent ? "current (µA)" : `E_{K(max)} (${eUnit})`, values, screen: look.screen });
     const colour = look.screen ? (isCurrent ? BLUE : RED) : INK;
-    const pts: Array<[number, number]> = isCurrent ? [[0, 0], [100, emitted ? 10 : 0]] : [[0, yNow], [100, yNow]];
+    const pts: Array<[number, number]> = isCurrent ? [[0, 0], [100, uA(100)]] : [[0, yNow], [100, yNow]];
     plot(ctx, f, pts, colour, 3);
     ctx.fillStyle = colour;
     ctx.beginPath();
@@ -352,9 +356,11 @@ export function drawGraph(
     ctx.fill();
     const note = !emitted
       ? "f < f₀: no electrons at any intensity"
-      : isCurrent
-        ? "more photons a second → more electrons a second"
-        : "E_{K(max)} doesn't depend on the intensity";
+      : isCurrent && uA(100) === 0
+        ? "every electron is turned back: no current at any intensity"
+        : isCurrent
+          ? "more photons a second → more electrons a second"
+          : "E_{K(max)} doesn't depend on the intensity";
     richText(ctx, note, (f.left + f.right) / 2, f.top + 16, "center", 16, look.screen ? GREY : INK, "700");
     return;
   }

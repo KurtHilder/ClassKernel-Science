@@ -1,6 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { ReactNode } from "react";
+import PitchMeter from "./PitchMeter";
 import { seededRandom } from "../shared/canvas";
-import { FFT_SIZE, NO_EXTREMES, dopplerFromExtremes, loudestPitch, median3, showHz, spectrumDb, speedFromApproach, speedFromRecession, trackExtremes } from "./pitch";
+import { pageText } from "../shared/page.fixture";
+import { FFT_SIZE, NO_EXTREMES, dopplerFromExtremes, dopplerNumbers, loudestPitch, median3, showHz, spectrumDb, speedFromApproach, speedFromRecession, trackExtremes } from "./pitch";
+
+// The page round the tool (the QR code and the Start button) needs a browser: only its notes are looked at here.
+vi.mock("../shared/SensorKit", () => ({ SensorLayout: ({ notes }: { notes: ReactNode }) => notes, StartStop: () => null }));
 
 const RATE = 48000;
 function tone(hz: number, amplitude = 0.3, noise = 0, seed = 1): Float64Array {
@@ -52,6 +58,36 @@ describe("the Doppler sums", () => {
     expect(speedFromRecession(2000, fMin, 340)).toBeCloseTo(10, 9);
     expect(dopplerFromExtremes(1900, 2000, 340)).toBeNull();
     expect(dopplerFromExtremes(2000, 1900, 0)).toBeNull();
+  });
+
+  it("shows the speed of sound as it was typed", () => {
+    expect(dopplerNumbers(331.5, 452, 428).v).toBe("331,5");
+    expect(dopplerNumbers(340, 452, 428).v).toBe("340");
+  });
+
+  it("prints pitches that give the printed speed, in 200 random cases below and above 1 000 Hz", () => {
+    const rand = seededRandom(20);
+    const num = (s: string) => Number(s.replace(/\s/g, "").replace(",", "."));
+    const wrong: string[] = [];
+    for (let n = 0; n < 200; n++) {
+      const fs = n % 2 ? 250 + 700 * rand() : 1100 + 4000 * rand();
+      const vs = 2 + 28 * rand();
+      const v = [340, 331.5, 343][n % 3];
+      const [hi, lo] = [(fs * v) / (v - vs), (fs * v) / (v + vs)];
+      const printed = dopplerNumbers(v, hi, lo);
+      const [V, a, b] = [num(printed.v), num(printed.fMax), num(printed.fMin)];
+      const speed = dopplerFromExtremes(hi, lo, v)!.vs.toFixed(1);
+      if (((V * (a - b)) / (a + b)).toFixed(1) !== speed) wrong.push(`${printed.v} × (${printed.fMax} − ${printed.fMin}) / (…) is not ${speed}`);
+    }
+    expect(wrong).toEqual([]);
+    // Where the readout's figures already give it, they stay.
+    expect(dopplerNumbers(340, 2060.6, 1942.9)).toEqual({ v: "340", fMax: "2\u00a0061", fMin: "1\u00a0943" });
+  });
+
+  it("names the Doppler equation, which the IEB data sheet doesn't have", () => {
+    const words = pageText(PitchMeter).replace(/\s+/g, " ");
+    expect(words).toContain("so the Doppler equation, fL = (v ± vL) / (v ± vs) · fs, becomes fmax = v·fs / (v − vs) approaching");
+    expect(words).not.toContain("data sheet");
   });
 
   it("shows a pitch to one decimal below 1 000 Hz and in whole hertz above", () => {

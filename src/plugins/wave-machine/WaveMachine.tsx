@@ -332,16 +332,23 @@ export default function WaveMachine() {
       { id: "mark", label: "Displacement of the red particle", value: q ? "?" : metres(atMark) },
     ];
     const kind = p.left * p.right > 0 ? "constructive" : "destructive";
+    const coming = lefts.some((a) => rights.some((b) => a.c < b.c));
     now = overlap
-      ? `The pulses overlap: the rope's displacement is the sum of theirs. Exactly on top of each other, ${n2(p.left)} + (${n2(p.right)}) = ${n2(sum)} m: ${kind} interference.`
-      : sim.pulses.length
+      ? `The pulses overlap: the rope's displacement is the sum of theirs. Exactly on top of each other, ${n2(p.left)} + (${n2(p.right)}) = ${n2(sum)} m: ${p.left * p.right === 0 ? "one of them has no height, so the other is unchanged" : `${kind} interference`}.`
+      : coming
         ? "The pulses travel towards each other at the same speed, each keeping its shape."
-        : "Send a pulse from each end, and watch what happens when they meet.";
+        : lefts.length && rights.length
+          ? "The pulses have passed through each other: each carries on unchanged, as if the other hadn't been there."
+          : sim.pulses.length > 1
+            ? "The pulses travel the same way along the rope at the same speed, so they never meet. Send one from the other end to see them meet."
+            : sim.pulses.length
+              ? "The pulse travels along the rope at a steady speed, keeping its shape. Send one from the other end to see them meet."
+              : "Send a pulse from each end, and watch what happens when they meet.";
   } else if (p.mode === "reflection") {
     const back = sim.pulses.some((x) => x.c > LENGTH);
     readoutList = [
       { id: "pulse", label: "The pulse sent", value: metres(p.left) },
-      { id: "reflected", label: "The reflected pulse", value: q ? "?" : p.end === "fixed" ? "inverted" : "upright" },
+      { id: "reflected", label: "The reflected pulse", value: q ? "?" : p.end === "fixed" ? "inverted" : p.left < 0 ? "the same way up" : "upright" },
       { id: "phase", label: "Phase change", value: q ? "?" : p.end === "fixed" ? "180°" : "none" },
       { id: "mark", label: "Displacement of the red particle", value: q ? "?" : metres(atMark) },
     ];
@@ -350,8 +357,8 @@ export default function WaveMachine() {
       : !back
         ? `The pulse travels towards the ${p.end} end at ${n2(p.v)} m·s⁻¹.`
         : p.end === "fixed"
-          ? "At the fixed end the pulse pulled up on the wall, and the wall pulled down on the rope: it comes back inverted."
-          : "At the free end the ring flicked up the pole and back: the pulse comes back the same way up.";
+          ? `At the fixed end the pulse pulled ${p.left < 0 ? "down" : "up"} on the wall, and the wall pulled ${p.left < 0 ? "up" : "down"} on the rope: it comes back inverted.`
+          : `At the free end the ring flicked ${p.left < 0 ? "down" : "up"} the pole and back: the pulse comes back the same way up.`;
   } else {
     const lambda = standingWavelength(p);
     readoutList = [

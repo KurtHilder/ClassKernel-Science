@@ -43,7 +43,7 @@ import {
 } from "./circuit";
 import { HEAT_STOPS, Look, Precision, G, SCENE_H, SCENE_W, advanceFlow, drawCircuit, drawPaletteIcon, measure, readingText } from "./drawing";
 import { PRESETS, brightestLamp, presetById } from "./presets";
-import { LED_MAX, PartReading, RATED_TEMP, ROOM, SHORT_CURRENT, Solution, cellFigures, meterValue, solve, solveNow } from "./solve";
+import { LED_MAX, PartReading, RATED_TEMP, ROOM, SHORT_CURRENT, Solution, cellFigures, cellWorking, meterValue, solve, solveNow } from "./solve";
 import { Mode, SPEEDS, Speed, Tool, useCircuit } from "./circuitStore";
 import { Moment, advance, switchOn } from "./heat";
 import "./circuit-builder.css";
@@ -1245,6 +1245,7 @@ export default function CircuitBuilder() {
               {cells.map((p) => {
                 const f = cellFigures(p, r(p) ?? { I: 0, V: 0, P: 0, R: 0, T: ROOM, glow: 0, on: false, floating: false });
                 const short = Math.abs(f.current) >= SHORT_CURRENT;
+                const lines = cellWorking(p, f, r(p)?.P ?? 0, cells.length === 1, (x, more) => readingText(x, options.precision, more));
                 return (
                   <dl className="cb-facts" key={p.id}>
                     <dt>{partName(circuit, p)}</dt>
@@ -1257,20 +1258,19 @@ export default function CircuitBuilder() {
                       <>
                         <dt>Terminal voltage</dt>
                         <dd>
-                          V = ε − Ir = {formatNumber(p.emf, 3)} − ({fmt(Math.abs(f.current))})({formatNumber(p.r, 3)}) = {fmt(f.terminal)} V
-                          {p.r > 0 && <> — {fmt(f.lost)} V are “lost” inside the cell</>}
+                          {lines.terminal}
                         </dd>
                         {Math.abs(f.current) > 1e-9 && cells.length === 1 && (
                           <>
                             <dt>External resistance</dt>
                             <dd>
-                              R = V ÷ I = {fmt(f.terminal)} ÷ {fmt(Math.abs(f.current))} = {fmt(Math.abs(f.external))} Ω
+                              {lines.external}
                             </dd>
                           </>
                         )}
                         <dt>Power</dt>
                         <dd>
-                          {fmt(Math.abs(f.total))} W made by the emf (εI); {fmt(Math.abs(r(p)?.P ?? 0))} W delivered to the circuit (VI)
+                          {lines.power}
                         </dd>
                       </>
                     )}

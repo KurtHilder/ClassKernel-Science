@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { G, Sample, acceleration, apparentWeight, directionWord, fileNameFor, isFreeFall, liveWindow, rawValue, runStats, toCsv, trimRun, zeroFrom } from "./motion";
+import { G, Sample, acceleration, apparentWeight, directionWord, fileNameFor, isFreeFall, liveWindow, rawValue, restCaption, runStats, toCsv, trimRun, zeroFrom } from "./motion";
 
 describe("the motion sensor", () => {
   it("reads the size of g + a in a lift, whichever way the phone lies", () => {
@@ -66,5 +66,11 @@ describe("the motion sensor", () => {
     expect(toCsv([{ t: 0, a: 0 }], "lift", 150).split("\r\n")[1]).toBe("0,000;0,000;1470,0");
     expect(fileNameFor("lift", "csv")).toBe("motion-sensor-up-and-down.csv");
     expect(fileNameFor("along", "png")).toBe("motion-sensor-along.png");
+  });
+
+  it("shows the mass as it was typed, on the screen and in the CSV's heading", () => {
+    expect(restCaption(60.4)).toBe("A person of 60,4 kg; at rest, mg = 592 N.");
+    expect(restCaption(60)).toBe("A person of 60 kg; at rest, mg = 588 N.");
+    expect(toCsv([{ t: 0, a: 0 }], "lift", 60.4).split("\r\n")[0]).toBe("t (s);a, upwards positive (m·s⁻²);apparent weight of 60,4 kg (N)");
   });
 });

@@ -2,13 +2,13 @@
 // microphone, the highest and lowest pitch heard (ignoring one-off glitches),
 // and the Doppler sums from them.
 //
-// The Doppler effect with the listener (the phone) still, from the data
-// sheet's f_L = (v ± v_L)/(v ± v_s) · f_s:
+// The Doppler effect with the listener (the phone) still, from the Doppler
+// equation, f_L = (v ± v_L)/(v ± v_s) · f_s:
 //   approaching: f_max = v·f_s / (v − v_s)    receding: f_min = v·f_s / (v + v_s)
 // so, from the highest and lowest pitch alone,
 //   v_s = v (f_max − f_min) / (f_max + f_min)   and   f_s = 2·f_max·f_min / (f_max + f_min).
 
-import { formatFixed } from "../numbers";
+import { formatFixed, formatNumber } from "../numbers";
 
 /** The FFT's length: at 48 kHz, 0,17 s of sound and 5,9 Hz between bins, refined between them. */
 export const FFT_SIZE = 8192;
@@ -106,10 +106,27 @@ export function speedFromRecession(fs: number, fMin: number, v: number): number 
 }
 
 /** A pitch as the readout shows it: whole hertz from 1 000 Hz, one decimal below. */
-export function showHz(hz: number): string {
+export function showHz(hz: number, more = 0): string {
   // Always one decimal below 1 000 Hz, so the reading doesn't jump between 972 and 971,9.
   // A non-breaking space between the thousands, so 1 030 never wraps.
-  return formatFixed(hz, hz >= 999.95 ? 0 : 1).replace(/ /g, "\u00a0");
+  return formatFixed(hz, (hz >= 999.95 ? 0 : 1) + more).replace(/ /g, "\u00a0");
+}
+
+/**
+ * The numbers in the working's line v_s = v (f_max − f_min) / (f_max + f_min), as they are printed: v as it was typed,
+ * and the pitches as the readout shows them, or with as many more decimals as the line needs to give the printed speed.
+ */
+export function dopplerNumbers(v: number, fMax: number, fMin: number): { v: string; fMax: string; fMin: string } {
+  const read = (s: string) => Number(s.replace(/\s/g, "").replace(",", "."));
+  const speed = ((v * (fMax - fMin)) / (fMax + fMin)).toFixed(1);
+  const typed = formatNumber(v, 3);
+  let a = showHz(fMax);
+  let b = showHz(fMin);
+  for (let more = 1; more <= 3 && ((read(typed) * (read(a) - read(b))) / (read(a) + read(b))).toFixed(1) !== speed; more++) {
+    a = showHz(fMax, more);
+    b = showHz(fMin, more);
+  }
+  return { v: typed, fMax: a, fMin: b };
 }
 
 // ---------- for the tests: a spectrum the way an AnalyserNode makes one ----------
