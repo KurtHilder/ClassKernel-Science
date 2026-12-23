@@ -110,7 +110,7 @@ describe("the inverse-square law", () => {
 });
 
 describe("g on the planets", () => {
-  it("the Earth's g from the IEB data sheet's G, M and R is 9,84 m·s⁻²", () => {
+  it("the Earth's g from the IEB data sheet's G and the usual M and R is 9,84 m·s⁻²", () => {
     const earth = planetById("earth");
     // (6,7 × 10⁻¹¹)(5,98 × 10²⁴)/(6,38 × 10⁶)²
     expect(G).toBe(6.7e-11);

@@ -55,8 +55,8 @@ describe("the substances", () => {
 
   it("have a molar mass from the data sheet", () => {
     expect(molarMass(SUBSTANCES.find((s) => s.id === "ethanol")!.formula)).toBe(46);
-    expect(molarMass(SUBSTANCES.find((s) => s.id === "caco3")!.formula)).toBe(100.1);
-    expect(molarMass(SUBSTANCES.find((s) => s.id === "h2so4")!.formula)).toBe(98.1);
+    expect(molarMass(SUBSTANCES.find((s) => s.id === "caco3")!.formula)).toBe(100);
+    expect(molarMass(SUBSTANCES.find((s) => s.id === "h2so4")!.formula)).toBe(98);
   });
 
   it("cover the series the syllabus asks for", () => {

@@ -70,6 +70,7 @@ describe("the data sheet", () => {
     for (const [symbol, value] of Object.entries(sheet)) expect(here[symbol], symbol).toBe(value);
     // The Earth's mass and radius and R aren't on the IEB's sheets; Kw stands among its formulae.
     expect(Object.keys(here).filter((s) => !(s in sheet)).sort()).toEqual(["Kw", "M", "R", "Rₑ"]);
+    expect(CONSTANTS.filter((c) => c.offSheet).map((c) => c.symbol)).toEqual(["M", "Rₑ", "R"]);
   });
 
   it("has the constants and formulae a paper needs", () => {

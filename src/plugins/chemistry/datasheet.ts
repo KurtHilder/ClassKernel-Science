@@ -2,13 +2,16 @@
 // the standard reduction potentials (Table 4A), so they can be searched and
 // clicked on the board. The constants and the E° are the IEB's (data sheets of
 // November 2025); a value here that differs from your copy is a one-line fix.
-// The mass and radius of the Earth, R and six of the couples aren't on them.
+// The mass and radius of the Earth and R aren't on them, and say so (`offSheet`);
+// nor are six of the couples.
 
 export interface Constant {
   name: string;
   symbol: string;
   value: string;
   unit: string;
+  /** Not on the IEB's data sheets. */
+  offSheet?: boolean;
 }
 
 export const CONSTANTS: Constant[] = [
@@ -19,10 +22,10 @@ export const CONSTANTS: Constant[] = [
   { name: "Coulomb's constant", symbol: "k", value: "9,0 × 10⁹", unit: "N·m²·C⁻²" },
   { name: "Magnitude of charge on electron", symbol: "e", value: "1,6 × 10⁻¹⁹", unit: "C" },
   { name: "Electron mass", symbol: "mₑ", value: "9,1 × 10⁻³¹", unit: "kg" },
-  { name: "Mass of the Earth", symbol: "M", value: "5,98 × 10²⁴", unit: "kg" },
-  { name: "Radius of the Earth", symbol: "Rₑ", value: "6,38 × 10⁶", unit: "m" },
+  { name: "Mass of the Earth", symbol: "M", value: "5,98 × 10²⁴", unit: "kg", offSheet: true },
+  { name: "Radius of the Earth", symbol: "Rₑ", value: "6,38 × 10⁶", unit: "m", offSheet: true },
   { name: "Avogadro's constant", symbol: "Nₐ", value: "6,02 × 10²³", unit: "mol⁻¹" },
-  { name: "Molar gas constant", symbol: "R", value: "8,31", unit: "J·K⁻¹·mol⁻¹" },
+  { name: "Molar gas constant", symbol: "R", value: "8,31", unit: "J·K⁻¹·mol⁻¹", offSheet: true },
   { name: "Standard pressure", symbol: "pᶿ", value: "1,01 × 10⁵", unit: "Pa" },
   { name: "Molar gas volume at STP", symbol: "Vₘ", value: "22,4", unit: "dm³·mol⁻¹" },
   { name: "Standard temperature", symbol: "Tᶿ", value: "273", unit: "K" },

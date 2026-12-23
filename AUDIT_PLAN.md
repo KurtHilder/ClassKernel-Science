@@ -72,7 +72,7 @@ and the offline copy. I read every tool's code as well.
    simulations** on 23 December 2026, with the sheets of November 2025: these five agree, and four *E*° values and two
    relative atomic masses have been put right, with six *E*° in the Periodic Table's data sheet. The constants in
    Question Variants, Fields and the Periodic Table's data sheet are now the IEB's too, such as *G* = 6,7 × 10⁻¹¹
-   N·m²·kg⁻². Still different: how the Periodic Table rounds some relative atomic masses.
+   N·m²·kg⁻², and so are all 68 relative atomic masses that the sheet gives, on the Periodic Table.
 5. Check which ions are marked as in the syllabus: `src/plugins/chemistry/ions.ts:6` asks for this.
 6. Decide how Question Variants' memo should round. It shows rounded values but calculates with the full ones, so a
    memo can read "2,67 × 5 = 13,33". That may be what you want.

@@ -2,10 +2,12 @@
 //
 // SOURCES
 // - Symbol, name, atomic number, relative atomic mass and electronegativity:
-//   the DBE / IEB Physical Sciences data sheet (Table 3, the periodic table),
-//   which gives masses to one decimal (Cl 35,5; Cu 63,5) and Pauling
-//   electronegativities to one decimal. Elements 104–118 are not on the data
-//   sheet; their mass numbers are IUPAC's most stable isotope, in brackets.
+//   the IEB Physical Sciences data sheet of November 2025 (Paper II, Table 3,
+//   the periodic table), which gives most masses as whole numbers and some to
+//   one decimal (Cl 35,5; Cu 63,5), and Pauling electronegativities to one
+//   decimal. It has no mass for the lanthanides, for polonium to radium and for
+//   the actinides, and doesn't list elements 104–118: theirs are IUPAC's, with
+//   the mass number of the most stable isotope in brackets.
 // - Ionisation energies (kJ·mol⁻¹): NIST Atomic Spectra Database, rounded to
 //   the nearest kJ·mol⁻¹ as the CRC Handbook tabulates them.
 // - Melting and boiling points (°C) and densities: CRC Handbook of Chemistry
@@ -110,52 +112,52 @@ const ROWS: Row[] = [
   [7, "N", "Nitrogen", 14, 15, 2, "nonmetal", 3.0, "gas"],
   [8, "O", "Oxygen", 16, 16, 2, "nonmetal", 3.5, "gas"],
   [9, "F", "Fluorine", 19, 17, 2, "halogen", 4.0, "gas"],
-  [10, "Ne", "Neon", 20.2, 18, 2, "noble", undefined, "gas"],
+  [10, "Ne", "Neon", 20, 18, 2, "noble", undefined, "gas"],
   [11, "Na", "Sodium", 23, 1, 3, "alkali", 0.9, "solid"],
   [12, "Mg", "Magnesium", 24.3, 2, 3, "alkaline", 1.2, "solid"],
   [13, "Al", "Aluminium", 27, 13, 3, "post-transition", 1.5, "solid"],
-  [14, "Si", "Silicon", 28.1, 14, 3, "metalloid", 1.8, "solid"],
+  [14, "Si", "Silicon", 28, 14, 3, "metalloid", 1.8, "solid"],
   [15, "P", "Phosphorus", 31, 15, 3, "nonmetal", 2.1, "solid"],
-  [16, "S", "Sulfur", 32.1, 16, 3, "nonmetal", 2.5, "solid"],
+  [16, "S", "Sulfur", 32, 16, 3, "nonmetal", 2.5, "solid"],
   [17, "Cl", "Chlorine", 35.5, 17, 3, "halogen", 3.0, "gas"],
-  [18, "Ar", "Argon", 39.9, 18, 3, "noble", undefined, "gas"],
-  [19, "K", "Potassium", 39.1, 1, 4, "alkali", 0.8, "solid"],
-  [20, "Ca", "Calcium", 40.1, 2, 4, "alkaline", 1.0, "solid"],
+  [18, "Ar", "Argon", 40, 18, 3, "noble", undefined, "gas"],
+  [19, "K", "Potassium", 39, 1, 4, "alkali", 0.8, "solid"],
+  [20, "Ca", "Calcium", 40, 2, 4, "alkaline", 1.0, "solid"],
   [21, "Sc", "Scandium", 45, 3, 4, "transition", 1.3, "solid"],
-  [22, "Ti", "Titanium", 47.9, 4, 4, "transition", 1.5, "solid"],
-  [23, "V", "Vanadium", 50.9, 5, 4, "transition", 1.6, "solid"],
+  [22, "Ti", "Titanium", 48, 4, 4, "transition", 1.5, "solid"],
+  [23, "V", "Vanadium", 51, 5, 4, "transition", 1.6, "solid"],
   [24, "Cr", "Chromium", 52, 6, 4, "transition", 1.6, "solid"],
-  [25, "Mn", "Manganese", 54.9, 7, 4, "transition", 1.5, "solid"],
-  [26, "Fe", "Iron", 55.8, 8, 4, "transition", 1.8, "solid"],
-  [27, "Co", "Cobalt", 58.9, 9, 4, "transition", 1.8, "solid"],
-  [28, "Ni", "Nickel", 58.7, 10, 4, "transition", 1.8, "solid"],
+  [25, "Mn", "Manganese", 55, 7, 4, "transition", 1.5, "solid"],
+  [26, "Fe", "Iron", 56, 8, 4, "transition", 1.8, "solid"],
+  [27, "Co", "Cobalt", 59, 9, 4, "transition", 1.8, "solid"],
+  [28, "Ni", "Nickel", 59, 10, 4, "transition", 1.8, "solid"],
   [29, "Cu", "Copper", 63.5, 11, 4, "transition", 1.9, "solid"],
   [30, "Zn", "Zinc", 65.4, 12, 4, "transition", 1.6, "solid"],
-  [31, "Ga", "Gallium", 69.7, 13, 4, "post-transition", 1.6, "solid"],
+  [31, "Ga", "Gallium", 70, 13, 4, "post-transition", 1.6, "solid"],
   [32, "Ge", "Germanium", 72.6, 14, 4, "metalloid", 1.8, "solid"],
-  [33, "As", "Arsenic", 74.9, 15, 4, "metalloid", 2.0, "solid"],
+  [33, "As", "Arsenic", 75, 15, 4, "metalloid", 2.0, "solid"],
   [34, "Se", "Selenium", 79, 16, 4, "nonmetal", 2.4, "solid"],
-  [35, "Br", "Bromine", 79.9, 17, 4, "halogen", 2.8, "liquid"],
-  [36, "Kr", "Krypton", 83.8, 18, 4, "noble", undefined, "gas"],
+  [35, "Br", "Bromine", 80, 17, 4, "halogen", 2.8, "liquid"],
+  [36, "Kr", "Krypton", 84, 18, 4, "noble", undefined, "gas"],
   [37, "Rb", "Rubidium", 85.5, 1, 5, "alkali", 0.8, "solid"],
-  [38, "Sr", "Strontium", 87.6, 2, 5, "alkaline", 1.0, "solid"],
-  [39, "Y", "Yttrium", 88.9, 3, 5, "transition", 1.2, "solid"],
-  [40, "Zr", "Zirconium", 91.2, 4, 5, "transition", 1.4, "solid"],
-  [41, "Nb", "Niobium", 92.9, 5, 5, "transition", 1.6, "solid"],
+  [38, "Sr", "Strontium", 88, 2, 5, "alkaline", 1.0, "solid"],
+  [39, "Y", "Yttrium", 89, 3, 5, "transition", 1.2, "solid"],
+  [40, "Zr", "Zirconium", 91, 4, 5, "transition", 1.4, "solid"],
+  [41, "Nb", "Niobium", 93, 5, 5, "transition", 1.6, "solid"],
   [42, "Mo", "Molybdenum", 96, 6, 5, "transition", 1.8, "solid"],
-  [43, "Tc", "Technetium", 98, 7, 5, "transition", 1.9, "solid"],
-  [44, "Ru", "Ruthenium", 101.1, 8, 5, "transition", 2.2, "solid"],
-  [45, "Rh", "Rhodium", 102.9, 9, 5, "transition", 2.2, "solid"],
-  [46, "Pd", "Palladium", 106.4, 10, 5, "transition", 2.2, "solid"],
-  [47, "Ag", "Silver", 107.9, 11, 5, "transition", 1.9, "solid"],
-  [48, "Cd", "Cadmium", 112.4, 12, 5, "transition", 1.7, "solid"],
-  [49, "In", "Indium", 114.8, 13, 5, "post-transition", 1.7, "solid"],
-  [50, "Sn", "Tin", 118.7, 14, 5, "post-transition", 1.8, "solid"],
-  [51, "Sb", "Antimony", 121.8, 15, 5, "metalloid", 1.9, "solid"],
-  [52, "Te", "Tellurium", 127.6, 16, 5, "metalloid", 2.1, "solid"],
-  [53, "I", "Iodine", 126.9, 17, 5, "halogen", 2.5, "solid"],
-  [54, "Xe", "Xenon", 131.3, 18, 5, "noble", undefined, "gas"],
-  [55, "Cs", "Caesium", 132.9, 1, 6, "alkali", 0.7, "solid"],
+  [43, "Tc", "Technetium", 99, 7, 5, "transition", 1.9, "solid"],
+  [44, "Ru", "Ruthenium", 101, 8, 5, "transition", 2.2, "solid"],
+  [45, "Rh", "Rhodium", 103, 9, 5, "transition", 2.2, "solid"],
+  [46, "Pd", "Palladium", 106, 10, 5, "transition", 2.2, "solid"],
+  [47, "Ag", "Silver", 108, 11, 5, "transition", 1.9, "solid"],
+  [48, "Cd", "Cadmium", 112, 12, 5, "transition", 1.7, "solid"],
+  [49, "In", "Indium", 115, 13, 5, "post-transition", 1.7, "solid"],
+  [50, "Sn", "Tin", 119, 14, 5, "post-transition", 1.8, "solid"],
+  [51, "Sb", "Antimony", 121, 15, 5, "metalloid", 1.9, "solid"],
+  [52, "Te", "Tellurium", 128, 16, 5, "metalloid", 2.1, "solid"],
+  [53, "I", "Iodine", 127, 17, 5, "halogen", 2.5, "solid"],
+  [54, "Xe", "Xenon", 131, 18, 5, "noble", undefined, "gas"],
+  [55, "Cs", "Caesium", 133, 1, 6, "alkali", 0.7, "solid"],
   [56, "Ba", "Barium", 137.3, 2, 6, "alkaline", 0.9, "solid"],
   [57, "La", "Lanthanum", 138.9, null, 6, "lanthanide", 1.1, "solid"],
   [58, "Ce", "Cerium", 140.1, null, 6, "lanthanide", 1.1, "solid"],
@@ -173,16 +175,16 @@ const ROWS: Row[] = [
   [70, "Yb", "Ytterbium", 173, null, 6, "lanthanide", 1.1, "solid"],
   [71, "Lu", "Lutetium", 175, null, 6, "lanthanide", 1.3, "solid"],
   [72, "Hf", "Hafnium", 178.5, 4, 6, "transition", 1.3, "solid"],
-  [73, "Ta", "Tantalum", 180.9, 5, 6, "transition", 1.5, "solid"],
-  [74, "W", "Tungsten", 183.8, 6, 6, "transition", 1.7, "solid"],
-  [75, "Re", "Rhenium", 186.2, 7, 6, "transition", 1.9, "solid"],
-  [76, "Os", "Osmium", 190.2, 8, 6, "transition", 2.2, "solid"],
-  [77, "Ir", "Iridium", 192.2, 9, 6, "transition", 2.2, "solid"],
-  [78, "Pt", "Platinum", 195.1, 10, 6, "transition", 2.2, "solid"],
+  [73, "Ta", "Tantalum", 181, 5, 6, "transition", 1.5, "solid"],
+  [74, "W", "Tungsten", 184, 6, 6, "transition", 1.7, "solid"],
+  [75, "Re", "Rhenium", 186, 7, 6, "transition", 1.9, "solid"],
+  [76, "Os", "Osmium", 190, 8, 6, "transition", 2.2, "solid"],
+  [77, "Ir", "Iridium", 192, 9, 6, "transition", 2.2, "solid"],
+  [78, "Pt", "Platinum", 195, 10, 6, "transition", 2.2, "solid"],
   [79, "Au", "Gold", 197, 11, 6, "transition", 2.4, "solid"],
   [80, "Hg", "Mercury", 200.6, 12, 6, "transition", 1.9, "liquid"],
   [81, "Tl", "Thallium", 204.4, 13, 6, "post-transition", 1.8, "solid"],
-  [82, "Pb", "Lead", 207.2, 14, 6, "post-transition", 1.8, "solid"],
+  [82, "Pb", "Lead", 207, 14, 6, "post-transition", 1.8, "solid"],
   [83, "Bi", "Bismuth", 209, 15, 6, "post-transition", 1.9, "solid"],
   [84, "Po", "Polonium", 209, 16, 6, "post-transition", 2.0, "solid"],
   [85, "At", "Astatine", 210, 17, 6, "halogen", 2.2, "solid"],
@@ -224,13 +226,13 @@ const ROWS: Row[] = [
 export const DIATOMIC = new Set(["H", "N", "O", "F", "Cl", "Br", "I"]);
 /** Ferromagnetic at room temperature. */
 export const FERROMAGNETIC = new Set(["Fe", "Co", "Ni", "Gd"]);
-/** No stable isotope; the data sheet brackets the mass number of the longest-lived one. */
+/** No stable isotope. */
 export const RADIOACTIVE = new Set([
   "Tc", "Pm", "Po", "At", "Rn", "Fr", "Ra", "Ac", "Th", "Pa", "U", "Np", "Pu", "Am", "Cm", "Bk", "Cf", "Es", "Fm", "Md", "No", "Lr",
   "Rf", "Db", "Sg", "Bh", "Hs", "Mt", "Ds", "Rg", "Cn", "Nh", "Fl", "Mc", "Lv", "Ts", "Og",
 ]);
-/** Th, Pa and U have a standard atomic weight; the other radioactive elements get a bracketed mass number. */
-const MASS_IN_BRACKETS = new Set([...RADIOACTIVE].filter((s) => !["Th", "Pa", "U"].includes(s)));
+/** Th, Pa and U have a standard atomic weight, and the data sheet gives Tc a plain 99; the other radioactive elements get a bracketed mass number. */
+const MASS_IN_BRACKETS = new Set([...RADIOACTIVE].filter((s) => !["Tc", "Th", "Pa", "U"].includes(s)));
 
 export function massInBrackets(e: Element): boolean {
   return MASS_IN_BRACKETS.has(e.symbol);

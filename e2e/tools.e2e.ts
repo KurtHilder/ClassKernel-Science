@@ -2049,7 +2049,7 @@ test("chemistry reference: substances show their bonds, enthalpies and polarity"
   await expect(page.locator(".mol text", { hasText: "δ−" })).toHaveCount(0);
   // An ionic salt: ions drawn, the lattice row.
   await page.getByRole("option", { name: "CuSO₄ Copper(II) sulfate", exact: true }).click();
-  await expect(detail).toContainText("159,6 g·mol⁻¹");
+  await expect(detail).toContainText("159,5 g·mol⁻¹");
   await expect(page.locator(".sub-bonds")).toContainText("Ionic bond (lattice)");
   await expect(page.locator(".sub-ion-bracket")).toHaveCount(1);
   // Organic: ethanoic acid's bonds and the total.
@@ -2103,6 +2103,7 @@ test("chemistry reference: quiz, data sheet and equations", async ({ page }) => 
   await page.getByRole("button", { name: "Constants" }).click();
   for (const [symbol, value] of [["G", "6,7 × 10⁻¹¹"], ["h", "6,6 × 10⁻³⁴"], ["e", "1,6 × 10⁻¹⁹"], ["mₑ", "9,1 × 10⁻³¹"], ["pᶿ", "1,01 × 10⁵"]])
     await expect(page.locator(".ds-constants tr", { has: page.getByRole("cell", { name: symbol, exact: true }) }).locator(".ds-num")).toHaveText(value);
+  await expect(page.locator(".ds-constants tr", { hasText: "not on the IEB data sheet" })).toHaveCount(3);
   // Equations: the propane example, then a typed one, then question mode.
   await page.locator("main .md-tab", { hasText: "Equations" }).click();
   await expect(page.locator(".eq-balanced")).toHaveText("C₃H₈ + 5O₂ → 3CO₂ + 4H₂O");

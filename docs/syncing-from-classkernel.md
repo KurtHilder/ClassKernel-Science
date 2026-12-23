@@ -222,7 +222,9 @@ such as `Refraction.test.ts` and `WaveMachine.test.ts`, which read the page. The
 as *G* = 6,7 × 10⁻¹¹, in `fields/fields.ts`, `fields/memo.ts`, `question-variants/expr.ts` (where `written` is how the
 memo writes them) and `chemistry/datasheet.ts`; and on the Earth's surface Fields takes the sheet's *g* = 9,8 (`gFor`),
 not GM/R². Their tests are in `fields.test.ts`, `memo.test.ts`, `expr.test.ts`, `variants.test.ts` and
-`datasheet.test.ts`. If a sync touches those lines, keep them, and run those tests.
+`datasheet.test.ts`. So are the relative atomic masses in `chemistry/elements.ts` (Fe 56, S 32, a plain 99 for Tc), which
+`elements.test.ts` holds to the sheet, one by one. The Earth's mass and radius and *R* aren't on it: `offSheet` in
+`chemistry/datasheet.ts` and the notes in `fields/` say so. If a sync touches those lines, keep them, and run those tests.
 
 In a box narrower than 560 pixels, seven graphs take the compact shape they have in teacher mode, with bigger lettering:
 `isNarrow` in `src/plugins/shared/canvas.ts`, and `small` in the `draw` of `EnergyTrack.tsx`, `MotorView.tsx`,

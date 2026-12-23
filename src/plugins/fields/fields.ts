@@ -79,7 +79,7 @@ export interface Planet {
   colour: string;
 }
 
-/** Earth from the data sheet; the rest from NASA's planetary fact sheet. */
+/** The Earth's are the usual values (they aren't on the IEB's data sheet); the rest from NASA's planetary fact sheet. */
 export const PLANETS: Planet[] = [
   { id: "mercury", name: "Mercury", mass: 0.33e24, radius: 2.44e6, colour: "#9e9e9e" },
   { id: "venus", name: "Venus", mass: 4.87e24, radius: 6.05e6, colour: "#e0b060" },
@@ -104,7 +104,7 @@ export function gAt(planet: Planet, r: number): number {
   return (G * planet.mass) / (r * r);
 }
 
-/** g on the Earth's surface, as the data sheet gives it. Its rounded G, M and R give 9,84. */
+/** g on the Earth's surface, as the data sheet gives it. Its rounded G, with M and R, gives 9,84. */
 export const G_EARTH = 9.8;
 
 /** Whether g at this height is the data sheet's own value: on the Earth's surface. */
