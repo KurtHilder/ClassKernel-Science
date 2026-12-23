@@ -600,8 +600,9 @@ These need no work. They're listed so that nobody has to check them again.
     picture and into the page on narrow screens. AC Generator, both cells and parts of Inclined Plane set their own
     lettering, so each needs its own change.
   - **Done, step 3 for the locked chemistry tools:** so far Chemical Equilibrium (typical label 10,5 pixels high in
-    place of 9,1, and the smallest 9,1 in place of 3,7) and Particle Model (10,5 to 11,2 in place of 8,1, and the
-    smallest 9,9 in place of 7). They have their own pictures for a phone, as the six open tools do.
+    place of 9,1, and the smallest 9,1 in place of 3,7), Particle Model (10,5 to 11,2 in place of 8,1, and the smallest
+    9,9 in place of 7) and Molecular Shape (11,2 in place of 7,1, and the smallest 10,3 in place of 4,4). They have
+    their own pictures for a phone, as the six open tools do.
   - **Check it:** On a real phone, two fingers zoom every picture and dragging still works. In a browser test at
     390 × 844, the typical label is at least 9 pixels high.
   - **Done, steps 1 and 2:** One finger scrolls the page from all 17 pictures, and two zoom in, in teacher mode on a

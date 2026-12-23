@@ -9,3 +9,10 @@
 .ms-ask li { margin-bottom: 8px; }
 .ms-ask details { margin-top: 2px; color: var(--text-dim); }
 .ms-ask summary { cursor: pointer; font-size: 12px; }
+/* On a phone the picture is taller than the screen: a finger on the model still turns it (useTouchDrag stops the page then),
+   anywhere else it scrolls the page; and in teacher mode the picture has the whole height it needs. */
+@media (max-width: 600px) {
+  .ms-model { touch-action: manipulation; }
+  .tm-side .tm-stage:has(.ms-model) { height: auto; min-height: auto; }
+  .tm-side .tm-stage:has(.ms-model) > .tm-picture-box { flex: none; aspect-ratio: 490 / 874; }
+}

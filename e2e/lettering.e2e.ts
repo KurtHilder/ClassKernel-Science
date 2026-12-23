@@ -14,6 +14,7 @@ const TOOLS: Array<[name: string, go: string, teacherMode: boolean, tabs?: strin
   ["Collision Theory", "Run", true],
   ["Chemical Equilibrium", "Run", true],
   ["Particle Model", "Try to squash them", true, ["Heating and cooling", "Diffusion", "Gas pressure"]],
+  ["Molecular Shape", "Stop turning", true, ["Build one"]], // its model turns as it opens
   ["Kinematic Graphs", "+ Stage", false],
   ["pH Curves", "+5,00", true],
 ];

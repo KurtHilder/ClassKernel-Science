@@ -179,6 +179,15 @@ test.describe("fingers on the pictures", () => {
     });
   }
 
+  test("Molecular Shape: a finger under the model scrolls the page", async ({ page }) => {
+    const hand = await fingers(page);
+    await openTool(page, "Molecular Shape");
+    const spot = await onPicture(page, ".ms-model");
+    const before = await scrolled(page);
+    await hand.drag(spot(0.5, 0.9), spot(0.5, 0.75));
+    await expect.poll(() => scrolled(page)).toBeGreaterThan(before + 20);
+  });
+
   test("a finger drags what can be dragged, and the page stays where it is", async ({ page }) => {
     const hand = await fingers(page);
     /** From one place on the picture to another: what a tool shows about it changes, and the page doesn't scroll. */
@@ -250,7 +259,9 @@ test.describe("fingers on the pictures", () => {
         const box = await graph.boundingBox();
         return box ? box.height / box.width : 0;
       };
-      await expect.poll(shape, name).toBeCloseTo(330 / 420, 1); // on a laptop, 0,34 to 0,46
+      // 330 : 420, or taller for a graph laid out for a phone; on a laptop, 0,34 to 0,46.
+      await expect.poll(shape, name).toBeGreaterThan(0.75);
+      expect(await shape(), name).toBeLessThan(1);
     }
   });
 
