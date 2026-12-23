@@ -402,3 +402,37 @@ describe("delivering a current (GC-02 activity 5)", () => {
     expect(points).toMatch(/V = ε − Ir/);
   });
 });
+
+describe("hydrogen as the reference (IEB)", () => {
+  const against = (id: string, more: Partial<CellState> = {}): CellState => ({ ...DEFAULT_STATE, left: sideFor("h"), right: sideFor(id), reference: true, ...more });
+
+  it("reads each half-cell's own E°, sign and all, whichever side hydrogen stands on", () => {
+    for (const c of HALF_CELLS.filter((c) => c.id !== "h"))
+      for (const state of [against(c.id), against(c.id, { left: sideFor(c.id), right: sideFor("h") })]) {
+        const a = analyse(state);
+        expect(a.anode.id).toBe("h");
+        expect(a.reading).toBeCloseTo(c.E0, 9);
+        expect(a.measuredOnly).toBe(c.E0 < 0);
+      }
+    expect(cellNotation(analyse(against("zn")), against("zn"), false)).toBe("Pt(s) | H₂(g) | H⁺(aq) || Zn²⁺(aq) | Zn(s)");
+  });
+
+  it("only measures when the reading is negative: nothing runs, with or without the resistor, and the points say why", () => {
+    for (const load of [false, true]) {
+      const state = against("zn", { load });
+      const a = analyse(state);
+      expect([a.running, a.flat, a.flow, a.current, a.polarityReversed]).toEqual([false, false, 0, 0, false]);
+      expect(a.reading).toBeCloseTo(-0.76, 9);
+      expect(advance(state, a, 10)).toBe(state);
+      expect(talkingPoints(a, state).join(" ")).toContain("Zn is a stronger reducing agent than H₂");
+    }
+    expect(analyse(against("zn", { saltBridge: false })).reading).toBe(0);
+  });
+
+  it("changes nothing where hydrogen is the anode anyway, without hydrogen, with two of them, or switched off", () => {
+    for (const state of [against("cu"), against("cu", { left: sideFor("zn") }), against("h"), against("zn", { reference: false })]) {
+      const [on, off] = [analyse(state), analyse({ ...state, reference: false })];
+      expect({ ...on, reference: false }).toEqual(off);
+    }
+  });
+});
