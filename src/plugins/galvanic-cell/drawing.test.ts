@@ -36,12 +36,12 @@ function expected(state: CellState, showAnswers: boolean): string[] {
     const el = ELECTROLYTES.find((e) => e.id === state.electrolyte)!;
     list.push(`Salt bridge (${el.formula})`);
     const right = a.anodeSide === "left";
-    if (showAnswers) list.push(right ? `${el.cation} →` : `← ${el.cation}`, right ? `← ${el.anion}` : `${el.anion} →`);
+    if (showAnswers && a.running) list.push(right ? `${el.cation} →` : `← ${el.cation}`, right ? `← ${el.anion}` : `${el.anion} →`);
     if (a.flat) list.push("Flat: the reaction is at equilibrium");
     else if (a.polarityReversed && showAnswers) list.push("Polarity reversed by the concentrations");
   }
   if (state.load) list.push(showAnswers && state.saltBridge ? `${formatNumber(state.loadOhms, 2)} Ω load: I = ${formatNumber(a.current * 1000, 2)} mA` : `${formatNumber(state.loadOhms, 2)} Ω load connected`);
-  if (showAnswers) list.push("e⁻");
+  if (showAnswers && a.running) list.push("e⁻");
   return list.sort();
 }
 
@@ -228,6 +228,27 @@ describe("on a phone", () => {
         expect(y1 - e.top).toBeGreaterThan(0);
         expect(y1 - e.top).toBeLessThan(20);
       });
+    }
+  });
+});
+
+describe("without a current", () => {
+  const FLAT: CellState = { ...DEFAULT_STATE, left: sideFor("cu"), right: sideFor("cu") };
+  it("draws no electrons and no arrows: no salt bridge, a flat cell, or hydrogen as the reference", () => {
+    const zincHydrogen = { ...DEFAULT_STATE, right: sideFor("h") };
+    for (const [state, flows] of [
+      [DEFAULT_STATE, true],
+      [{ ...DEFAULT_STATE, saltBridge: false }, false],
+      [FLAT, false],
+      [zincHydrogen, true],
+      [{ ...zincHydrogen, reference: true }, false],
+    ] as Array<[CellState, boolean]>) {
+      const scene = buildScene(state, analyse(state), { showAnswers: true, discharged: 0 });
+      for (const small of [false, true]) {
+        const words = written((ctx) => new CellAnimator().draw(ctx, scene, small)).map((l) => l.words);
+        expect(words.some((w) => /[→←]/.test(w))).toBe(flows);
+        expect(words.some((w) => w.startsWith("e"))).toBe(flows);
+      }
     }
   });
 });

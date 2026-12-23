@@ -273,9 +273,9 @@ function syringe(ctx: CanvasRenderingContext2D, sim: EqSim, look: Look) {
     const x = x0 + ((x1 - x0) * i) / 8;
     line(ctx, x, y0, x, y0 + (i % 2 ? 8 : 14));
   }
-  // On a phone the volumes are written above the barrel, clear of the particles.
-  const [markY, markSize] = look.small ? [y0 - 14, 15] : [y0 + 26, 12];
-  const markInk = look.screen ? (look.small ? "#546e7a" : "#78909c") : INK;
+  // The volumes are written above the barrel, clear of the particles.
+  const [markY, markSize] = look.small ? [y0 - 14, 15] : [y0 - 11, 12];
+  const markInk = look.screen ? "#546e7a" : INK;
   text(ctx, "½V₀", x0 + (x1 - x0) / 4, markY, "center", markSize, markInk);
   text(ctx, "V₀", x0 + (x1 - x0) / 2, markY, "center", markSize, markInk);
   text(ctx, "2V₀", x1 - 4, markY, "right", markSize, markInk);
@@ -542,18 +542,15 @@ function endLabels(ctx: CanvasRenderingContext2D, f: Frame, labels: Array<{ text
   for (const l of sorted) richText(ctx, l.text, f.right + 20, l.y, "left", 14, l.colour, "700");
 }
 
-/**
- * On a phone, where each change's number goes: beside the one before if their lines are close, never over the
- * numbers on the axis, and on a second row when the first is full.
- */
-export function smallPlaces(f: Frame, sim: EqSim): Array<[number, number]> {
+/** Where each change's number goes: beside the one before if their lines are close, never over the numbers on the axis, and on a second row when the first is full. */
+export function numberPlaces(f: Frame, wanted: number[], top: number): Array<[number, number]> {
   const last: number[] = [];
-  return sim.changes.map((c) => {
-    const want = Math.max(f.X(c.t), f.left + 11);
+  return wanted.map((x) => {
+    const want = Math.max(x, f.left + 11);
     let row = 0;
     while (Math.max(want, (last[row] ?? -Infinity) + 20) > f.right + 8) row++;
     last[row] = Math.max(want, (last[row] ?? -Infinity) + 20);
-    return [last[row], f.top + 12 + 20 * row];
+    return [last[row], top + 20 * row];
   });
 }
 
@@ -566,12 +563,12 @@ function markers(ctx: CanvasRenderingContext2D, f: Frame, sim: EqSim, look: Grap
     if (last && f.X(c.t) - f.X(sim.changes[last[0]].t) < 20) last.push(i);
     else groups.push([i]);
   });
-  const place = new Map<number, number>();
-  for (const g of groups) g.forEach((i, j) => place.set(i, f.X(sim.changes[g[0]].t) + (j - (g.length - 1) / 2) * 20));
-  const small = look.small ? smallPlaces(f, sim) : null;
+  const beside: number[] = [];
+  for (const g of groups) g.forEach((i, j) => (beside[i] = f.X(sim.changes[g[0]].t) + (j - (g.length - 1) / 2) * 20));
+  const at = look.small ? numberPlaces(f, sim.changes.map((c) => f.X(c.t)), f.top + 12) : numberPlaces(f, beside, f.top + 14);
   sim.changes.forEach((c, i) => {
     const x = f.X(c.t);
-    const [cx, cy] = small ? small[i] : [place.get(i) ?? x, f.top + 8];
+    const [cx, cy] = at[i];
     ctx.strokeStyle = look.screen ? "#78909c" : "#777";
     ctx.lineWidth = 1.3;
     if (draw !== "numbers") {
@@ -586,7 +583,7 @@ function markers(ctx: CanvasRenderingContext2D, f: Frame, sim: EqSim, look: Grap
     ctx.fill();
     ctx.lineWidth = 1.4;
     ctx.stroke();
-    text(ctx, `${i + 1}`, cx, cy, "center", small ? 13 : 12, look.screen ? "#37474f" : INK, "700");
+    text(ctx, `${i + 1}`, cx, cy, "center", look.small ? 13 : 12, look.screen ? "#37474f" : INK, "700");
   });
 }
 

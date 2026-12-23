@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { frame } from "../shared/graph";
-import { cutOff, onEachOther, written } from "../shared/writing.fixture";
-import { NARROW_GRAPHS, SMALL_SCENE_H, SMALL_SCENE_W, drawGraphs, drawScene, inside, phoneRoomOf, roomOf, smallPlaces } from "./drawing";
+import { Label, cutOff, onEachOther, written } from "../shared/writing.fixture";
+import { NARROW_GRAPHS, SMALL_SCENE_H, SMALL_SCENE_W, drawGraphs, drawScene, inside, numberPlaces, phoneRoomOf, roomOf } from "./drawing";
 import { Change, EqSim, EqState, REACTIONS, REACTION_IDS, ReactionId, applyChange, canApply, createSim, stepSim } from "./equilibrium";
 import { createBox, stepBox } from "./particles";
 
@@ -181,7 +181,8 @@ describe("on a phone", () => {
     const sim = createSim("n2o4");
     for (let i = 0; i < 30; i++) applyChange(sim, { kind: i % 2 ? "cool" : "heat" });
     const [left, right, top, bottom] = NARROW_GRAPHS.conc;
-    const places = smallPlaces(frame(left, right, top, bottom, { min: 0, max: 20, step: 5 }, { min: 0, max: 1, step: 1 }), sim);
+    const f = frame(left, right, top, bottom, { min: 0, max: 20, step: 5 }, { min: 0, max: 1, step: 1 });
+    const places = numberPlaces(f, sim.changes.map((c) => f.X(c.t)), f.top + 12);
     expect(places).toHaveLength(30);
     for (const [i, [x, y]] of places.entries()) {
       // A ring is 9 units round: clear of the numbers on the axis, and of the other rings.
@@ -191,5 +192,32 @@ describe("on a phone", () => {
     }
     const labels = graphs(sim);
     expect({ cut: cutOff(labels, NARROW_GRAPHS.w, NARROW_GRAPHS.h), over: onEachOther(labels) }).toEqual({ cut: [], over: [] });
+  });
+});
+
+describe("on a laptop", () => {
+  it("numbers the changes clear of the axis's number and name, also when they are all made at the start", () => {
+    for (const id of REACTION_IDS)
+      for (const times of [1, 3, 6]) {
+        const sim = createSim(id);
+        for (let i = 0; i < times; i++) applyChange(sim, { kind: i % 2 ? "cool" : "heat" });
+        const labels = written((ctx) => drawGraphs(ctx, sim, { screen: true, values: true, question: false }));
+        const rings = labels.filter((l) => l.size === 12 && /^[1-6]$/.test(l.words)).map((l): Label => {
+          const [x, y] = [(l.corners[0][0] + l.corners[2][0]) / 2, (l.corners[0][1] + l.corners[2][1]) / 2];
+          return { ...l, words: `ring ${l.words}`, corners: [[x - 9, y - 9], [x + 9, y - 9], [x + 9, y + 9], [x - 9, y + 9]] };
+        });
+        expect(rings).toHaveLength(2 * times);
+        const others = labels.filter((l) => !(l.size === 12 && /^[1-6]$/.test(l.words)));
+        expect({ id, times, over: onEachOther([...rings, ...others]).filter((pair) => pair.includes("ring")) }).toEqual({ id, times, over: [] });
+      }
+  });
+
+  it("writes the syringe's volumes above the barrel, where no particle comes", () => {
+    const sim = createSim("n2o4");
+    const labels = written((ctx) => drawScene(ctx, sim, createBox(sim), { screen: true }));
+    const marks = labels.filter((l) => /V₀$/.test(l.words));
+    expect(marks.map((l) => l.words)).toEqual(["½V₀", "V₀", "2V₀"]);
+    for (const l of marks) expect(l.corners[2][1]).toBeLessThan(inside(sim).y0);
+    expect(onEachOther(labels)).toEqual([]);
   });
 });

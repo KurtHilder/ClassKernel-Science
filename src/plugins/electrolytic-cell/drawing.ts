@@ -252,7 +252,15 @@ export function buildScene(
   const made: string[] = [];
   if (options.showAnswers && progress.charge > 0) {
     made.push(`Q = ${three(progress.charge)} C`);
-    for (const p of products) {
+    // The same gas from two half-reactions (H₂ from H⁺ and from water) gets one line.
+    const listed = products.reduce<typeof products>((list, p) => {
+      const same = list.findIndex((q) => q.role === p.role && q.formula === p.formula && q.dissolved === p.dissolved);
+      if (same < 0) return [...list, p];
+      const q = list[same];
+      const volume = q.volume === null || p.volume === null ? null : q.volume + p.volume;
+      return list.map((x, i) => (i === same ? { ...q, moles: q.moles + p.moles, grams: q.grams + p.grams, volume } : x));
+    }, []);
+    for (const p of listed) {
       if (p.dissolved) made.push(`${p.formula} anode: −${three(p.grams)} g`);
       else if (p.volume !== null) made.push(`${p.formula}: ${three(p.volume)} dm³`);
       else if (p.grams > 0) made.push(`${p.formula}: ${three(p.grams)} g`);
