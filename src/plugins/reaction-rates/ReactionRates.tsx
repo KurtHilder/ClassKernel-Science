@@ -9,6 +9,7 @@ import Segmented from "../../components/Segmented";
 import { isNarrow, printCanvas, sizeCanvas } from "../shared/canvas";
 import { NumberField, Sub } from "../shared/SimControls";
 import TeacherMode, { TeacherReadout, TeacherSlider } from "../shared/TeacherMode";
+import { usePhone } from "../shared/usePhone";
 import { GRAPHS_H, GRAPHS_W, SCENE_H, SCENE_W, SMALL_GRAPHS_H, SMALL_GRAPHS_W, SMALL_SCENE_H, SMALL_SCENE_W, drawGraphs, drawScene } from "./drawing";
 import { conditionsLabel, explainChange } from "./explain";
 import { INITIAL_SPAN, Reaction, SOLIDS, Solid, Surface, activationEnergy, initialRate, limiting, metalLeft, recentRate, stepSim } from "./rates";
@@ -40,6 +41,9 @@ export default function ReactionRates() {
   const graphRef = useRef<HTMLCanvasElement | null>(null);
   const classViewRef = useRef(classView);
   classViewRef.current = classView;
+  const phone = usePhone();
+  const phoneRef = useRef(phone);
+  phoneRef.current = phone;
   const dirty = useRef(true);
   dirty.current = true;
 
@@ -82,8 +86,9 @@ export default function ReactionRates() {
   const draw = () => {
     const st = useRates.getState();
     const fit = classViewRef.current;
-    // On a phone: narrower scenes, with bigger writing.
-    const small = isNarrow(sceneRef.current);
+    // On a phone: narrower scenes, with bigger writing. On the page so does a narrow box on a laptop, but in "Show to
+    // class" it is short as well, and there they would come out smaller than the wide ones.
+    const small = phoneRef.current || (!fit && isNarrow(sceneRef.current));
     const scene = sceneRef.current && (small ? sizeCanvas(sceneRef.current, SMALL_SCENE_W, SMALL_SCENE_H, fit) : sizeCanvas(sceneRef.current, SCENE_W, SCENE_H, fit));
     if (scene) drawScene(scene, st.sim, { screen: true, small });
     const graph = graphRef.current && (small ? sizeCanvas(graphRef.current, SMALL_GRAPHS_W, SMALL_GRAPHS_H, fit) : sizeCanvas(graphRef.current, GRAPHS_W, GRAPHS_H, fit));

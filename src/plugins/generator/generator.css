@@ -64,7 +64,7 @@
   .tm-side .gen-tm { height: calc(60vw + 620px); }
 }
 /* A phone held upright: the generator's small scene (drawing.ts) across the screen, then its graphs. */
-@media (max-width: 579px) {
+@media (max-width: 600px) {
   .tm-side .gen-tm { height: calc(180vw + 520px); }
   .tm-side .gen-tm-app { height: calc(100cqw * 880 / 490); }
 }

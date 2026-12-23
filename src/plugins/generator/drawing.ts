@@ -29,6 +29,14 @@ export const END_VIEW = { cx: 812, cy: 262, reach: 96, grab: 156 };
 /** In the small scene the view is this much bigger, and grabbed nearer to the crank: beside it a finger scrolls the page. */
 const SMALL_VIEW = 1.3;
 export const SMALL_END_VIEW = { cx: SMALL_APP_W / 2, cy: 644, grab: 124 * SMALL_VIEW };
+/**
+ * Whether the small scene is drawn: on a phone, and in "Show to class" where the box is narrow and taller than it is
+ * wide, as beside the graphs on a laptop of 1 366 × 768. One view under the other then has the bigger writing. Not on
+ * the page of a small laptop window: its box is kept short (generator.css), and the small scene would run out of it.
+ */
+export function takesSmallScene(phone: boolean, classView: boolean, box: { clientWidth: number; clientHeight: number } | null | undefined): boolean {
+  return phone || (classView && !!box && box.clientWidth < 560 && box.clientHeight > box.clientWidth);
+}
 /** Where the generator stands in the small scene, and how high its terminals are: closer under it than in the big one. */
 const SMALL_AT = { x: -60, y: -26, terminals: 360 };
 

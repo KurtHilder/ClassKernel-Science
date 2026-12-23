@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cutOff, onEachOther, written } from "../shared/writing.fixture";
-import { APP_H, APP_W, Across, END_VIEW, SMALL_APP_H, SMALL_APP_W, SMALL_END_VIEW, SMALL_GRAPH_H, SMALL_GRAPH_W, drawApparatus, drawGraphs } from "./drawing";
+import { APP_H, APP_W, Across, END_VIEW, SMALL_APP_H, SMALL_APP_W, SMALL_END_VIEW, SMALL_GRAPH_H, SMALL_GRAPH_W, drawApparatus, drawGraphs, takesSmallScene } from "./drawing";
 import { DEFAULT_PARAMS, GenParams, driveOmega, outputEmf, peakEmf, sample, startAngle } from "./generator";
 
 const KINDS = ["ac", "dc"] as const;
@@ -56,6 +56,23 @@ describe("on a phone", () => {
     const labels = written((ctx) => drawGraphs(ctx, across, 0, sweep(p, seconds), null, peaks, { screen: true, values: true, markers: true, small: true }, SMALL_GRAPH_H, SMALL_GRAPH_W));
     expect(labels.length).toBeGreaterThan(20);
     expect({ cut: cutOff(labels, SMALL_GRAPH_W, SMALL_GRAPH_H), over: onEachOther(labels) }).toEqual({ cut: [], over: [] });
+  });
+});
+
+describe("which scene is drawn", () => {
+  const box = (clientWidth: number, clientHeight: number) => ({ clientWidth, clientHeight });
+
+  it("on the page: the small one on a phone only, however narrow the box", () => {
+    expect(takesSmallScene(true, false, box(336, 600))).toBe(true);
+    expect(takesSmallScene(false, false, box(336, 600))).toBe(false);
+    expect(takesSmallScene(false, false, box(900, 420))).toBe(false);
+  });
+
+  it("in teacher mode: also in a narrow box that is taller than it is wide", () => {
+    expect(takesSmallScene(true, true, box(370, 664))).toBe(true);
+    // Windows of 1 366 × 768, 911 × 512, 900 × 700 and 1 440 × 900.
+    expect([box(559, 684), box(310, 378), box(508, 249), box(593, 816)].map((b) => takesSmallScene(false, true, b))).toEqual([true, true, false, false]);
+    expect(takesSmallScene(false, true, null)).toBe(false);
   });
 });
 

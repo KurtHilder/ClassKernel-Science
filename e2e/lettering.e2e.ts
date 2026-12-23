@@ -111,3 +111,35 @@ test.describe("on a phone", () => {
     expect(png.readUInt32BE(16)).toBe(1772); // 150 mm at 300 dpi
   });
 });
+
+// A laptop zoomed to 150 %, or a window that isn't full size: narrow, but no phone (src/plugins/shared/usePhone.ts).
+test.describe("in a small window on a laptop", () => {
+  /** The pictures that run out of their boxes, over what comes below them. */
+  const outside = (page: Page, within: string) =>
+    page.locator(`${within} canvas`).evaluateAll((all) =>
+      all.flatMap((picture) => {
+        const [is, box] = [picture, picture.parentElement!].map((e) => e.getBoundingClientRect());
+        const out = is.width > box.width + 1 || is.height > box.height + 1;
+        return out ? [`${Math.round(is.width)} × ${Math.round(is.height)} in ${Math.round(box.width)} × ${Math.round(box.height)}`] : [];
+      }),
+    );
+
+  for (const name of ["Collisions", "AC Generator", "Collision Theory"]) {
+    test(`${name}: the pictures stay in their boxes, and in teacher mode they aren't a phone's`, async ({ page }) => {
+      await page.setViewportSize({ width: 911, height: 512 });
+      await openTool(page, name);
+      await expect(page.locator(".plugin-body canvas").first()).toBeVisible();
+      await page.waitForTimeout(400);
+      expect(await outside(page, ".plugin-body"), "on the page").toEqual([]);
+
+      await page.setViewportSize({ width: 900, height: 700 });
+      await page.getByRole("button", { name: "Show to class" }).click();
+      await expect(page.locator(".teacher-mode")).toBeVisible();
+      await page.waitForTimeout(400);
+      expect(await outside(page, ".teacher-mode"), "in teacher mode").toEqual([]);
+      // Those are taller than they are wide, or nearly: here, where the height is short, they came out much smaller.
+      const { width, height } = (await page.locator(".teacher-mode canvas").first().boundingBox())!;
+      expect(width / height).toBeGreaterThan(1.6);
+    });
+  }
+});

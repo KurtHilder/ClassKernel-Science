@@ -6,13 +6,14 @@ import { formatFixed, formatNumber, formatSigFigs } from "../numbers";
 import { enterFullscreen, restoreWindow } from "../../lib/teachingWindow";
 import Icon from "../../components/Icon";
 import Segmented from "../../components/Segmented";
+import { isNarrow } from "../shared/canvas";
 import TeacherMode, { TeacherReadout, TeacherSlider } from "../shared/TeacherMode";
+import { usePhone } from "../shared/usePhone";
 import { useTouchDrag } from "../shared/useTouchDrag";
 import { APP_H, APP_W, Across, END_VIEW, GRAPH_H, GRAPH_W, drawApparatus, drawGraphs } from "./drawing";
 import { GenParams, Kind, StartPlane, angleStep, degrees, drive, driveOmega, flux, fluxRate, outputEmf, peakEmf, position, sample, turned } from "./generator";
 import { GenOptions, GenState, GraphAxis, useGenerator } from "./generatorStore";
-import { SMALL_APP_H, SMALL_APP_W, SMALL_END_VIEW, SMALL_GRAPH_H, SMALL_GRAPH_W } from "./drawing";
-import { isNarrow } from "../shared/canvas";
+import { SMALL_APP_H, SMALL_APP_W, SMALL_END_VIEW, SMALL_GRAPH_H, SMALL_GRAPH_W, takesSmallScene } from "./drawing";
 import "./generator.css";
 
 const WINDOWS = [1, 2, 4, 8].map((s) => ({ value: s, label: `${s} s` }));
@@ -163,6 +164,9 @@ export default function GeneratorView() {
   const hand = useRef<{ theta: number; pointer: number } | null>(null);
   const classViewNow = useRef(false);
   classViewNow.current = classView;
+  const phone = usePhone();
+  const phoneNow = useRef(phone);
+  phoneNow.current = phone;
   const dirty = useRef(true);
   dirty.current = true;
 
@@ -242,13 +246,16 @@ export default function GeneratorView() {
     return () => cancelAnimationFrame(frame);
   }, []);
 
+  /** Whether the small scene is on the screen: for the drawing, and for the hand on the crank. */
+  const isSmall = () => takesSmallScene(phoneNow.current, classViewNow.current, appRef.current?.parentElement);
+
   const draw = () => {
     const st = useGenerator.getState();
     const fit = classViewNow.current;
     const peak = peakEmf(st.params);
     const scaleMax = Math.max(peak, ...st.samples.map((x) => Math.abs(x.emf)));
     // On a phone: narrower scenes, with bigger writing.
-    const small = isNarrow(appRef.current);
+    const small = isSmall();
     // The generator fits its box both ways: on a wide page the box is kept short enough for the readouts to show under
     // it (generator.css). On a narrower one the box is as high as the picture, so only its width counts.
     const both = fit || window.innerWidth > 900;
@@ -256,11 +263,13 @@ export default function GeneratorView() {
     if (app) drawApparatus(app, st.params, st.theta, st.omega, outputEmf(st.params, st.theta, st.omega), scaleMax, { screen: true, current: st.options.current, normal: st.options.normal, big: fit && !small, small });
     // In teacher mode the graphs fill their box: narrower than on the page, so drawn on a narrower scene
     // (bigger writing for its width), and as tall as the box allows.
-    let graphW = small ? SMALL_GRAPH_W : GRAPH_W;
-    let graphH = small ? SMALL_GRAPH_H : GRAPH_H;
+    // On the page their box is as high as they are, so a narrow one has the small scene on a laptop too.
+    const smallGraphs = small || (!fit && isNarrow(graphRef.current));
+    let graphW = smallGraphs ? SMALL_GRAPH_W : GRAPH_W;
+    let graphH = smallGraphs ? SMALL_GRAPH_H : GRAPH_H;
     const box = fit ? graphRef.current?.parentElement?.getBoundingClientRect() : null;
     if (box && box.width > 2 && box.height > 2) {
-      if (!small) graphW = Math.round(Math.min(GRAPH_W, Math.max(640, box.width)));
+      if (!smallGraphs) graphW = Math.round(Math.min(GRAPH_W, Math.max(640, box.width)));
       graphH = Math.round(Math.min(graphW * 2.2, Math.max(graphW * 0.6, (graphW * box.height) / box.width)));
     }
     const graph = graphRef.current && sizeCanvas(graphRef.current, graphW, graphH, fit);
@@ -273,7 +282,7 @@ export default function GeneratorView() {
         st.samples,
         st.held,
         { flux: st.params.field * st.params.area, rate: st.params.field * st.params.area * w, emf: peak },
-        { screen: true, values: st.options.values, markers: st.options.markers, big: fit, small },
+        { screen: true, values: st.options.values, markers: st.options.markers, big: fit, small: smallGraphs },
         graphH,
         graphW,
       );
@@ -283,7 +292,7 @@ export default function GeneratorView() {
   // The crank: grab it anywhere in the view along the axis and turn.
   const fromAxis = (e: ReactPointerEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
-    const [w, h, view] = isNarrow(e.currentTarget) ? [SMALL_APP_W, SMALL_APP_H, SMALL_END_VIEW] : [APP_W, APP_H, END_VIEW];
+    const [w, h, view] = isSmall() ? [SMALL_APP_W, SMALL_APP_H, SMALL_END_VIEW] : [APP_W, APP_H, END_VIEW];
     const x = ((e.clientX - rect.left) / rect.width) * w - view.cx;
     const y = ((e.clientY - rect.top) / rect.height) * h - view.cy;
     return { x, y, near: Math.hypot(x, y) <= view.grab };
