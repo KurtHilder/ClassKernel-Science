@@ -120,3 +120,14 @@ describe("the law after an unfair change", () => {
     }
   });
 });
+
+describe("small errors", () => {
+  it("never make a fair test of the pressure law look unfair", () => {
+    for (const volume of [20, 40, 63.5, 100]) {
+      const readings = Array.from({ length: 12 }, (_, k) => takeReading(gas({ law: "pressure", volume, temp: k * 8, errors: true }), k));
+      expect(unfair("pressure", readings)).toBeNull();
+    }
+    // A plunger that was moved still shows.
+    expect(unfair("pressure", [40, 60].map((volume, k) => takeReading(gas({ law: "pressure", volume, errors: true }), k)))).toBe("the volume");
+  });
+});

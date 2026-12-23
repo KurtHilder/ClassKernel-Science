@@ -120,7 +120,9 @@ export function directions(bonding: number, lone: number, angle: number): { bond
   const pairs = bonding + lone;
   if (bonding <= 1) {
     // Two atoms (or one bond with lone pairs round the centre): the bond along x.
-    // Lone pairs round the far side, tetrahedrally (as on HCl's Cl).
+    // One lone pair goes opposite the bond, two at 120° to it, and three round the far side, tetrahedrally (as on HCl's Cl).
+    if (lone === 1) return { bonds: bonding ? [[1, 0, 0]] : [], lone: [[-1, 0, 0]] };
+    if (lone === 2) return { bonds: bonding ? [[1, 0, 0]] : [], lone: [1, -1].map((side) => [-0.5, side * Math.sin(rad(60)), 0] as Vec) };
     const lp: Vec[] = [];
     for (let i = 0; i < lone && i < 3; i++) lp.push(norm([-1 / 3, Math.cos(rad(120 * i)) * 0.943, Math.sin(rad(120 * i)) * 0.943]));
     return { bonds: bonding ? [[1, 0, 0]] : [], lone: lp };

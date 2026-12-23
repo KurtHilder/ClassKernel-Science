@@ -115,3 +115,15 @@ describe("the words for bonds that aren't single, and for two atoms", () => {
     }
   });
 });
+
+describe("one bond with lone pairs", () => {
+  it("the lone pairs stand where the panel says the pairs are arranged", () => {
+    const between = (a: number[], b: number[]) => (Math.acos(a.reduce((sum, v, i) => sum + v * b[i], 0) / (Math.hypot(...a) * Math.hypot(...b))) * 180) / Math.PI;
+    for (const [lone, angle] of [[1, 180], [2, 120], [3, 109.5]]) {
+      const d = directions(1, lone, 180);
+      expect(d.lone).toHaveLength(lone);
+      const all = [...d.bonds, ...d.lone];
+      all.forEach((a, i) => all.slice(i + 1).forEach((b) => expect(Math.abs(between(a, b) - angle)).toBeLessThan(0.2)));
+    }
+  });
+});

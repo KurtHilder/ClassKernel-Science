@@ -42,12 +42,13 @@ export interface Formula {
   offSheet?: boolean;
 }
 
+/** `c_b` is c with a subscript b, which has no character of its own. */
 export const FORMULAE: Formula[] = [
   { topic: "Moles", formula: "n = m / M", meaning: "moles from mass and molar mass" },
   { topic: "Moles", formula: "n = N / Nₐ", meaning: "moles from number of particles" },
   { topic: "Moles", formula: "n = V / Vₘ", meaning: "moles of a gas at STP from its volume" },
   { topic: "Solutions", formula: "c = n / V  or  c = m / (M·V)", meaning: "concentration in mol·dm⁻³" },
-  { topic: "Titration", formula: "cₐVₐ / nₐ = cᵦVᵦ / nᵦ", meaning: "at the equivalence point, acid and base in their mole ratio" },
+  { topic: "Titration", formula: "cₐVₐ / nₐ = c_bV_b / n_b", meaning: "at the equivalence point, acid and base in their mole ratio" },
   { topic: "Acids and bases", formula: "pH = −log[H₃O⁺]", meaning: "and [H₃O⁺] = 10⁻ᵖᴴ", offSheet: true },
   { topic: "Acids and bases", formula: "Kw = [H₃O⁺][OH⁻] = 1 × 10⁻¹⁴ at 298 K", meaning: "ion product of water" },
   { topic: "Equilibrium", formula: "Kc = [C]ᶜ[D]ᵈ / [A]ᵃ[B]ᵇ", meaning: "for aA + bB ⇌ cC + dD, solids and pure liquids left out", offSheet: true },

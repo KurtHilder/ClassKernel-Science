@@ -145,7 +145,9 @@ export function drawScene(ctx: CanvasRenderingContext2D, p: TrackParams, track: 
     ctx.fillRect(X(x) + (x ? 0 : -bw), y - bh, bw, bh);
   }
   const mu = frictionOf(p);
-  text(ctx, mu > 0 ? `friction: μ = ${formatNumber(mu, 2)}` : "no friction", sceneW - (small ? 10 : 24), small ? 18 : 30, "right", 15, scr ? C.dim : INK, "700");
+  // In the right-hand corner, or on a laptop in the left-hand one while the cart is up in the right-hand one.
+  const cornered = !small && e.h > 4.6 && X(run.x) > sceneW - 300;
+  text(ctx, mu > 0 ? `friction: μ = ${formatNumber(mu, 2)}` : "no friction", cornered ? 24 : sceneW - (small ? 10 : 24), small ? 18 : cornered ? 24 : 30, cornered ? "left" : "right", 15, scr ? C.dim : INK, "700");
 
   // Where it's let go.
   const rx = X(p.release);

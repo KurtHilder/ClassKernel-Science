@@ -114,7 +114,10 @@ export function takeReading(g: GasParams, k: number): Reading {
   const rand = seededRandom(1009 + k * 7919);
   const off = () => rand() * 2 - 1;
   // The variable the learner sets is read off a scale (±0,5 cm³ or ±0,5 °C); the sensor's reading is within ±1 %.
-  const V = g.law === "charles" ? s.V * (1 + 0.01 * off()) : s.V + 0.5 * off();
+  const own = off();
+  // A clamped plunger is read once: every reading of the set has the same volume, a little off.
+  const scale = g.law === "pressure" ? seededRandom(1009)() * 2 - 1 : own;
+  const V = g.law === "charles" ? s.V * (1 + 0.01 * own) : s.V + 0.5 * scale;
   const p = g.law === "charles" ? s.p : s.p * (1 + 0.01 * off());
   const theta = s.theta + (g.law === "boyle" ? 0 : 0.5 * off());
   return { p: round(p, 0.1), V: round(V, 0.5), theta: Math.round(theta), n: g.n };

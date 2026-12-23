@@ -21,6 +21,22 @@ import {
   voltsText,
 } from "./cell";
 
+/** How far the key to the dots reaches from the side of its beaker: its dot and its longest name, "SO₄²⁻(aq)" or "Cu²⁺(aq)". */
+const KEY_W = 118;
+/**
+ * Where an ion is drawn on a laptop, clear of the key in the beaker's top corner: beside the key it can go up to the
+ * surface, and under it only up to the key's last line, with a smooth change between the two.
+ */
+export function belowKey(p: { x: number; y: number }, b: { x: number; y: number; w: number; h: number; solutionY: number }, side: Side, ions: IonSpec[]): { x: number; y: number } {
+  const from = b.solutionY + ION_MARGIN;
+  const to = b.solutionY + 18 * ions.length + 20;
+  const across = side === "left" ? p.x - b.x : b.x + b.w - p.x;
+  const past = Math.min(1, Math.max(0, (across - KEY_W) / 40));
+  const share = 1 - past * past * (3 - 2 * past);
+  const depth = (p.y - from) / (b.y + b.h - ION_MARGIN - from);
+  return { x: p.x, y: p.y + share * Math.max(0, to - from) * (1 - depth) };
+}
+
 /** The picture's own coordinates; a canvas scales them to its size. */
 export const SCENE_W = 1000;
 export const SCENE_H = 620;
@@ -476,7 +492,7 @@ export class CellAnimator {
     const ions = this.ions[side];
     for (const spec of s.ions) {
       for (const p of ions.get(spec.formula) ?? []) {
-        const { x, y } = small ? inSmallBeaker(scene, side, p) : p;
+        const { x, y } = small ? inSmallBeaker(scene, side, p) : belowKey(p, b, side, s.ions);
         ctx.beginPath();
         ctx.arc(x, y, small ? 8 : 7, 0, Math.PI * 2);
         ctx.fillStyle = spec.colour;

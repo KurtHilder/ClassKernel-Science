@@ -361,8 +361,6 @@ describe("Question mode on the graphs", () => {
 });
 
 describe("the frequency graph on a laptop", () => {
-  // The axes' own numbers stand on the axes, where a line has to cross them.
-  const number = (l: Label) => /^−?\d+(,\d+)?$/.test(l.words);
   it.each(METAL_LIST.map((m) => [`${m.name} ${m.workFunction}`, m] as const))("keeps its labels whole, apart and off its lines, with every other metal: %s", (_, m) => {
     for (const other of [null, ...METALS.filter((o) => o.name !== m.name)])
       for (const unit of ["J", "eV"] as const)
@@ -371,7 +369,7 @@ describe("the frequency graph on a laptop", () => {
             const s = { frequency: frequencyOf(wavelength), workFunction: m.workFunction, intensity: 60, battery: 0, metalName: m.name, compare: other };
             const picture = drawn((ctx) => drawGraph(ctx, "ek-f", s, unit, { screen: true, values: true, extend: true, gradient: true, question }));
             const at = `${other?.name} ${unit} ${question} ${wavelength}`;
-            expect({ at, ...clean(picture.labels, GRAPH_W, GRAPH_H), marked: marked(picture, 0, number) }).toEqual({ at, ...CLEAN, marked: [] });
+            expect({ at, ...clean(picture.labels, GRAPH_W, GRAPH_H), marked: marked(picture, 0) }).toEqual({ at, ...CLEAN, marked: [] });
             expect(said(picture.labels)).toContain(question ? "gradient = ?" : "gradient = h");
           }
   });

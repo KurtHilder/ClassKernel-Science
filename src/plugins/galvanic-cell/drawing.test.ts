@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Label, cutOff, onEachOther, written } from "../shared/writing.fixture";
 import { Area, CellState, DEFAULT_STATE, ELECTROLYTES, FLOOR, HALF_CELLS, Side, advance, amountText, analyse, sideFor, termText, variableTerms, voltsText } from "./cell";
-import { CellAnimator, SMALL_SCENE_W, buildScene, inSmallBeaker, layoutFor, smallLayout, smallSceneH } from "./drawing";
+import { CellAnimator, SMALL_SCENE_W, buildScene, inSmallBeaker, layoutFor, smallLayout, smallSceneH, belowKey } from "./drawing";
 import { formatNumber } from "../numbers";
 
 /** A random number that is the same every time. */
@@ -250,5 +250,26 @@ describe("without a current", () => {
         expect(words.some((w) => w.startsWith("e"))).toBe(flows);
       }
     }
+  });
+});
+
+describe("the ions beside the key in the beaker", () => {
+  const beaker = { x: 95, y: 245, w: 300, h: 335, solutionY: 312 };
+  it("are never drawn over it, stay in the solution, and move without a jump", () => {
+    const ions = (n: number) => Array.from({ length: n }, () => ({ formula: "Zn²⁺", colour: "#000", count: 1, drift: "none" as const, positive: true }));
+    for (const side of ["left", "right"] as const)
+      for (const n of [1, 2, 3])
+        for (let y = beaker.solutionY + 14; y <= beaker.y + beaker.h - 14; y += 3) {
+          let before: { x: number; y: number } | null = null;
+          for (let x = beaker.x + 14; x <= beaker.x + beaker.w - 14; x += 1) {
+            const at = belowKey({ x, y }, beaker, side, ions(n));
+            const across = side === "left" ? at.x - beaker.x : beaker.x + beaker.w - at.x;
+            // The key's lines are 18 apart from 18 under the surface; an ion is 7 round.
+            if (across < 118) expect(at.y - 7).toBeGreaterThan(beaker.solutionY + 18 * n + 7);
+            expect(at.y).toBeLessThanOrEqual(beaker.y + beaker.h - 14 + 1e-9);
+            if (before) expect(Math.abs(at.y - before.y)).toBeLessThan(3);
+            before = at;
+          }
+        }
   });
 });
