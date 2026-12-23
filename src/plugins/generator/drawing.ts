@@ -209,8 +209,9 @@ function drawApparatusAt(ctx: CanvasRenderingContext2D, p: GenParams, theta: num
   // The poles, then the axis.
   block(ctx, -2.85, -1.6, -1.3, 1.3, -1.8, 1.8, look);
   block(ctx, 1.6, 2.85, -1.3, 1.3, -1.8, 1.8, look);
+  // S near the outer corner, where the turning coil never passes over it.
   const nFace = P3(-2.22, 0, 1.8);
-  const sFace = P3(2.22, 0, 1.8);
+  const sFace = P3(2.52, -0.75, 1.8);
   text(ctx, "N", nFace.x, nFace.y, "center", 30, INK, "700");
   text(ctx, "S", sFace.x, sFace.y, "center", 30, INK, "700");
   ctx.strokeStyle = INK;
@@ -405,7 +406,7 @@ function drawEndView(ctx: CanvasRenderingContext2D, p: GenParams, theta: number,
   const from = `from the ${p.kind === "ac" ? "slip rings" : "commutator"}`;
   if (look.small) {
     ctx.strokeRect(cx - 178, cy - 148, 356, 320);
-    text(ctx, `Seen along the axis, ${from}`, cx, cy - 130, "center", 15, look.screen ? "#455a64" : INK);
+    text(ctx, `Seen along the axis, ${from}`, cx, cy - 136, "center", 15, look.screen ? "#455a64" : INK);
   } else {
     ctx.strokeRect(cx - 178, 36, 356, 520);
     text(ctx, "Seen along the axis,", cx, 56, "center", 15, look.screen ? "#455a64" : INK);
@@ -440,7 +441,8 @@ function drawEndView(ctx: CanvasRenderingContext2D, p: GenParams, theta: number,
     ctx.setLineDash([]);
     arrowHead(ctx, cx + 108, cy + dy, 0, 9);
   }
-  text(ctx, "magnetic field", cx, cy - 104, "center", 14, look.screen ? "#607d8b" : INK);
+  // Over the crank's knob at its highest.
+  text(ctx, "magnetic field", cx, cy - 118, "center", 14, look.screen ? "#607d8b" : INK);
 
   // The coil: a line through the axis, its sides as circles marked with the current.
   const d = { x: -Math.sin(theta), y: Math.cos(theta) };
@@ -503,6 +505,9 @@ function drawEndView(ctx: CanvasRenderingContext2D, p: GenParams, theta: number,
     }
     const lx = c.x + (c.x - cx) * 0.38;
     const ly = c.y + (c.y - cy) * 0.38;
+    // On a clear patch: a field line runs through some of its places.
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(lx - 7 * labelScale, ly - 7 * labelScale, 14 * labelScale, 14 * labelScale);
     text(ctx, name, lx, ly, "center", 15, INK, "700");
   };
   const shown = look.current && Math.abs(emf) > peak * 0.03;
@@ -672,7 +677,9 @@ export function drawGraphs(
     arrowHead(ctx, left, top - 8, -Math.PI / 2, 9);
     line(ctx, left, Y(0), right + 10, Y(0));
     arrowHead(ctx, right + 16, Y(0), 0, 9);
-    text(ctx, byAngle ? "angle of rotation (°)" : "t (s)", right + 4, Y(0) + 18 * k, "right", 14 * k, INK);
+    // The time's name under the arrow, past the end of the curve.
+    if (byAngle) text(ctx, "angle of rotation (°)", right + 4, Y(0) + 18 * k, "right", 14 * k, INK);
+    else text(ctx, "t (s)", width - 2, Y(0) + 18 * k, "right", 14 * Math.min(k, 1.1), INK);
     if (small) {
       text(ctx, `${row.label[0]} (${row.unit})`, left + 12, top - 14 - (i === 0 ? head : 0), "left", 16, look.screen ? row.colour : INK, "700");
     } else {

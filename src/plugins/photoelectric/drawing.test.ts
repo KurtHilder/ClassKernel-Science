@@ -22,6 +22,7 @@ import {
   smallGraphHeight,
   smallLevelY,
   smallNameY,
+  GRAPH_W,
 } from "./drawing";
 import { CUSTOM_METAL, ELEMENTS, EV, FILAMENT_LAMP, H, HYDROGEN_LEVELS, METALS, allTransitions, emission, frequencyOf, photocurrent, thresholdFrequency, transition, wavelengthOf } from "./photons";
 import { DEFAULT_PARAMS, metalOf } from "./photonStore";
@@ -356,5 +357,22 @@ describe("Question mode on the graphs", () => {
     expect(said("ek-f", false, small)).toContain("gradient = h = 6,6");
     expect(said("ek-f", true, small)).toContain("gradient = ?");
     expect(said("ek-f", true, small)).not.toContain("6,6");
+  });
+});
+
+describe("the frequency graph on a laptop", () => {
+  // The axes' own numbers stand on the axes, where a line has to cross them.
+  const number = (l: Label) => /^−?\d+(,\d+)?$/.test(l.words);
+  it.each(METAL_LIST.map((m) => [`${m.name} ${m.workFunction}`, m] as const))("keeps its labels whole, apart and off its lines, with every other metal: %s", (_, m) => {
+    for (const other of [null, ...METALS.filter((o) => o.name !== m.name)])
+      for (const unit of ["J", "eV"] as const)
+        for (const question of [false, true])
+          for (const wavelength of [250, 450, 1000]) {
+            const s = { frequency: frequencyOf(wavelength), workFunction: m.workFunction, intensity: 60, battery: 0, metalName: m.name, compare: other };
+            const picture = drawn((ctx) => drawGraph(ctx, "ek-f", s, unit, { screen: true, values: true, extend: true, gradient: true, question }));
+            const at = `${other?.name} ${unit} ${question} ${wavelength}`;
+            expect({ at, ...clean(picture.labels, GRAPH_W, GRAPH_H), marked: marked(picture, 0, number) }).toEqual({ at, ...CLEAN, marked: [] });
+            expect(said(picture.labels)).toContain(question ? "gradient = ?" : "gradient = h");
+          }
   });
 });

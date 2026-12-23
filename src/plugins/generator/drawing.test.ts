@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cutOff, onEachOther, written } from "../shared/writing.fixture";
+import { cutOff, drawn, onEachOther, struck, written } from "../shared/writing.fixture";
 import { APP_H, APP_W, Across, END_VIEW, SMALL_APP_H, SMALL_APP_W, SMALL_END_VIEW, SMALL_GRAPH_H, SMALL_GRAPH_W, drawApparatus, drawGraphs, takesSmallScene } from "./drawing";
 import { DEFAULT_PARAMS, GenParams, driveOmega, outputEmf, peakEmf, sample, startAngle } from "./generator";
 
@@ -98,6 +98,19 @@ describe("on a laptop, in teacher mode and in the saved figure", () => {
       expect({ turned, line: clear(theta) > 3, coil: clear(theta + Math.PI / 2) > 3, arc: Math.hypot(nearest[0], nearest[1]) > 32 }).toEqual({ turned, line: true, coil: true, arc: true });
       expect({ turned, over: onEachOther(labels).filter((pair) => pair.includes("θ")) }).toEqual({ turned, over: [] });
       expect(cutOff([label], APP_W, APP_H)).toEqual([]);
+    }
+  });
+});
+
+describe.each([["laptop", false], ["phone", true]] as const)("the letters on a %s", (_, small) => {
+  it.each(KINDS)("P, Q, the poles' names and the field's name lie apart, and the coil never crosses S: %s", (kind) => {
+    const p = { ...DEFAULT_PARAMS, kind };
+    for (let turned = 0; turned < 360; turned += 5) {
+      const theta = (turned * Math.PI) / 180;
+      const { labels, lines } = drawn((ctx) => drawApparatus(ctx, p, theta, driveOmega(p), 1, peakEmf(p), { screen: true, current: true, normal: true, small }));
+      expect({ turned, over: onEachOther(labels) }).toEqual({ turned, over: [] });
+      // On a phone the generator is the same drawing, moved: this only knows where its lines are before the move.
+      if (!small) expect({ turned, crossed: struck(labels.filter((l) => l.words === "S" && l.size === 30), lines, 0) }).toEqual({ turned, crossed: [] });
     }
   });
 });

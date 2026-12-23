@@ -103,7 +103,7 @@ function equilibrium(ctx: CanvasRenderingContext2D, look: Look, { X0, X1, AXIS }
   ctx.setLineDash([]);
 }
 
-function ruler(ctx: CanvasRenderingContext2D, look: Look, { X0, X1, X }: Place, y = 500, size = 12) {
+function ruler(ctx: CanvasRenderingContext2D, look: Look, { X0, X1, X }: Place, along: "rope" | "spring", y = 500, size = 12) {
   ctx.strokeStyle = INK;
   ctx.lineWidth = 1.2;
   line(ctx, X0, y, X1, y);
@@ -112,7 +112,7 @@ function ruler(ctx: CanvasRenderingContext2D, look: Look, { X0, X1, X }: Place, 
     text(ctx, `${m}`, X(m), y + 24, "center", size, look.screen ? C.dim : INK);
   }
   for (let m = 0.5; m < LENGTH; m += 1) line(ctx, X(m), y, X(m), y + 4);
-  text(ctx, "position along the rope (m)", X1, y + 44, "right", size, look.screen ? C.dim : INK);
+  text(ctx, `position along the ${along} (m)`, X1, y + 44, "right", size, look.screen ? C.dim : INK);
 }
 
 /** The hand or vibrator at an end: a box on a rod, at displacement y. */
@@ -127,7 +127,9 @@ function driver(ctx: CanvasRenderingContext2D, side: "left" | "right", dy: numbe
     // A piston pushing the spring along: a plate at the first coil, with its handle behind it.
     const px = x + dy * HS;
     ctx.beginPath();
-    ctx.rect(px - 6 - w, AXIS - (h - 4) / 2, w, h - 4);
+    // At a big amplitude it comes to the picture's edge: what is left of it there is shorter.
+    const back = Math.max(4, px - 6 - w);
+    ctx.rect(back, AXIS - (h - 4) / 2, px - 6 - back, h - 4);
     ctx.fill();
     ctx.stroke();
     ctx.lineWidth = 4;
@@ -183,8 +185,9 @@ export function drawScene(ctx: CanvasRenderingContext2D, p: WaveParams, s: WaveS
   ctx.fillStyle = "#fff";
   ctx.fillRect(0, 0, W, H);
   if (!longitudinal) equilibrium(ctx, look, at);
-  if (small) ruler(ctx, look, at, H - 58, 14);
-  else ruler(ctx, look, at);
+  const along = longitudinal ? "spring" : "rope";
+  if (small) ruler(ctx, look, at, along, H - 58, 14);
+  else ruler(ctx, look, at, along);
 
   // The ends.
   const yAt = (x: number) => displacementAt(s, p, x);
@@ -302,14 +305,15 @@ function drawRope(ctx: CanvasRenderingContext2D, p: WaveParams, s: WaveState, lo
   if (look.small) return smallNames(ctx, p, s, at);
   if (p.mode === "waves") {
     const { high, low } = features(s, p);
-    for (const x of high) text(ctx, "crest", X(x), Y(p.amp) - 16, "center", 14, scr ? C.label : INK, "700");
-    for (const x of low) text(ctx, "trough", X(x), Y(-p.amp) + 22, "center", 14, scr ? C.label : INK, "700");
+    const each = everySoMany(p, at, 64);
+    for (const x of high) if (numberOf(s, p, x, each) === 0) text(ctx, "crest", X(x), Y(p.amp) - 16, "center", 14, scr ? C.label : INK, "700");
+    for (const x of low) if (numberOf(s, p, x, each) === 0) text(ctx, "trough", X(x), Y(-p.amp) + 22, "center", 14, scr ? C.label : INK, "700");
     if (high.length >= 2) bracket(ctx, X(high[0]), X(high[1]), Y(p.amp) - 52, `λ = ${n2(wavelength(p))} m`, scr ? C.lambda : INK);
     if (high.length) {
-      // The amplitude: from the rest position up to the last crest, labelled under the rest position.
+      // The amplitude: from the rest position up to the last crest, labelled over that crest, where the rope never comes.
       const x = X(high[high.length - 1]);
       arr(ctx, x, AXIS, x, Y(p.amp) + 2, scr ? C.a : INK, 1.8, 9);
-      text(ctx, `A = ${n2(p.amp)} m`, x + 6, AXIS + 30, "left", 14, scr ? C.a : INK, "700");
+      text(ctx, `A = ${n2(p.amp)} m`, x, Y(p.amp) - 35, "center", 14, scr ? C.a : INK, "700");
     }
   } else if (p.mode === "standing") {
     // N under each node (nudged in off the walls at the ends), A over each antinode.
@@ -323,8 +327,9 @@ function drawRope(ctx: CanvasRenderingContext2D, p: WaveParams, s: WaveState, lo
     for (const pulse of s.pulses) {
       for (const [c, dir, amp] of reflectedOrNot(p, pulse)) {
         if (c < 0.6 || c > LENGTH - 0.6) continue;
-        // Above a pulse that goes up, below one that goes down.
-        const y = amp >= 0 ? Y(amp) - 30 : Y(amp) + 30;
+        // Above a pulse that goes up, below one that goes down, clear of the rope where another pulse is on top of it.
+        const way = amp >= 0 ? 1 : -1;
+        const y = Y(way * reachOf(s, p, c, amp, 0.35)) - way * 30;
         arr(ctx, X(c) - dir * 26, y, X(c) + dir * 26, y, scr ? C.label : INK, 2, 10);
       }
     }
@@ -351,8 +356,7 @@ function smallNames(ctx: CanvasRenderingContext2D, p: WaveParams, s: WaveState, 
         if (c < 0.6 || c > LENGTH - 0.6) continue;
         // Clear of the rope, which goes further out than this pulse where another one is on top of it.
         const way = amp >= 0 ? 1 : -1;
-        const out = Math.max(way * amp, ...[-0.5, -0.25, 0, 0.25, 0.5].map((d) => way * displacementAt(s, p, c + d)));
-        const y = Y(way * out) - way * 22;
+        const y = Y(way * reachOf(s, p, c, amp, 0.5)) - way * 22;
         arr(ctx, X(c) - dir * 16, y, X(c) + dir * 16, y, C.label, 2, 10);
       }
     return;
@@ -361,7 +365,7 @@ function smallNames(ctx: CanvasRenderingContext2D, p: WaveParams, s: WaveState, 
   const lambda = wavelength(p);
   const { high, low } = features(s, p);
   /** With room for a name every `gap` units: every how many waves one is named. */
-  const every = (gap: number) => Math.max(1, Math.ceil(gap / (lambda * HS)));
+  const every = (gap: number) => everySoMany(p, { HS }, gap);
   let top = AXIS - 50;
   if (long) {
     // C and R share a row, so R belongs halfway between two named C's: an odd number of waves apart.
@@ -391,6 +395,13 @@ function smallNames(ctx: CanvasRenderingContext2D, p: WaveParams, s: WaveState, 
   const apart = oneWave(s, p, high);
   if (apart) dimension(ctx, X(apart[0]), X(apart[1]), top - 22, "λ", C.lambda);
 }
+
+/** With room for a name every `gap` units: every how many waves one is named. */
+const everySoMany = (p: WaveParams, { HS }: Pick<Place, "HS">, gap: number) => Math.max(1, Math.ceil(gap / (wavelength(p) * HS)));
+
+/** How far out, to the side of a pulse at c, the rope comes within `near` metres of its middle: further than the pulse where another one is on top of it. */
+const reachOf = (s: WaveState, p: WaveParams, c: number, amp: number, near: number) =>
+  Math.max(Math.abs(amp), ...[-1, -0.5, 0, 0.5, 1].map((d) => (amp >= 0 ? 1 : -1) * displacementAt(s, p, c + d * near)));
 
 /** Which wave something at x belongs to, counted from the first one sent, over and over from 0 up to `each`. */
 function numberOf(s: WaveState, p: WaveParams, x: number, each: number): number {
@@ -432,8 +443,10 @@ function drawSpring(ctx: CanvasRenderingContext2D, p: WaveParams, s: WaveState, 
   if (q || !look.labels) return;
   if (look.small) return smallNames(ctx, p, s, at);
   const { high, low } = features(s, p);
-  for (const x of high) text(ctx, "C", X(x), AXIS + 84, "center", 16, scr ? C.label : INK, "700");
-  for (const x of low) text(ctx, "R", X(x), AXIS + 84, "center", 16, scr ? C.label : INK, "700");
+  // C and R share a row, so R belongs halfway between two named C's: an odd number of waves apart.
+  const each = everySoMany(p, at, 40) | 1;
+  for (const x of high) if (numberOf(s, p, x, each) === 0) text(ctx, "C", X(x), AXIS + 84, "center", 16, scr ? C.label : INK, "700");
+  for (const x of low) if (numberOf(s, p, x, each) === (each - 1) / 2) text(ctx, "R", X(x), AXIS + 84, "center", 16, scr ? C.label : INK, "700");
   text(ctx, "C: compression   R: rarefaction", X1, AXIS + 120, "right", 13, scr ? C.dim : INK);
   if (high.length >= 2) bracket(ctx, X(high[0]), X(high[1]), AXIS - 90, `λ = ${n2(wavelength(p))} m`, scr ? C.lambda : INK);
 }
@@ -474,8 +487,8 @@ export function drawGraph(ctx: CanvasRenderingContext2D, d: GraphData, look: Loo
   };
   const yLabel = longitudinal ? "displacement along the spring (m)" : "displacement (m)";
   const axes = (f: Frame, of: AxesLook) => {
-    if (!look.small) return drawAxes(ctx, f, of);
-    // On a phone the numbers and the name of the axis go under the plot, where the curve doesn't cross them.
+    // The numbers and the name of the axis go under the plot, where the curve doesn't cross them.
+    if (!look.small) return drawAxes(ctx, f, { ...of, xNamesBelow: true });
     drawAxes(ctx, f, { ...of, xLabel: "", xTick: () => "" });
     if (of.values) for (let v = f.x.min; v <= f.x.max; v += f.x.step) text(ctx, `${v}`, f.X(v), bottom + 15, "center", 13, C.dim);
     richText(ctx, of.xLabel, right + 12, bottom + (of.values ? 35 : 18), "right", 15, INK);

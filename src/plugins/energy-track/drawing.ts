@@ -208,30 +208,43 @@ export function drawScene(ctx: CanvasRenderingContext2D, p: TrackParams, track: 
     ctx.setLineDash([6, 5]);
     line(ctx, cx, GROUND, cx, cy + 2);
     ctx.setLineDash([]);
-    // On a phone the two numbers don't ride with the cart, where they would cross the track: they stand in a corner,
-    // in the colours of the dashed line and the arrow.
+    // The two numbers don't ride with the cart, where they would cross the track: they stand still, in the
+    // colours of the dashed line and the arrow: in a corner on a phone, and on the ground on a laptop, where a cart 6 m
+    // up would reach the corner.
     const height = `h = ${formatFixed(e.h, 2)} m`;
-    const labelLeft = run.x > LENGTH * 0.8;
     if (small) text(ctx, height, 10, 18, "left", 15, scr ? C.ep : INK, "700");
-    else text(ctx, height, cx + (labelLeft ? -8 : 8), (GROUND + cy) / 2, labelLeft ? "right" : "left", 15, scr ? C.ep : INK, "700");
+    else text(ctx, height, 560, GROUND + 44, "left", 15, scr ? C.ep : INK, "700");
     const speed = `v = ${formatNumber(e.v, 2)} m·s⁻¹`;
-    if (small && e.v > 0.05 && !q) text(ctx, speed, 10, 40, "left", 15, scr ? C.v : INK, "700");
+    if (e.v > 0.05 && !q) text(ctx, speed, small ? 10 : 660, small ? 40 : GROUND + 44, "left", 15, scr ? C.v : INK, "700");
     // The velocity, along the track.
     if (e.v > 0.05) {
       const len = small ? Math.min(75, 8 + e.v * 6) : Math.min(150, 16 + e.v * 12);
       const dx = Math.cos(ang) * run.dir;
       const dy = Math.sin(ang) * run.dir;
-      // Off the track: on a phone straight above the cart, on its open side.
-      const off = small ? 42 : 58;
-      let ox = cx + (small ? Math.sin(ang) : -Math.sin(ang)) * off;
+      // Straight above the cart, on the track's open side.
+      let off = small ? 42 : 58;
+      const highest = cy - Math.cos(ang) * off + Math.min(0, dy * len);
+      // Too high up for that on a laptop: lower, in front of the cart, or behind it where there is no room in front.
+      const beside = !small && highest < 14;
+      if (beside) off = 24;
+      let ox = cx + Math.sin(ang) * off;
       let oy = cy - Math.cos(ang) * off;
-      if (small) {
-        // An arrow that would reach the heights' numbers, the ground's or past the edge slides along the track: it
-        // keeps its length, its direction and its distance from the cart.
-        const ends = (from: number, step: number) => [Math.min(from, from + step), Math.max(from, from + step)];
-        const [left, right] = ends(ox, dx * len);
-        const low = ends(oy, dy * len)[1];
-        const along = right > sceneW - 6 ? (sceneW - 6 - right) / dx : left < 32 ? (32 - left) / dx : low > GROUND - 4 ? (GROUND - 4 - low) / dy : 0;
+      // An arrow that would reach the heights' numbers, the ground's or past the edge slides along the track: it
+      // keeps its length, its direction and its distance from the cart.
+      const ends = (from: number, step: number) => [Math.min(from, from + step), Math.max(from, from + step)];
+      const [left, right] = ends(ox, dx * len);
+      const low = ends(oy, dy * len)[1];
+      const least = small ? 32 : 78;
+      const up = low > GROUND - 4 ? (GROUND - 4 - low) / dy : 0;
+      const across = right > sceneW - 6 ? (sceneW - 6 - right) / dx : left < least ? (least - left) / dx : 0;
+      const along = Math.abs(up) > Math.abs(across) ? up : across;
+      if (beside) {
+        const start = cart.w / 2 + 10;
+        const fits = (from: number) => [from, from + len].every((d) => ox + dx * d > least && ox + dx * d < sceneW - 6 && oy + dy * d > 14 && oy + dy * d < GROUND - 4);
+        const from = fits(start) ? start : -start - len;
+        ox += dx * from;
+        oy += dy * from;
+      } else {
         ox += dx * along;
         oy += dy * along;
       }
@@ -239,7 +252,6 @@ export function drawScene(ctx: CanvasRenderingContext2D, p: TrackParams, track: 
       ctx.fillStyle = scr ? C.v : INK;
       ctx.lineWidth = 3;
       arrow(ctx, ox, oy, ox + dx * len, oy + dy * len, small ? 10 : 13);
-      if (!q && !small) text(ctx, speed, ox, oy - 26, "center", 15, scr ? C.v : INK, "700");
     }
   }
 
@@ -319,9 +331,9 @@ export function drawGraph(ctx: CanvasRenderingContext2D, d: GraphData, look: Loo
       ctx.lineWidth = 1.2;
       ctx.strokeRect(x - bw / 2, f.Y(v), bw, f.Y(0) - f.Y(v));
       richText(ctx, label, x, bottom + 18, "center", small ? 14 : 16, INK, "700");
-      // On a phone a number the dashed line would cross stands just above the line.
+      // A number the dashed line would cross stands just above the line.
       const above = f.Y(v) - 12;
-      const crossed = look.small && !q && Math.abs(above - f.Y(d.run.E0)) < 9;
+      const crossed = !q && Math.abs(above - f.Y(d.run.E0)) < (look.small ? 9 : 10);
       text(ctx, `${formatNumber(v, 1)} J`, x, crossed ? f.Y(d.run.E0) - 10 : above, "center", small ? 13 : 15, INK, "700");
     });
     if (g12 && !small) richText(ctx, "E_p + E_k + |W_{nc}| = E_m at the start", left + 10, bottom + 42, "left", 13, scr ? C.dim : INK);
