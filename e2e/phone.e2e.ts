@@ -203,14 +203,14 @@ test.describe("fingers on the pictures", () => {
 
     // The track's middle point.
     await openTool(page, "Energy on a Track");
-    await drags(() => page.getByLabel("The track", { exact: true }).inputValue(), ".et-scene", [1000, 600], [500, 515], [500, 376]);
+    await drags(() => page.getByLabel("The track", { exact: true }).inputValue(), ".et-scene", [440, 402], [233, 288], [233, 222]);
     // The crank, a quarter turn.
     await openTool(page, "AC Generator");
     const { x, y, dx, dy } = await handle(page, ".gen-app");
     await drags(() => page.locator(".gen-app").getAttribute("aria-label"), ".gen-app", [1, 1], [x, y + dy], [x + dx, y]);
     // The magnet, halfway to the coil.
     await openTool(page, "Faraday's Law");
-    await drags(() => magnet(page), ".sim-picture", [1000, 380], [120, 150], [400, 170]);
+    await drags(() => magnet(page), ".sim-picture", [460, 384], [34, 140], [200, 160]);
     // A charge, from 4 squares away from P to 2.
     await openTool(page, "Fields");
     await page.getByLabel("The set-up").first().selectOption("one");
@@ -221,7 +221,7 @@ test.describe("fingers on the pictures", () => {
     await drags(readout("Volume"), ".sim-picture", [480, 430], [408, 118], [280, 130]);
     // The ray.
     await openTool(page, "Refraction and TIR");
-    await drags(() => angle(page), ".rf-aim", [1000, 600], [300, 120], [120, 200]);
+    await drags(() => angle(page), ".rf-aim", [450, 570], [90, 178], [30, 248]);
     // The molecule.
     await openTool(page, "Molecular Shape");
     await drags(() => page.locator(".ms-model").evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL()), ".ms-model", [1, 1], [0.5, 0.5], [0.7, 0.8]);
@@ -236,7 +236,7 @@ test.describe("fingers on the pictures", () => {
   test("a second finger lets go, so that two fingers zoom without moving anything", async ({ page }) => {
     const hand = await fingers(page);
     await openTool(page, "Faraday's Law");
-    const onMagnet = (await onPicture(page, ".sim-picture", 1000, 380))(120, 150);
+    const onMagnet = (await onPicture(page, ".sim-picture", 460, 384))(34, 140);
     const at = await magnet(page);
     await hand.spread({ x: onMagnet.x + 18, y: onMagnet.y });
     await expect.poll(() => zoom(page)).toBeGreaterThan(1.5);
@@ -246,7 +246,7 @@ test.describe("fingers on the pictures", () => {
     // One finger aims the ray at once, so the first of two has its press taken back.
     await openTool(page, "Refraction and TIR");
     const aimed = await angle(page);
-    await hand.spread((await onPicture(page, ".rf-aim", 1000, 600))(150, 240));
+    await hand.spread((await onPicture(page, ".rf-aim", 450, 570))(60, 240));
     await expect.poll(() => zoom(page)).toBeGreaterThan(1.5);
     expect(await angle(page)).toBe(aimed);
   });
@@ -273,12 +273,12 @@ test.describe("fingers on the pictures", () => {
     await expect(tm).toBeVisible();
     const position = async () => Number(await tm.getByRole("slider", { name: "Magnet's position" }).inputValue());
     const at = await position();
-    const spot = await onPicture(page, ".teacher-mode .sim-picture", 1000, 380);
+    const spot = await onPicture(page, ".teacher-mode .sim-picture", 460, 384);
     const top = await scrolled(page);
-    await hand.drag(spot(120, 150), spot(400, 200));
+    await hand.drag(spot(34, 140), spot(200, 180));
     await expect.poll(position).toBeGreaterThan(at);
     expect(await scrolled(page)).toBe(top);
-    const beside = spot(500, 330);
+    const beside = spot(200, 330);
     await hand.drag(beside, { x: beside.x, y: beside.y - 90 });
     await expect.poll(() => scrolled(page)).toBeGreaterThan(top + 20);
   });
@@ -289,12 +289,12 @@ test.describe("fingers on the pictures", () => {
     await page.getByRole("button", { name: "Mutual" }).click();
     const close = page.getByRole("button", { name: "Close the switch" });
     await expect(close).toBeVisible();
-    let spot = (await onPicture(page, ".sim-picture", 1000, 400))(200, 290);
+    let spot = (await onPicture(page, ".sim-picture", 460, 442))(130, 330);
     let before = await scrolled(page);
     await hand.drag(spot, { x: spot.x, y: spot.y - 90 });
     await expect.poll(() => scrolled(page)).toBeGreaterThan(before + 20);
     await expect(close).toBeVisible();
-    spot = (await onPicture(page, ".sim-picture", 1000, 400))(200, 290);
+    spot = (await onPicture(page, ".sim-picture", 460, 442))(130, 330);
     await page.touchscreen.tap(spot.x, spot.y);
     await expect(page.getByRole("button", { name: "Open the switch" })).toBeVisible();
 
@@ -302,7 +302,7 @@ test.describe("fingers on the pictures", () => {
     await page.getByRole("button", { name: "Emission spectra" }).click();
     const levels = page.locator("canvas[aria-label^=\"Hydrogen's energy levels\"]");
     const was = (await levels.getAttribute("aria-label"))!;
-    const onLevel5 = async () => (await onPicture(page, "canvas[aria-label^=\"Hydrogen's energy levels\"]", 1, 560))(0.3, 70 + 0.205 * 430);
+    const onLevel5 = async () => (await onPicture(page, "canvas[aria-label^=\"Hydrogen's energy levels\"]", 1, 646))(0.3, 60 + 0.2 * 460);
     spot = await onLevel5();
     before = await scrolled(page);
     await hand.drag(spot, { x: spot.x, y: spot.y - 90 });

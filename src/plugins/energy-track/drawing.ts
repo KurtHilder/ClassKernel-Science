@@ -16,15 +16,25 @@ export const GRAPH_W = 1000;
 export const GRAPH_H = 400;
 export const SMALL_W = 420;
 export const SMALL_H = 330;
+/** The track on a phone: a narrower, taller scene, in which the same writing comes out twice as big. */
+export const SMALL_APP_W = 440;
+export const SMALL_APP_H = 402;
 
-/** Scene units a metre, both ways, so the track's slopes are true. */
-const PX = 82;
-const X0 = 90;
-const GROUND = 540;
-export const sx = (x: number) => X0 + x * PX;
-export const sy = (h: number) => GROUND - h * PX;
+/**
+ * A scene's size, where its track stands, and how big its cart is. `px` is the scene units a metre, both ways, so the
+ * track's slopes are true; `lift` is how far the cart's body is off the track.
+ */
+const BIG = { w: APP_W, h: APP_H, px: 82, x0: 90, ground: 540, cart: { w: 64, h: 28, lift: 14, wheel: 8, axle: 19 } };
+// On a phone the margins leave the cart, leaning out at either end, clear of the heights' numbers.
+const SMALL = { w: SMALL_APP_W, h: SMALL_APP_H, px: 33, x0: 68, ground: 298, cart: { w: 48, h: 22, lift: 10, wheel: 6, axle: 14 } };
+const sceneOf = (small?: boolean) => (small ? SMALL : BIG);
+export const sx = (x: number, small?: boolean) => sceneOf(small).x0 + x * sceneOf(small).px;
+export const sy = (h: number, small?: boolean) => sceneOf(small).ground - h * sceneOf(small).px;
 /** Metres along and up from a scene point. */
-export const fromScene = (x: number, y: number) => ({ x: (x - X0) / PX, h: (GROUND - y) / PX });
+export const fromScene = (x: number, y: number, small?: boolean) => {
+  const { x0, ground, px } = sceneOf(small);
+  return { x: (x - x0) / px, h: (ground - y) / px };
+};
 
 export const C = { ep: "#1e88e5", ek: "#e53935", em: "#323276", wnc: "#8d6e63", track: "#455a64", cart: "#323276", v: "#2e7d32", dim: "#5f6b76", now: "#d1ad53" };
 
@@ -36,14 +46,16 @@ export interface Look {
   handles: boolean;
   /** The handle being dragged or hovered. */
   active: number | null;
+  /** On a phone: drawn in the small scene. */
+  small?: boolean;
 }
 
-/** The point whose handle is at a scene position, or null. */
-export function handleAt(heights: number[], x: number, y: number): number | null {
+/** The point whose handle is at a scene position (the nearest within `reach`), or null. */
+export function handleAt(heights: number[], x: number, y: number, small?: boolean, reach = 22): number | null {
   let best: number | null = null;
-  let bestD = 22;
+  let bestD = reach;
   heights.forEach((h, i) => {
-    const d = Math.hypot(sx(pointX(i)) - x, sy(h) - y);
+    const d = Math.hypot(sx(pointX(i), small) - x, sy(h, small) - y);
     if (d < bestD) {
       bestD = d;
       best = i;
@@ -52,19 +64,44 @@ export function handleAt(heights: number[], x: number, y: number): number | null
   return best;
 }
 
+/** How far a finger may be from a point on a phone, pixels on the screen. */
+const FINGER = 22;
+
+/** The reach of a point's handle in scene units, for a small picture this many pixels wide. */
+export const fingerReach = (width: number) => (FINGER * SMALL_APP_W) / width;
+
+/**
+ * What a press at a scene position takes hold of: one of the points (when they can be dragged), the cart, or nothing.
+ * `width` is the picture's on the screen, pixels.
+ */
+export function grabAt(heights: number[], cart: { x: number; h: number }, x: number, y: number, points: boolean, small: boolean, width: number): { kind: "point"; i: number } | { kind: "cart" } | null {
+  const reach = small ? fingerReach(width) : 22;
+  const i = points ? handleAt(heights, x, y, small, reach) : null;
+  const { lift, h } = sceneOf(small).cart;
+  const toCart = Math.hypot(x - sx(cart.x, small), y - (sy(cart.h, small) - lift - h / 2 + (small ? 0 : 2)));
+  const onCart = toCart < (small ? reach : 44);
+  // On a phone the reaches are wide enough to overlap: the nearer one is taken.
+  if (i !== null && !(small && onCart && toCart < Math.hypot(x - sx(pointX(i), small), y - sy(heights[i], small)))) return { kind: "point", i };
+  return onCart ? { kind: "cart" } : null;
+}
+
 export function drawScene(ctx: CanvasRenderingContext2D, p: TrackParams, track: Track, run: Run, look: Look) {
   const scr = look.screen;
   const q = look.question;
   const e = energiesOf(run, p, track);
+  const small = look.small;
+  const { w: sceneW, h: sceneH, x0, ground: GROUND, cart } = sceneOf(small);
+  const X = (x: number) => sx(x, small);
+  const Y = (h: number) => sy(h, small);
 
   if (scr) {
     const sky = ctx.createLinearGradient(0, 0, 0, GROUND);
     sky.addColorStop(0, "#e8f1fa");
     sky.addColorStop(1, "#ffffff");
     ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, APP_W, GROUND);
+    ctx.fillRect(0, 0, sceneW, GROUND);
     ctx.fillStyle = "#eceee6";
-    ctx.fillRect(0, GROUND, APP_W, APP_H - GROUND);
+    ctx.fillRect(0, GROUND, sceneW, sceneH - GROUND);
   }
 
   // The height scale, and the ground as the zero of Ep.
@@ -72,44 +109,47 @@ export function drawScene(ctx: CanvasRenderingContext2D, p: TrackParams, track: 
   ctx.lineWidth = 1;
   for (let h = 1; h <= MAX_H; h++) {
     ctx.setLineDash([3, 6]);
-    line(ctx, X0 - 10, sy(h), sx(LENGTH) + 10, sy(h));
+    line(ctx, x0 - 10, Y(h), X(LENGTH) + 10, Y(h));
     ctx.setLineDash([]);
-    text(ctx, `${h} m`, X0 - 18, sy(h), "right", 13, scr ? C.dim : INK);
+    if (small) text(ctx, `${h} m`, 4, Y(h), "left", 14, scr ? C.dim : INK);
+    else text(ctx, `${h} m`, x0 - 18, Y(h), "right", 13, scr ? C.dim : INK);
   }
   ctx.strokeStyle = INK;
   ctx.lineWidth = 2;
-  line(ctx, 20, GROUND, APP_W - 20, GROUND);
-  richText(ctx, "ground: h = 0, E_p = 0", APP_W - 24, GROUND + 44, "right", 13, scr ? C.dim : INK);
+  line(ctx, small ? 4 : 20, GROUND, sceneW - (small ? 4 : 20), GROUND);
+  richText(ctx, "ground: h = 0, E_p = 0", sceneW - (small ? 10 : 24), GROUND + (small ? 54 : 44), "right", small ? 14 : 13, scr ? C.dim : INK);
   for (let x = 0; x <= LENGTH; x += 1) {
-    line(ctx, sx(x), GROUND, sx(x), GROUND + 6);
-    if (x % 2 === 0) text(ctx, `${x} m`, sx(x), GROUND + 20, "center", 12, scr ? C.dim : INK);
+    line(ctx, X(x), GROUND, X(x), GROUND + 6);
+    // Lower on a phone, under a cart that stands steeply at an end on the ground.
+    if (x % 2 === 0) text(ctx, `${x} m`, X(x), GROUND + (small ? 32 : 20), "center", small ? 14 : 12, scr ? C.dim : INK);
   }
 
   // The track, filled underneath, with buffers at its ends.
   ctx.beginPath();
-  ctx.moveTo(sx(0), GROUND);
-  for (let x = 0; x <= LENGTH + 1e-9; x += 0.05) ctx.lineTo(sx(x), sy(track.y(x)));
-  ctx.lineTo(sx(LENGTH), GROUND);
+  ctx.moveTo(X(0), GROUND);
+  for (let x = 0; x <= LENGTH + 1e-9; x += 0.05) ctx.lineTo(X(x), Y(track.y(x)));
+  ctx.lineTo(X(LENGTH), GROUND);
   ctx.closePath();
   ctx.fillStyle = scr ? "#dde3e9" : "#f2f2f2";
   ctx.fill();
   ctx.beginPath();
-  for (let x = 0; x <= LENGTH + 1e-9; x += 0.05) (x ? ctx.lineTo(sx(x), sy(track.y(x))) : ctx.moveTo(sx(x), sy(track.y(x))));
+  for (let x = 0; x <= LENGTH + 1e-9; x += 0.05) (x ? ctx.lineTo(X(x), Y(track.y(x))) : ctx.moveTo(X(x), Y(track.y(x))));
   ctx.strokeStyle = scr ? C.track : INK;
-  ctx.lineWidth = scr ? 6 : 4;
+  ctx.lineWidth = scr && !small ? 6 : 4;
   ctx.lineJoin = "round";
   ctx.stroke();
   for (const x of [0, LENGTH]) {
-    const y = sy(track.y(x));
+    const y = Y(track.y(x));
+    const [bw, bh] = small ? [8, 24] : [10, 34];
     ctx.fillStyle = scr ? "#78909c" : INK;
-    ctx.fillRect(sx(x) + (x ? 0 : -10), y - 34, 10, 34);
+    ctx.fillRect(X(x) + (x ? 0 : -bw), y - bh, bw, bh);
   }
   const mu = frictionOf(p);
-  text(ctx, mu > 0 ? `friction: μ = ${formatNumber(mu, 2)}` : "no friction", APP_W - 24, 30, "right", 15, scr ? C.dim : INK, "700");
+  text(ctx, mu > 0 ? `friction: μ = ${formatNumber(mu, 2)}` : "no friction", sceneW - (small ? 10 : 24), small ? 18 : 30, "right", 15, scr ? C.dim : INK, "700");
 
   // Where it's let go.
-  const rx = sx(p.release);
-  const ry = sy(track.y(p.release));
+  const rx = X(p.release);
+  const ry = Y(track.y(p.release));
   ctx.fillStyle = scr ? C.now : INK;
   ctx.beginPath();
   ctx.moveTo(rx, ry - 4);
@@ -119,43 +159,46 @@ export function drawScene(ctx: CanvasRenderingContext2D, p: TrackParams, track: 
   ctx.fill();
 
   // The points, for dragging the track into shape.
-  if (look.handles) {
+  const handles = () => {
+    if (!look.handles) return;
     p.heights.forEach((h, i) => {
       ctx.beginPath();
-      ctx.arc(sx(pointX(i)), sy(h), look.active === i ? 11 : 8, 0, Math.PI * 2);
+      ctx.arc(X(pointX(i)), Y(h), look.active === i ? (small ? 12 : 11) : 8, 0, Math.PI * 2);
       ctx.fillStyle = look.active === i ? C.now : "#fff";
       ctx.fill();
       ctx.strokeStyle = C.cart;
       ctx.lineWidth = 2.5;
       ctx.stroke();
     });
-  }
+  };
+  if (!small) handles();
 
   // The cart, tilted with the track.
-  const cx = sx(run.x);
-  const cy = sy(e.h);
+  const cx = X(run.x);
+  const cy = Y(e.h);
   const ang = Math.atan(-track.slope(run.x));
   ctx.save();
   ctx.translate(cx, cy);
   ctx.rotate(ang);
-  const W = 64;
-  const H = 28;
+  const { w: W, h: H, lift, wheel, axle } = cart;
   ctx.fillStyle = scr ? C.cart : "#fff";
   ctx.strokeStyle = INK;
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.roundRect(-W / 2, -H - 14, W, H, 6);
+  ctx.roundRect(-W / 2, -H - lift, W, H, 6);
   ctx.fill();
   ctx.stroke();
-  text(ctx, `${formatNumber(p.mass, 1)} kg`, 0, -H / 2 - 14, "center", 14, scr ? "#fff" : INK, "700");
-  for (const wx of [-W / 2 + 13, W / 2 - 13]) {
+  text(ctx, `${formatNumber(p.mass, 1)} kg`, 0, -H / 2 - lift, "center", 14, scr ? "#fff" : INK, "700");
+  for (const wx of [-axle, axle]) {
     ctx.beginPath();
-    ctx.arc(wx, -8, 8, 0, Math.PI * 2);
+    ctx.arc(wx, -wheel, wheel, 0, Math.PI * 2);
     ctx.fillStyle = scr ? "#37474f" : "#fff";
     ctx.fill();
     ctx.stroke();
   }
   ctx.restore();
+  // Over the cart on a phone, where the cart is big enough to hide a point.
+  if (small) handles();
 
   if (look.arrows) {
     // The height, from the ground to the track under the cart.
@@ -165,26 +208,51 @@ export function drawScene(ctx: CanvasRenderingContext2D, p: TrackParams, track: 
     ctx.setLineDash([6, 5]);
     line(ctx, cx, GROUND, cx, cy + 2);
     ctx.setLineDash([]);
+    // On a phone the two numbers don't ride with the cart, where they would cross the track: they stand in a corner,
+    // in the colours of the dashed line and the arrow.
+    const height = `h = ${formatFixed(e.h, 2)} m`;
     const labelLeft = run.x > LENGTH * 0.8;
-    text(ctx, `h = ${formatFixed(e.h, 2)} m`, cx + (labelLeft ? -8 : 8), (GROUND + cy) / 2, labelLeft ? "right" : "left", 15, scr ? C.ep : INK, "700");
+    if (small) text(ctx, height, 10, 18, "left", 15, scr ? C.ep : INK, "700");
+    else text(ctx, height, cx + (labelLeft ? -8 : 8), (GROUND + cy) / 2, labelLeft ? "right" : "left", 15, scr ? C.ep : INK, "700");
+    const speed = `v = ${formatNumber(e.v, 2)} m·s⁻¹`;
+    if (small && e.v > 0.05 && !q) text(ctx, speed, 10, 40, "left", 15, scr ? C.v : INK, "700");
     // The velocity, along the track.
     if (e.v > 0.05) {
-      const len = Math.min(150, 16 + e.v * 12);
+      const len = small ? Math.min(75, 8 + e.v * 6) : Math.min(150, 16 + e.v * 12);
       const dx = Math.cos(ang) * run.dir;
       const dy = Math.sin(ang) * run.dir;
-      const ox = cx - Math.sin(ang) * 58;
-      const oy = cy - Math.cos(ang) * 58;
+      // Off the track: on a phone straight above the cart, on its open side.
+      const off = small ? 42 : 58;
+      let ox = cx + (small ? Math.sin(ang) : -Math.sin(ang)) * off;
+      let oy = cy - Math.cos(ang) * off;
+      if (small) {
+        // An arrow that would reach the heights' numbers, the ground's or past the edge slides along the track: it
+        // keeps its length, its direction and its distance from the cart.
+        const ends = (from: number, step: number) => [Math.min(from, from + step), Math.max(from, from + step)];
+        const [left, right] = ends(ox, dx * len);
+        const low = ends(oy, dy * len)[1];
+        const along = right > sceneW - 6 ? (sceneW - 6 - right) / dx : left < 32 ? (32 - left) / dx : low > GROUND - 4 ? (GROUND - 4 - low) / dy : 0;
+        ox += dx * along;
+        oy += dy * along;
+      }
       ctx.strokeStyle = scr ? C.v : INK;
       ctx.fillStyle = scr ? C.v : INK;
       ctx.lineWidth = 3;
-      arrow(ctx, ox, oy, ox + dx * len, oy + dy * len, 13);
-      if (!q) text(ctx, `v = ${formatNumber(e.v, 2)} m·s⁻¹`, ox, oy - 26, "center", 15, scr ? C.v : INK, "700");
+      arrow(ctx, ox, oy, ox + dx * len, oy + dy * len, small ? 10 : 13);
+      if (!q && !small) text(ctx, speed, ox, oy - 26, "center", 15, scr ? C.v : INK, "700");
     }
   }
 
-  if (run.stopped && run.t > 0) text(ctx, mu > 0 ? "At rest: friction holds the cart" : "At rest", APP_W / 2, 30, "center", 17, scr ? C.wnc : INK, "700");
-  else if (run.stopped) text(ctx, mu > 0 ? "Friction is enough to hold the cart here" : "On the flat, the cart stays put", APP_W / 2, 30, "center", 17, scr ? C.wnc : INK, "700");
-  if (scr && look.handles) text(ctx, "Drag a point to reshape the track, or drag the cart to where it's let go", 30, APP_H - 22, "left", 13, C.dim);
+  const rest = !run.stopped ? null : run.t > 0 ? (mu > 0 ? "At rest: friction holds the cart" : "At rest") : mu > 0 ? "Friction is enough to hold the cart here" : "On the flat, the cart stays put";
+  // On a phone it takes the speed's row: a cart at rest has no speed to write there.
+  if (rest) text(ctx, rest, sceneW / 2, small ? 40 : 30, "center", small ? 15 : 17, scr ? C.wnc : INK, "700");
+  if (scr && look.handles) {
+    if (!small) text(ctx, "Drag a point to reshape the track, or drag the cart to where it's let go", 30, APP_H - 22, "left", 13, C.dim);
+    else {
+      text(ctx, "Drag a point to reshape the track, or drag", 10, GROUND + 76, "left", 14, C.dim);
+      text(ctx, "the cart to where it's let go.", 10, GROUND + 94, "left", 14, C.dim);
+    }
+  }
 }
 
 // ---------- the energy graphs ----------
@@ -211,6 +279,8 @@ export function drawGraph(ctx: CanvasRenderingContext2D, d: GraphData, look: Loo
   const right = W - (small ? 30 : 50);
   const top = small ? 34 : 46;
   const bottom = H - (small ? 48 : 60);
+  // On a phone the keys are bigger, so their subscripts can be read.
+  const keySize = look.small ? 14 : small ? 12 : 14;
   const col = (c: string) => (scr ? c : INK);
   const jTick = (v: number) => formatNumber(v, 0);
 
@@ -232,7 +302,7 @@ export function drawGraph(ctx: CanvasRenderingContext2D, d: GraphData, look: Loo
     ctx.setLineDash([7, 5]);
     line(ctx, right - (small ? 190 : 250), top - 22, right - (small ? 166 : 226), top - 22);
     ctx.setLineDash([]);
-    richText(ctx, `E_m at the start: ${formatNumber(d.run.E0, 1)} J`, right, top - 22, "right", small ? 12 : 14, col(C.em));
+    richText(ctx, `E_m at the start: ${formatNumber(d.run.E0, 1)} J`, right, top - 22, "right", keySize, col(C.em));
     bars.forEach(([label, v, c, hide], i) => {
       const x = f.X(i + 0.5);
       const bw = Math.min(small ? 46 : 110, ((right - left) / bars.length) * 0.55);
@@ -242,7 +312,10 @@ export function drawGraph(ctx: CanvasRenderingContext2D, d: GraphData, look: Loo
       ctx.lineWidth = 1.2;
       ctx.strokeRect(x - bw / 2, f.Y(v), bw, f.Y(0) - f.Y(v));
       richText(ctx, label, x, bottom + 18, "center", small ? 14 : 16, INK, "700");
-      text(ctx, hide ? "?" : `${formatNumber(v, 1)} J`, x, f.Y(v) - 12, "center", small ? 13 : 15, INK, "700");
+      // On a phone a number the dashed line would cross stands just above the line.
+      const above = f.Y(v) - 12;
+      const crossed = look.small && Math.abs(above - f.Y(d.run.E0)) < 9;
+      text(ctx, hide ? "?" : `${formatNumber(v, 1)} J`, x, crossed ? f.Y(d.run.E0) - 10 : above, "center", small ? 13 : 15, INK, "700");
     });
     if (g12 && !small) richText(ctx, "E_p + E_k + |W_{nc}| = E_m at the start", left + 10, bottom + 42, "left", 13, scr ? C.dim : INK);
     return;
@@ -274,7 +347,7 @@ export function drawGraph(ctx: CanvasRenderingContext2D, d: GraphData, look: Loo
     ctx.beginPath();
     ctx.arc(X, f.Y(e.ep), 6, 0, Math.PI * 2);
     ctx.fill();
-    legend(ctx, small ? left + 4 : right - 260, top - (small ? 22 : 26), [["E_p", C.ep], ...(q ? [] : ([["E_m", C.em], ["E_k", C.ek]] as Array<[string, string]>))], scr, small);
+    legend(ctx, small ? left + 4 : right - 260, top - (small ? 22 : 26), [["E_p", C.ep], ...(q ? [] : ([["E_m", C.em], ["E_k", C.ek]] as Array<[string, string]>))], scr, keySize);
     return;
   }
 
@@ -290,16 +363,16 @@ export function drawGraph(ctx: CanvasRenderingContext2D, d: GraphData, look: Loo
     if (g12) plot(ctx, f, h.map((s) => [s.t, s.lost] as [number, number]), col(C.wnc), 2, [8, 5]);
   }
   const keys: Array<[string, string]> = q ? [["E_p", C.ep]] : [["E_p", C.ep], ["E_k", C.ek], ["E_m", C.em], ...(g12 ? ([["|W_{nc}|", C.wnc]] as Array<[string, string]>) : [])];
-  legend(ctx, small ? left + 4 : right - 340, top - (small ? 22 : 26), keys, scr, small);
+  legend(ctx, small ? left + 4 : right - 340, top - (small ? 22 : 26), keys, scr, keySize);
 }
 
-function legend(ctx: CanvasRenderingContext2D, x: number, y: number, keys: Array<[string, string]>, scr: boolean, small: boolean) {
+function legend(ctx: CanvasRenderingContext2D, x: number, y: number, keys: Array<[string, string]>, scr: boolean, size: number) {
   let xx = x;
   for (const [label, c] of keys) {
     ctx.strokeStyle = scr ? c : INK;
     ctx.lineWidth = 3;
     line(ctx, xx, y, xx + 18, y);
     xx += 24;
-    xx += richText(ctx, label, xx, y, "left", small ? 12 : 14, INK, "700") + (small ? 12 : 18);
+    xx += richText(ctx, label, xx, y, "left", size, INK, "700") + (size < 14 ? 12 : 18);
   }
 }

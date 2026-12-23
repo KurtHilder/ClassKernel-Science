@@ -14,6 +14,7 @@ import TimeControls, { useStepKeys } from "../shared/TimeControls";
 import { stepTime } from "../shared/timeSteps";
 import { keep } from "../shared/useKept";
 import { useTouchDrag } from "../shared/useTouchDrag";
+import { usePhone } from "../shared/usePhone";
 import {
   DROP_GRAPH_H,
   DROP_GRAPH_W,
@@ -39,6 +40,17 @@ import {
   overSwitch,
   pushPositionFor,
   volts,
+  SMALL_DROP_GRAPH_H,
+  SMALL_DROP_H,
+  SMALL_GRAPH_W,
+  SMALL_PUSH_H,
+  SMALL_PUSH_W,
+  SMALL_RESULTS_H,
+  SMALL_RING_H,
+  SMALL_RING_TRACES,
+  SMALL_RING_TRACE_H,
+  SMALL_RING_W,
+  SMALL_TRACE_H,
 } from "./drawing";
 import {
   DROP_TURNS,
@@ -132,6 +144,11 @@ export default function InductionView() {
   const resultsRef = useRef<HTMLCanvasElement | null>(null);
   const classViewRef = useRef(classView);
   classViewRef.current = classView;
+  // On a phone the pictures are drawn in smaller scenes. By the window, not the box: a box is narrow on a laptop too
+  // (the drop's stand, and teacher mode).
+  const phone = usePhone();
+  const phoneRef = useRef(phone);
+  phoneRef.current = phone;
   const redraw = useRedraw(pictureRef, graphRef, resultsRef);
 
   // ---------- EM-04's moving magnet ----------
@@ -174,7 +191,7 @@ export default function InductionView() {
     return (st.pole === "N" ? 1 : -1) * magnetById(st.pushMagnet).moment;
   };
 
-  const look = (): Look => ({ screen: true, question: useInduction.getState().question });
+  const look = (): Look => ({ screen: true, question: useInduction.getState().question, small: phoneRef.current });
 
   const dropSpan = () => {
     const st = useInduction.getState().params;
@@ -192,8 +209,11 @@ export default function InductionView() {
     const st = useInduction.getState();
     const fit = classViewRef.current;
     const lk = look();
+    const small = lk.small;
+    /** A canvas sized for its scene: the phone's, or the usual one. */
+    const sized = (canvas: HTMLCanvasElement | null, w: number, h: number, smallW: number, smallH: number) => canvas && sizeCanvas(canvas, small ? smallW : w, small ? smallH : h, fit);
     if (st.tab === "push") {
-      const pic = pictureRef.current && sizeCanvas(pictureRef.current, PUSH_W, PUSH_H, fit);
+      const pic = sized(pictureRef.current, PUSH_W, PUSH_H, SMALL_PUSH_W, SMALL_PUSH_H);
       const P = push.current;
       const range = st.params.pushRange;
       if (pic)
@@ -202,27 +222,27 @@ export default function InductionView() {
           { x: P.x, v: P.v, pole: st.params.pole, strength: st.params.pushMagnet, turns: st.params.pushTurns, emf: P.emf, fullScale: range, needle: P.needle, charge: charge.current },
           lk,
         );
-      const gr = graphRef.current && sizeCanvas(graphRef.current, TRACE_W, TRACE_H, fit);
+      const gr = sized(graphRef.current, TRACE_W, TRACE_H, SMALL_GRAPH_W, SMALL_TRACE_H);
       if (gr) drawLiveTrace(gr, pushTrace.current, P.clock, range, lk, { unit: "mV" });
     } else if (st.tab === "drop") {
       const d = drop.current;
       const setupNow = { height: st.params.height };
       const z = d ? dropZ({ height: d.height }, Math.min(d.t, d.run.end)) : dropZ(setupNow, 0);
       const emf = d ? (d.run.samples[Math.min(d.run.samples.length - 1, Math.round(Math.min(d.t, d.run.end) * 1000))]?.emf ?? 0) : 0;
-      const pic = pictureRef.current && sizeCanvas(pictureRef.current, DROP_W, DROP_H, fit);
+      const pic = sized(pictureRef.current, DROP_W, DROP_H, DROP_W, SMALL_DROP_H);
       if (pic) drawDrop(pic, { turns: st.params.dropTurns, height: d ? d.height : st.params.height, z, emf }, lk);
-      const gr = graphRef.current && sizeCanvas(graphRef.current, DROP_GRAPH_W, DROP_GRAPH_H, fit);
+      const gr = sized(graphRef.current, DROP_GRAPH_W, DROP_GRAPH_H, SMALL_GRAPH_W, SMALL_DROP_GRAPH_H);
       if (gr) drawDropGraph(gr, d?.run ?? null, d ? d.t : 0, previousDrop.current, lk, dropSpan());
-      const res = resultsRef.current && sizeCanvas(resultsRef.current, RESULTS_W, RESULTS_H, fit);
+      const res = sized(resultsRef.current, RESULTS_W, RESULTS_H, SMALL_GRAPH_W, SMALL_RESULTS_H);
       if (res) drawResults(res, st.trials, lk);
     } else {
       const R = ring.current;
-      const pic = pictureRef.current && sizeCanvas(pictureRef.current, RING_W, RING_H, fit);
+      const pic = sized(pictureRef.current, RING_W, RING_H, SMALL_RING_W, SMALL_RING_H);
       if (pic) drawRing(pic, { supply: st.params.supply, closed: R.closed, current: R.current, maxCurrent: RING.current, emf: R.emf, fullScale: RING_FULL, needle: R.needle }, lk);
-      const gr = graphRef.current && sizeCanvas(graphRef.current, TRACE_W, TRACE_H * 2 - 40, fit);
+      const gr = sized(graphRef.current, TRACE_W, TRACE_H * 2 - 40, SMALL_GRAPH_W, SMALL_RING_TRACE_H);
       if (gr) {
-        drawLiveTrace(gr, ringTrace.current.map(([t, i]) => [t, i]), R.clock, RING.current * 1.25, lk, { unit: "V", label: "I in the primary (A)", top: 30, height: 170, colour: "#6a1b9a" });
-        drawLiveTrace(gr, ringTrace.current.map(([t, , e]) => [t, e]), R.clock, RING_FULL, lk, { unit: "V", label: "emf in the secondary (V)", top: 270, height: 170 });
+        drawLiveTrace(gr, ringTrace.current.map(([t, i]) => [t, i]), R.clock, RING.current * 1.25, lk, { unit: "V", label: "I in the primary (A)", top: small ? SMALL_RING_TRACES.tops[0] : 30, height: small ? SMALL_RING_TRACES.height : 170, colour: "#6a1b9a" });
+        drawLiveTrace(gr, ringTrace.current.map(([t, , e]) => [t, e]), R.clock, RING_FULL, lk, { unit: "V", label: "emf in the secondary (V)", top: small ? SMALL_RING_TRACES.tops[1] : 270, height: small ? SMALL_RING_TRACES.height : 170 });
       }
     }
   };
@@ -432,9 +452,9 @@ export default function InductionView() {
   const onPushDown = (ev: ReactPointerEvent<HTMLCanvasElement>) => {
     if (script.current) return;
     const rect = ev.currentTarget.getBoundingClientRect();
-    const sx = ((ev.clientX - rect.left) / rect.width) * PUSH_W;
-    const sy = ((ev.clientY - rect.top) / rect.height) * PUSH_H;
-    if (!overPushMagnet(sx, sy, push.current.x)) return;
+    const sx = ((ev.clientX - rect.left) / rect.width) * (phone ? SMALL_PUSH_W : PUSH_W);
+    const sy = ((ev.clientY - rect.top) / rect.height) * (phone ? SMALL_PUSH_H : PUSH_H);
+    if (!overPushMagnet(sx, sy, push.current.x, phone)) return;
     ev.currentTarget.setPointerCapture(ev.pointerId);
     // A finger on the magnet replaces a slider drag.
     drag.current = { target: push.current.x, last: sx };
@@ -443,8 +463,8 @@ export default function InductionView() {
     const d = drag.current;
     if (!d || d.slider) return;
     const rect = ev.currentTarget.getBoundingClientRect();
-    const sx = ((ev.clientX - rect.left) / rect.width) * PUSH_W;
-    d.target = Math.max(-PUSH_FAR, Math.min(0, d.target + pushPositionFor(sx) - pushPositionFor(d.last)));
+    const sx = ((ev.clientX - rect.left) / rect.width) * (phone ? SMALL_PUSH_W : PUSH_W);
+    d.target = Math.max(-PUSH_FAR, Math.min(0, d.target + pushPositionFor(sx, phone) - pushPositionFor(d.last, phone)));
     d.last = sx;
   };
   const onPushUp = () => {
@@ -555,9 +575,9 @@ export default function InductionView() {
   };
   const onRingClick = (ev: ReactMouseEvent<HTMLCanvasElement>) => {
     const rect = ev.currentTarget.getBoundingClientRect();
-    const sx = ((ev.clientX - rect.left) / rect.width) * RING_W;
-    const sy = ((ev.clientY - rect.top) / rect.height) * RING_H;
-    if (overSwitch(sx, sy)) toggleSwitch();
+    const sx = ((ev.clientX - rect.left) / rect.width) * (phone ? SMALL_RING_W : RING_W);
+    const sy = ((ev.clientY - rect.top) / rect.height) * (phone ? SMALL_RING_H : RING_H);
+    if (overSwitch(sx, sy, phone)) toggleSwitch();
   };
 
   // ---------- class view, saving ----------
@@ -1294,7 +1314,7 @@ export default function InductionView() {
         picture={
           <div className={`em-tm em-tm-${tab}`}>
             <div className="em-tm-box em-tm-picture">{pictureCanvas}</div>
-            <div className="em-tm-box em-tm-graph">{tab === "drop" && dropGraph === "results" ? resultsCanvas : graphCanvas}</div>
+            <div className={`em-tm-box em-tm-graph${tab === "drop" && dropGraph === "results" ? " em-tm-results" : ""}`}>{tab === "drop" && dropGraph === "results" ? resultsCanvas : graphCanvas}</div>
           </div>
         }
         readouts={readoutList}

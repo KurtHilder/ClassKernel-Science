@@ -26,10 +26,21 @@
   .tm-side .tm-stage:has(.em-tm-drop) > .tm-picture-box { flex: none; }
   .tm-side .em-tm-drop { height: max(300px, 70svh); }
 }
+/* A phone held upright (usePhone): every practical's picture over its graph, across the screen, in the shapes of the
+   small scenes (drawing.ts). */
 @media (max-width: 600px) {
-  .tm-side .em-tm-drop { height: auto; flex-direction: column; }
-  .tm-side .em-tm-drop .em-tm-picture { flex: none; height: min(62svh, 480px); }
-  .tm-side .em-tm-drop .em-tm-graph { flex: none; height: 80vw; }
+  .sim-board.em-board-drop { grid-template-columns: minmax(0, 1fr); }
+  .tm-side .tm-stage:has(.em-tm) { height: auto; min-height: auto; }
+  .tm-side .tm-stage:has(.em-tm) > .tm-picture-box { flex: none; }
+  .tm-side .em-tm { height: auto; flex-direction: column; }
+  .tm-side .em-tm .em-tm-box { flex: none; }
+  .tm-side .em-tm-push .em-tm-picture { aspect-ratio: 460 / 384; }
+  .tm-side .em-tm-push .em-tm-graph { aspect-ratio: 420 / 254; }
+  .tm-side .em-tm-drop .em-tm-picture { aspect-ratio: 420 / 480; }
+  .tm-side .em-tm-drop .em-tm-graph { aspect-ratio: 420 / 396; }
+  .tm-side .em-tm-drop .em-tm-results { aspect-ratio: 420 / 368; }
+  .tm-side .em-tm-ring .em-tm-picture { aspect-ratio: 460 / 442; }
+  .tm-side .em-tm-ring .em-tm-graph { aspect-ratio: 420 / 462; }
 }
 
 /* The push tab's settings: the pole, the two sliders and the range picker, one column with a gap between each. */

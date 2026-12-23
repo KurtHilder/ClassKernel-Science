@@ -8,6 +8,7 @@ import { enterFullscreen, restoreWindow } from "../../lib/teachingWindow";
 import Icon from "../../components/Icon";
 import Segmented from "../../components/Segmented";
 import TeacherMode, { TeacherReadout, TeacherSlider } from "../shared/TeacherMode";
+import { usePhone } from "../shared/usePhone";
 import { useTouchDrag } from "../shared/useTouchDrag";
 import {
   COLS,
@@ -30,6 +31,7 @@ import {
   looseEnds,
   movePart,
   partAt,
+  partNear,
   ptKey,
   removePart,
   removeWires,
@@ -41,7 +43,7 @@ import {
   wireAt,
   wireRun,
 } from "./circuit";
-import { HEAT_STOPS, Look, Precision, G, SCENE_H, SCENE_W, advanceFlow, drawCircuit, drawPaletteIcon, measure, readingText } from "./drawing";
+import { HEAT_STOPS, Look, Precision, G, SCENE_H, SCENE_W, advanceFlow, drawCircuit, drawPaletteIcon, measure, phoneView, readingText } from "./drawing";
 import { PRESETS, brightestLamp, presetById } from "./presets";
 import { LED_MAX, PartReading, RATED_TEMP, ROOM, SHORT_CURRENT, Solution, cellFigures, cellWorking, meterValue, solve, solveNow } from "./solve";
 import { Mode, SPEEDS, Speed, Tool, useCircuit } from "./circuitStore";
@@ -207,6 +209,11 @@ function fitView(ctx: CanvasRenderingContext2D, c: Circuit): View {
   return { x: (x0 + x1) / 2 - w / 2, y: (y0 + y1) / 2 - h / 2, w, h };
 }
 
+/** On a phone the circuit's box may be taller than the sheet's 3 : 2: up to this many times its width. */
+const TALLEST = 1.15;
+/** A finger's reach round a part on a phone, px. */
+const REACH_PX = 22;
+
 type Drag =
   | { kind: "place"; type: PartType; at: Pt }
   | { kind: "move"; id: string; grab: { dx: number; dy: number }; at: Pt; moved: boolean }
@@ -332,6 +339,15 @@ export default function CircuitBuilder() {
     };
   }, []);
 
+  // A window as narrow as a phone's (never a narrow box: that happens on a laptop too). In a ref for the drawing loop.
+  const phone = usePhone();
+  const phoneRef = useRef(phone);
+  phoneRef.current = phone;
+  // The picture's height over its width on a phone.
+  const shape = useRef(SCENE_H / SCENE_W);
+  // Set when the box changes on a phone: the view there depends on the picture's size.
+  const resized = useRef(false);
+
   // Size the canvas to its box, at the screen's pixel density.
   const fit = useCallback(() => {
     const canvas = canvasRef.current;
@@ -341,14 +357,17 @@ export default function CircuitBuilder() {
     const style = getComputedStyle(stage);
     const padX = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
     const padY = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
-    const width = Math.max(200, Math.min(box.width - padX, ((box.height - padY) * SCENE_W) / SCENE_H || Infinity));
-    const height = (width * SCENE_H) / SCENE_W;
+    // On a phone the box takes its height from the picture, whose shape follows the circuit (see the loop below).
+    const upright = phoneRef.current;
+    const width = Math.max(200, upright ? box.width - padX : Math.min(box.width - padX, ((box.height - padY) * SCENE_W) / SCENE_H || Infinity));
+    const height = upright ? width * shape.current : (width * SCENE_H) / SCENE_W;
     const dpr = Math.min(3, window.devicePixelRatio || 1);
     canvas.style.width = `${width}px`;
     canvas.style.height = `${height}px`;
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
     dirty.current = true;
+    resized.current = true;
   }, []);
 
   useEffect(() => {
@@ -359,13 +378,16 @@ export default function CircuitBuilder() {
     // The border box: fit changes the stage's padding, which must not set it off again.
     observer.observe(stage, { box: "border-box" });
     return () => observer.disconnect();
-  }, [fit, classView]);
+  }, [fit, classView, phone]);
 
   // What part of the scene the canvas shows: all of it while building; while
   // running, the circuit itself, zoomed to fill the space (it glides there).
   const view = useRef<View>({ ...FULL_VIEW });
   const target = useRef<{ circuit: Circuit | null; mode: Mode | null; view: View }>({ circuit: null, mode: null, view: FULL_VIEW });
   const scratch = useRef<CanvasRenderingContext2D | null>(null);
+  // What is on the screen: the view, opened out to the canvas's shape while it glides between shapes on a phone.
+  const seen = useRef<View>({ ...FULL_VIEW });
+  const small = useRef(false);
 
   // The loop: move time and the current on, and draw when anything changed.
   // Time and the current move even when the computer asks for fewer
@@ -402,10 +424,28 @@ export default function CircuitBuilder() {
       }
       const animate = timeRuns && L.options.flow;
       if (animate) advanceFlow(phase.current, shownNow, sol, dt, L.options.electrons);
+      const canvas = canvasRef.current;
+      const narrow = phoneRef.current;
+      // A turned or resized phone needs its view again; a wide picture keeps the one it has.
+      if (resized.current && (narrow || small.current)) target.current.circuit = null;
+      resized.current = false;
+      small.current = narrow;
       if (target.current.circuit !== shownNow || target.current.mode !== L.mode) {
         scratch.current ??= document.createElement("canvas").getContext("2d");
-        const goal = run && scratch.current ? fitView(scratch.current, shownNow) : FULL_VIEW;
+        let goal = FULL_VIEW;
+        if (run && scratch.current) {
+          goal =
+            narrow && canvas && (shownNow.parts.length || shownNow.wires.length)
+              ? phoneView(scratch.current, shownNow, sol, lookNow(), canvas.clientWidth, TALLEST)
+              : fitView(scratch.current, shownNow);
+        }
         target.current = { circuit: shownNow, mode: L.mode, view: goal };
+        const wanted = goal.h / goal.w;
+        if (narrow && Math.abs(wanted - shape.current) > 0.001) {
+          shape.current = wanted;
+          fit();
+          resized.current = false;
+        }
       }
       const goal = target.current.view;
       const v = view.current;
@@ -423,26 +463,33 @@ export default function CircuitBuilder() {
       }
       if (!animate && !dirty.current) return;
       dirty.current = false;
-      const canvas = canvasRef.current;
       const ctx = canvas?.getContext("2d");
       if (!canvas || !ctx) return;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.fillStyle = "#fff";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
-      const sx = canvas.width / v.w;
-      const sy = canvas.height / v.h;
-      ctx.setTransform(sx, 0, 0, sy, -v.x * sx, -v.y * sy);
-      drawCircuit(ctx, shownNow, sol, lookNow());
+      let on = v;
+      if (narrow) {
+        const tall = canvas.height / canvas.width;
+        const w = Math.max(v.w, v.h / tall);
+        on = { x: v.x + (v.w - w) / 2, y: v.y + (v.h - w * tall) / 2, w, h: w * tall };
+      }
+      seen.current = { ...on };
+      const sx = canvas.width / on.w;
+      const sy = canvas.height / on.h;
+      ctx.setTransform(sx, 0, 0, sy, -on.x * sx, -on.y * sy);
+      const look = lookNow();
+      drawCircuit(ctx, shownNow, sol, narrow ? { ...look, small: { unit: on.w / canvas.clientWidth, frame: on } } : look);
     };
     frame = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(frame);
-  }, [lookNow]);
+  }, [lookNow, fit]);
 
   // ---------- pointer ----------
 
   const toGrid = (e: ReactPointerEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
-    const v = view.current;
+    const v = seen.current;
     return {
       x: (v.x + ((e.clientX - rect.left) / rect.width) * v.w) / G,
       y: (v.y + ((e.clientY - rect.top) / rect.height) * v.h) / G,
@@ -454,8 +501,9 @@ export default function CircuitBuilder() {
     e.currentTarget.setPointerCapture?.(e.pointerId);
     const g = toGrid(e);
     const pt = nearest(g);
+    const reach = small.current ? (REACH_PX * seen.current.w) / e.currentTarget.clientWidth / G : 0;
     if (running) {
-      const part = partAt(circuit, g.x, g.y);
+      const part = partAt(circuit, g.x, g.y) ?? partNear(circuit, g.x, g.y, reach);
       if (part) setDrag({ kind: "tap", id: part.id });
       else s.select(null);
       return;
@@ -482,7 +530,9 @@ export default function CircuitBuilder() {
       setDrag({ kind: "wire", path: [pt] });
     } else {
       const wire = wireAt(circuit, g.x, g.y, 0.3);
-      s.select(wire ? { kind: "wire", edges: wireRun(circuit, wire) } : null);
+      // Nothing under the finger: on a phone, the part it just missed.
+      const missed = wire ? null : partNear(circuit, g.x, g.y, reach);
+      s.select(wire ? { kind: "wire", edges: wireRun(circuit, wire) } : missed ? { kind: "part", id: missed.id } : null);
     }
   };
 

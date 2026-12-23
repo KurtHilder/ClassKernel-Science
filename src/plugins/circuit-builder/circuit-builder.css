@@ -84,3 +84,11 @@
   .circuit-builder { grid-template-columns: 1fr; overflow-y: auto; }
   .cb-controls, .cb-main { overflow: visible; }
 }
+
+/* On a phone the circuit goes across the whole screen, in a box as tall as the picture (the view scrolls). */
+@media (max-width: 600px) {
+  .cb-stage { padding: 4px; aspect-ratio: auto; max-height: none; }
+  .tm-side .tm-stage:has(.cb-tm-stage) { height: auto; min-height: auto; }
+  .tm-side .tm-stage:has(.cb-tm-stage) > .tm-picture-box { flex: none; }
+  .tm-side .cb-stage.cb-tm-stage { height: auto; }
+}

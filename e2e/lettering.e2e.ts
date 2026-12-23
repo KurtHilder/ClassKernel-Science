@@ -9,6 +9,13 @@ import { expect, openTool, test } from "./fixtures";
 /** The tool, the button that sets it going, whether it has a teacher mode, and its other tabs. */
 const TOOLS: Array<[name: string, go: string, teacherMode: boolean, tabs?: string[]]> = [
   ["Inclined Plane", "Run", true],
+  ["Circuits", "Run", true],
+  ["Energy on a Track", "Let go", true],
+  ["DC Motor", "Close the switch", true],
+  ["Faraday's Law", "Push it in", true, ["Drop", "Mutual"]],
+  ["Photoelectric Effect", "Light off", true, ["Emission spectra", "Element fingerprints"]], // its light is on as it opens
+  ["Refraction and TIR", "sin θ₂ against sin θ₁", true, ["Semicircular block", "Optical fibre", "Prism"]], // its other graph
+  ["Wave Machine", "Longitudinal", true, ["Pulses", "Reflection", "Standing waves"]],
   ["Collisions", "Run", true],
   ["AC Generator", "Turn it", true],
   ["Collision Theory", "Run", true],
