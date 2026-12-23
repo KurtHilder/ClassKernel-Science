@@ -13,7 +13,7 @@
 
 import { formatFixed } from "../numbers";
 import { Scale, formatTick, niceScale, tickValues } from "../scale";
-import { BLOCK_LENGTH, FLOOR, Forces, HANG_BOX, MAX_ANGLE, Motion, SlopeParams, hangDepth, hangStart } from "./slope";
+import { BLOCK_LENGTH, FLOOR, Forces, HANG_BOX, MAX_ANGLE, Motion, SlopeParams, forces, hangDepth, hangStart, landedForces } from "./slope";
 
 export const SKETCH_W = 1000;
 export const SKETCH_H = 560;
@@ -268,8 +268,53 @@ function forceArrow(p: SlopeParams, x: number, aside = 0): { face: Spot; free: S
   return { face, free: { x: face.x + d.x * long, y: face.y + d.y * long } };
 }
 
-/** Fit the slope (and the hanging mass's travel) into the sketch, or into the small one. */
-export function layoutFor(p: SlopeParams, small = false): Layout {
+/** A point of an arrow: its place in metres, and how far from there, in scene units, a corner of its head is. */
+interface Reach {
+  at: Spot;
+  dx: number;
+  dy: number;
+}
+
+/**
+ * How far the arrows on the block reach, with the block at either end of the slope: the applied force's, and with the
+ * forces shown in the picture theirs too, in every state the block can get into.
+ */
+function arrowReach(p: SlopeParams, forcesShown: boolean): Reach[] {
+  const { u, n } = axes(p);
+  const out: Reach[] = [];
+  const add = (from: Spot, to: Spot, head: number) => {
+    const long = Math.hypot(to.x - from.x, to.y - from.y) || 1;
+    // Its direction on the screen, where y runs downwards.
+    const [ux, uy] = [(to.x - from.x) / long, (from.y - to.y) / long];
+    out.push({ at: from, dx: 0, dy: 0 }, { at: to, dx: 0, dy: 0 });
+    for (const w of [0.45, -0.45]) out.push({ at: to, dx: -ux * head - uy * head * w, dy: -uy * head + ux * head * w });
+  };
+  const states = forcesShown ? [0, 1, -1].flatMap((v) => [forces(p, { v, cut: false }), forces(p, { v, cut: true })]) : [];
+  if (forcesShown && p.setup === "pulley") states.push(landedForces(p));
+  for (const x of [BLOCK_LENGTH / 2, p.length - BLOCK_LENGTH / 2]) {
+    if (p.setup === "block" && p.force > 0) {
+      const { face, free } = forceArrow(p, x, forcesShown ? forceSide(p) * 0.15 : 0);
+      if (p.forceAngle >= 0) add(face, free, 14);
+      else add(free, face, 14);
+    }
+    const centre = { x: x * u.x + n.x * (BLOCK_H / 2), y: x * u.y + n.y * (BLOCK_H / 2) };
+    for (const f of states) {
+      const arrows = fbdArrows(p, f, false);
+      const longest = Math.max(1e-9, ...arrows.map((a) => a.size));
+      for (const a of arrows) {
+        const long = Math.max(0.12, (a.size / longest) * 0.9);
+        add(centre, { x: centre.x + a.dir.x * long, y: centre.y + a.dir.y * long }, 11);
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * Fit the slope (and the hanging mass's travel) into the sketch, or into the small one. Where an arrow on the block
+ * would still run out of the picture, the slope is drawn as much smaller, or moved as far over, as the arrow needs.
+ */
+export function layoutFor(p: SlopeParams, small = false, forcesShown = false): Layout {
   const W = small ? SMALL_SKETCH_W : SKETCH_W;
   const H = small ? SMALL_SKETCH_H : SKETCH_H;
   const { u } = axes(p);
@@ -297,7 +342,41 @@ export function layoutFor(p: SlopeParams, small = false): Layout {
   const scale = Math.min((W - 2 * margin - beside) / w, (H - 2 * margin) / h);
   const ox = (W - beside - w * scale) / 2 - Math.min(...xs) * scale;
   const oy = (H + h * scale) / 2 + Math.min(...ys) * scale;
-  return { scale, ox, oy, w: W, h: H };
+  const fits = { scale, ox, oy, w: W, h: H };
+  const reach = arrowReach(p, forcesShown);
+  const out = ({ at, dx, dy }: Reach) => {
+    const [x, y] = [ox + at.x * scale + dx, oy - at.y * scale + dy];
+    return x < 0 || y < 0 || x > W || y > H;
+  };
+  if (!reach.some(out)) return fits;
+  // Room for an arrow's head between its tip and the picture's edge.
+  const edge = 8;
+  const across = reach.map((r) => r.at.x);
+  const up = reach.map((r) => r.at.y);
+  const [x0, x1, a0, a1] = [Math.min(...xs), Math.max(...xs), Math.min(...across), Math.max(...across)];
+  const [y0, y1, b0, b1] = [Math.min(...ys), Math.max(...ys), Math.min(...up), Math.max(...up)];
+  // The biggest scale at which the slope keeps its margin and the arrows are inside, both at once.
+  const room = (size: number, long: number) => (long > 0 ? size / long : Infinity);
+  const less = Math.min(
+    scale,
+    room(W - 2 * edge, a1 - a0),
+    room(W - margin - beside - edge, a1 - x0),
+    room(W - margin - edge, x1 - a0),
+    room(H - 2 * edge, b1 - b0),
+    room(H - margin - edge, b1 - y0),
+    room(H - margin - edge, y1 - b0),
+  );
+  const between = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
+  // Centred as before, unless that leaves an arrow outside.
+  const centredX = (W - beside - w * less) / 2 - x0 * less;
+  const centredY = (H + h * less) / 2 + y0 * less;
+  return {
+    scale: less,
+    ox: between(centredX, Math.max(margin - x0 * less, edge - a0 * less), Math.min(W - margin - beside - x1 * less, W - edge - a1 * less)),
+    oy: between(centredY, Math.max(margin + y1 * less, edge + b1 * less), Math.min(H - margin + y0 * less, H - edge + b0 * less)),
+    w: W,
+    h: H,
+  };
 }
 
 /** Ease one layout towards another (the sketch glides as the angle changes). */

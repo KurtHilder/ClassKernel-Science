@@ -458,16 +458,21 @@ function drawEndView(ctx: CanvasRenderingContext2D, p: GenParams, theta: number,
     ctx.stroke();
     const green = ctx.fillStyle as string;
     const label = `θ = ${Math.round(Math.abs(t))}°`;
-    let at = { x: cx + Math.cos(-tr / 2) * 48 + 4, y: cy + Math.sin(-tr / 2) * 48 - 2 };
-    if (look.small) {
-      // Just beyond the arc, in the quarter between the normal and the coil: only the field runs there, and stops at it.
-      const way = tr - (Math.sign(t || 1) * Math.PI) / 4;
-      const half = widest(ctx, [label], 15) / 2;
-      const out = 36 + half * Math.abs(Math.cos(way)) + 6 * Math.abs(Math.sin(way));
-      at = { x: cx + Math.cos(way) * out, y: cy - Math.sin(way) * out };
-      ctx.fillStyle = "#fff";
-      ctx.fillRect(at.x - half - 4, at.y - 8, 2 * half + 8, 16);
+    // Just beyond the arc, in the quarter between the normal and the coil: only the field runs there, and stops at it.
+    // Written bigger (teacher mode), the label leans towards the normal and goes out until it clears that and the coil.
+    const side = Math.sign(t || 1);
+    const lean = ((look.big ? 35 : 45) * Math.PI) / 180;
+    const way = tr - side * lean;
+    const half = (widest(ctx, [label], 15) * labelScale) / 2;
+    let out = 36 + half * Math.abs(Math.cos(way)) + 6 * labelScale * Math.abs(Math.sin(way));
+    if (look.big) {
+      // How far out the bold letters are 8 units clear of a line through the axis in direction `along`, `gap` from them.
+      const clear = (along: number, gap: number) => (1.07 * half * Math.abs(Math.sin(along)) + 6.75 * Math.abs(Math.cos(along)) + 8) / Math.sin(gap);
+      out = Math.max(out, clear(tr, lean), clear(tr - (side * Math.PI) / 2, Math.PI / 2 - lean));
     }
+    const at = { x: cx + Math.cos(way) * out, y: cy - Math.sin(way) * out };
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(at.x - half - 4, at.y - 8 * labelScale, 2 * half + 8, 16 * labelScale);
     text(ctx, label, at.x, at.y, "center", 15, green, "700");
   }
   const sideMark = (c: { x: number; y: number }, out: boolean | null, name: string) => {

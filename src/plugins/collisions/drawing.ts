@@ -227,10 +227,12 @@ export function drawSketch(
     ctx.strokeStyle = look.screen ? colour : INK;
     ctx.fillStyle = ctx.strokeStyle;
     ctx.lineWidth = 3;
-    // In the small scene an arrow at the picture's edge moves back in, whole: its length is to scale, its head the direction.
-    let tip = x + Math.sign(v) * len;
-    if (small) tip = Math.min(W - 4, Math.max(4, tip));
-    if (len > 3 && !hideAfter) arrow(ctx, small ? tip - Math.sign(v) * len : x, y, tip, y, 13);
+    // An arrow that would run off the picture's edge moves back in, whole: its length is to scale, its head the direction.
+    // On a phone anything within 4 units of the edge moves, on a wider picture only what would be cut off.
+    const held = (at: number, half: number) => (small || at - half < 0 || at + half > W ? Math.min(W - 4 - half, Math.max(4 + half, at)) : at);
+    const end = x + Math.sign(v) * len;
+    const tip = held(end, 0);
+    if (len > 3 && !hideAfter) arrow(ctx, x + (tip - end), y, tip, y, 13);
     const label = hideAfter ? "v = ?" : Math.abs(v) < 0.005 ? "at rest" : `${n2(Math.abs(v))} m·s⁻¹`;
     let plain = hideAfter || len <= 3;
     // A label that would run off the picture's edge goes above the trolley instead.
@@ -238,7 +240,7 @@ export function drawSketch(
     const w = ctx.measureText(label).width;
     const at = x + Math.sign(v) * (len + 8);
     if (!plain && (v < 0 ? at - w < 4 : at + w > W - 4)) plain = true;
-    const above = small ? Math.min(W - 4 - w / 2, Math.max(4 + w / 2, x)) : x;
+    const above = held(x, w / 2);
     text(ctx, label, plain ? above : at, plain && !hideAfter && len > 3 ? y - 22 : y, plain ? "center" : v > 0 ? "left" : "right", Math.round(15 * k), look.screen ? colour : INK, "700");
   };
   const together = Math.abs(s.vA - s.vB) < 1e-6 && Math.abs(s.xB - s.xA - pl.width) < pl.width * 0.5;

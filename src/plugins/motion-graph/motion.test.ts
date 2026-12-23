@@ -252,3 +252,29 @@ describe("on a phone", () => {
     expect(layout.timeEvery).toBe(1);
   });
 });
+
+describe("the axis's name in a saved figure", () => {
+  it.each([
+    ["the trip as it opens", DEFAULT_JOURNEY],
+    ["single figures at the middle of an axis", { startVelocity: 0, startPosition: 0, stages: [{ seconds: 2, endVelocity: 8 }] }],
+    ["long numbers below zero", { startVelocity: -10, startPosition: -200, stages: [{ seconds: 40, endVelocity: -10 }] }],
+  ] as Array<[string, Journey]>)("touches no number beside it: %s", (_, j) => {
+    const states = analyse(j);
+    for (const panelMm of [25, 45, 90])
+      for (const widthMm of [80, 150, 220]) {
+        const v = motion({ panelMm, widthMm });
+        const layout = computeMotionLayout(states, v);
+        const labels = written((ctx) => paintMotion(ctx, states, v, layout));
+        const span = (corners: Array<[number, number]>, i: 0 | 1) => [Math.min(...corners.map((c) => c[i])), Math.max(...corners.map((c) => c[i]))];
+        const names = labels.filter((l) => ["x (m)", "v (m·s⁻¹)", "a (m·s⁻²)"].includes(l.words));
+        expect(names).toHaveLength(3);
+        // A name is one letter size (3,4 mm) wide from where it is written, at 3,4 mm: its brackets reach that far.
+        const touching = labels.filter((n) => {
+          const [left] = span(n.corners, 0);
+          const [top, bottom] = span(n.corners, 1);
+          return !names.includes(n) && left < mm(6.8) && names.some((name) => span(name.corners, 1)[0] < bottom && span(name.corners, 1)[1] > top);
+        });
+        expect({ panelMm, widthMm, touching: touching.map((l) => l.words) }).toEqual({ panelMm, widthMm, touching: [] });
+      }
+  });
+});

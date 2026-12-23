@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cutOff, onEachOther, written } from "../shared/writing.fixture";
-import { Across, SMALL_APP_H, SMALL_APP_W, SMALL_END_VIEW, SMALL_GRAPH_H, SMALL_GRAPH_W, drawApparatus, drawGraphs } from "./drawing";
+import { APP_H, APP_W, Across, END_VIEW, SMALL_APP_H, SMALL_APP_W, SMALL_END_VIEW, SMALL_GRAPH_H, SMALL_GRAPH_W, drawApparatus, drawGraphs } from "./drawing";
 import { DEFAULT_PARAMS, GenParams, driveOmega, outputEmf, peakEmf, sample, startAngle } from "./generator";
 
 const KINDS = ["ac", "dc"] as const;
@@ -56,5 +56,31 @@ describe("on a phone", () => {
     const labels = written((ctx) => drawGraphs(ctx, across, 0, sweep(p, seconds), null, peaks, { screen: true, values: true, markers: true, small: true }, SMALL_GRAPH_H, SMALL_GRAPH_W));
     expect(labels.length).toBeGreaterThan(20);
     expect({ cut: cutOff(labels, SMALL_GRAPH_W, SMALL_GRAPH_H), over: onEachOther(labels) }).toEqual({ cut: [], over: [] });
+  });
+});
+
+describe("on a laptop, in teacher mode and in the saved figure", () => {
+  it.each([
+    ["on the page", { screen: true }],
+    ["in teacher mode", { screen: true, big: true }],
+    ["saved", { screen: false }],
+  ])("no line or letter is under the angle's label, at any angle: %s", (_, look) => {
+    const p = DEFAULT_PARAMS;
+    const { cx, cy } = END_VIEW;
+    for (let turned = 0; turned < 360; turned += 2.5) {
+      const theta = (turned * Math.PI) / 180;
+      const labels = written((ctx) => drawApparatus(ctx, p, theta, driveOmega(p), 1, peakEmf(p), { ...look, current: true, normal: true }));
+      const label = labels.find((l) => l.words.startsWith("θ = "))!;
+      const corners = label.corners.map(([x, y]) => [x - cx, y - cy]);
+      // All of it is on one side of the normal and the crank, on one side of the coil, and outside the arc.
+      const clear = (angle: number) => {
+        const beside = corners.map(([x, y]) => x * Math.sin(angle) + y * Math.cos(angle));
+        return Math.max(Math.min(...beside), -Math.max(...beside));
+      };
+      const nearest = [0, 1].map((i) => Math.max(0, Math.min(...corners.map((c) => c[i])), -Math.max(...corners.map((c) => c[i]))));
+      expect({ turned, line: clear(theta) > 3, coil: clear(theta + Math.PI / 2) > 3, arc: Math.hypot(nearest[0], nearest[1]) > 32 }).toEqual({ turned, line: true, coil: true, arc: true });
+      expect({ turned, over: onEachOther(labels).filter((pair) => pair.includes("θ")) }).toEqual({ turned, over: [] });
+      expect(cutOff([label], APP_W, APP_H)).toEqual([]);
+    }
   });
 });

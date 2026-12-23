@@ -143,3 +143,46 @@ describe.each(["symbols", "words"] as const)("the labels of the force diagrams, 
     }
   });
 });
+
+describe.each([["laptop", false], ["phone", true]] as const)("the arrows on the block on a %s", (_, small) => {
+  // The colours of the five forces' arrows. The velocity's is another.
+  const colours = ["#1565c0", "#2e7d32", "#c62828", "#6a1b9a", "#e65100"];
+
+  /** Is every point of every force's arrow, its head too, inside the picture? */
+  const whole = (p: SlopeParams, m: Motion, forcesShown: boolean) => {
+    const L = layoutFor(p, small, forcesShown);
+    let path: Array<[number, number]> = [];
+    let seen = 0;
+    let inside = true;
+    const paint = (colour: unknown) => {
+      if (!colours.includes(String(colour))) return;
+      seen += path.length;
+      inside &&= path.every(([x, y]) => x >= 0 && y >= 0 && x <= L.w && y <= L.h);
+    };
+    const canvas: Record<string | symbol, unknown> = {
+      measureText: () => ({ width: 30 }),
+      beginPath: () => (path = []),
+      moveTo: (x: number, y: number) => path.push([x, y]),
+      lineTo: (x: number, y: number) => path.push([x, y]),
+      stroke: () => paint(canvas.strokeStyle),
+      fill: () => paint(canvas.fillStyle),
+    };
+    const ctx = new Proxy(canvas, { get: (c, key) => (key in c ? c[key] : () => undefined) }) as unknown as CanvasRenderingContext2D;
+    drawSketch(ctx, p, m, forces(p, m), L, { screen: true, angleValue: true, forces: forcesShown, velocity: false, labels: "symbols", question: false });
+    if (forcesShown || (p.setup === "block" && p.force > 0)) expect(seen).toBeGreaterThan(3);
+    return inside;
+  };
+
+  it.each([["with the forces shown", true], ["without them", false]])("are whole with the block at either end of the slope, %s", (__, forcesShown) => {
+    const cut: string[] = [];
+    for (const slope of slopes())
+      for (const length of [1, 4, 20])
+        for (const x of [BLOCK_LENGTH / 2, length - BLOCK_LENGTH / 2])
+          for (const v of [0, 3.21, -3.21]) {
+            const p = { ...slope, length };
+            // With a string that holds, the block can't reach everywhere: cut, it can.
+            if (!whole(p, { ...startMotion(p), x, v, cut: p.setup === "pulley" }, forcesShown)) cut.push(`${named(p)}, ${length} m, at ${x} m, ${v} m/s`);
+          }
+    expect(cut.slice(0, 3)).toEqual([]);
+  });
+});
