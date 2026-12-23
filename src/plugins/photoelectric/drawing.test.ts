@@ -315,7 +315,7 @@ describe("on a phone", () => {
     const hydrogen = drawn((ctx) => drawHydrogenSpectrum(ctx, counts, { screen: true, small: true }));
     expect({ ...clean(hydrogen.labels, SMALL_SPEC_W, SMALL_SPEC_H), marked: marked(hydrogen) }).toEqual({ ...CLEAN, marked: [] });
     const words = hydrogen.labels.map((l) => l.words.replace(/\s/g, " "));
-    expect(words).toEqual(["What a spectroscope shows: the visible lines", "400", "450", "500", "550", "600", "650", "700", "750", "λ (nm)", "All the lines, ultraviolet to infrared (log scale)", "ultraviolet", "visible", "infrared", "100", "200", "500", "1 000", "2 000"]);
+    expect(words).toEqual(["What a spectroscope shows: the visible lines", "400", "450", "500", "550", "600", "650", "700", "750", "λ (nm)", "All the lines, ultraviolet to infrared (log scale)", "ultraviolet", "visible", "infrared", "100", "200", "500", "1 000", "2 000", "5 000"]);
     // Every number of a scale stands over or under a tick of its own.
     for (const l of hydrogen.labels.filter((l) => /^[\d\s]+$/.test(l.words))) expect(hydrogen.strokes.some((q) => q.pts.length === 2 && q.pts[0][0] === q.pts[1][0] && Math.abs(q.pts[1][1] - q.pts[0][1]) <= 6 && Math.abs(q.pts[0][0] - middle(l).x) < 0.5)).toBe(true);
     const rows = [...ELEMENTS.map((el) => ({ el, hidden: false })), { el: FILAMENT_LAMP, hidden: false }, { el: ELEMENTS[1], hidden: true }];

@@ -256,7 +256,7 @@ const f2 = (x: number) => formatFixed(x, 2);
 
 /** The words under the picture while friction takes energy (G12); the numbers as they are to be printed. */
 export function frictionNow(wnc: string, E0: string, em: string): string {
-  return `Friction does negative work all the way: so far W_{nc} = ${wnc} J, so E_m has fallen from ${E0} J to ${em} J. That follows from the work–energy theorem: W_{nc} = ΔE_k + ΔE_p. Each swing ends lower, until friction holds the cart in a dip.`;
+  return `Friction does negative work all the way: so far W_{nc} = ${wnc} J, so E_m has fallen from ${E0} J to ${em} J. That follows from the work–energy theorem: W_{nc} = ΔE_k + ΔE_p. Each swing ends lower, until friction holds the cart where the slope is gentle enough.`;
 }
 
 export function memo(run: Run, p: TrackParams, track: Track): MemoStep[] {

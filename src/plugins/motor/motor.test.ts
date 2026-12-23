@@ -95,6 +95,34 @@ describe("the DC motor", () => {
     expect(stuck.omega).toBe(0);
   });
 
+  it("calls it the dead spot only where the turning effect can't beat load and friction", () => {
+    expect(motorNow(P(), thetaAt(90), 0, true, false)).toContain("the dead spot");
+    // Three degrees off, a big enough turning effect starts it.
+    const strong = P({ voltage: 12, load: 0, friction: 0.0001 });
+    expect(position(thetaAt(93))).toBe("perpendicular");
+    expect(motorNow(strong, thetaAt(93), 0, true, false)).toContain("the forces are about to turn the coil");
+    const effect = (deg: number) => memo(strong, thetaAt(deg), 0, true).find((s) => s.head === "Turning effect")!.lines[2];
+    expect(effect(90)).toContain("there is no turning effect");
+    expect(effect(93)).toContain("so the turning effect is small");
+  });
+
+  it("says that a coil at rest with no force on it, or too little, doesn't turn", () => {
+    const way = (p: MotorParams, omega = 0) => memo(p, thetaAt(20), omega, true).find((s) => s.head === "Direction")!.lines.join(" ");
+    expect(way(P({ voltage: 0 }))).toBe("There is no current, so there is no force on the coil: it doesn't turn.");
+    expect(way(P({ field: 0 }))).toBe("There is no magnetic field, so there is no force on the coil: it doesn't turn.");
+    expect(way(P({ field: 0 }), -50)).toBe("There is no magnetic field, so there is no force on the coil. It is still turning clockwise, seen from the commutator end.");
+    expect(way(P({ load: 0.08 }))).toContain("the coil doesn't turn.");
+    expect(way(P())).toContain("so they turn the coil. It turns clockwise, seen from the commutator end.");
+  });
+
+  it("writes a negative back emf and current with true minus signs, the emf in brackets", () => {
+    const p = P({ backEmf: true, voltage: 6, resistance: 2 });
+    const lines = [40, -400].map((w) => memo(p, thetaAt(0), w, true)[0].lines.join(" "));
+    const joined = lines.join(" ");
+    expect(joined).toContain("− (−");
+    expect(joined).not.toMatch(/-/);
+  });
+
   const stalls = "The load and friction are bigger than the turning effect: the motor stalls. Lower the load or raise the voltage.";
   const noVolts = "The battery gives 0 V: no current flows, so there is no force on the coil. Raise the voltage.";
   const noField = "There is no magnetic field, so there is no force on the coil, however big the current. Raise the field.";

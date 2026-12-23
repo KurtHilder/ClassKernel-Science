@@ -106,6 +106,9 @@ export function phonePlot(ctx: CanvasRenderingContext2D, readings: Reading[], v:
     ctx.lineWidth = 1.8;
     line(ctx, left, top, left, bottom);
     line(ctx, left, bottom, left + plotW, bottom);
+    ctx.lineWidth = 1;
+    if (xScale.min < 0 && xScale.max > 0) line(ctx, X(0), top, X(0), bottom);
+    if (yScale.min < 0 && yScale.max > 0) line(ctx, left, Y(0), left + plotW, Y(0));
     ctx.lineWidth = 1.4;
     for (const t of xTicks) line(ctx, X(t), bottom, X(t), bottom + 5);
     for (const t of yTicks) line(ctx, left - 5, Y(t), left, Y(t));

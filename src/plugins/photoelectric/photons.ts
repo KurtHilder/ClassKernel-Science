@@ -28,6 +28,8 @@ export function photonEnergy(frequency: number): number {
   return H * frequency;
 }
 
+import { formatFixed } from "../numbers";
+
 export type Band = "ultraviolet" | "visible" | "infrared";
 
 /** λ without the computer's error: 700 nm comes back from its frequency as 700,000 000 000 000 1. */
@@ -60,6 +62,12 @@ export function colourName(wavelengthNm: number): string {
  * that says "you can't see this": lilac-grey for UV, brown-grey for IR.
  */
 export function wavelengthColour(wavelengthNm: number): string {
+  const b = band(wavelengthNm);
+  return b === "ultraviolet" ? "#9e8fb8" : b === "infrared" ? "#a1887f" : spectrumColour(wavelengthNm);
+}
+
+/** The same, fading out to 380 nm and 780 nm, for the strips of the spectrum, which run on a little past 400 nm and 700 nm. */
+export function spectrumColour(wavelengthNm: number): string {
   const l = wavelengthNm;
   if (l < 380) return "#9e8fb8";
   if (l > 780) return "#a1887f";
@@ -290,4 +298,16 @@ export function filamentBrightness(wavelengthNm: number, temperature = FILAMENT_
     return 1 / (m ** 5 * (Math.exp((6.626e-34 * 2.998e8) / (m * 1.381e-23 * temperature)) - 1));
   };
   return planck(wavelengthNm) / planck(750);
+}
+
+/** A photocurrent in µA, as the meter shows it; one that is too small for its last decimal isn't called 0,0. */
+export function microamps(amps: number): string {
+  const i = amps * 1e6;
+  return i > 0 && i < 0.05 ? "< 0,05" : formatFixed(i, 1);
+}
+
+/** "= 1,2", or "< 0,05" for one that is too small, for the working. */
+export function currentEquals(amps: number): string {
+  const i = microamps(amps);
+  return i.startsWith("<") ? i : `= ${i}`;
 }

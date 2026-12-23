@@ -519,8 +519,8 @@ export function drawGraph(ctx: CanvasRenderingContext2D, d: GraphData, look: Loo
     }
     if (peaks.length >= 2) {
       const [a, b] = peaks.slice(-2);
-      // The peaks are read to a hundredth of a second; on a phone that doesn't show in the value.
-      const T = look.small && Math.abs(b - a - period(p)) < 0.02 ? period(p) : b - a;
+      // The peaks are read to a hundredth of a second; that doesn't show in the value.
+      const T = Math.abs(b - a - period(p)) < 0.02 ? period(p) : b - a;
       mark(f, a, b, "T", `${n2(T)} s`);
     }
   }

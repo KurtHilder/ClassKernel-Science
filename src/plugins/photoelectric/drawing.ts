@@ -27,6 +27,7 @@ import {
   filamentBrightness,
   photocurrent,
   thresholdFrequency,
+  spectrumColour,
   wavelengthColour,
 } from "./photons";
 import { ev2, levelText, sig3 } from "./memo";
@@ -1064,7 +1065,7 @@ function strip(ctx: CanvasRenderingContext2D, x0: number, x1: number, y0: number
     for (let x = Math.floor(x0); x < x1; x++) {
       const l = VIS_MIN + ((x + 0.5 - x0) / (x1 - x0)) * (VIS_MAX - VIS_MIN);
       ctx.globalAlpha = look.screen ? Math.min(1, 0.25 + 0.75 * Math.sqrt(filamentBrightness(l))) : 0.15 + 0.35 * filamentBrightness(l);
-      ctx.fillStyle = look.screen ? wavelengthColour(l) : "#555";
+      ctx.fillStyle = look.screen ? spectrumColour(l) : "#555";
       ctx.fillRect(x, y0 + 1, 1.5, h - 2);
     }
     ctx.globalAlpha = 1;
@@ -1075,7 +1076,7 @@ function strip(ctx: CanvasRenderingContext2D, x0: number, x1: number, y0: number
   for (const [l, s] of lines) {
     if (l < VIS_MIN || l > VIS_MAX) continue;
     ctx.globalAlpha = look.screen ? Math.min(1, 0.35 + 0.65 * s) : 1;
-    ctx.strokeStyle = look.screen ? wavelengthColour(l) : INK;
+    ctx.strokeStyle = look.screen ? spectrumColour(l) : INK;
     ctx.lineWidth = look.screen ? 3 + 2 * s : 2;
     line(ctx, X(l), y0 + 1, X(l), y0 + h - 1);
     ctx.globalAlpha = 1;
@@ -1106,13 +1107,13 @@ export function drawHydrogenSpectrum(ctx: CanvasRenderingContext2D, counts: Arra
   const x0 = margin;
   const x1 = width - margin;
   const lo = Math.log10(80);
-  const hi = Math.log10(2000);
+  const hi = Math.log10(8000);
   const X = (l: number) => x0 + ((Math.log10(l) - lo) / (hi - lo)) * (x1 - x0);
   text(ctx, "All the lines, ultraviolet to infrared (log scale)", margin, y0 - (small ? 22 : 18), "left", small ? 14 : 15, label, "700");
   const regions: Array<[number, number, string, string]> = [
     [80, 400, "ultraviolet", "#ede7f6"],
     [400, 700, "visible", "#fffde7"],
-    [700, 2000, "infrared", "#efebe9"],
+    [700, 8000, "infrared", "#efebe9"],
   ];
   for (const [a, b, name, fill] of regions) {
     ctx.fillStyle = look.screen ? fill : "#fff";
@@ -1129,7 +1130,7 @@ export function drawHydrogenSpectrum(ctx: CanvasRenderingContext2D, counts: Arra
     line(ctx, X(l), y0 + 2, X(l), y0 + 32);
   }
   ctx.strokeStyle = INK;
-  for (const l of [100, 200, 500, 1000, 2000]) {
+  for (const l of [100, 200, 500, 1000, 2000, 5000]) {
     line(ctx, X(l), y0 + 34, X(l), y0 + 39);
     text(ctx, formatNumber(l, 0), X(l), y0 + (small ? 68 : 66), "center", small ? 14 : 11, "#5f6b76");
   }

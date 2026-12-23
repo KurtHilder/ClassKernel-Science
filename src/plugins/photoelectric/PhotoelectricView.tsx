@@ -52,6 +52,7 @@ import {
   HYDROGEN_LEVELS,
   METALS,
   colourName,
+  microamps,
   elementById,
   emission,
   frequencyOf,
@@ -225,7 +226,7 @@ export default function PhotoelectricView() {
       workFunction: m.workFunction,
       emitted: em.emitted,
       current: i / 10e-6,
-      currentText: `${formatFixed(i * 1e6, 1)} µA`,
+      currentText: `${microamps(i)} µA`,
     };
   };
 
@@ -379,7 +380,7 @@ export default function PhotoelectricView() {
       </div>
       <div className="sim-readout">
         <span className="sim-readout-label">Current</span>
-        <span className="sim-readout-value">{q ? hidden : `${formatFixed(current * 1e6, 1)} µA`}</span>
+        <span className="sim-readout-value">{q ? hidden : `${microamps(current)} µA`}</span>
       </div>
     </div>
   );
@@ -787,7 +788,7 @@ export default function PhotoelectricView() {
         { id: "W0", label: "Work function W₀", value: big(formatNumber(metal.workFunction, 2), "eV") },
         { id: "ek", label: "Eₖ(max)", value: q ? hidden : e.emitted ? big(ev2(e.ekMax / EV), "eV") : "none" },
         { id: "vs", label: "Stopping voltage Vₛ", value: q ? hidden : e.emitted ? big(sig3(vs), "V") : "—" },
-        { id: "I", label: "Current", value: q ? hidden : big(formatFixed(current * 1e6, 1), "µA") },
+        { id: "I", label: "Current", value: q ? hidden : big(microamps(current), "µA") },
       ];
       line = !e.emitted
         ? `Each photon has ${ev2(e.energy / EV)} eV, less than the work function ${formatNumber(metal.workFunction, 2)} eV: no electrons are emitted, however intense the light.`

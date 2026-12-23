@@ -217,6 +217,11 @@ export interface PlotContext {
 
 const font = (sizeMm: number, weight = "") => `${weight} ${Math.round(mm(sizeMm))}px "Segoe UI", Arial, sans-serif`.trim();
 
+/** Is zero inside the axis, away from its ends? */
+export function crossesZero(scale: { min: number; max: number }): boolean {
+  return scale.min < 0 && scale.max > 0;
+}
+
 /** An axis title with its unit in brackets, e.g. "Extension (m)". */
 export function axisCaption(label: string, unit: string): string {
   if (!label) return unit ? `(${unit})` : "";
@@ -257,13 +262,14 @@ function writeUnit(factors: UnitFactor[]): string {
  * compound x unit is inverted ("N" against "m·s⁻²" is "N·m⁻¹·s²"), a symbol on
  * both axes is gathered into one ("m·s⁻¹" against "s" is "m·s⁻²"), and a unit
  * against itself leaves none. A unit written another way is kept whole, in
- * brackets: "J·(m/s)⁻¹". Empty unless both axes have a unit.
+ * brackets: "J·(m/s)⁻¹". An axis without a unit is a pure number, so the other's
+ * unit stands alone ("m") or inverted ("s⁻¹").
  */
 export function gradientUnit(yUnit: string, xUnit: string): string {
   const y = yUnit.trim();
   const x = xUnit.trim();
-  if (!y || !x) return "";
-  const over = unitFactors(y);
+  if (!x) return y;
+  const over = y ? unitFactors(y) : [];
   const under = unitFactors(x)?.map(([symbol, power]): UnitFactor => [symbol, -power]);
   if (over && under) {
     // Each symbol's powers added up, in the order the symbols first appear.
@@ -271,7 +277,8 @@ export function gradientUnit(yUnit: string, xUnit: string): string {
     for (const [symbol, power] of [...over, ...under]) powers.set(symbol, (powers.get(symbol) ?? 0) + power);
     return writeUnit([...powers].filter(([, power]) => power !== 0));
   }
-  return `${over ? y : `(${y})`}·${under ? writeUnit(under) : `(${x})⁻¹`}`;
+  const inverse = under ? writeUnit(under) : `(${x})⁻¹`;
+  return y ? `${over ? y : `(${y})`}·${inverse}` : inverse;
 }
 
 /** What is written about the line: "gradient = 2,45 N·m⁻¹", "intercept = 0,10 N", "R² = 0,998", "n = 6". */
@@ -359,6 +366,24 @@ export function paintPlot(ctx: PlotContext, readings: Reading[], v: PlotSettings
   ctx.lineTo(left, bottom);
   ctx.lineTo(right, bottom);
   ctx.stroke();
+
+  // With negative readings the axes don't cross at zero: a thinner line marks it.
+  const zeroX = crossesZero(layout.xScale);
+  const zeroY = crossesZero(layout.yScale);
+  if (zeroX || zeroY) {
+    const zero = project(layout, { x: 0, y: 0 });
+    ctx.lineWidth = Math.max(1, mm(0.25));
+    ctx.beginPath();
+    if (zeroX) {
+      ctx.moveTo(Math.round(zero.x) + 0.5, top);
+      ctx.lineTo(Math.round(zero.x) + 0.5, bottom);
+    }
+    if (zeroY) {
+      ctx.moveTo(left, Math.round(zero.y) + 0.5);
+      ctx.lineTo(right, Math.round(zero.y) + 0.5);
+    }
+    ctx.stroke();
+  }
 
   // Tick marks and their numbers.
   ctx.fillStyle = "#1b2733";
