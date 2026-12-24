@@ -176,6 +176,24 @@ Motion Sensor, Pitch Meter and Plot Data do the same. The lines that do it are t
 `practical-graph/phonePlot.ts`. Their tests are `timeGraph.test.ts`, `phonePlot.test.ts` and `e2e/lettering.e2e.ts`. If
 a sync touches those lines, keep them, and run those tests.
 
+Fields does the same. The lines that do it are this site's: everything with `phone` or `PHONE_` in `fields/drawing.ts`
+and `FieldsView.tsx`, where the labels on a phone's board go through `mapOf` in `shared/labels.ts`; `titleAt`, `nameUp`,
+`under` and `vector` there; and the height of `.fi-tm-graphs` in `fields.css`. Their tests are `fields/phone.test.ts` and
+`e2e/lettering.e2e.ts`. If a sync touches those lines, keep them, and run those tests.
+
+On a laptop and in saved pictures too, some labels keep clear of lines and of each other. The lines that do it are this
+site's:
+
+- Plot Data: `words`, `wrap`, `numbered` and `fitText` in `practical-graph/plot.ts`, which put long names on more lines
+  and give the numbers room, and `tickText` and `minus`, which write a true minus;
+- Energy Profiles: `put`, `label` and `spread` in `energy-profile/drawing.ts`;
+- Gas Laws: in `gas-laws/drawing.ts`, the places of *cm³*, *clamped*, *water bath* and the temperature at which the line
+  meets the axis;
+- Pitch Meter: in `shared/timeGraph.ts`, an empty graph that starts at 0 and the white patch under its words.
+
+Their tests are *on a laptop* in `phonePlot.test.ts` and in the two `drawing.test.ts`, and *an empty graph of a pitch* in
+`timeGraph.test.ts`. If a sync touches those lines, keep them, and run those tests.
+
 A number box keeps the number typed, and one over its limit becomes the nearest number allowed when the box is left. The
 lines that do it are this site's: `onBlur` in the `NumberField` of `src/plugins/shared/SimControls.tsx`,
 `slope/SlopeSimulator.tsx`, `generator/GeneratorView.tsx` and `circuit-builder/CircuitBuilder.tsx`; the `DecimalInput`
@@ -208,7 +226,9 @@ for swapped roles in `cell.ts` and `GalvanicCell.tsx`; `makesGas`, a positive *E
 `LimitingReactants.tsx` and `limiting/drawing.ts`; and *R* in `gas-laws/`, which that sheet doesn't have. Their tests
 are `view.test.ts` in each folder, and those in `cell.test.ts`, `electrolysis.test.ts`, `explain.test.ts` and
 `limiting.test.ts`. The Periodic Table's data sheet (`chemistry/datasheet.ts`) has the IEB's *E*° as well, for every
-couple on its sheet; `datasheet.test.ts` holds it and both cell tools to them. If a sync touches those lines, keep them,
+couple on its sheet; `datasheet.test.ts` holds it and both cell tools to them. What that sheet doesn't give is marked:
+`offSheet` in `datasheet.ts`, and `massOnSheet` and `enOnSheet` in `chemistry/elements.ts`. *R* in Chemical Equilibrium
+is `R_GAS` in `equilibrium/equilibrium.ts`, 8,31 as everywhere else. If a sync touches those lines, keep them,
 and run those tests.
 
 On a phone, one finger scrolls the page from a picture and two zoom in on it, while a finger on something that can be

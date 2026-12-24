@@ -69,7 +69,7 @@ describe("the explanation of a change", () => {
   });
 
   it("says K_c changes only with temperature, and which way", () => {
-    expect(explain("n2o4", { kind: "heat" }).kc).toMatch(/^K_c changes with temperature: it increases from 4,63 × 10⁻³ to 0,0276/);
+    expect(explain("n2o4", { kind: "heat" }).kc).toMatch(/^K_c changes with temperature: it increases from 4,63 × 10⁻³ to 0,0277/);
     expect(explain("haber", { kind: "heat" }).kc).toContain("decreases");
     const add = explain("n2o4", { kind: "add", species: 1 }).kc;
     expect(add).toContain("K_c doesn't change");
@@ -152,7 +152,7 @@ describe("a change made before equilibrium", () => {
 
   it("heating: K_c's change, then Q_c, with no reaction said to be favoured", () => {
     expect(early("n2o4", { kind: "heat" }).kc).toBe(
-      "K_c changes with temperature: it increases from 4,63 × 10⁻³ to 0,0276. Straight after the change Q_c = 0, less than K_c = 0,0276, so the forward reaction runs faster until Q_c = K_c.",
+      "K_c changes with temperature: it increases from 4,63 × 10⁻³ to 0,0277. Straight after the change Q_c = 0, less than K_c = 0,0277, so the forward reaction runs faster until Q_c = K_c.",
     );
     // No NO₂ yet: the reverse rate is zero, so the heating is not put down to more particles.
     expect(early("n2o4", { kind: "heat" }).rates).toBe("The forward rate jumps up at once; the reverse rate doesn't jump. A higher temperature makes the forward reaction faster: there is nothing for the reverse reaction yet. Then the forward rate decreases and the reverse rate increases until they are equal, at equilibrium.");

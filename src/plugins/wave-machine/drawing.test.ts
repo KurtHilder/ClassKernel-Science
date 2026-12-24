@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { Label, cutOff, onEachOther, written } from "../shared/writing.fixture";
-import { GRAPH_H, GRAPH_W, SMALL_APP_H, SMALL_APP_W, SMALL_H, SMALL_W, drawGraph, drawScene } from "./drawing";
+import { APP_H, APP_W, GRAPH_H, GRAPH_W, SMALL_APP_H, SMALL_APP_W, SMALL_H, SMALL_W, drawGraph, drawScene } from "./drawing";
 import { LENGTH, WaveMode, WaveParams, WaveState, antinodes, displacementAt, features, nodes, sendPulse, startState, step, wavelength } from "./waveModel";
 import { DEFAULT_PARAMS, WaveGraph } from "./waveStore";
 
@@ -151,7 +151,7 @@ const comma = (x: number) => `${Math.round(x * 100) / 100}`.replace(".", ",");
 
 /** What must be written in every picture of these settings. */
 function expected(p: WaveParams): string[] {
-  const always = [...Array.from({ length: 11 }, (_, m) => `${m}`), "position along the rope (m)"];
+  const always = [...Array.from({ length: 11 }, (_, m) => `${m}`), `position along the ${p.mode === "waves" && p.kind === "longitudinal" ? "spring" : "rope"} (m)`];
   if (p.mode === "pulses") return [...always, "Two pulses meet: superposition"];
   if (p.mode === "reflection") return [...always, `A pulse reflected at a ${p.end} end`, p.end === "fixed" ? "A fixed end: tied to the wall" : "A free end: a ring that slides on a pole"];
   if (p.mode === "standing") return [...always, `A standing wave: harmonic ${p.harmonic}, v = ${comma(p.v)} m·s⁻¹`, "N", "A", p.harmonic > 1 ? `λ = ${comma(20 / p.harmonic)} m` : "λ/2 = 10 m"];
@@ -430,5 +430,33 @@ describe("on a phone", () => {
   it("has in teacher mode a box of each picture's own shape", () => {
     const css = readFileSync(new URL("./wave-machine.css", import.meta.url), "utf8");
     for (const mode of TABS) expect(css).toMatch(new RegExp(`\\.tm-stage:has\\(\\.wm-${mode}\\) > \\.tm-picture-box \\{[^}]*aspect-ratio: ${SMALL_APP_W} / ${SMALL_APP_H[mode]};`));
+  });
+});
+
+// ---------- on a laptop ----------
+
+describe("on a laptop", () => {
+  const LAPTOP = { screen: true, question: false, labels: true, parts: true, values: true };
+
+  it.each(["waves", "pulses", "reflection", "standing"] as const)("writes every label whole and none on another: %s", (mode) => {
+    const faults = new Set<string>();
+    for (const [p, s] of moments(mode)) {
+      const labels = written((ctx) => drawScene(ctx, p, s, LAPTOP));
+      for (const fault of [...cutOff(labels, APP_W, APP_H), ...onEachOther(labels)]) faults.add(`${fault} (${p.kind} f ${p.f} v ${p.v} A ${p.amp} n ${p.harmonic}, ${s.t.toFixed(2)} s)`);
+    }
+    expect([...faults].slice(0, 12)).toEqual([]);
+  });
+
+  it("keeps the graph's numbers and its name under the curve", () => {
+    for (const kind of KINDS)
+      for (const which of ["position", "time"] as const) {
+        const wave: WaveParams = { ...DEFAULT_PARAMS, kind, f: 2, v: 1, amp: 0.8 };
+        const s = after(wave, 12);
+        const { labels, curve } = drawn((ctx) => drawGraph(ctx, { kind: which, p: wave, s, history: [[10, -0.8], [11, 0.8], [12, 0]] }, LAPTOP));
+        const lowest = Math.max(...curve.map(([, y]) => y));
+        const under = labels.filter((l) => /^(\d+|position \(m\)|t \(s\)|time \(s\))$/.test(l.words) && l.corners[0][0] > 110);
+        expect(under.length).toBeGreaterThan(3);
+        for (const l of under) expect({ words: l.words, clear: l.corners[0][1] > lowest }).toEqual({ words: l.words, clear: true });
+      }
   });
 });

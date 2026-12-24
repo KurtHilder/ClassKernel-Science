@@ -287,7 +287,7 @@ export function position(theta: number): Position {
 export function fmt(n: number, dp = 3): string {
   if (!Number.isFinite(n)) return "—";
   const r = Number(n.toFixed(dp));
-  return String(Object.is(r, -0) ? 0 : r).replace(".", ",");
+  return String(Object.is(r, -0) ? 0 : r).replace(".", ",").replace("-", "−");
 }
 
 export interface MemoStep {
@@ -318,7 +318,7 @@ export function motorNow(p: MotorParams, theta: number, omega: number, on: boole
       p.voltage === 0
         ? "The battery gives 0 V, but the turning coil's back emf still drives a current: the forces it makes slow the coil down."
         : "The coil turns so fast that its back emf is bigger than the battery's voltage: the current flows the other way, and the forces slow the coil down.";
-  } else if (omega === 0 && position(theta) === "perpendicular")
+  } else if (omega === 0 && position(theta) === "perpendicular" && Math.abs(motorTorque(p, theta, i)) <= p.load + p.friction)
     now = "The coil's plane is perpendicular to the field: the forces on P and Q line up through the axis and can't turn it (the dead spot). Start again puts it back along the field.";
   else if (omega === 0 && Math.abs(motorTorque(p, theta, i)) <= p.load + p.friction) now = "The load and friction are bigger than the turning effect: the motor stalls. Lower the load or raise the voltage.";
   else if (omega === 0) now = `The switch is closed and the current flows: the forces are about to turn the coil.${paused ? " Carry on to see it start." : ""}`;
@@ -331,6 +331,18 @@ export function motorNow(p: MotorParams, theta: number, omega: number, on: boole
     if (p.backEmf) now += " As it speeds up, the turning coil induces a back emf that opposes the battery, so the current falls.";
   }
   return now;
+}
+
+/** Which way the coil turns, or why it doesn't, for the current i and the size of the turning effect. */
+function directionLines(p: MotorParams, omega: number, i: number, torque: number): string[] {
+  const way = `${turnsClockwise(p, omega, 1) ? "clockwise" : "anticlockwise"}, seen from the commutator end.`;
+  if (i === 0 || p.field === 0) {
+    const why = `There is no ${p.field === 0 ? "magnetic field" : "current"}, so there is no force on the coil`;
+    return [omega === 0 ? `${why}: it doesn't turn.` : `${why}. It is still turning ${way}`];
+  }
+  const forces = "The forces on the two sides are equal and opposite (the currents in them are opposite)";
+  if (omega === 0 && torque <= p.load + p.friction) return [`${forces}, but their turning effect isn't bigger than the load and friction: the coil doesn't turn.`];
+  return [`${forces}, so they turn the coil.`, `It turns ${way}`];
 }
 
 /** The working, memo style, for the motor as it is at θ, ω. */
@@ -346,7 +358,7 @@ export function memo(p: MotorParams, theta: number, omega: number, on: boolean):
   steps.push({
     head: "Current",
     lines: p.backEmf
-      ? [`I = (V − ε) / R`, `= (${fmt(p.voltage)} − ${fmt(eb, 2)}) / ${fmt(p.resistance)}`, `= ${fmt(i, 2)} A`, `ε is the back emf the turning coil induces; it opposes the battery.`]
+      ? [`I = (V − ε) / R`, `= (${fmt(p.voltage)} − ${fmt(eb, 2).startsWith("−") ? `(${fmt(eb, 2)})` : fmt(eb, 2)}) / ${fmt(p.resistance)}`, `= ${fmt(i, 2)} A`, `ε is the back emf the turning coil induces; it opposes the battery.`]
       : [`I = V / R`, `= ${fmt(p.voltage)} / ${fmt(p.resistance)}`, `= ${fmt(i, 2)} A`],
   });
   steps.push({
@@ -355,17 +367,14 @@ export function memo(p: MotorParams, theta: number, omega: number, on: boolean):
   });
   steps.push({
     head: "Direction",
-    lines: [
-      "The forces on the two sides are equal and opposite (the currents in them are opposite), so they turn the coil.",
-      `It turns ${turnsClockwise(p, omega, 1) ? "clockwise" : "anticlockwise"}, seen from the commutator end.`,
-    ],
+    lines: directionLines(p, omega, i, tq),
   });
   steps.push({
     head: "Turning effect",
     lines: [
       `The forces' lines are ${fmt(lever * 100, 2)} cm apart at ${fmt(turned, 0)}° (the side × cos of the angle turned).`,
       `torque = F × ${fmt(lever, 4)} = ${fmt(tq, 4)} N·m`,
-      position(theta) === "perpendicular" ? "The plane is perpendicular to the field: the forces line up and there is no turning effect." : "Largest when the plane lies along the field; zero when it is perpendicular.",
+      position(theta) === "perpendicular" ? (fmt(tq, 4) === "0" ? "The plane is perpendicular to the field: the forces line up and there is no turning effect." : "The plane is almost perpendicular to the field: the forces nearly line up, so the turning effect is small.") : "Largest when the plane lies along the field; zero when it is perpendicular.",
     ],
   });
   steps.push({

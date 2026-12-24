@@ -6,9 +6,11 @@ import {
   SIMPLIFIED_EXTRAS,
   elementBySymbol,
   elementByZ,
+  enOnSheet,
   gridPosition,
   inSimplifiedTable,
   massInBrackets,
+  massOnSheet,
   metalCharacter,
   simplifiedPosition,
 } from "./elements";
@@ -51,6 +53,16 @@ describe("the element table", () => {
       expect(elementBySymbol(symbol)?.mass, symbol).toBe(mass);
       expect(massInBrackets(elementBySymbol(symbol)!), symbol).toBe(false);
     }
+    // And knows which masses aren't on it.
+    expect(ELEMENTS.filter(massOnSheet).map((e) => e.symbol)).toEqual(ELEMENTS.filter((e) => e.symbol in sheet).map((e) => e.symbol));
+  });
+
+  it("knows that the IEB's data sheet has no electronegativity from caesium on", () => {
+    const [on, off] = [ELEMENTS.filter(enOnSheet), ELEMENTS.filter((e) => e.en !== undefined && !enOnSheet(e))];
+    expect(on.length).toBe(49);
+    expect([on[0].symbol, on[48].symbol]).toEqual(["H", "I"]);
+    expect([off[0].symbol, off[off.length - 1].symbol]).toEqual(["Cs", "No"]);
+    expect(enOnSheet(elementBySymbol("Ne")!)).toBe(false);
   });
 
   it("agrees with the masses in Limiting Reactants and Electrolytic Cells", () => {

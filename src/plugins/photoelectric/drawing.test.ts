@@ -22,6 +22,7 @@ import {
   smallGraphHeight,
   smallLevelY,
   smallNameY,
+  GRAPH_W,
 } from "./drawing";
 import { CUSTOM_METAL, ELEMENTS, EV, FILAMENT_LAMP, H, HYDROGEN_LEVELS, METALS, allTransitions, emission, frequencyOf, photocurrent, thresholdFrequency, transition, wavelengthOf } from "./photons";
 import { DEFAULT_PARAMS, metalOf } from "./photonStore";
@@ -315,7 +316,7 @@ describe("on a phone", () => {
     const hydrogen = drawn((ctx) => drawHydrogenSpectrum(ctx, counts, { screen: true, small: true }));
     expect({ ...clean(hydrogen.labels, SMALL_SPEC_W, SMALL_SPEC_H), marked: marked(hydrogen) }).toEqual({ ...CLEAN, marked: [] });
     const words = hydrogen.labels.map((l) => l.words.replace(/\s/g, " "));
-    expect(words).toEqual(["What a spectroscope shows: the visible lines", "400", "450", "500", "550", "600", "650", "700", "750", "λ (nm)", "All the lines, ultraviolet to infrared (log scale)", "ultraviolet", "visible", "infrared", "100", "200", "500", "1 000", "2 000"]);
+    expect(words).toEqual(["What a spectroscope shows: the visible lines", "400", "450", "500", "550", "600", "650", "700", "750", "λ (nm)", "All the lines, ultraviolet to infrared (log scale)", "ultraviolet", "visible", "infrared", "100", "200", "500", "1 000", "2 000", "5 000"]);
     // Every number of a scale stands over or under a tick of its own.
     for (const l of hydrogen.labels.filter((l) => /^[\d\s]+$/.test(l.words))) expect(hydrogen.strokes.some((q) => q.pts.length === 2 && q.pts[0][0] === q.pts[1][0] && Math.abs(q.pts[1][1] - q.pts[0][1]) <= 6 && Math.abs(q.pts[0][0] - middle(l).x) < 0.5)).toBe(true);
     const rows = [...ELEMENTS.map((el) => ({ el, hidden: false })), { el: FILAMENT_LAMP, hidden: false }, { el: ELEMENTS[1], hidden: true }];
@@ -336,5 +337,42 @@ describe("on a phone", () => {
     // Not to scale each level has at least 32 px of its own on a phone 390 px wide (336 px for the picture).
     for (let n = 1; n < 6; n++) expect(((smallLevelY(n, false) - smallLevelY(n + 1, false)) * 336) / SMALL_LEVELS_W).toBeGreaterThan(32);
     expect(levelAt(220, (smallLevelY(1, false) + smallLevelY(2, false)) / 2, false, true)).toBeNull();
+  });
+});
+
+describe("Question mode on the graphs", () => {
+  const s = { frequency: frequencyOf(400), workFunction: 2.4, intensity: 60, battery: 0, metalName: "Sodium", compare: null };
+  const said = (kind: GraphKind, question: boolean, small: boolean, more: Partial<typeof s> = {}) =>
+    written((ctx) => drawGraph(ctx, kind, { ...s, ...more }, "J", { screen: true, values: true, extend: true, gradient: true, question, small }))
+      .map((l) => l.words)
+      .join(" ");
+
+  it.each([true, false])("hides the notes that answer the question (small: %s)", (small) => {
+    const tell = /electrons|depend|any intensity/;
+    for (const more of [{}, { battery: -6 }, { frequency: frequencyOf(700) }])
+      for (const kind of ["ek-i", "i-i"] as const) {
+        expect(said(kind, false, small, more)).toMatch(tell);
+        expect(said(kind, true, small, more)).not.toMatch(tell);
+      }
+    expect(said("ek-f", false, small)).toContain("gradient = h = 6,6");
+    expect(said("ek-f", true, small)).toContain("gradient = ?");
+    expect(said("ek-f", true, small)).not.toContain("6,6");
+  });
+});
+
+describe("the frequency graph on a laptop", () => {
+  // The axes' own numbers stand on the axes, where a line has to cross them.
+  const number = (l: Label) => /^−?\d+(,\d+)?$/.test(l.words);
+  it.each(METAL_LIST.map((m) => [`${m.name} ${m.workFunction}`, m] as const))("keeps its labels whole, apart and off its lines, with every other metal: %s", (_, m) => {
+    for (const other of [null, ...METALS.filter((o) => o.name !== m.name)])
+      for (const unit of ["J", "eV"] as const)
+        for (const question of [false, true])
+          for (const wavelength of [250, 450, 1000]) {
+            const s = { frequency: frequencyOf(wavelength), workFunction: m.workFunction, intensity: 60, battery: 0, metalName: m.name, compare: other };
+            const picture = drawn((ctx) => drawGraph(ctx, "ek-f", s, unit, { screen: true, values: true, extend: true, gradient: true, question }));
+            const at = `${other?.name} ${unit} ${question} ${wavelength}`;
+            expect({ at, ...clean(picture.labels, GRAPH_W, GRAPH_H), marked: marked(picture, 0, number) }).toEqual({ at, ...CLEAN, marked: [] });
+            expect(said(picture.labels)).toContain(question ? "gradient = ?" : "gradient = h");
+          }
   });
 });

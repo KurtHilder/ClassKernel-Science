@@ -1294,7 +1294,7 @@ test.describe("chemical equilibrium", () => {
   test("heating changes Kc; Question mode hides Kc, Qc and the notes; the graphs save", async ({ page }) => {
     await page.getByRole("button", { name: "Skip to equilibrium" }).click();
     await page.getByRole("button", { name: "Heat by 25 °C" }).click();
-    await expect(readout(page, "Kc at 50 °C")).toHaveText("0,0276");
+    await expect(readout(page, "Kc at 50 °C")).toHaveText("0,0277");
     await expect(page.locator(".sim-notes")).toContainText("changes with temperature: it increases");
     await page.getByRole("button", { name: "Question mode" }).click();
     await expect(readout(page, "Kc at 50 °C")).toHaveText("?");
@@ -1349,7 +1349,7 @@ test.describe("chemical equilibrium", () => {
     await tm.getByRole("button", { name: "Heat by 25 °C" }).click();
     await expect(tm.locator('[data-readout="kc"].tm-flash')).toHaveCount(1);
     await expect(value("T")).toHaveText("50 °C");
-    await expect(value("kc")).toHaveText("0,0276");
+    await expect(value("kc")).toHaveText("0,0277");
     await expect(now).toContainText("favouring the endothermic reaction");
     // A substance by name: one concentration and Q_c.
     await tm.getByRole("button", { name: "Add 0,04 mol N₂O₄" }).click();
@@ -1776,6 +1776,13 @@ test.describe("circuit builder", () => {
     await page.getByRole("button", { name: "Run", exact: true }).click();
     await expect(page.locator(".cb-warnings")).toContainText("has blown");
     await expect(page.locator(".cb-memo")).toContainText("blown");
+    // Question mode hides the warning too, until the readings are shown again.
+    const question = page.getByLabel(/^Question mode/);
+    await question.check();
+    await expect(page.locator(".cb-warnings")).toHaveCount(0);
+    await expect(page.locator(".cb-memo")).toContainText("the readings and any warnings are hidden");
+    await question.uncheck();
+    await expect(page.locator(".cb-warnings")).toContainText("has blown");
     // Open S3 again: the fuse stays blown until it is replaced.
     await toBuild(page);
     await tap(page, 14, 12);

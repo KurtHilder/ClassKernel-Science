@@ -7,9 +7,8 @@
 //
 // SOURCES: pKa values from the CRC Handbook of Chemistry and Physics at
 // 25 °C (Ka in the notes as the textbook writes them). Kw = 1,0 × 10⁻¹⁴.
-// Indicator ranges and colours from the IEB / DBE data sheet where it lists
-// them (methyl orange, bromothymol blue, phenolphthalein) and the CRC
-// Handbook for the rest.
+// Indicator ranges and colours: the usual textbook values, from the CRC
+// Handbook where a book gives none (the IEB data sheet has no indicators).
 
 import { formatFixed, formatSigFigs, superscript } from "../numbers";
 

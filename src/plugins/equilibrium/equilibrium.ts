@@ -25,8 +25,10 @@
 // Water in the cobalt reaction is the solvent, so it is left out of K_c and the
 // rates, as the data sheet says of pure liquids.
 
-/** J → kJ: R in kJ·mol⁻¹·K⁻¹. */
-const R = 8.314e-3;
+/** The universal gas constant, J·K⁻¹·mol⁻¹, as everywhere on the site (it isn't on the IEB data sheet). */
+export const R_GAS = 8.31;
+/** In kJ, as ΔH and Eₐ are. */
+const R = R_GAS / 1000;
 
 /** The data sheet's conversion: T (K) = t (°C) + 273. */
 export const kelvin = (celsius: number) => celsius + 273;

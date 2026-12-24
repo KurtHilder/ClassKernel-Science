@@ -97,3 +97,34 @@ describe("on a phone", () => {
     expect(readFileSync(new URL("./gas-laws.css", import.meta.url), "utf8")).toContain(`aspect-ratio: ${SMALL_APP_W} / ${SMALL_APP_H}`);
   });
 });
+
+describe("on a laptop", () => {
+  const LAPTOP = { ...PHONE, small: false };
+
+  it.each(LAWS)("the apparatus's lettering is clear of other lettering and of lines at every setting: %s", (law) => {
+    for (const g of settings(law)) {
+      const { labels, lines } = drawn((ctx) => drawApparatus(ctx, g, stateOf(g), [], LAPTOP));
+      expect([onEachOther(labels), struck(labels, lines, 1.5)], `${g.temp} °C ${g.volume} cm³ ${g.n} mol`).toEqual([[], []]);
+    }
+  });
+
+  it("absolute zero stands beside its point, clear of the line to it, and the 0 of an axis inside the graph under it", () => {
+    for (const small of [false, true])
+      for (const law of ["charles", "pressure"] as const)
+        for (const errors of [false, true])
+          for (const n of [LIMITS.n[0], DEFAULT_PARAMS.n, LIMITS.n[1]])
+            for (const volume of [10, 45, 100])
+              for (const count of [2, MAX_READINGS]) {
+                const params: GasParams = { ...DEFAULT_PARAMS, law, n, volume, errors };
+                const readings = Array.from({ length: count }, (_, i) => takeReading({ ...params, temp: (100 * i) / (count - 1) }, i));
+                const { labels, lines } = drawn((ctx) => drawGraph(ctx, { law, kind: "first", readings, state: stateOf(params), params, theory: true }, LAPTOP, small));
+                const when = `${law} ${n} mol ${volume} cm³, ${count} readings`;
+                const zero = labels.filter((l) => /^−2\d\d °C$/.test(l.words));
+                expect(zero.length, when).toBe(1);
+                expect(struck(zero, lines.filter(([x1, y1, x2, y2]) => x1 !== x2 && y1 !== y2), 1), when).toEqual([]);
+                const zeros = labels.filter((l) => l.words === "0");
+                expect(zeros.length, when).toBe(1);
+                expect(middle(zeros[0])[1], when).toBeGreaterThan(middle(zero[0])[1]);
+              }
+  });
+});

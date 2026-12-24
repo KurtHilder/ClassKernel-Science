@@ -8,7 +8,7 @@ import { formatTick, niceScale, tickValues } from "../scale";
 import { formatFixed, formatNumber } from "../numbers";
 import { FONT, INK, arrow, arrowHead, line, richText, text } from "../shared/canvas";
 import { Frame, drawAxes, frame, plot } from "../shared/graph";
-import { DROP_COIL, DropRun, MAGNET_LENGTH, PUSH_COIL, SHOWN_EMF, Trial, chargeCount, gradientThroughOrigin, releaseZ, trialTable } from "./induction";
+import { DROP_COIL, DropRun, MAGNET_LENGTH, PUSH_COIL, SHOWN_EMF, Trial, chargeCount, fairTest, gradientThroughOrigin, releaseZ, trialTable } from "./induction";
 
 export interface Look {
   screen: boolean;
@@ -54,8 +54,8 @@ export function galvanometer(ctx: CanvasRenderingContext2D, x: number, y: number
     const inner = k === 0 ? reach - 14 : reach - 8;
     line(ctx, pivot.x + Math.cos(a) * inner, pivot.y + Math.sin(a) * inner, pivot.x + Math.cos(a) * reach, pivot.y + Math.sin(a) * reach);
   }
-  // On a phone under the needle's pivot, where the needle never crosses it.
-  text(ctx, "G", x, y + r * (look.small ? 0.74 : 0.2), "center", Math.round(r * 0.36), INK, "700");
+  // Under the needle's pivot, where the needle never crosses it.
+  text(ctx, "G", x, y + r * 0.74, "center", Math.round(r * 0.36), INK, "700");
   const f = Math.max(-1.08, Math.min(1.08, fraction));
   const a = -Math.PI / 2 + f * (Math.PI / 3);
   ctx.strokeStyle = look.screen ? "#c62828" : INK;
@@ -733,7 +733,8 @@ export function drawResults(ctx: CanvasRenderingContext2D, trials: Trial[], look
     } else text(ctx, "Record the first peaks: each coil's average is plotted here.", (f.left + f.right) / 2, f.top + 30, "center", 15, grey);
     return;
   }
-  const m = gradientThroughOrigin(pts);
+  // After an unfair test the points say nothing about N alone: no line, and no gradient.
+  const m = fairTest(trials) ? gradientThroughOrigin(pts) : null;
   if (m !== null && pts.length >= 2) {
     // In the small graph the line stops at the frame, under the axis's name.
     const end = small ? Math.min(xs.max, ys.max / m) : xs.max;

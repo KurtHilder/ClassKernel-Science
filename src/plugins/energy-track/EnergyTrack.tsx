@@ -50,7 +50,7 @@ const ASK: Record<Grade, Array<[string, string]>> = {
   g12: [
     ["Why doesn't the cart reach its starting height on the other side?", "Friction does negative work, so some mechanical energy becomes heat: less E_p is left at the turning point."],
     ["What happens to the energy friction takes?", "It isn't lost: it becomes internal (thermal) energy of the track and cart, and sound. Total energy is conserved; mechanical energy isn't."],
-    ["Where does the cart finally stop?", "In a dip, where the slope is gentle enough for friction to hold it."],
+    ["Where does the cart finally stop?", "Where the slope is gentle enough for friction to hold it: usually in or near a dip."],
   ],
 };
 
@@ -288,7 +288,7 @@ export default function EnergyTrack() {
 
   const steps = memo(run, p, track);
   const model =
-    "g = 9,8 m·s⁻², and h is measured from the ground. The cart is a particle on the track: its speed comes from its energy, so with no friction the mechanical energy stays exactly the same. Friction is f = μmg·cos θ along the track, so it takes μmg for each metre moved sideways (the part of the normal force that bends the cart's path round a curve is left out). The cart bounces off the buffers at the ends without losing energy.";
+    "g = 9,8 m·s⁻², and h is measured from the ground. The cart is a particle on the track: its speed comes from its energy, so with no friction the mechanical energy stays exactly the same. Friction is f = μmg·cos θ along the track, so it takes μmg for each metre moved sideways (the part of the normal force that bends the cart's path round a curve is left out). The cart bounces off the buffers at the ends without losing energy. The graphs show the first 40 s.";
 
   const playButton = (
     <button className="primary" onClick={toggleRun}>

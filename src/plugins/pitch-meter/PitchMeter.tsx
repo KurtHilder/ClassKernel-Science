@@ -218,7 +218,8 @@ export default function PitchMeter() {
         </li>
         <li>
           Press <b>Reset the highest and lowest</b>, then swing the buzzer in a circle, well clear of everyone (or walk
-          quickly past the phone with it). The pitch rises as it comes towards the phone and falls as it moves away.
+          quickly past the phone with it). Keep the phone outside the circle and level with it, so that the buzzer moves
+          straight towards it and straight away from it once in every turn. The pitch rises as it comes towards the phone and falls as it moves away.
         </li>
         <li>
           The highest and lowest pitch give the buzzer's speed. Compare it with the circle's circumference ÷ the time for
@@ -310,6 +311,13 @@ export default function PitchMeter() {
                 With f<sub>s</sub> at rest: approaching, v<sub>s</sub> = v (1 − f<sub>s</sub> / f<sub>max</sub>) ={" "}
                 <b>{ms1(speedFromApproach(fsRest, fMax, v) ?? 0)}</b>; moving away, v<sub>s</sub> = v (f<sub>s</sub> / f
                 <sub>min</sub> − 1) = <b>{ms1(speedFromRecession(fsRest, fMin, v) ?? 0)}</b>
+                {(fMax < fsRest || fMin > fsRest) && (
+                  <span className="pm-negative">
+                    {" "}
+                    A negative speed can't be right: the highest pitch must be above the pitch at rest, and the lowest below it. Measure the source at rest
+                    again, reset the highest and lowest, and swing it again.
+                  </span>
+                )}
               </p>
             )}
           </div>

@@ -27,6 +27,7 @@ import {
   filamentBrightness,
   photocurrent,
   thresholdFrequency,
+  spectrumColour,
   wavelengthColour,
 } from "./photons";
 import { ev2, levelText, sig3 } from "./memo";
@@ -441,6 +442,7 @@ export function drawGraph(
     ctx.beginPath();
     ctx.arc(f.X(s.intensity), f.Y(yNow), 7, 0, Math.PI * 2);
     ctx.fill();
+    if (look.question) return;
     const note = !emitted
       ? "f < f₀: no electrons at any intensity"
       : isCurrent && uA(100) === 0
@@ -463,71 +465,78 @@ export function drawGraph(
   const yBottom = look.extend ? -Math.max(...metals.map((m) => inUnit(m.w * EV, unit))) * 1.12 : 0;
   const ys = niceScale(yBottom, yTop, true, 7);
   const f = frame(110, GRAPH_W - 60, 50, GRAPH_H - 56, xs, ys);
-  drawAxes(ctx, f, { xLabel: "f (×10¹⁴ Hz)", yLabel: `E_{K(max)} (${eUnit})`, values, screen: look.screen });
-
+  const names = { xLabel: "f (×10¹⁴ Hz)", yLabel: `E_{K(max)} (${eUnit})` };
+  drawAxes(ctx, f, { ...names, values, screen: look.screen });
+  // Every line and point first, so that the labels can be put clear of all of them.
+  const { lines, boxes } = axesInTheWay(ctx, f, names.xLabel, names.yLabel, values);
+  const marks: Box[] = [];
+  const taken = (x: number, y: number, r: number) => marks.push([x - r, y - r, x + r, y + r]);
+  const value = (m: { w: number }, x: number) => inUnit(H * x * 1e14 - m.w * EV, unit);
+  const through = (points: Array<[number, number]>) => lines.push([f.X(points[0][0]), f.Y(points[0][1]), f.X(points[1][0]), f.Y(points[1][1])]);
   metals.forEach((m, i) => {
-    const f0 = f0s[i];
-    const v = (x: number) => inUnit(H * x * 1e14 - m.w * EV, unit);
-    plot(ctx, f, [[f0, 0], [xs.max, v(xs.max)]], m.colour, i === 0 ? 3 : 2.4, m.dash);
-    if (look.extend) plot(ctx, f, [[0, v(0)], [f0, 0]], m.colour, 1.6, [5, 6]);
-    // The intercepts.
-    ctx.fillStyle = m.colour;
-    ctx.beginPath();
-    ctx.arc(f.X(f0), f.Y(0), 4.5, 0, Math.PI * 2);
-    ctx.fill();
-    richText(ctx, values ? `f_0 = ${formatFixed(f0, 2)}` : "f_0", f.X(f0), f.Y(0) - 16 - i * 18, "center", 14, m.colour, "700");
-    if (look.extend) {
-      ctx.beginPath();
-      ctx.arc(f.X(0), f.Y(v(0)), 4.5, 0, Math.PI * 2);
-      ctx.fill();
-      richText(ctx, values ? `−W_0 = ${formatFixed(v(0), 2).replace(/^-/, "−")}` : "−W_0", f.X(0) + 12, f.Y(v(0)), "left", 14, m.colour, "700");
-    }
-    const endY = Math.max(f.top + 10, f.Y(v(xs.max)));
-    text(ctx, m.name, f.right - 6, endY + (i ? 18 : -14), "right", 15, m.colour, "700");
+    const up: Array<[number, number]> = [[f0s[i], 0], [xs.max, value(m, xs.max)]];
+    plot(ctx, f, up, m.colour, i === 0 ? 3 : 2.4, m.dash);
+    through(up);
+    dot(ctx, f.X(f0s[i]), f.Y(0), 4.5, m.colour);
+    taken(f.X(f0s[i]), f.Y(0), 5);
+    if (!look.extend) return;
+    const back: Array<[number, number]> = [[0, value(m, 0)], [f0s[i], 0]];
+    plot(ctx, f, back, m.colour, 1.6, [5, 6]);
+    through(back);
+    dot(ctx, f.X(0), f.Y(value(m, 0)), 4.5, m.colour);
+    taken(f.X(0), f.Y(value(m, 0)), 5);
   });
-
+  const green = look.screen ? "#2e7d32" : INK;
+  const a = f0s[0] + (xs.max - f0s[0]) * 0.4;
+  const b = f0s[0] + (xs.max - f0s[0]) * 0.8;
+  const [va, vb] = [value(metals[0], a), value(metals[0], b)];
   if (look.gradient) {
-    const m = metals[0];
-    const f0 = f0s[0];
-    const a = f0 + (xs.max - f0) * 0.4;
-    const b = f0 + (xs.max - f0) * 0.8;
-    const v = (x: number) => inUnit(H * x * 1e14 - m.w * EV, unit);
-    ctx.strokeStyle = look.screen ? "#2e7d32" : INK;
+    ctx.strokeStyle = green;
     ctx.lineWidth = 1.5;
     ctx.setLineDash([5, 4]);
-    line(ctx, f.X(a), f.Y(v(a)), f.X(b), f.Y(v(a)));
-    line(ctx, f.X(b), f.Y(v(a)), f.X(b), f.Y(v(b)));
+    line(ctx, f.X(a), f.Y(va), f.X(b), f.Y(va));
+    line(ctx, f.X(b), f.Y(va), f.X(b), f.Y(vb));
     ctx.setLineDash([]);
-    const colour = look.screen ? "#2e7d32" : INK;
-    text(ctx, "Δf", (f.X(a) + f.X(b)) / 2, f.Y(v(a)) + 16, "center", 14, colour, "700");
-    richText(ctx, "ΔE_{K(max)}", f.X(b) + 8, (f.Y(v(a)) + f.Y(v(b))) / 2, "left", 14, colour, "700");
-    const h = unit === "J" ? "gradient = h = 6,6 × 10⁻³⁴ J·s" : "gradient = h/e = 4,13 × 10⁻¹⁵ eV·s";
-    text(ctx, h, f.X(b) + 8, (f.Y(v(a)) + f.Y(v(b))) / 2 + 22, "left", 14, colour, "700");
+    through([[a, va], [b, va]]);
+    through([[b, va], [b, vb]]);
   }
-
   // The light now.
-  const colour = look.screen ? BLUE : INK;
+  const blue = look.screen ? BLUE : INK;
   const yNow = emitted ? inUnit(ek(s.frequency, s.workFunction), unit) : 0;
+  const now = { x: f.X(fNow), y: f.Y(yNow) };
   ctx.strokeStyle = look.screen ? "rgba(21,101,192,0.4)" : "#888";
   ctx.lineWidth = 1;
   ctx.setLineDash([3, 4]);
-  line(ctx, f.X(fNow), f.Y(0), f.X(fNow), f.Y(yNow));
+  line(ctx, now.x, f.Y(0), now.x, now.y);
   ctx.setLineDash([]);
-  ctx.beginPath();
-  ctx.arc(f.X(fNow), f.Y(yNow), 7, 0, Math.PI * 2);
-  if (emitted) {
-    ctx.fillStyle = colour;
-    ctx.fill();
-  } else {
-    ctx.fillStyle = "#fff";
-    ctx.fill();
-    ctx.strokeStyle = colour;
-    ctx.lineWidth = 2;
-    ctx.stroke();
+  lines.push([now.x, f.Y(0), now.x, now.y]);
+  dot(ctx, now.x, now.y, 7, blue, !emitted);
+  taken(now.x, now.y, 8);
+
+  // Each label at its usual place, or where that is taken at the nearest one that is free.
+  const write = labeller(ctx, JSON.stringify([s, unit, look]), lines, boxes, marks, GRAPH_W, GRAPH_H);
+  metals.forEach((m, i) => {
+    const at = { x: f.X(f0s[i]), y: f.Y(0) };
+    write(values ? `f_0 = ${formatFixed(f0s[i], 2)}` : "f_0", at, [{ x: at.x, y: at.y - 16 - i * 18, align: "center" }, { x: at.x - 6, y: at.y - 16, align: "right" }, { x: at.x, y: at.y + 34, align: "center" }], m.colour, 14);
+    if (!look.extend) return;
+    const foot = { x: f.X(0), y: f.Y(value(m, 0)) };
+    write(values ? `−W_0 = ${formatFixed(value(m, 0), 2).replace(/^-/, "−")}` : "−W_0", foot, [{ x: foot.x + 12, y: foot.y, align: "left" }, { x: foot.x + 12, y: foot.y + 14, align: "left" }, { x: foot.x + 12, y: foot.y - 28, align: "left" }], m.colour, 14);
+  });
+  metals.forEach((m, i) => {
+    const end = { x: f.right, y: f.Y(value(m, xs.max)) };
+    const y = Math.max(f.top + 10, end.y) + (i ? 18 : -14);
+    write(m.name, end, [{ x: f.right - 6, y, align: "right" }, { x: f.right - 24, y: y + (i ? 14 : 0), align: "right" }, { x: f.right - 40, y: y + (i ? 24 : 0), align: "right" }], m.colour, 15);
+  });
+  if (look.gradient) {
+    const mid = { x: (f.X(a) + f.X(b)) / 2, y: f.Y(va) };
+    write("Δf", mid, [{ x: mid.x, y: mid.y + 16, align: "center" }], green, 14);
+    const side = { x: f.X(b), y: (f.Y(va) + f.Y(vb)) / 2 };
+    write("ΔE_{K(max)}", side, [{ x: side.x + 8, y: side.y, align: "left" }], green, 14);
+    const h = look.question ? "gradient = ?" : unit === "J" ? "gradient = h = 6,6 × 10⁻³⁴ J·s" : "gradient = h/e = 4,13 × 10⁻¹⁵ eV·s";
+    write(h, side, [{ x: side.x + 8, y: side.y + 22, align: "left" }, { x: GRAPH_W - 8, y: f.Y(va) + 34, align: "right" }], green, 14);
   }
   if (!look.question) {
-    const label = emitted ? `${formatFixed(yNow, 2)} ${eUnit}` : "no emission";
-    text(ctx, label, f.X(fNow) + 12, f.Y(yNow) - 14, "left", 14, colour, "700");
+    write(emitted ? `${formatFixed(yNow, 2)} ${eUnit}` : "no emission", now, [{ x: now.x + 12, y: now.y - 14, align: "left" }, { x: now.x - 12, y: now.y - 14, align: "right" }], blue, 14);
   }
 }
 
@@ -748,6 +757,7 @@ function drawSmallGraph(ctx: CanvasRenderingContext2D, kind: GraphKind, s: Param
     plot(ctx, f, isCurrent ? [[0, 0], [100, uA(100)]] : [[0, yNow], [100, yNow]], colour, 3);
     dot(ctx, f.X(s.intensity), f.Y(yNow), 7, colour);
     // Too long for one line of the small scene.
+    if (look.question) return;
     const note = !emitted
       ? ["f < f₀: no electrons", "at any intensity"]
       : isCurrent && uA(100) === 0
@@ -857,7 +867,7 @@ function drawSmallGraph(ctx: CanvasRenderingContext2D, kind: GraphKind, s: Param
     richText(ctx, [`${m.name}${numbers.length ? ":" : ""}`, ...numbers].join("  "), 48, keyY(i), "left", 15, m.colour, "700");
   });
   if (look.gradient) {
-    const h = unit === "J" ? "gradient = h = 6,6 × 10⁻³⁴ J·s" : "gradient = h/e = 4,13 × 10⁻¹⁵ eV·s";
+    const h = look.question ? "gradient = ?" : unit === "J" ? "gradient = h = 6,6 × 10⁻³⁴ J·s" : "gradient = h/e = 4,13 × 10⁻¹⁵ eV·s";
     text(ctx, h, 48, keyY(metals.length), "left", 15, green, "700");
   }
 }
@@ -1064,7 +1074,7 @@ function strip(ctx: CanvasRenderingContext2D, x0: number, x1: number, y0: number
     for (let x = Math.floor(x0); x < x1; x++) {
       const l = VIS_MIN + ((x + 0.5 - x0) / (x1 - x0)) * (VIS_MAX - VIS_MIN);
       ctx.globalAlpha = look.screen ? Math.min(1, 0.25 + 0.75 * Math.sqrt(filamentBrightness(l))) : 0.15 + 0.35 * filamentBrightness(l);
-      ctx.fillStyle = look.screen ? wavelengthColour(l) : "#555";
+      ctx.fillStyle = look.screen ? spectrumColour(l) : "#555";
       ctx.fillRect(x, y0 + 1, 1.5, h - 2);
     }
     ctx.globalAlpha = 1;
@@ -1075,7 +1085,7 @@ function strip(ctx: CanvasRenderingContext2D, x0: number, x1: number, y0: number
   for (const [l, s] of lines) {
     if (l < VIS_MIN || l > VIS_MAX) continue;
     ctx.globalAlpha = look.screen ? Math.min(1, 0.35 + 0.65 * s) : 1;
-    ctx.strokeStyle = look.screen ? wavelengthColour(l) : INK;
+    ctx.strokeStyle = look.screen ? spectrumColour(l) : INK;
     ctx.lineWidth = look.screen ? 3 + 2 * s : 2;
     line(ctx, X(l), y0 + 1, X(l), y0 + h - 1);
     ctx.globalAlpha = 1;
@@ -1106,13 +1116,13 @@ export function drawHydrogenSpectrum(ctx: CanvasRenderingContext2D, counts: Arra
   const x0 = margin;
   const x1 = width - margin;
   const lo = Math.log10(80);
-  const hi = Math.log10(2000);
+  const hi = Math.log10(8000);
   const X = (l: number) => x0 + ((Math.log10(l) - lo) / (hi - lo)) * (x1 - x0);
   text(ctx, "All the lines, ultraviolet to infrared (log scale)", margin, y0 - (small ? 22 : 18), "left", small ? 14 : 15, label, "700");
   const regions: Array<[number, number, string, string]> = [
     [80, 400, "ultraviolet", "#ede7f6"],
     [400, 700, "visible", "#fffde7"],
-    [700, 2000, "infrared", "#efebe9"],
+    [700, 8000, "infrared", "#efebe9"],
   ];
   for (const [a, b, name, fill] of regions) {
     ctx.fillStyle = look.screen ? fill : "#fff";
@@ -1129,7 +1139,7 @@ export function drawHydrogenSpectrum(ctx: CanvasRenderingContext2D, counts: Arra
     line(ctx, X(l), y0 + 2, X(l), y0 + 32);
   }
   ctx.strokeStyle = INK;
-  for (const l of [100, 200, 500, 1000, 2000]) {
+  for (const l of [100, 200, 500, 1000, 2000, 5000]) {
     line(ctx, X(l), y0 + 34, X(l), y0 + 39);
     text(ctx, formatNumber(l, 0), X(l), y0 + (small ? 68 : 66), "center", small ? 14 : 11, "#5f6b76");
   }

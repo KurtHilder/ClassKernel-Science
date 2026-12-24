@@ -236,9 +236,10 @@ export function drawMotor(ctx: CanvasRenderingContext2D, p: MotorParams, theta: 
   // The poles, then the axis.
   block(ctx, -2.85, -1.6, -1.3, 1.3, -1.8, 1.8, look, left === "N" ? "#c96a6a" : "#7f9cc9");
   block(ctx, 1.6, 2.85, -1.3, 1.3, -1.8, 1.8, look, right === "N" ? "#c96a6a" : "#7f9cc9");
-  // On a phone nearer the outer corners: clear of the arrows of the forces, and under the names of the coil's sides.
+  // Nearer the outer corners: clear of the arrows of the forces, and under the names of the coil's sides. On a laptop
+  // the left-hand one stays higher, clear of the thin lines to the labels.
   const nFace = P3(small ? -2.52 : -2.22, small ? -0.75 : 0, 1.8);
-  const sFace = P3(small ? 2.52 : 2.22, small ? -0.75 : 0, 1.8);
+  const sFace = small ? P3(2.52, -0.75, 1.8) : P3(2.6, -1, 1.8);
   text(ctx, left, nFace.x, nFace.y, "center", 30, INK, "700");
   text(ctx, right, sFace.x, sFace.y, "center", 30, INK, "700");
   ctx.strokeStyle = INK;
@@ -311,7 +312,11 @@ export function drawMotor(ctx: CanvasRenderingContext2D, p: MotorParams, theta: 
       arrow(ctx, m.x, m.y, m.x, m.y + (up ? -len : len), 13);
       // In the small scene they are written last, where they have room.
       if (small) forceNames.push({ x: m.x, y: m.y, len: up ? -len : len });
-      else text(ctx, "F", m.x + 14, m.y + (up ? -len : len) * 0.75, "left", 17, ctx.fillStyle as string, "700");
+      else {
+        // Beside a downward arrow in front of the right-hand pole: on the left, away from that pole's letter.
+        const inside = !up && m.x + 28 > P3(1.6, 0, 1.8).x;
+        text(ctx, "F", m.x + (inside ? -14 : 14), m.y + (up ? -len : len) * 0.75, inside ? "right" : "left", 17, ctx.fillStyle as string, "700");
+      }
     }
   }
 
@@ -350,6 +355,19 @@ export function drawMotor(ctx: CanvasRenderingContext2D, p: MotorParams, theta: 
     ctx.fillStyle = look.screen ? "#455a64" : "#fff";
     ctx.fillRect(c.x - 9, c.y - 9, 18, 18);
     ctx.strokeRect(c.x - 9, c.y - 9, 18, 18);
+  }
+  // The brush's wire passes behind the head of a current's arrow, not through it.
+  if (!small) {
+    ctx.fillStyle = look.screen ? COLOURS.current : INK;
+    for (const head of currentHeads) {
+      const [xs, ys] = [head.map((c) => c.x), head.map((c) => c.y)];
+      const [left, right, top, low] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+      if (left < bx.x + 10 || left > rightX + 2 || low < bx.y - 2 || (top > bx.y + 2 && right < rightX - 2)) continue;
+      ctx.beginPath();
+      head.forEach((c, k) => (k ? ctx.lineTo(c.x, c.y) : ctx.moveTo(c.x, c.y)));
+      ctx.closePath();
+      ctx.fill();
+    }
   }
   cell(ctx, batteryX, wireY, !p.reversed);
   // The meter's needle goes right for a current up the right-hand wire, as the battery first drives it.
@@ -619,7 +637,7 @@ function drawEndView(ctx: CanvasRenderingContext2D, p: MotorParams, theta: numbe
   arrowHead(ctx, x + sample, row, 0, 8);
   ctx.font = `400 13px ${FONT}`;
   text(ctx, fieldKey, x + sample + 6, row, "left", 13, grey);
-  if (look.hand && !look.question) drawHand(ctx, p, sc, fP, look, { x: cx, y: look.small ? cy + 278 : 470 });
+  if (look.hand && !look.question) drawHand(ctx, p, sc, fP, { ...look, on }, { x: cx, y: look.small ? cy + 278 : 470 });
 }
 
 /**
@@ -629,16 +647,18 @@ function drawEndView(ctx: CanvasRenderingContext2D, p: MotorParams, theta: numbe
  * names the fingers; the right-hand (flat hand) rule has the fingers along the
  * field, the thumb along the current and the palm pushing with the force.
  */
-function drawHand(ctx: CanvasRenderingContext2D, p: MotorParams, sc: number, fP: number, look: Look, o: { x: number; y: number }) {
+function drawHand(ctx: CanvasRenderingContext2D, p: MotorParams, sc: number, fP: number, look: Look & { on: boolean }, o: { x: number; y: number }) {
   const grey = look.screen ? "#455a64" : INK;
   const fs = fieldSign(p);
   const title = look.rule === "fleming" ? "Fleming's left-hand rule (side P)" : "Right-hand rule (side P)";
   text(ctx, title, o.x, o.y - 96, "center", 15, look.screen ? "#263238" : INK, "700");
-  if (sc === 0) {
-    text(ctx, "Switch on: no current, no force.", o.x, o.y, "center", 14, grey);
+  if (sc === 0 || p.field === 0) {
+    const why = p.field === 0 ? "No magnetic field, so no force." : look.on && p.voltage === 0 ? "The battery gives 0 V: no current, no force." : look.on ? "No current now, so no force." : "Switch on: no current, no force.";
+    text(ctx, why, o.x, o.y, "center", 14, grey);
     return;
   }
-  const ox = o.x - 20;
+  // With the field to the left its label ends further from the frame.
+  const ox = o.x - (fs > 0 ? 20 : 8);
   const oy = o.y + 10;
   const field = { x: fs * 78, y: 0 };
   const cur = sc > 0 ? { x: -44, y: 36 } : { x: 44, y: -36 };

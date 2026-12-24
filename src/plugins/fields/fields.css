@@ -47,5 +47,5 @@
   .tm-side .fi-tm { height: auto; container-type: normal; }
   .tm-side .fi-tm-row { flex-direction: column; }
   .tm-side .fi-tm-board { flex: none; height: 68vw; }
-  .tm-side .fi-tm-graphs { flex: none; height: 130vw; }
+  .tm-side .fi-tm-graphs { flex: none; height: 170vw; }
 }

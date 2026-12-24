@@ -183,13 +183,15 @@ export default function MotionSensor() {
       <h3 className="ms-notes-head">Free fall</h3>
       <p>
         Toss the phone gently onto a bed or a thick cushion, from no higher than half a metre. While it's in the air it
-        reads about 0 (<b>Free fall</b>): the only force on it is its weight, so nothing pushes on the sensor.
+        shows <b>Free fall</b>: the only force on it is its weight, so nothing pushes on the sensor, which itself reads
+        about 0. The phone's acceleration is then g, 9,8 m·s⁻² downwards.
       </p>
       <h3 className="ms-notes-head">A trolley</h3>
       <p>
         Choose <b>Along the phone</b> and tape the phone to the trolley with its top facing forward. A collision lasts a
         few hundredths of a second, which is only a few readings at about 60 a second: the graph shows its shape, not an
-        exact peak.
+        exact peak. If speeding up forwards shows as negative, as it may on some phones, tick <b>The phone faces
+        backwards</b>.
       </p>
     </>
   );
@@ -266,7 +268,7 @@ export default function MotionSensor() {
         {mode === "lift" ? (
           <label className="sensor-field">
             <span>Your mass (kg)</span>
-            <DecimalInput label="Your mass, in kg" value={mass} min={1} max={500} decimals={1} onChange={setMass} />
+            <DecimalInput label="Your mass, in kg" value={mass} min={1} max={500} decimals={3} onChange={setMass} />
           </label>
         ) : (
           <label className="sensor-field ms-flip">

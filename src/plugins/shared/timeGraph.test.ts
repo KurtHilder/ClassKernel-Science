@@ -94,3 +94,11 @@ it("the laptop's graph and the saved one keep their shape", () => {
     expect(Math.max(...labels.map((l) => l.corners[1][0])), name).toBeGreaterThan(SMALL_GRAPH_W);
   }
 });
+
+it("an empty graph of a pitch starts at 0, and its words are clear of the axes", () => {
+  const empty = GRAPHS.find(([name]) => name === "Listening")![1];
+  const { labels, lines } = drawn((ctx) => drawTimeGraph(ctx, empty, true));
+  expect(labels.filter((l) => l.words.startsWith("−"))).toEqual([]);
+  const axes = lines.filter(([x1, y1, x2, y2]) => (y1 === y2 && y1 > GRAPH_H * 0.8) || (x1 === x2 && x1 < GRAPH_W * 0.12));
+  expect(struck(labels.filter((l) => l.words === empty.empty), axes, 1)).toEqual([]);
+});

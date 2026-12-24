@@ -726,5 +726,16 @@ describe("on a phone, what is drawn", () => {
       expect(has(p, [X - 6, Y - 6, X + 6, Y + 6]) && has(p, [X - 6, Y + 6, X + 6, Y - 6]), `${t.turns}`).toBe(true);
     }
     expect(struck(p)).toEqual([]);
+    // After an unfair test: the crosses, but no line and no gradient.
+    const unfair = pictured((ctx) => drawResults(ctx, trials.map((t, i) => (i ? t : { ...t, height: 0.1 })), SEEN));
+    expect(words(unfair)).toEqual(sorted([...x, ...y, "average peak emf (V)", "N"]));
   });
+});
+
+it("on a laptop the galvanometer's G stands under the needle's pivot, where the needle never passes", () => {
+  for (const needle of [-1, -0.5, 0, 0.5, 1]) {
+    const p = pictured((ctx) => drawPush(ctx, { x: -0.1, v: 0, pole: "N", strength: "standard", turns: 200, emf: 0, fullScale: 0.15, needle, charge: 0.3 }, { screen: true, question: false }));
+    expect(words(p)).toContain("G");
+    expect({ needle, struck: struck(p).filter((w) => w === "G" || w.endsWith(" G")) }).toEqual({ needle, struck: [] });
+  }
 });

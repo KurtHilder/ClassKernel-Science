@@ -9,7 +9,7 @@ import { formatFixed, formatNumber } from "../numbers";
 import { niceScale } from "../scale";
 import { INK, line, richText, text, widest } from "../shared/canvas";
 import { Frame, drawAxes, frame, plot } from "../shared/graph";
-import { COBALT, EqSim, REACTIONS, ReactionId, kelvin } from "./equilibrium";
+import { COBALT, EqSim, REACTIONS, R_GAS, ReactionId, kelvin } from "./equilibrium";
 import { FLASH_LIFE, MARGIN, ParticleBox, PhoneRoom, Room, Way, counts, PER_PARTICLE, CHLORIDE_PER_DOT } from "./particles";
 
 export const SCENE_W = 1000;
@@ -682,5 +682,5 @@ export function drawGraphs(ctx: CanvasRenderingContext2D, sim: EqSim, look: Grap
 /** The gas pressure, kPa (ideal gas: p = nRT/V). */
 export function pressure(sim: EqSim): number {
   const total = sim.state.n.reduce((a, b) => a + b, 0);
-  return (total * 8.31 * kelvin(sim.state.T)) / (sim.state.V * 1e-3) / 1000;
+  return (total * R_GAS * kelvin(sim.state.T)) / (sim.state.V * 1e-3) / 1000;
 }

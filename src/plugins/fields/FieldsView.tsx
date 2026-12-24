@@ -7,10 +7,11 @@ import { enterFullscreen, restoreWindow } from "../../lib/teachingWindow";
 import Icon from "../../components/Icon";
 import Segmented from "../../components/Segmented";
 import { printCanvas, sizeCanvas } from "../shared/canvas";
+import { usePhone } from "../shared/usePhone";
 import { Memo, NumberField, Sub } from "../shared/SimControls";
 import TeacherMode, { TeacherReadout, TeacherSlider } from "../shared/TeacherMode";
 import { useTouchDrag } from "../shared/useTouchDrag";
-import { NARROW_BELOW, NARROW_GRAPHS, SCENE_H, SCENE_W, WIDE_GRAPHS, drawBoard, drawGraphs, hit, symbolOf, toSquares, unitOf } from "./drawing";
+import { NARROW_BELOW, NARROW_GRAPHS, PHONE_GRAPHS, SCENE_H, SCENE_W, WIDE_GRAPHS, drawBoard, drawGraphs, hit, symbolOf, toSquares, unitOf } from "./drawing";
 import {
   BOARD_H,
   BOARD_W,
@@ -104,6 +105,7 @@ export default function Fields() {
   const linesRef = useRef(lines);
   linesRef.current = lines;
 
+  const phone = usePhone();
   const draw = useCallback(() => {
     const st = useFields.getState();
     const setupNow = st.setups[st.tab];
@@ -118,13 +120,14 @@ export default function Fields() {
     const width = graphRef.current?.closest(".sim-board")?.getBoundingClientRect().width ?? 1000;
     let layout = width < NARROW_BELOW ? NARROW_GRAPHS : WIDE_GRAPHS;
     const box = graphRef.current?.parentElement?.getBoundingClientRect();
-    if (fit && box && box.height > 2) {
+    if (phone) layout = PHONE_GRAPHS;
+    else if (fit && box && box.height > 2) {
       const scale = (l: typeof WIDE_GRAPHS) => Math.min(box.width / l.w, box.height / l.h);
       layout = scale(NARROW_GRAPHS) > scale(WIDE_GRAPHS) ? NARROW_GRAPHS : WIDE_GRAPHS;
     }
     const graph = graphRef.current && sizeCanvas(graphRef.current, layout.w, layout.h, fit);
     if (graph) drawGraphs(graph, setupNow, { screen: true, values: st.options.values, question: st.options.question }, st.graphSource, layout);
-  }, []);
+  }, [phone]);
 
   useEffect(() => {
     const frame = requestAnimationFrame(draw);

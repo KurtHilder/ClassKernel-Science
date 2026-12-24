@@ -223,8 +223,10 @@ Type or paste a table of readings and get the plotted graph, a least-squares lin
 | --- | --- |
 | **Readings** | Type x and y values, or paste two columns straight from a spreadsheet. Decimal commas (`0,02`) and spaces between the thousands (`1 200`) are fine. A reading that isn't a number is outlined in red and isn't plotted; after a paste, the top panel says how many lines were read and how many were left out. A spare empty row is always kept at the bottom; **✕** removes a reading. With no readings yet, **Try an example** fills in an Ohm's law practical to see what it does. |
 | **The line** | **Draw the line of best fit**, **Force it through the origin**, and **Print the gradient under the graph**. The **gradient**, **y-intercept** and **R²** show here as you type. |
-| **Labels** | The title, each axis's name and its unit (e.g. *Extension*, `m`). The gradient's unit is built from them (`N/m`). |
+| **Labels** | The title, each axis's name and its unit (e.g. *Extension*, `m`). The gradient's unit is built from them (`N·m⁻¹`). |
 | **The sheet** | Start both axes at zero, gridlines, the printed width and height in mm, and the colours of the points and the line. |
+
+A long title or axis name goes on to a second line, and on a small sheet the lettering gets a little smaller to fit.
 
 **Save PNG…** saves a 300 dpi image at the printed size, for a practical write-up or a memo. **Clear** empties the
 readings; **Reset** puts the labels, the line and the sheet back to how they started too.
@@ -547,7 +549,7 @@ of real speed.
   same, so the cart rises back to the height it was let go from, and no higher: it can't get over a hill higher than
   that. A heavier cart has more of both energies but moves just the same.
 - **G12: with friction.** Set μ, and friction does negative work: each swing ends lower until friction holds the cart
-  still in a dip. The working applies **W_nc = ΔEₖ + ΔEₚ** from the release to now.
+  still where the slope is gentle enough. The working applies **W_nc = ΔEₖ + ΔEₚ** from the release to now.
 
 ![G12: friction's work, falling energies and the cart at rest](images/energy-track.png)
 
@@ -556,6 +558,7 @@ of real speed.
   **energy–position** (the track's shape as Eₚ = mgh, a level Eₘ with no friction or a falling one with it, and Eₖ
   the gap between them at the cart); and **energy–time**.
 - **The readings**: h, v, Eₚ, Eₖ, and Eₘ (G10) or friction's work W_nc (G12).
+- **Question mode** hides every answer: v, Eₖ, Eₘ and W_nc are **?**, without their bars, the dashed line or their curves.
 
 g = 9,8 m·s⁻². Friction is μmg·cos θ along the track, so it takes μmg for every metre the cart moves sideways (the part
 of the normal force that curves the cart's path is left out), and the cart bounces off the buffers at the ends without
@@ -763,7 +766,8 @@ the resistors warm up from blue to red, and the current moves round the wires.
 - A **fuse** blows when the current is over its rating and stays blown until you tap it to replace it.
 - **Show the current moving** animates conventional current (orange dots, + to −) or, ticked, electron flow (blue,
   − to +), faster where the current is bigger. It moves even when the device is set to show fewer animations.
-- **Question mode** turns every reading into “?” for the class to predict; **Show to class** opens [teacher mode](#teacher-mode):
+- **Question mode** turns every reading into “?” for the class to predict, and hides the warnings (a short
+  circuit, a blown fuse…) until you show the readings again; **Show to class** opens [teacher mode](#teacher-mode):
   the meters are the readouts, a tapped resistor or the cell gets a slider, and **Pause**, the clock and the speed are
   in the bar along the bottom.
 
@@ -872,8 +876,8 @@ candidate gets.
   with no gaps, brighter towards the red. **Mystery tube** adds an unnamed spectrum (always a gas) for the class to
   identify; **Reveal** names it.
 
-**Question mode** hides the photon energy, Eₖ(max), v_max, the stopping voltage, the current, the battery's value
-and the memos; **Show to class** opens
+**Question mode** hides the photon energy, Eₖ(max), v_max, the stopping voltage, the current, the battery's value,
+the graphs' notes and the memos; **Show to class** opens
 [teacher mode](#teacher-mode): the photocell above its graph with sliders for the light and the battery, or hydrogen's
 levels with the fall in big numbers. **Save the photocell…**, **Save the graph…**, **Save the levels…** and
 **Save the spectrum…** save black-and-white 300 dpi PNGs. Photons and electrons keep moving even when the device is set to
@@ -1498,7 +1502,8 @@ A chemistry reference for the board, built in modules that sit as tabs across th
 
 - Each block is laid out as the **data sheet** prints it — atomic number top left, electronegativity top right,
   symbol, relative atomic mass (Fe 56; Cl 35,5; a mass number in brackets for most elements with no stable isotope) —
-  so the board matches the exam paper.
+  so the board matches the exam paper. A mass or electronegativity that the IEB data sheet doesn't give (the
+  lanthanides, actinides and heaviest elements; electronegativities from caesium on) is in *italics*.
 - **Colour by**: **Group** (alkali metals, alkaline earth metals, transition metals, post-transition metals,
   metalloids, non-metals, halogens, noble gases, lanthanides, actinides), **State at 25 °C** or **Metal / non-metal**.
   The colours are a colour-blind-safe set and the key always names them; tap a key entry to show only that set.
@@ -1524,7 +1529,7 @@ board:
   like, what it is used for, what it does in the lab.
 
 The deeper properties are kept for hydrogen to barium and the simplified table's extras; the lanthanides, actinides
-and the heaviest elements show the data-sheet values and their configuration only. Values come from the data sheet,
+and the heaviest elements show their mass, electronegativity and configuration only. Values come from the data sheet,
 the NIST Atomic Spectra Database (ionisation energies) and the CRC Handbook (melting and boiling points), and a
 **Check** line flags the few worth confirming against a printed table. Every value sits in one editable file,
 `src/plugins/chemistry/elements.ts`, so a teacher who finds one wrong can correct it.
@@ -1585,7 +1590,7 @@ The `syllabus` flag in `src/plugins/chemistry/ions.ts` marks the SAG table as be
   they make is worked out: which is the cathode, the two half-reactions with their multipliers, E°cell =
   E°cathode − E°anode, and the stronger oxidising and reducing agents.
 - **Constants** and the chemistry **formulae** as the data sheet prints them, searchable. The Earth's mass and radius
-  and *R* are there too, marked as not on the IEB data sheet.
+  and *R*, and the formulae for pH, *K*c, Δ*H*, pV = nRT and rate, are there too, marked as not on the IEB data sheet.
 
 **Equations**
 

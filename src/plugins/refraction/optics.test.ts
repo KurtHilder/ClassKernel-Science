@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blockAngles, blockGradient, blockMemo, criticalAngle, deviation, fibreMemo, fibreOf, flatMemo, prismIndex, reflectance, snell, traceThrough, Pt } from "./optics";
+import { blockAngles, blockGradient, blockMemo, criticalAngle, deviation, fibreMemo, fibreOf, flatMemo, prismMemo, prismIndex, reflectance, snell, traceThrough, Pt } from "./optics";
 
 describe("Snell's law and the critical angle", () => {
   it("bends light towards the normal going into a denser medium", () => {
@@ -89,5 +89,14 @@ describe("the prism", () => {
     expect(Math.abs(devAt(iMin) - dMin)).toBeLessThan(0.01);
     expect(devAt(iMin + 10)).toBeGreaterThan(dMin);
     expect(devAt(iMin - 10)).toBeGreaterThan(dMin);
+  });
+});
+
+describe("the prism's working", () => {
+  it("speaks of a spectrum only when the light gets out through the second face", () => {
+    const said = (r: "none" | "some" | "all") => prismMemo(40, 1, r).find((s) => s.head === "The spectrum")!.lines.join(" ");
+    expect(said("none")).toContain("so white light spreads into a spectrum");
+    expect(said("some")).toContain("only the others go on to form a spectrum");
+    expect(said("all")).toContain("without a spectrum");
   });
 });

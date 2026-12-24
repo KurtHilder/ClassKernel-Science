@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Label, cutOff, onEachOther, written } from "../shared/writing.fixture";
-import { C, Look, SMALL_APP_H, SMALL_APP_W, SMALL_H, SMALL_W, drawGraph, drawScene, fingerReach, fromScene, grabAt, sx, sy } from "./drawing";
+import { APP_H, APP_W, C, Look, SMALL_APP_H, SMALL_APP_W, SMALL_H, SMALL_W, drawGraph, drawScene, fingerReach, fromScene, grabAt, sx, sy } from "./drawing";
 import { DEFAULT_PARAMS, G, LENGTH, PRESETS, TrackParams, makeTrack, pointX, startRun } from "./trackModel";
 
 /** The four tracks, and shapes a boy can drag one into: flat, at the top, steep at both ends and both ways. */
@@ -203,13 +203,27 @@ describe("on a phone", () => {
 });
 
 describe("on a laptop", () => {
-  it("grabs as before", () => {
-    const heights = PRESETS[0].heights;
-    const [x, y] = [sx(pointX(1)), sy(heights[1])];
-    expect(grabAt(heights, { x: 5, h: 0.3 }, x + 21, y, true, false, 900)).toEqual({ kind: "point", i: 1 });
-    expect(grabAt(heights, { x: 5, h: 0.3 }, x + 23, y, true, false, 900)).toBeNull();
-    // A point wins over the cart wherever its handle is.
-    expect(grabAt(heights, { x: pointX(1), h: heights[1] }, x, y - 21, true, false, 900)).toEqual({ kind: "point", i: 1 });
-    expect(grabAt(heights, { x: pointX(1), h: heights[1] }, x, y - 30, true, false, 900)).toEqual({ kind: "cart" });
+  it.each(TRACKS)("h and v stand still in the corner, apart, and the velocity's arrow is whole: %s", (_, heights) => {
+    const track = makeTrack(heights);
+    const faults = new Set<string>();
+    const places = new Set<number>();
+    for (const mass of [0.5, 9.5]) {
+      const p: TrackParams = { ...DEFAULT_PARAMS, grade: "g12", friction: 0.05, heights, mass };
+      for (let i = 0; i <= 50; i++) {
+        const x = i / 5;
+        for (const [top, dir] of [[track.y(x) + 0.01, -1], [6, 1], [6, -1]] as const) {
+          const run = { ...startRun(p, track), x, dir, E: mass * G * top, t: 1, stopped: false };
+          const arrow: Point[] = [];
+          const labels = written((ctx) => drawScene(watched(ctx, [], arrow), p, track, run, { ...look, small: false }));
+          // The friction's name keeps its old corner, which a cart 6 m up at the right-hand end does reach.
+          for (const w of [...cutOff(labels, APP_W, APP_H), ...onEachOther(labels).filter((pair) => !pair.startsWith("friction"))]) faults.add(`x=${x}: ${w}`);
+          for (const l of labels.filter((l) => /^h = /.test(l.words))) places.add(Math.round(l.corners[0][0] * 100 + l.corners[0][1]));
+          if (arrow.some(([ax, ay]) => ax < 0 || ax > APP_W || ay < 0 || ay > APP_H)) faults.add(`x=${x}: the arrow is cut off`);
+          for (const l of labels.filter((l) => !l.words.startsWith("friction"))) if (arrow.length && touches(arrow, l)) faults.add(`x=${x}: the arrow through ${l.words}`);
+        }
+      }
+    }
+    expect([...faults].slice(0, 6)).toEqual([]);
+    expect(places.size).toBe(1);
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Label, cutOff, onEachOther, written } from "../shared/writing.fixture";
+import { Label, cutOff, drawn, onEachOther, struck, written } from "../shared/writing.fixture";
 import { FBD_PANEL_H, FBD_PANEL_W, LastPlaces, drawFbds, drawOneFbd, drawSketch, fbdScene, layoutFor } from "./drawing";
 import { BLOCK_LENGTH, DEFAULT_PARAMS, Motion, SlopeParams, forces, startMotion } from "./slope";
 
@@ -185,4 +185,14 @@ describe.each([["laptop", false], ["phone", true]] as const)("the arrows on the 
           }
     expect(cut.slice(0, 3)).toEqual([]);
   });
+});
+
+it("on a laptop the mass is written beside the block while its forces are drawn, clear of every arrow", () => {
+  for (const p of slopes()) {
+    const m = { ...startMotion(p), v: 3.21 };
+    const L = layoutFor(p, false, true);
+    const { labels, lines } = drawn((ctx) => drawSketch(ctx, p, m, forces(p, m), L, { screen: true, angleValue: true, forces: true, velocity: true, labels: "symbols", question: false }));
+    const mass = labels.find((l) => l.words === `${String(p.mass).replace(".", ",")} kg`)!;
+    expect(`${named(p)}: ${[...cutOff([mass], L.w, L.h), ...struck([mass], lines, 0), ...onEachOther(labels).filter((pair) => pair.includes(mass.words))]}`).toBe(`${named(p)}: `);
+  }
 });

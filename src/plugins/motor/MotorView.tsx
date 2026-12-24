@@ -265,7 +265,7 @@ export default function MotorView() {
   const speed = rpm(omega);
   const eb = backEmf(p, theta, omega);
   const turned = turnedDeg(theta);
-  const fmt = (n: number, dp: number) => formatNumber(Math.abs(n) < 10 ** -(dp + 1) ? 0 : n, dp);
+  const fmt = (n: number, dp: number) => formatNumber(Math.abs(n) < 10 ** -(dp + 1) ? 0 : n, dp).replace("-", "−");
   /** A reading with its unit smaller, so it stays on one line; "?" in Question mode. */
   const reading = (v: string, unit: string): ReactNode =>
     q ? (

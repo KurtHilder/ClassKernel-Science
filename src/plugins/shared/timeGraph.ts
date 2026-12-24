@@ -39,7 +39,8 @@ export function drawTimeGraph(ctx: CanvasRenderingContext2D, g: TimeGraph, scree
     .concat((g.marks ?? []).map((m) => m.value))
     .filter(Number.isFinite);
   let lo = values.length ? Math.min(...values) : 0;
-  let hi = values.length ? Math.max(...values) : 0;
+  // Nothing to draw yet: a frequency's axis starts at 0, not below it.
+  let hi = values.length ? Math.max(...values) : g.includeZero ? 0 : g.minSpan;
   if (g.includeZero) {
     lo = Math.min(lo, 0);
     hi = Math.max(hi, 0);
@@ -97,9 +98,9 @@ export function drawTimeGraph(ctx: CanvasRenderingContext2D, g: TimeGraph, scree
   }
   if (!inWindow.some((p) => Number.isFinite(p[1])) && g.empty) {
     const [x, y] = [(fr.left + fr.right) / 2, fr.top + (fr.bottom - fr.top) * (small ? 0.36 : 0.5)];
-    if (small) {
-      // Above the axis, which may stand in the middle, and on a white patch, so that no grid line runs through it.
-      const w = widest(ctx, [g.empty], 15);
+    if (small || !g.includeZero) {
+      // On a phone above the axis, which may stand in the middle; on a white patch, so that no grid line runs through it.
+      const w = widest(ctx, [g.empty], small ? 15 : 20);
       ctx.fillStyle = "#fff";
       ctx.fillRect(x - w / 2 - 5, y - 11, w + 10, 22);
     }
