@@ -145,6 +145,11 @@ export interface PlotLayout {
   empty: boolean;
 }
 
+const minus = (s: string) => s.replace(/^-/, "−");
+
+/** A number on an axis, with a true minus sign. */
+export const tickText = (value: number, scale: Scale) => minus(formatTick(value, scale.step));
+
 /** Where a data value lands on the canvas. */
 export function project(layout: PlotLayout, point: Reading): { x: number; y: number } {
   const { xScale: xs, yScale: ys } = layout;
@@ -213,6 +218,31 @@ export interface PlotContext {
   restore(): void;
   translate(x: number, y: number): void;
   rotate(angle: number): void;
+  measureText(text: string): { width: number };
+}
+
+export const words = (s: string) => s.trim().split(/\s+/).filter(Boolean);
+
+/** The pieces joined by `between` into lines that each fit; a piece that is too wide itself is broken at its spaces, or cut. */
+export function wrap(pieces: string[], between: string, fits: (s: string) => boolean): string[] {
+  const lines: string[] = [];
+  for (const piece of pieces) {
+    const joined = lines.length ? `${lines[lines.length - 1]}${between}${piece}` : piece;
+    if (lines.length && fits(joined)) lines[lines.length - 1] = joined;
+    else if (fits(piece)) lines.push(piece);
+    else if (piece.includes(" ")) lines.push(...wrap(piece.split(" "), " ", fits));
+    else {
+      let rest = piece;
+      while (!fits(rest) && rest.length > 1) {
+        let n = rest.length - 1;
+        while (n > 1 && !fits(rest.slice(0, n))) n--;
+        lines.push(rest.slice(0, n));
+        rest = rest.slice(n);
+      }
+      lines.push(rest);
+    }
+  }
+  return lines;
 }
 
 const font = (sizeMm: number, weight = "") => `${weight} ${Math.round(mm(sizeMm))}px "Segoe UI", Arial, sans-serif`.trim();
@@ -277,9 +307,9 @@ export function gradientUnit(yUnit: string, xUnit: string): string {
 /** What is written about the line: "gradient = 2,45 N·m⁻¹", "intercept = 0,10 N", "R² = 0,998", "n = 6". */
 export function fitParts(fit: FitResult, v: PlotSettings): string[] {
   const unit = gradientUnit(v.yUnit, v.xUnit);
-  const parts = [`gradient = ${formatSigFigs(fit.gradient)}${unit ? ` ${unit}` : ""}`];
+  const parts = [`gradient = ${minus(formatSigFigs(fit.gradient))}${unit ? ` ${unit}` : ""}`];
   if (!fit.throughOrigin) {
-    parts.push(`intercept = ${formatSigFigs(fit.intercept)}${v.yUnit ? ` ${v.yUnit}` : ""}`);
+    parts.push(`intercept = ${minus(formatSigFigs(fit.intercept))}${v.yUnit ? ` ${v.yUnit}` : ""}`);
   } else {
     parts.push("through the origin");
   }
@@ -324,7 +354,76 @@ export function fitSegment(layout: PlotLayout, fit: FitResult): [Reading, Readin
   ];
 }
 
-export function paintPlot(ctx: PlotContext, readings: Reading[], v: PlotSettings, layout: PlotLayout): void {
+/** Which ticks get a number, where there isn't room for all: every so many, 0 among them. */
+export function numbered(ticks: number[], every: number): number[] {
+  const zero = Math.max(0, ticks.indexOf(0));
+  return ticks.filter((_, i) => (i - zero) % every === 0);
+}
+
+/** The writing round the graph, in lines that fit the sheet, and how big it is: 1, or less where a small sheet needs that. */
+export interface PlotText {
+  title: string[];
+  x: string[];
+  y: string[];
+  stats: string[];
+  size: number;
+}
+
+/** From one line of writing to the next, as a share of its size. */
+const LEAD = 1.25;
+/** What the writing keeps clear of the sheet's edges. */
+const EDGE_MM = 2;
+
+/**
+ * The layout with the writing measured: a title or a name that is too long for one line gets more, and the graph is that
+ * much smaller. Where everything has room already, the layout stays as computePlotLayout() makes it.
+ */
+export function fitText(ctx: PlotContext, v: PlotSettings, base: PlotLayout): { layout: PlotLayout; writing: PlotText } {
+  const { width, height } = base;
+  const measured = (some: string[], sizeMm: number, weight = "") => {
+    ctx.font = font(sizeMm, weight);
+    return Math.max(0, ...some.map((s) => ctx.measureText(s).width));
+  };
+  const across = width - 2 * mm(EDGE_MM);
+  const [xName, yName] = [words(axisCaption(v.xLabel, v.xUnit)), words(axisCaption(v.yLabel, v.yUnit))];
+  const numbers = measured(base.yTicks.map((t) => tickText(t, base.yScale)), TICK_MM) + mm(2.4);
+  const place = (size: number, most = Infinity) => {
+    const lines = (some: string[], between: string, max: number, sizeMm: number, weight = "") => {
+      const fits = (s: string) => measured([s], sizeMm * size, weight) <= max;
+      const all = wrap(some, between, fits);
+      if (all.length <= most) return all;
+      let last = all[most - 1];
+      while (last.length > 1 && !fits(`${last}…`)) last = last.slice(0, -1);
+      return [...all.slice(0, most - 1), `${last}…`];
+    };
+    /** What the lines after the first take. */
+    const more = (some: string[], sizeMm: number) => mm(Math.max(0, some.length - 1) * sizeMm * size * LEAD);
+    const title = lines(words(v.title), " ", across, TITLE_MM, "600");
+    const x = lines(xName, " ", across, LABEL_MM);
+    const stats = v.showStats && v.showFit && base.fit ? lines(fitParts(base.fit, v), "   ·   ", across, STATS_MM) : [];
+    const top = base.top + more(title, TITLE_MM);
+    // A unit without a name has a place under the axis too.
+    const alone = xName.length && !v.xLabel ? mm(LABEL_MM + 2) : 0;
+    const bottom = height - base.top - base.plotH + alone + more(x, LABEL_MM) + more(stats, STATS_MM);
+    const plotH = Math.max(10, height - top - bottom);
+    const y = lines(yName, " ", Math.max(plotH, mm(10)), LABEL_MM);
+    // The turned name's first line begins this far in, and the letters are about as wide as they are high.
+    const left = Math.max(base.left, y.length ? mm(LABEL_MM + LABEL_MM * size + 1) + more(y, LABEL_MM) + numbers : 0);
+    const plotW = Math.max(10, width - left - (width - base.left - base.plotW));
+    return { layout: { ...base, left, top, plotW, plotH }, writing: { title, x, y, stats, size } };
+  };
+  // Smaller letters where the graph itself would get too little of a small sheet.
+  const roomy = ({ layout }: ReturnType<typeof place>) => layout.plotH >= 0.8 * Math.min(0.5 * height, base.plotH) && layout.plotW >= 0.8 * Math.min(0.5 * width, base.plotW);
+  for (const size of [1, 0.85, 0.7, 0.6]) {
+    const placed = place(size);
+    if (roomy(placed)) return placed;
+  }
+  // Whole sentences round a graph as small as a stamp: two lines of each.
+  return place(0.6, 2);
+}
+
+export function paintPlot(ctx: PlotContext, readings: Reading[], v: PlotSettings, base: PlotLayout): void {
+  const { layout, writing } = fitText(ctx, v, base);
   const points = readings.filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y));
   const { left, top, plotW, plotH } = layout;
   const bottom = top + plotH;
@@ -375,9 +474,11 @@ export function paintPlot(ctx: PlotContext, readings: Reading[], v: PlotSettings
     ctx.lineTo(Math.round(x) + 0.5, bottom + tickLen);
   }
   ctx.stroke();
-  for (const t of layout.xTicks) {
+  const widest = Math.max(...layout.xTicks.map((t) => ctx.measureText(tickText(t, layout.xScale)).width));
+  const every = Math.max(1, Math.ceil(((widest + mm(0.6)) * (layout.xTicks.length - 1)) / plotW));
+  for (const t of numbered(layout.xTicks, every)) {
     const { x } = project(layout, { x: t, y: layout.yScale.min });
-    ctx.fillText(formatTick(t, layout.xScale.step), x, bottom + tickLen + mm(1));
+    ctx.fillText(tickText(t, layout.xScale), x, bottom + tickLen + mm(1));
   }
 
   ctx.textAlign = "right";
@@ -389,37 +490,35 @@ export function paintPlot(ctx: PlotContext, readings: Reading[], v: PlotSettings
     ctx.lineTo(left, Math.round(y) + 0.5);
   }
   ctx.stroke();
-  for (const t of layout.yTicks) {
+  const everyRow = Math.max(1, Math.ceil((mm(TICK_MM * 0.9) * (layout.yTicks.length - 1)) / plotH));
+  for (const t of numbered(layout.yTicks, everyRow)) {
     const { y } = project(layout, { x: layout.xScale.min, y: t });
-    ctx.fillText(formatTick(t, layout.yScale.step), left - tickLen - mm(1), y);
+    ctx.fillText(tickText(t, layout.yScale), left - tickLen - mm(1), y);
   }
 
-  // Titles.
-  if (v.title) {
-    ctx.font = font(TITLE_MM, "600");
-    ctx.textAlign = "center";
-    ctx.textBaseline = "top";
-    ctx.fillText(v.title, left + plotW / 2, mm(2));
-  }
-
-  const xCaption = axisCaption(v.xLabel, v.xUnit);
-  if (xCaption) {
-    ctx.font = font(LABEL_MM);
-    ctx.textAlign = "center";
-    ctx.textBaseline = "top";
-    ctx.fillText(xCaption, left + plotW / 2, bottom + tickLen + mm(1) + mm(TICK_MM + 1.5));
-  }
-
-  const yCaption = axisCaption(v.yLabel, v.yUnit);
-  if (yCaption) {
+  // The title and the names, each line under the middle of the graph unless that would take it past the sheet's edge.
+  const row = (sizeMm: number) => mm(sizeMm * writing.size * LEAD);
+  const centred = (lines: string[], y: number, sizeMm: number) =>
+    lines.forEach((s, i) => {
+      const half = ctx.measureText(s).width / 2;
+      const x = Math.max(mm(EDGE_MM) + half, Math.min(layout.width - mm(EDGE_MM) - half, left + plotW / 2));
+      ctx.fillText(s, x, y + i * row(sizeMm));
+    });
+  ctx.textAlign = "center";
+  ctx.textBaseline = "top";
+  ctx.font = font(TITLE_MM * writing.size, "600");
+  centred(writing.title, mm(2), TITLE_MM);
+  ctx.font = font(LABEL_MM * writing.size);
+  centred(writing.x, bottom + tickLen + mm(1) + mm(TICK_MM + 1.5), LABEL_MM);
+  if (writing.y.length) {
     // Rotated up the left-hand side, the way it is written on paper.
     ctx.save();
     ctx.translate(mm(LABEL_MM), top + plotH / 2);
     ctx.rotate(-Math.PI / 2);
-    ctx.font = font(LABEL_MM);
+    ctx.font = font(LABEL_MM * writing.size);
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
-    ctx.fillText(yCaption, 0, 0);
+    writing.y.forEach((s, i) => ctx.fillText(s, 0, i * row(LABEL_MM)));
     ctx.restore();
   }
 
@@ -453,12 +552,12 @@ export function paintPlot(ctx: PlotContext, readings: Reading[], v: PlotSettings
   }
   ctx.stroke();
 
-  if (v.showStats && v.showFit && layout.fit) {
+  if (writing.stats.length) {
     ctx.fillStyle = "#1b2733";
-    ctx.font = font(STATS_MM);
+    ctx.font = font(STATS_MM * writing.size);
     ctx.textAlign = "center";
     ctx.textBaseline = "bottom";
-    ctx.fillText(describeFit(layout.fit, v), left + plotW / 2, layout.height - mm(1.5));
+    centred(writing.stats, layout.height - mm(1.5) - (writing.stats.length - 1) * row(STATS_MM), STATS_MM);
   }
 }
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cutOff, drawn, onEachOther, struck, written } from "../shared/writing.fixture";
-import { SMALL_PLOT_W, numbered, phonePlot } from "./phonePlot";
-import { DEFAULT_PLOT, PlotSettings, Reading, computePlotLayout, fitLine, paintPlot } from "./plot";
+import { SMALL_PLOT_W, phonePlot } from "./phonePlot";
+import { DEFAULT_PLOT, PlotSettings, Reading, computePlotLayout, fitLine, numbered, paintPlot } from "./plot";
 
 /** 336 pixels wide on a phone of 390. */
 const PIXELS = 336 / SMALL_PLOT_W;
@@ -107,5 +107,26 @@ describe("on a phone", () => {
   it("the gradient and the intercept share a line, and R² and n the next", () => {
     const { labels } = onPhone(READINGS[0][1], sheet({ ...OHM, xUnit: "m·s⁻²" }));
     expect(labels.map((l) => l.words).filter((w) => w.includes(" = "))).toEqual(["gradient = 4,99 V·m⁻¹·s²   ·   intercept = 0,02 V", "R² = 0,9986   ·   n = 6"]);
+  });
+});
+
+describe("on a laptop and in the saved graph", () => {
+  const SIZES: Array<[number, number]> = [[160, 115], [250, 50], [60, 250], [80, 60], [60, 50]];
+  const onLaptop = (readings: Reading[], v: PlotSettings) => drawn((ctx) => paintPlot(ctx, readings, v, computePlotLayout(readings, v)));
+
+  it.each(READINGS)("every name and number is whole, and clear of the others and of the lines: %s", (_, readings) => {
+    for (const [name, patch] of SHEETS)
+      for (const [widthMm, heightMm] of SIZES) {
+        const v = sheet({ ...patch, widthMm, heightMm });
+        const { width, height } = computePlotLayout(readings, v);
+        const { labels, lines } = onLaptop(readings, v);
+        expect([cutOff(labels, width, height), onEachOther(labels), struck(labels, lines, 0)], `${name}, ${widthMm} × ${heightMm} mm`).toEqual([[], [], []]);
+      }
+  });
+
+  it("writes a minus, not a hyphen, before a negative number", () => {
+    const words = onLaptop(of([-20, -150], [-5, -30], [10, 90]), sheet(OHM)).labels.map((l) => l.words).join(" ");
+    expect(words).toMatch(/−100/);
+    expect(words).not.toMatch(/-\d/);
   });
 });
