@@ -11,8 +11,11 @@ export interface BuiltFile {
   content: string | Uint8Array;
 }
 
-/** Files the cache leaves out: the service worker itself, and maps and the like nobody loads. */
-const SKIP = /(^|\/)sw\.js$|\.map$|(^|\/)\.[^/]+$/;
+/**
+ * Files the cache leaves out: the service worker itself, maps and the like nobody loads, and each font's older .woff
+ * copy, because every browser the site runs in takes the .woff2.
+ */
+const SKIP = /(^|\/)sw\.js$|\.(map|woff)$|(^|\/)\.[^/]+$/;
 
 export function precacheList(files: BuiltFile[]): { version: string; files: string[] } {
   const kept = files.filter((f) => !SKIP.test(f.name)).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));

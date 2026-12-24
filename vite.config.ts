@@ -1,9 +1,11 @@
 import { defineConfig, type Plugin } from "vitest/config";
 import react from "@vitejs/plugin-react";
+import purgecss from "@fullhuman/postcss-purgecss";
 import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { fillServiceWorker, precacheList, type BuiltFile } from "./src/tools/precache";
+import { BUILT_CLASSES } from "./src/tools/built-classes";
 import { VERSION_META, versionMark } from "./src/tools/version";
 
 // The site builds into dist/ with relative addresses, so it works from any
@@ -63,6 +65,20 @@ function siteVersion(): Plugin {
   };
 }
 
+/**
+ * Leaves out of the stylesheets every rule whose class names appear nowhere in the code: src/styles.css still holds
+ * the styles of ClassKernel's own screens. A class name that the code puts together, such as `tm-${layout}`, can't be
+ * found that way, so its first part is listed here. A new one needs adding (src/tools/built-classes.test.ts checks).
+ */
+const unusedStyles = purgecss({
+  content: ["index.html", "src/**/*.{ts,tsx}"],
+  defaultExtractor: (code: string) => code.match(/[\w-]+/g) ?? [],
+  safelist: {
+    standard: BUILT_CLASSES,
+    greedy: [/data-/], // the theme and the colour scheme, which are set on the page itself
+  },
+});
+
 export default defineConfig({
   plugins: [react(), siteVersion(), serviceWorker()],
   base: "./",
@@ -76,6 +92,7 @@ export default defineConfig({
     minify: "esbuild",
     sourcemap: false,
   },
+  css: { postcss: { plugins: [unusedStyles] } },
   test: {
     environment: "node",
     include: ["src/**/*.test.ts"],
