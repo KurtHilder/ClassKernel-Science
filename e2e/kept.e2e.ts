@@ -410,12 +410,14 @@ test("Refraction's readings don't come back once another tab has changed the blo
   await click(page, "Semicircular block");
   await click(page, "Record a reading");
   await expect(page.locator(".rf-table tbody tr")).toHaveCount(1);
+  // Each tab saves 0,3 s after a change (src/lib/saved.ts), or as soon as the visitor leaves it for the other one.
+  const written = (tab: Page) => expect.poll(() => tab.evaluate(() => localStorage.getItem("classkernel.refraction.params")));
+  await written(page).toContain('"setup":"block"');
   const other = await context.newPage();
   await other.goto(page.url());
   await other.getByLabel("The block's refractive index in").fill("1,6");
   await other.getByLabel("The block's refractive index in").blur();
-  // It saves 0,3 s after the change (src/lib/saved.ts), or as soon as the visitor leaves that tab for this one.
-  await expect.poll(() => other.evaluate(() => localStorage.getItem("classkernel.refraction.params"))).toContain('"blockN":1.6');
+  await written(other).toContain('"blockN":1.6');
   await page.reload();
   await expect(page.getByLabel("The block's refractive index in")).toHaveValue("1,6");
   await expect(page.getByText("No readings yet.")).toBeVisible();
