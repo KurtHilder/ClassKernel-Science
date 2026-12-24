@@ -9,6 +9,8 @@
   display: grid; grid-template-rows: minmax(0, 1fr) auto;
   background: var(--md-surface-container-low); color: var(--md-on-surface);
 }
+/* It takes the keyboard when it opens; the ring goes on the buttons in it, not round the whole screen. */
+.teacher-mode:focus { outline: none; }
 .teacher-mode.tm-side { grid-template-columns: clamp(320px, 25vw, 400px) minmax(0, 1fr); }
 .teacher-mode.tm-floating { grid-template-columns: minmax(0, 1fr); }
 

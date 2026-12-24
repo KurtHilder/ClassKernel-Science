@@ -86,6 +86,8 @@ message or a pull request.
   and that the work and a running timer are still there;
   `access.e2e.ts` the locked tools, **Log in**, **Request access** and the
   privacy notice; `kept.e2e.ts` types in a tool, goes back, reloads, and checks that the work is still there;
+  `keyboard.e2e.ts` uses the site with the keyboard, in teacher mode too, and checks that every tool's fields, pictures
+  and headings have names a screen reader can say;
   `older-browsers.e2e.ts` takes away what the browser of an iPhone or an older iPad lacks;
   `screens.e2e.ts` checks the simulations on a big screen, a laptop, a projector, a tablet and a phone
   either way up, as `simulations.css` lays them out; `redraw.e2e.ts` checks that six simulations draw nothing while

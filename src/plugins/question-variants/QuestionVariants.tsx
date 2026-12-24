@@ -230,7 +230,9 @@ export default function QuestionVariants() {
                 <th>To</th>
                 <th>Step</th>
                 <th>Unit</th>
-                <th style={{ width: 34 }}></th>
+                <th style={{ width: 34 }}>
+                  <span className="sr-only">Remove</span>
+                </th>
               </tr>
             </thead>
             <tbody>

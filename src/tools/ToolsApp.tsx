@@ -172,7 +172,11 @@ export default function ToolsApp() {
         </header>
         <main className={`main-pane ${tool ? "site-tool-pane" : "site-home-pane"}`}>
           {tool ? (
-            <PluginPane key={tool.id} plugin={tool} />
+            <>
+              {/* The panels in a tool have headings of the third level: this is the second, for people who move by heading. */}
+              <h2 className="sr-only">Settings and results</h2>
+              <PluginPane key={tool.id} plugin={tool} />
+            </>
           ) : (
             <ToolsHome
               groups={GROUPS}

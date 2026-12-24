@@ -302,7 +302,7 @@ export default function FreeBody() {
             <p>Add an object, or start from a set-up.</p>
           </div>
         ) : (
-          <canvas ref={canvasRef} className="fb-canvas" aria-label="The free-body diagrams" />
+          <canvas ref={canvasRef} className="fb-canvas" role="img" aria-label="The free-body diagrams" />
         )}
       </div>
     </div>

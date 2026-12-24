@@ -297,6 +297,30 @@ export default function TeacherMode({
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
+  // The keyboard goes to teacher mode as it opens, stays in it while Tab goes round, and goes back to Show to class.
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    box.current?.focus({ preventScroll: true });
+    const onTab = (e: KeyboardEvent) => {
+      const dialogs = document.querySelectorAll("[aria-modal='true']");
+      if (e.key !== "Tab" || !box.current || dialogs[dialogs.length - 1] !== box.current) return; // a message on top looks after its own
+      const at = document.activeElement;
+      const stops = Array.from(box.current.querySelectorAll<HTMLElement>("button, input, select, textarea, summary, a[href], [tabindex='0']")).filter(
+        (el) => !el.matches(":disabled, [tabindex='-1']") && el.getClientRects().length > 0,
+      );
+      const leaving = !box.current.contains(at) || at === stops[e.shiftKey ? 0 : stops.length - 1] || (e.shiftKey && at === box.current);
+      if (!stops.length || !leaving) return;
+      e.preventDefault();
+      stops[e.shiftKey ? stops.length - 1 : 0].focus();
+    };
+    window.addEventListener("keydown", onTab);
+    return () => {
+      window.removeEventListener("keydown", onTab);
+      // The tool's page is drawn again after this, with a new button.
+      requestAnimationFrame(() => document.querySelector<HTMLElement>("button[title^='Teacher mode']")?.focus({ preventScroll: true }));
+    };
+  }, []);
+
   useEffect(() => {
     const onResize = () => setPlaces((p) => validPlaces(p, window.innerWidth, window.innerHeight));
     window.addEventListener("resize", onResize);
@@ -344,7 +368,7 @@ export default function TeacherMode({
 
   return (
     <FlashContext.Provider value={flash}>
-      <div className={`teacher-mode tm-${layout}`} role="dialog" aria-modal="true" aria-label={`${title}: teacher mode`}>
+      <div ref={box} tabIndex={-1} className={`teacher-mode tm-${layout}`} role="dialog" aria-modal="true" aria-label={`${title}: teacher mode`}>
         {layout === "side" ? (
           <>
             <aside className="tm-sheet">

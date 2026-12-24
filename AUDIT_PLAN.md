@@ -727,7 +727,7 @@ These need no work. They're listed so that nobody has to check them again.
 
 ## Polish (nice to have)
 
-- [ ] **POL-01: The arrow keys stop working in teacher mode after a tap** (Small, tried)
+- [x] **POL-01: The arrow keys stop working in teacher mode after a tap** (Small, tried)
   - **Where:** `src/plugins/shared/TimeControls.tsx:135`
   - **Problem:** In Collisions, DC Motor, Wave Machine, Trampoline and Faraday's Law (**Drop** tab), ← and → step
     through time. In teacher mode they stop as soon as you tap any button, because teacher mode counts as a dialog and
@@ -735,7 +735,7 @@ These need no work. They're listed so that nobody has to check them again.
   - **Best fix:** In that line, change `[role='dialog']` to `[role='dialog']:not(.teacher-mode)`.
   - **Check it:** Open teacher mode in Collisions, tap **Pause**, press →. The time moves on by one step.
 
-- [ ] **POL-02: Keyboard users can wander out of teacher mode** (Small, tried, shared code)
+- [x] **POL-02: Keyboard users can wander out of teacher mode** (Small, tried, shared code)
   - **Where:** `src/plugins/shared/TeacherMode.tsx:292-298` and `:347`
   - **Problem:** Opening teacher mode leaves the focus behind it, Tab goes on into the page underneath, and closing it
     doesn't go back to **Show to class**.
@@ -882,7 +882,7 @@ These need no work. They're listed so that nobody has to check them again.
   - **Check it:** `/circuits`, `/circuits/` and `/tools/circuits` all open Circuits: in a private window, in a browser
     with the offline copy, and with the network off.
 
-- [ ] **POL-08: Some boxes, tables and pictures have no name for screen readers** (Small, tried in part, shared code)
+- [x] **POL-08: Some boxes, tables and pictures have no name for screen readers** (Small, tried in part, shared code)
   - **Where:** `src/plugins/practical-graph/PracticalGraph.tsx:212`, `:219` and `:222`;
     `src/plugins/test-timer/TestTimer.tsx:255`; `src/plugins/chemistry/PeriodicTable.tsx:119`;
     `src/plugins/chemistry/DataSheetView.tsx:69`; empty headings at `src/plugins/titration/Titration.tsx:562`,
@@ -899,14 +899,14 @@ These need no work. They're listed so that nobody has to check them again.
     pictures `role="img"` and an `aria-label`, as Energy Profiles does. (I haven't tried these last two.)
   - **Check it:** Run the axe extension in the browser on these tools: no missing names and no empty headings.
 
-- [ ] **POL-09: Two pieces of text are too pale** (Small, tried, shared code)
+- [x] **POL-09: Two pieces of text are too pale** (Small, tried, shared code)
   - **Where:** `src/plugins/noise-meter/noise-meter.css:28`; `src/plugins/question-variants/question-variants.css:46`
   - **Problem:** The units beside the Noise Meter's reading, and the small page-break label in Question Variants, have
     a contrast of 3,0 : 1. The guideline (WCAG AA) is 4,5 : 1 for text of this size.
   - **Best fix:** `color: var(--text)` for `.nm-unit` (15 : 1), and `color: #5f6b78` for `.qv-break` (5,4 : 1).
   - **Check it:** axe reports no contrast problems on either tool.
 
-- [ ] **POL-10: Headings skip a level, and some rows are hard to tap** (Small, tried except the scrolling boxes)
+- [x] **POL-10: Headings skip a level, and some rows are hard to tap** (Small, tried except the scrolling boxes)
   - **Where:** `src/tools/ToolsApp.tsx:172`; `src/tools/tools-site.css:40`. The scrolling boxes are at
     `src/plugins/shared/sim-controls.css:29`, `src/plugins/slope/slope.css:23`,
     `src/plugins/galvanic-cell/galvanic-cell.css:28` and `src/plugins/generator/generator.css:20`

@@ -473,7 +473,7 @@ export default function Titration() {
         </div>
       </div>
 
-      <div className="ti-main">
+      <div className="ti-main" tabIndex={0} role="region" aria-label="Pictures and results">
         <div className="ti-bench">
           <div className="ti-apparatus-box">
             {apparatus(false)}
@@ -565,7 +565,9 @@ export default function Titration() {
                         <th>#</th>
                         <th>Burette (cm³)</th>
                         <th>pH</th>
-                        <th></th>
+                        <th>
+                          <span className="sr-only">Remove</span>
+                        </th>
                       </tr>
                     </thead>
                     <tbody>

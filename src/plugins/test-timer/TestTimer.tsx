@@ -238,7 +238,7 @@ export default function TestTimer() {
         <div className="panel">
           <h3>Saved timers</h3>
           <div className="row">
-            <select defaultValue="" onChange={(e) => e.target.value && applyPreset(e.target.value)}>
+            <select aria-label="Load a preset" defaultValue="" onChange={(e) => e.target.value && applyPreset(e.target.value)}>
               <option value="">Load a preset…</option>
               {timerPresets.map((p) => (
                 <option key={p.name} value={p.name}>

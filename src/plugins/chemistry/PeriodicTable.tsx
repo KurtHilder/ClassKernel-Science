@@ -118,7 +118,7 @@ export default function PeriodicTable({
         </div>
       </div>
 
-      <div className={`pt-grid ${view}`} role="grid" aria-label={view === "full" ? "Periodic table" : "Simplified periodic table"}>
+      <div className={`pt-grid ${view}`} role="group" aria-label={view === "full" ? "Periodic table" : "Simplified periodic table"}>
         {ELEMENTS.map((e) => {
           const position = view === "full" ? gridPosition(e) : simplifiedPosition(e);
           if (!position) return null;

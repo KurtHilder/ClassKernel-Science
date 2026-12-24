@@ -87,7 +87,7 @@ export default function EquationsView({ classView }: { classView: boolean }) {
               </div>
               <div className="eq-grid">
                 <div>
-                  <h4>Atom inventory</h4>
+                  <h4 aria-level={3}>Atom inventory</h4>
                   <table className="data eq-table">
                     <thead>
                       <tr>
@@ -108,7 +108,7 @@ export default function EquationsView({ classView }: { classView: boolean }) {
                   </table>
                 </div>
                 <div>
-                  <h4>Mole ratio and molar masses</h4>
+                  <h4 aria-level={3}>Mole ratio and molar masses</h4>
                   <table className="data eq-table">
                     <thead>
                       <tr>

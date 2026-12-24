@@ -626,7 +626,7 @@ export default function GalvanicCell() {
         </div>
       </div>
 
-      <div className="gc-main">
+      <div className="gc-main" tabIndex={0} role="region" aria-label="Pictures and results">
         <div className="gc-stage" ref={stageRef}>
           <canvas ref={canvasRef} className="gc-canvas" role="img" aria-label={`Galvanic cell: ${cellNotation(a, state, false)}`} />
         </div>

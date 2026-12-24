@@ -123,7 +123,7 @@ export default function TimeControls({
   );
 }
 
-/** The arrow keys step too, while `on`, unless a field, a list or a slider has them. */
+/** The arrow keys step too, while `on`, in teacher mode as well, unless a field, a list, a slider or a message has them. */
 export function useStepKeys(onStep: (dir: Dir) => void, on = true): void {
   const latest = useRef(onStep);
   latest.current = onStep;
@@ -132,7 +132,7 @@ export function useStepKeys(onStep: (dir: Dir) => void, on = true): void {
     const onKey = (e: KeyboardEvent) => {
       if ((e.key !== "ArrowLeft" && e.key !== "ArrowRight") || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
       const at = e.target as HTMLElement | null;
-      if (at?.closest("input, select, textarea, [contenteditable='true'], [role='slider'], [role='radiogroup'], [role='tablist'], [role='dialog']")) return;
+      if (at?.closest("input, select, textarea, [contenteditable='true'], [role='slider'], [role='radiogroup'], [role='tablist'], [role='dialog']:not(.teacher-mode)")) return;
       e.preventDefault();
       latest.current(e.key === "ArrowLeft" ? -1 : 1);
     };

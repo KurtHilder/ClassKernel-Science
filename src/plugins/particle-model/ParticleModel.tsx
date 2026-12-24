@@ -940,7 +940,9 @@ export default function ParticleModel() {
                   <table className="pm-table">
                     <thead>
                       <tr>
-                        <th />
+                        <th>
+                          <span className="sr-only">Property</span>
+                        </th>
                         <th>Solid</th>
                         <th>Liquid</th>
                         <th>Gas</th>

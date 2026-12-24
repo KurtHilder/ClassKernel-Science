@@ -654,7 +654,7 @@ export default function GeneratorView() {
         </div>
       </div>
 
-      <div className="gen-main">
+      <div className="gen-main" tabIndex={0} role="region" aria-label="Pictures and results">
         <div className="gen-board">
           <div className="gen-app-box">{appCanvas}</div>
           {readouts}

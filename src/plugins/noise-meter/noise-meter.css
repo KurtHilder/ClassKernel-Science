@@ -25,7 +25,7 @@
 .nm-reading { font-size: clamp(44px, min(18cqw, 20cqh), 200px); font-weight: 700; line-height: 1; color: var(--zone); font-variant-numeric: tabular-nums; }
 .nm-db { font-size: clamp(18px, min(4.5cqw, 5cqh), 48px); font-weight: 700; line-height: 1; color: var(--zone); font-variant-numeric: tabular-nums; margin-top: -4px; }
 .nm-db .nm-unit { font-size: 0.45em; }
-.nm-unit { font-size: 0.28em; font-weight: 700; margin-left: 0.25em; }
+.nm-unit { font-size: 0.28em; font-weight: 700; margin-left: 0.25em; color: var(--text); }
 .nm-status { font-size: clamp(18px, min(4.5cqw, 5cqh), 44px); font-weight: 700; color: var(--zone); text-align: center; }
 .nm-gauge { position: relative; width: min(100%, 900px); height: 34px; background: var(--field); border: 2px solid var(--border); border-radius: 17px; overflow: hidden; }
 .nm-gauge-fill { position: absolute; inset: 0 auto 0 0; background: var(--zone); transition: width 0.15s linear; }

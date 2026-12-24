@@ -244,7 +244,7 @@ export default function EnergyProfile() {
       </div>
 
       <div className="ep-preview">
-        <canvas ref={canvasRef} className="ep-canvas" aria-label="The energy profile" />
+        <canvas ref={canvasRef} className="ep-canvas" role="img" aria-label="The energy profile" />
       </div>
     </div>
   );

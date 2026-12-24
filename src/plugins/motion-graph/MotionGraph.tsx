@@ -103,6 +103,9 @@ export default function MotionGraph() {
     return () => clearTimeout(timer);
   }, [states, v, phone, layout.tooLarge, layout.empty]);
 
+  const shown = QUANTITIES.filter((g) => v[g.key] !== "off").map((g) => g.label);
+  const description = `${v.title || "Graphs of the motion"}: ${shown.join(", ")}`;
+
   const setStage = (i: number, patch: Partial<{ seconds: number; endVelocity: number }>) =>
     setJourney((prev) => ({
       ...prev,
@@ -189,7 +192,9 @@ export default function MotionGraph() {
                 <th style={{ width: 30 }}>#</th>
                 <th>Lasts (s)</th>
                 <th>Ends at (m·s⁻¹)</th>
-                <th style={{ width: 36 }}></th>
+                <th style={{ width: 36 }}>
+                  <span className="sr-only">Remove</span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -287,7 +292,7 @@ export default function MotionGraph() {
             <p>Add a stage — and keep at least one graph switched on.</p>
           </div>
         ) : (
-          <canvas ref={canvasRef} className="mg-canvas" />
+          <canvas ref={canvasRef} className="mg-canvas" role="img" aria-label={description} />
         )}
       </div>
     </div>

@@ -201,10 +201,16 @@
 .ds-note { margin: 0 0 6px; font-size: 13px; }
 .ds-table { width: 100%; font-size: 15px; }
 .ds-table td, .ds-table th { padding: 6px 10px; }
-.ds-table tbody tr[role="button"] { cursor: pointer; }
-.ds-table tbody tr[role="button"]:hover td { background: var(--row-hover); }
+.ds-table tbody tr[data-id] { cursor: pointer; }
+.ds-table tbody tr[data-id]:hover td { background: var(--row-hover); }
 .ds-table tr.picked td { background: var(--md-secondary-container); color: var(--md-on-secondary-container); font-weight: 600; }
 .ds-left { text-align: right; white-space: nowrap; }
+/* The row's own button: it reads as the text of the cell. */
+.ds-table button.ds-pick {
+  display: inline; min-height: 0; padding: 0; border: 0; border-radius: 2px; background: none; color: inherit; overflow: visible;
+  font: inherit; letter-spacing: inherit; line-height: inherit; text-align: inherit; white-space: inherit; transition: none;
+}
+.ds-table button.ds-pick::before { content: none; }
 .ds-arrow { text-align: center; width: 30px; color: var(--text-dim); }
 .ds-right { white-space: nowrap; }
 .ds-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
