@@ -133,6 +133,15 @@ export function unfair(law: Law, readings: Reading[]): string | null {
   return null;
 }
 
+/** What the law holds the same but has been changed since a reading was taken, or null. */
+export function changedSince(g: GasParams, first: Reading): string | null {
+  if (Math.abs(g.n - first.n) > 1e-9) return "the amount of gas";
+  if (g.law === "boyle" && Math.round(g.temp) !== first.theta) return "the temperature";
+  // With small errors on, the volume was read to within about 0,75 cm³ (±0,5 cm³, then rounded to 0,5 cm³).
+  if (g.law === "pressure" && Math.abs(g.volume - first.V) > (g.errors ? 0.76 : 0.06)) return "the volume";
+  return null;
+}
+
 // ---------- graphs ----------
 
 /** Each law's two graphs: the one plotted straight from the readings, and the straight line it becomes. */
@@ -221,7 +230,13 @@ export function memo(g: GasParams, readings: Reading[]): MemoStep[] {
   steps.push({ head: "Temperature in kelvin", lines: [`T = θ + 273 = ${f0(s.theta)} + 273 = ${f0(s.T)} K`] });
 
   const first = readings[0];
-  if (first) {
+  const changed = first ? changedSince(g, first) : null;
+  if (first && changed) {
+    steps.push({
+      head: g.law === "boyle" ? "Boyle's law" : g.law === "charles" ? "Charles' law" : "Pressure law",
+      lines: [`${changed.charAt(0).toUpperCase()}${changed.slice(1)} has changed since the first reading, so the law can't be used from that reading to now. Set it back, or clear the readings and start again.`],
+    });
+  } else if (first) {
     const T1 = first.theta + KELVIN;
     if (g.law === "boyle") {
       const p2 = (first.p * first.V) / s.V;

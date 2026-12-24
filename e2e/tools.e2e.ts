@@ -1959,8 +1959,8 @@ test("electrolytic cell: what forms at each electrode, Faraday's law for a set t
   await expect(page.getByRole("button", { name: "Switch off" })).toBeVisible();
   await expect(page.locator(".ec-clock")).toContainText("t = 30 min 00 s", { timeout: 15_000 });
   await expect(page.getByRole("button", { name: "Switch on" })).toBeDisabled();
-  await expect(memo).toContainText("Q = It = 2,00 A × 1 800 s = 3 600 C");
-  await expect(memo).toContainText("n(e⁻) = Q / F = 3 600 / 96 500 = 0,0373 mol");
+  await expect(memo).toContainText("q = It = 2,00 A × 1 800 s = 3 600 C");
+  await expect(memo).toContainText("n(e⁻) = q / F = 3 600 / 96 500 = 0,0373 mol");
   await expect(memo).toContainText("m(Cu) = nM = 0,0187 × 63,5 = 1,18 g");
   await expect(memo).toContainText("V(Cl₂) = nVm = 0,0187 × 22,4 = 0,418 dm³");
   // Question mode hides the memo; Reset starts again.

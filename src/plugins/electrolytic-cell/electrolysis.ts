@@ -647,7 +647,7 @@ export function productsOf(current: Setup, progress: Progress): Product[] {
       moles,
       molarMass,
       grams: moles * molarMass,
-      volume: main.phase === "g" || (el.molten && main.formula === "Br₂") ? moles * VM : null,
+      volume: main.phase === "g" ? moles * VM : null,
       dissolved: false,
       purity: 1,
     });
@@ -919,7 +919,10 @@ export function indicatorReading(current: Setup, progress: Progress): IndicatorR
   const bulkExcess = ((start.moles["H⁺"] ?? 0) - (start.moles["OH⁻"] ?? 0)) / VOLUME;
   // Round the cathode the solution loses H⁺ or gains OH⁻ — the same thing locally: water reduced, or H⁺ (from the
   // anode, in this well-mixed model) reduced in its place.
-  const madeOH = (progress.electrons["cathode:H2O-red"] ?? 0) + (progress.electrons["cathode:H"] ?? 0);
+  const madeOH = progress.electrons["cathode:H2O-red"] ?? 0;
+  const lostH = progress.electrons["cathode:H"] ?? 0;
+  // Reducing H⁺ can use up an acid, but only water's OH⁻ takes the solution past neutral.
+  const afterH = bulkExcess > 0 ? Math.max(0, bulkExcess - lostH / NEAR) : bulkExcess - lostH / NEAR;
   const madeH = progress.electrons["anode:H2O-ox"] ?? 0;
   const chlorine = (progress.electrons["anode:Cl2"] ?? 0) / 2;
   // Chlorine in water: Cl₂ + H₂O ⇌ HCl + HOCl, about one H⁺ each (most of the gas bubbles away; a tenth stays).
@@ -927,7 +930,7 @@ export function indicatorReading(current: Setup, progress: Progress): IndicatorR
   return {
     bulk: pHFromExcess(bulkExcess),
     anode: pHFromExcess(bulkExcess + (madeH + chlorineAcid) / NEAR),
-    cathode: pHFromExcess(bulkExcess - madeOH / NEAR),
+    cathode: pHFromExcess(afterH - madeOH / NEAR),
     bleach: Math.min(1, chlorine / BLEACHED_BY),
   };
 }

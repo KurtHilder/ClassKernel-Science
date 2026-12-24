@@ -583,6 +583,10 @@ export default function GalvanicCell() {
         <div className="panel">
           <h3>Standard electrode potentials</h3>
           <p className="muted gc-note">At 298 K and 1 mol·dm⁻³ (gases at 101,3 kPa), as on the data sheet.</p>
+          <p className="muted gc-note">
+            The model is simplified: a hydrogen electrode has only the gas it starts with, while a real one is supplied with H₂ all the time. In practice a
+            KCl salt bridge isn't used with silver, because Ag⁺ and Cl⁻ form solid AgCl: use KNO₃.
+          </p>
           <table className="data gc-table">
             <thead>
               <tr>

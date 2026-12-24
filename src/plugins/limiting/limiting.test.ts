@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { REACTIONS, ROWING, drawnFor, equationText, memo, molarMass, percentYield, react, reactionById } from "./limiting";
+import { REACTIONS, ROWING, YIELD_TOO_BIG, drawnFor, equationText, memo, molarMass, percentYield, react, reactionById } from "./limiting";
 
 const water = reactionById("water");
 
@@ -190,5 +190,24 @@ describe("the working", () => {
     const all = memo(ROWING, "particles", [4, 7, 12], null).flatMap((s) => [s.head, ...s.lines]).join("\n");
     expect(all).toContain("1 crewed double needs 1 boat, 2 rowers and 4 oars.");
     expect(all).toContain("The fewest sets: the oars, so only 3 crews.");
+  });
+});
+
+describe("the wording of the equation and the yield", () => {
+  it("writes the salt made from its elements as a solid, and dissolved salt as (aq)", () => {
+    expect(equationText(reactionById("salt"))).toBe("2Na(s) + Cl_2(g) → 2NaCl(s)");
+    expect(equationText(reactionById("silver"))).toContain("NaCl(aq)");
+  });
+  it("writes the Haber process as an equilibrium, and only that", () => {
+    expect(REACTIONS.filter((r) => equationText(r).includes("⇌")).map((r) => r.id)).toEqual(["ammonia"]);
+  });
+  it("says to check the reading when the yield is over 100 %", () => {
+    const lines = (actual: number) => memo(water, "moles", [2, 1], actual).flatMap((s) => s.lines);
+    expect(lines(37)).toContain(YIELD_TOO_BIG);
+    expect(lines(36)).not.toContain(YIELD_TOO_BIG);
+  });
+  it("has nothing to work out when there is none of any reactant", () => {
+    expect(memo(water, "moles", [0, 0], null).map((s) => s.head)).toEqual(["Nothing to react"]);
+    expect(memo(water, "moles", [0, 1], null).length).toBeGreaterThan(1);
   });
 });
