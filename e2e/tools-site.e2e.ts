@@ -35,6 +35,21 @@ test("lists every tool, under the site's name", async ({ page }) => {
   await expect(title(page)).toHaveText("ClassKernel");
 });
 
+test("a shared link has a title, a sentence and a picture, which is the site's own icon", async ({ page }) => {
+  await page.goto(SITE);
+  await expect(page.locator("html")).toHaveAttribute("lang", "en-ZA");
+  const live = "https://kurthilder.github.io/ClassKernel-Science/";
+  const tag = (name: string) => page.locator(`meta[property="og:${name}"]`);
+  await expect(page.locator("link[rel=canonical]")).toHaveAttribute("href", live);
+  await expect(tag("url")).toHaveAttribute("content", live);
+  await expect(tag("title")).toHaveAttribute("content", "ClassKernel Science");
+  await expect(tag("description")).toHaveAttribute("content", /simulations/);
+  const picture = (await tag("image").getAttribute("content"))!;
+  expect(picture.startsWith(live)).toBe(true);
+  const icon = await page.request.get(SITE + picture.slice(live.length));
+  expect(icon.headers()["content-type"]).toBe("image/png");
+});
+
 test("the header's two lines are in Roboto Mono, the same size, on the front page and in a tool", async ({ page }) => {
   await page.goto(SITE);
   const look = () =>

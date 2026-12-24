@@ -1187,7 +1187,7 @@ These need no work. They're listed so that nobody has to check them again.
 
   - **Check it:** With the tap open for 10 s, the volume added is 10 times the rate shown.
 
-- [ ] **POL-21: Shared links have no title or picture** (Small, tried)
+- [x] **POL-21: Shared links have no title or picture** (Small, tried)
   - **Where:** `index.html:2` and `:18`
   - **Problem:** The page has no Open Graph tags, so a link shared on WhatsApp or Teams may show only the address. The
     page also says its language is `en`, while the manifest says `en-ZA`.
