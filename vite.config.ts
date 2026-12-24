@@ -94,8 +94,9 @@ export default defineConfig({
     strictPort: true,
   },
   build: {
-    target: "chrome105",
-    minify: "esbuild",
+    // The oldest browsers the README names. Safari has to be here: its own spellings, such as -webkit-user-select,
+    // are left out of the styles otherwise.
+    target: ["chrome111", "safari16.4", "firefox121"],
     sourcemap: false,
   },
   css: { postcss: { plugins: [unusedStyles] } },
