@@ -9,6 +9,8 @@ export default tseslint.config(
     files: ["src/**/*.{ts,tsx}"],
     extends: [tseslint.configs.base],
     plugins: { "react-hooks": reactHooks },
-    rules: reactHooks.configs.recommended.rules,
+    // The two classic rules, by name. From version 7 the plugin's recommended set also holds the React Compiler's rules;
+    // the site doesn't use that compiler, and its tools draw from refs, which those rules forbid.
+    rules: { "react-hooks/rules-of-hooks": "error", "react-hooks/exhaustive-deps": "warn" },
   },
 );
