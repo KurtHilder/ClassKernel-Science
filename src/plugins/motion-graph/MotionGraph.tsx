@@ -4,6 +4,7 @@ import { savePluginFile } from "../host";
 import { canvasToPng } from "../png";
 import { formatNumber } from "../numbers";
 import DecimalInput from "../shared/DecimalInput";
+import StepField from "../shared/StepField";
 import { useKept } from "../shared/useKept";
 import { usePhone } from "../shared/usePhone";
 import {
@@ -37,44 +38,6 @@ const MODES: Array<{ value: GraphMode; label: string }> = [
   { value: "blank", label: "Blank" },
   { value: "off", label: "Off" },
 ];
-
-/** Number entry with big +/− buttons — the app is built for a touch panel. */
-function NumberField({
-  label,
-  value,
-  onChange,
-  min,
-  max,
-  step,
-  suffix,
-}: {
-  label: string;
-  value: number;
-  onChange: (v: number) => void;
-  min: number;
-  max: number;
-  step: number;
-  suffix?: string;
-}) {
-  const clamp = (n: number) => Math.min(max, Math.max(min, Number(n.toFixed(2))));
-  return (
-    <label className="mg-field">
-      <span className="mg-field-label">
-        {label}
-        {suffix ? <span className="muted"> ({suffix})</span> : null}
-      </span>
-      <span className="mg-number">
-        <button className="small" onClick={() => onChange(clamp(value - step))} aria-label={`Decrease ${label}`}>
-          −
-        </button>
-        <DecimalInput label={suffix ? `${label} (${suffix})` : label} value={value} min={min} max={max} decimals={2} onChange={onChange} />
-        <button className="small" onClick={() => onChange(clamp(value + step))} aria-label={`Increase ${label}`}>
-          +
-        </button>
-      </span>
-    </label>
-  );
-}
 
 /**
  * Motion graph builder. Describe a journey one stage at a time — how long, and
@@ -168,7 +131,8 @@ export default function MotionGraph() {
             One row per stage: how long it lasts, and how fast the object is going at the end of it. Everything else —
             the acceleration, the position — follows from that, so the three graphs always agree.
           </p>
-          <NumberField
+          <StepField
+            className="mg-field"
             label="Starting velocity"
             suffix="m·s⁻¹"
             value={journey.startVelocity}
@@ -177,7 +141,8 @@ export default function MotionGraph() {
             max={100}
             step={1}
           />
-          <NumberField
+          <StepField
+            className="mg-field"
             label="Starting position"
             suffix="m"
             value={journey.startPosition}
@@ -272,8 +237,8 @@ export default function MotionGraph() {
               onChange={(e) => set("title", e.target.value)}
             />
           </label>
-          <NumberField label="Width" suffix="mm" value={v.widthMm} onChange={(n) => set("widthMm", n)} min={80} max={220} step={5} />
-          <NumberField label="Each graph" suffix="mm" value={v.panelMm} onChange={(n) => set("panelMm", n)} min={25} max={90} step={5} />
+          <StepField className="mg-field" label="Width" suffix="mm" value={v.widthMm} onChange={(n) => set("widthMm", n)} min={80} max={220} step={5} />
+          <StepField className="mg-field" label="Each graph" suffix="mm" value={v.panelMm} onChange={(n) => set("panelMm", n)} min={25} max={90} step={5} />
           <label className="mg-field">
             <span className="mg-field-label">Curve colour</span>
             <input type="color" value={v.curveColor} onChange={(e) => set("curveColor", e.target.value)} />
