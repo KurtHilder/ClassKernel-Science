@@ -11,6 +11,7 @@ import { SensorLayout, SensorMessage, StartStop, useSensor } from "../shared/Sen
 import { lowPass } from "../shared/sensors";
 import { GRAPH_H, GRAPH_W, SMALL_GRAPH_H, SMALL_GRAPH_W, TimeGraph, drawTimeGraph } from "../shared/timeGraph";
 import { usePhone } from "../shared/usePhone";
+import { useWindowSize } from "../shared/useWindowSize";
 import {
   G,
   LIFT_SMOOTHING,
@@ -67,6 +68,7 @@ export default function MotionSensor() {
   const run = useRef<Run>({ ...freshRun(), samples: kept });
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const phone = usePhone();
+  useWindowSize(); // the graph is drawn to fit its box, while the sensor is stopped too
   const settings = useRef({ mode, flip });
   settings.current = { mode, flip };
 

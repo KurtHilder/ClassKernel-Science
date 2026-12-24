@@ -90,6 +90,7 @@ message or a pull request.
   `keyboard.e2e.ts` uses the site with the keyboard, in teacher mode too, and checks that every tool's fields, pictures
   and headings have names a screen reader can say;
   `older-browsers.e2e.ts` takes away what the browser of an iPhone or an older iPad lacks;
+  `readable.e2e.ts` checks that small lettering stands out from what is behind it, in the light and the dark theme;
   `screens.e2e.ts` checks the simulations on a big screen, a laptop, a projector, a tablet and a phone
   either way up, as `simulations.css` lays them out; `redraw.e2e.ts` checks that six simulations draw nothing while
   nothing moves, and that their pictures follow every change; `sensors.e2e.ts` feeds the phone-sensor tools made-up

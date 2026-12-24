@@ -150,6 +150,8 @@
 .ion-card-formula { font-size: 22px; font-weight: 700; }
 .ion-card-formula sup { font-size: 13px; }
 .ion-card-name { font-size: 13px; color: var(--text-dim); white-space: normal; }
+/* The cards stay pale in the dark theme, so their names stay dark. */
+:root[data-theme="dark"] .ion-card-name { color: #42474f; }
 .ions.class-view .ion-cards { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
 .ions.class-view .ion-card-formula { font-size: 30px; }
 .ions.class-view .ion-card-name { font-size: 16px; }
