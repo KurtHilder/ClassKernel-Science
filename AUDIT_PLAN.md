@@ -970,7 +970,7 @@ These need no work. They're listed so that nobody has to check them again.
   - **Check it:** The browser tests pass, and the site looks the same in the light and dark themes and in teacher
     mode.
 
-- [ ] **POL-12: Dragging a slider saves the settings about 60 times a second** (Medium, tried in Trampoline, shared
+- [x] **POL-12: Dragging a slider saves the settings about 60 times a second** (Medium, tried in Trampoline, shared
   code)
   - **Where:** for example `src/plugins/slope/slopeStore.ts:116-119`; 10 simulations have their own copy of `remember`
   - **Problem:** Each movement writes to the browser's storage, which makes the page wait. A one-second drag wrote 57
@@ -1000,7 +1000,7 @@ These need no work. They're listed so that nobody has to check them again.
 
   - **Check it:** Drag a slider for a second: the settings are written once, and a reload keeps the last value.
 
-- [ ] **POL-13: Damaged saved settings can freeze a tool** (Medium, tried in Trampoline, shared code)
+- [x] **POL-13: Damaged saved settings can freeze a tool** (Medium, tried in Trampoline, shared code)
   - **Where:** `src/plugins/trampoline/trampolineStore.ts:38-53`, `src/plugins/generator/generatorStore.ts:35-48`,
     `src/plugins/photoelectric/photonStore.ts:69-83`, `src/plugins/reaction-rates/rateStore.ts:24-35`,
     `src/plugins/equilibrium/equilibriumStore.ts:36-47` and `:114`, `src/plugins/clock/ClockView.tsx:26-32`

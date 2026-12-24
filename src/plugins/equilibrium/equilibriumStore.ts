@@ -3,6 +3,7 @@
 // options (localStorage); nothing goes into the data folder.
 
 import { create } from "zustand";
+import { loadSaved, oneOf, remember, saved } from "../../lib/saved";
 import { Change, EqSim, REACTIONS, REACTION_IDS, ReactionId, applyChange, createSim, stepSim } from "./equilibrium";
 import { ParticleBox, createBox } from "./particles";
 
@@ -33,32 +34,11 @@ export function defaultParams(reaction: ReactionId): EqParams {
   return { reaction, n: [...r.start.n], V: r.start.V, T: r.start.T };
 }
 
-function load<T extends object>(key: string, fallback: T): T {
-  try {
-    const saved = JSON.parse(localStorage.getItem(key) ?? "{}") as Partial<T>;
-    const out = { ...fallback };
-    for (const k of Object.keys(fallback) as Array<keyof T>) {
-      if (typeof saved[k] === typeof fallback[k] && (typeof saved[k] !== "number" || Number.isFinite(saved[k]))) out[k] = saved[k] as T[keyof T];
-    }
-    return out;
-  } catch {
-    return { ...fallback };
-  }
-}
-
-function remember(key: string, value: object) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // Not remembered on this computer; it still works until the app closes.
-  }
-}
-
 /** Saved settings that this version can use; anything out of range goes back to the reaction's defaults. */
-export function validParams(saved: unknown): EqParams {
+export function validParams(found: unknown): EqParams {
   const fallback = defaultParams("n2o4");
-  if (!saved || typeof saved !== "object") return fallback;
-  const p = saved as Partial<EqParams>;
+  if (!found || typeof found !== "object") return fallback;
+  const p = found as Partial<EqParams>;
   if (!REACTION_IDS.includes(p.reaction as ReactionId)) return fallback;
   const r = REACTIONS[p.reaction as ReactionId];
   const d = defaultParams(r.id);
@@ -66,14 +46,6 @@ export function validParams(saved: unknown): EqParams {
   const V = typeof p.V === "number" && p.V >= r.vMin && p.V <= r.vMax ? p.V : d.V;
   const T = typeof p.T === "number" && p.T >= r.tMin && p.T <= r.tMax ? p.T : d.T;
   return { reaction: r.id, n: [...n], V, T };
-}
-
-function loadParams(): EqParams {
-  try {
-    return validParams(JSON.parse(localStorage.getItem(PARAMS_KEY) ?? "null"));
-  } catch {
-    return defaultParams("n2o4");
-  }
 }
 
 export interface EqStoreState {
@@ -108,10 +80,10 @@ function fresh(params: EqParams, seed: number) {
 }
 
 export const useEquilibrium = create<EqStoreState>((set, get) => {
-  const params = loadParams();
+  const params = validParams(saved(PARAMS_KEY));
   return {
     params,
-    options: load(OPTIONS_KEY, DEFAULT_OPTIONS),
+    options: loadSaved(OPTIONS_KEY, DEFAULT_OPTIONS, { speed: oneOf<Speed>([1, 2, 4, 8]) }),
     ...fresh(params, 1),
     version: 0,
 

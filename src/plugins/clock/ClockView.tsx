@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { canFullscreen, toggleFullscreen } from "../../lib/fullscreen";
-import { currentTimeZone, listTimeZones } from "../../lib/time";
+import { loadSaved, oneOf, remember } from "../../lib/saved";
+import { currentTimeZone, isValidTimeZone, listTimeZones } from "../../lib/time";
 import { FlipDisplay } from "../shared/FlipDigits";
 import { clockParts, digitalText, handAngles, offsetLabel, zoneCity } from "./clock";
 import "./clock.css";
@@ -24,21 +25,7 @@ interface ClockOptions {
 const STORE_KEY = "classkernel.clock";
 const DEFAULTS: ClockOptions = { face: "analog", zone: "", hour12: false, showSeconds: true, showDate: true };
 
-function readOptions(): ClockOptions {
-  try {
-    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(STORE_KEY) ?? "{}") };
-  } catch {
-    return DEFAULTS;
-  }
-}
-
-function writeOptions(o: ClockOptions) {
-  try {
-    localStorage.setItem(STORE_KEY, JSON.stringify(o));
-  } catch {
-    // Not remembered; the clock still works for this session.
-  }
-}
+const readOptions = () => loadSaved(STORE_KEY, DEFAULTS, { face: oneOf(["analog", "digital"]), zone: (z) => z === "" || isValidTimeZone(z) });
 
 /** Re-render every `ms` milliseconds with the current time. */
 function useNow(ms: number): Date {
@@ -121,7 +108,7 @@ export default function ClockView() {
   const set = (patch: Partial<ClockOptions>) =>
     setOpts((o) => {
       const next = { ...o, ...patch };
-      writeOptions(next);
+      remember(STORE_KEY, next);
       return next;
     });
 

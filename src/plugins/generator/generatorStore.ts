@@ -4,6 +4,7 @@
 // data folder.
 
 import { create } from "zustand";
+import { between, loadSaved, oneOf, remember } from "../../lib/saved";
 import { DEFAULT_PARAMS, GenParams, Sample, driveOmega, sample, startAngle } from "./generator";
 
 export interface GenOptions {
@@ -29,31 +30,12 @@ export type GraphAxis = "time" | "angle";
 
 const DEFAULT_OPTIONS: GenOptions = { current: true, normal: true, values: true, markers: true, pauseAtEnd: true, window: 2, axis: "time", turns: 1 };
 
+/** The choices of seconds, and of turns, across the graphs. */
+export const WINDOWS = [1, 2, 4, 8];
+export const TURNS = [1, 2];
+
 const PARAMS_KEY = "classkernel.generator.params";
 const OPTIONS_KEY = "classkernel.generator.options";
-
-function load<T extends object>(key: string, fallback: T): T {
-  try {
-    const saved = JSON.parse(localStorage.getItem(key) ?? "{}") as Partial<T>;
-    const out = { ...fallback };
-    for (const k of Object.keys(fallback) as Array<keyof T>) {
-      if (typeof saved[k] === typeof fallback[k] && (typeof saved[k] !== "number" || Number.isFinite(saved[k]))) out[k] = saved[k] as T[keyof T];
-    }
-    const o = out as Record<string, unknown>;
-    if ("axis" in o && o.axis !== "time" && o.axis !== "angle") o.axis = "time";
-    return out;
-  } catch {
-    return { ...fallback };
-  }
-}
-
-function remember(key: string, value: object) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // Not remembered on this computer; it still works until the app closes.
-  }
-}
 
 export interface GenState {
   params: GenParams;
@@ -83,7 +65,15 @@ export interface GenState {
 }
 
 export const useGenerator = create<GenState>((set, get) => {
-  const params = load(PARAMS_KEY, DEFAULT_PARAMS);
+  // The numbers as far as the boxes in GeneratorView.tsx allow them.
+  const params = loadSaved(PARAMS_KEY, DEFAULT_PARAMS, {
+    kind: oneOf(["ac", "dc"]),
+    turns: between(1, 10000),
+    field: between(0.001, 5),
+    area: between(0.0001, 1),
+    speed: between(0.05, 10),
+    start: oneOf(["perpendicular", "parallel"]),
+  });
   const fresh = (p: GenParams) => {
     const theta = startAngle(p);
     return { theta, t: 0, omega: 0, running: false, samples: [sample(p, 0, theta, 0)] };
@@ -94,7 +84,7 @@ export const useGenerator = create<GenState>((set, get) => {
     held: null,
     heldLabel: "",
     heldClockwise: true,
-    options: load(OPTIONS_KEY, DEFAULT_OPTIONS),
+    options: loadSaved(OPTIONS_KEY, DEFAULT_OPTIONS, { window: oneOf(WINDOWS), axis: oneOf(["time", "angle"]), turns: oneOf(TURNS) }),
 
     setParams: (patch) => {
       const params = { ...get().params, ...patch };

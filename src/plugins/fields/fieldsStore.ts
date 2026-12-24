@@ -3,6 +3,7 @@
 // (localStorage); nothing goes into the data folder.
 
 import { create } from "zustand";
+import { loadSaved, remember, saved } from "../../lib/saved";
 import {
   BOARD_H,
   BOARD_W,
@@ -42,22 +43,6 @@ const TAB_KEY = "classkernel.fields.tab";
 const SETUPS_KEY = "classkernel.fields.setups";
 const OPTIONS_KEY = "classkernel.fields.options";
 
-function remember(key: string, value: unknown) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // Not remembered on this computer; it still works until the app closes.
-  }
-}
-
-function read(key: string): unknown {
-  try {
-    return JSON.parse(localStorage.getItem(key) ?? "null");
-  } catch {
-    return null;
-  }
-}
-
 const num = (x: unknown, lo: number, hi: number): x is number => typeof x === "number" && Number.isFinite(x) && x >= lo && x <= hi;
 
 /** A saved set-up this version can use, or null. */
@@ -89,17 +74,14 @@ export function validSetup(saved: unknown, tab: Tab): Setup | null {
 }
 
 function loadOptions(): FieldsOptions {
-  const saved = read(OPTIONS_KEY) as Partial<FieldsOptions> | null;
-  const out = { ...DEFAULT_OPTIONS };
-  if (saved && typeof saved === "object") for (const k of Object.keys(out) as Array<keyof FieldsOptions>) if (typeof saved[k] === "boolean") out[k] = saved[k] as boolean;
-  return out;
+  return loadSaved(OPTIONS_KEY, DEFAULT_OPTIONS);
 }
 
 function loadSetups(): Record<Tab, Setup> {
-  const saved = (read(SETUPS_KEY) ?? {}) as Partial<Record<Tab, unknown>>;
+  const found = (saved(SETUPS_KEY) ?? {}) as Partial<Record<Tab, unknown>>;
   return {
-    electric: validSetup(saved.electric, "electric") ?? preset("right"),
-    gravity: validSetup(saved.gravity, "gravity") ?? preset("pair"),
+    electric: validSetup(found.electric, "electric") ?? preset("right"),
+    gravity: validSetup(found.gravity, "gravity") ?? preset("pair"),
   };
 }
 
@@ -145,7 +127,7 @@ export interface FieldsState {
 }
 
 export const useFields = create<FieldsState>((set, get) => {
-  const tab = read(TAB_KEY) === "gravity" ? "gravity" : "electric";
+  const tab = saved(TAB_KEY) === "gravity" ? "gravity" : "electric";
   const put = (setup: Setup) => {
     const s = get();
     set({ setups: { ...s.setups, [s.tab]: setup } });

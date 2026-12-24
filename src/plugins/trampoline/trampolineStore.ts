@@ -3,6 +3,7 @@
 // and the display options (localStorage); nothing goes into the data folder.
 
 import { create } from "zustand";
+import { between, loadSaved, oneOf, remember } from "../../lib/saved";
 import { DEFAULT_PARAMS, RELEASES, TrampParams, canLetGo } from "./trampoline";
 import { STEPS } from "../shared/timeSteps";
 import type { Positive } from "./memo";
@@ -24,41 +25,6 @@ const DEFAULT_OPTIONS: TrampOptions = { positive: "up", rate: 0.5, showX: true, 
 
 const PARAMS_KEY = "classkernel.trampoline.params";
 const OPTIONS_KEY = "classkernel.trampoline.options";
-
-/** The values a remembered choice may take; anything else (an older version's) falls back to the default. */
-const CHOICES: Record<string, readonly unknown[]> = {
-  hold: ["head", "chest"],
-  mat: ["springy", "instant"],
-  release: RELEASES.map((r) => r.id),
-  positive: ["up", "down"],
-  rate: [1, 0.5, 0.25],
-  step: [...STEPS],
-};
-
-function load<T extends object>(key: string, fallback: T): T {
-  try {
-    const saved = JSON.parse(localStorage.getItem(key) ?? "{}") as Partial<T>;
-    const out = { ...fallback };
-    for (const k of Object.keys(fallback) as Array<keyof T>) {
-      const v = saved[k];
-      if (typeof v !== typeof fallback[k] || (typeof v === "number" && !Number.isFinite(v))) continue;
-      const allowed = CHOICES[k as string];
-      if (allowed && !allowed.includes(v)) continue;
-      out[k] = v as T[keyof T];
-    }
-    return out;
-  } catch {
-    return { ...fallback };
-  }
-}
-
-function remember(key: string, value: object) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // Not remembered on this computer; it still works until the page closes.
-  }
-}
 
 export interface TrampState {
   params: TrampParams;
@@ -82,8 +48,16 @@ export interface TrampState {
 }
 
 export const useTrampoline = create<TrampState>((set, get) => ({
-  params: load(PARAMS_KEY, DEFAULT_PARAMS),
-  options: load(OPTIONS_KEY, DEFAULT_OPTIONS),
+  // The numbers as far as the boxes in TrampolineView.tsx allow them: a bounce below the ground would never end.
+  params: loadSaved(PARAMS_KEY, DEFAULT_PARAMS, {
+    childMass: between(15, 90),
+    teddyMass: between(0.1, 5),
+    bounceHeight: between(0.2, 3),
+    hold: oneOf(["head", "chest"]),
+    mat: oneOf(["springy", "instant"]),
+    release: oneOf(RELEASES.map((r) => r.id)),
+  }),
+  options: loadSaved(OPTIONS_KEY, DEFAULT_OPTIONS, { positive: oneOf(["up", "down"]), rate: oneOf([1, 0.5, 0.25]), step: oneOf<number>(STEPS) }),
   t: 0,
   running: false,
   pressedAt: null,

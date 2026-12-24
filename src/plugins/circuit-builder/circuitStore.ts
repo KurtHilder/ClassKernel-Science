@@ -4,6 +4,7 @@
 // nothing goes into the teacher's data folder.
 
 import { create } from "zustand";
+import { loadSaved, oneOf, remember, savedText } from "../../lib/saved";
 import { Circuit, PartType, Rot, fromFile, toFile } from "./circuit";
 import { Precision } from "./drawing";
 import { presetById } from "./presets";
@@ -47,37 +48,9 @@ const CIRCUIT_KEY = "classkernel.circuit.bench";
 const OPTIONS_KEY = "classkernel.circuit.options";
 const HISTORY = 100;
 
+/** The circuit remembered here, or the example. */
 function loadCircuit(): Circuit {
-  try {
-    const saved = fromFile(localStorage.getItem(CIRCUIT_KEY));
-    if (saved) return saved;
-  } catch {
-    // No storage here: start from the example.
-  }
-  return presetById("series-parallel-lamps")!.make();
-}
-
-function loadOptions(): CircuitOptions {
-  try {
-    const saved = JSON.parse(localStorage.getItem(OPTIONS_KEY) ?? "{}") as Partial<CircuitOptions>;
-    const out = { ...DEFAULT_OPTIONS };
-    for (const k of Object.keys(DEFAULT_OPTIONS) as Array<keyof CircuitOptions>) {
-      if (typeof saved[k] === typeof DEFAULT_OPTIONS[k]) (out as Record<string, unknown>)[k] = saved[k];
-    }
-    if (out.precision !== "dp2" && out.precision !== "sf3") out.precision = "dp2";
-    if (!SPEEDS.includes(out.speed)) out.speed = 1;
-    return out;
-  } catch {
-    return { ...DEFAULT_OPTIONS };
-  }
-}
-
-function remember(key: string, value: string) {
-  try {
-    localStorage.setItem(key, value);
-  } catch {
-    // Not remembered on this computer; it still works until the app closes.
-  }
+  return fromFile(savedText(CIRCUIT_KEY)) ?? presetById("series-parallel-lamps")!.make();
 }
 
 export interface CircuitState {
@@ -117,7 +90,7 @@ export const useCircuit = create<CircuitState>((set, get) => ({
   tool: "select",
   placeRot: 0,
   selection: null,
-  options: loadOptions(),
+  options: loadSaved(OPTIONS_KEY, DEFAULT_OPTIONS, { precision: oneOf(["dp2", "sf3"]), speed: oneOf(SPEEDS) }),
 
   commit: (next, key) => {
     const s = get();
@@ -154,6 +127,6 @@ export const useCircuit = create<CircuitState>((set, get) => ({
 
 // Keep this computer's copy up to date.
 useCircuit.subscribe((s, before) => {
-  if (s.circuit !== before.circuit) remember(CIRCUIT_KEY, toFile(s.circuit));
-  if (s.options !== before.options) remember(OPTIONS_KEY, JSON.stringify(s.options));
+  if (s.circuit !== before.circuit) remember(CIRCUIT_KEY, s.circuit, toFile);
+  if (s.options !== before.options) remember(OPTIONS_KEY, s.options);
 });

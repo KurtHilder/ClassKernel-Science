@@ -1,6 +1,7 @@
 // The Wave Machine's settings, remembered in localStorage.
 
 import { create } from "zustand";
+import { remember, saved } from "../../lib/saved";
 import type { WaveParams } from "./waveModel";
 import { knownStep } from "../shared/timeSteps";
 
@@ -34,23 +35,6 @@ export const DEFAULT_OPTIONS: WaveOptions = { graph: "position", slow: 1, step: 
 
 const PARAMS_KEY = "classkernel.wave-machine.params";
 const OPTIONS_KEY = "classkernel.wave-machine.options";
-
-function load(key: string): unknown {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-}
-
-function save(key: string, value: unknown) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // Not remembered, but it still works.
-  }
-}
 
 export function validParams(v: unknown): WaveParams {
   const o = v && typeof v === "object" ? (v as Record<string, unknown>) : {};
@@ -95,16 +79,16 @@ interface WaveStore {
 }
 
 export const useWaves = create<WaveStore>((set, get) => ({
-  params: validParams(load(PARAMS_KEY)),
-  options: validOptions(load(OPTIONS_KEY)),
+  params: validParams(saved(PARAMS_KEY)),
+  options: validOptions(saved(OPTIONS_KEY)),
   setParams: (patch) => {
     const params = validParams({ ...get().params, ...patch });
-    save(PARAMS_KEY, params);
+    remember(PARAMS_KEY, params);
     set({ params });
   },
   setOptions: (patch) => {
     const options = validOptions({ ...get().options, ...patch });
-    save(OPTIONS_KEY, options);
+    remember(OPTIONS_KEY, options);
     set({ options });
   },
 }));

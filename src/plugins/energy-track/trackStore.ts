@@ -3,6 +3,7 @@
 // the view's (it starts again whenever the track or the cart changes).
 
 import { create } from "zustand";
+import { remember, saved } from "../../lib/saved";
 import { DEFAULT_PARAMS, Grade, LIMITS, MAX_H, POINTS, PRESETS, PresetId, TrackParams } from "./trackModel";
 
 export type GraphKind = "bars" | "position" | "time";
@@ -19,23 +20,6 @@ export interface TrackOptions {
 
 const PARAMS_KEY = "classkernel.energy-track.params";
 const OPTIONS_KEY = "classkernel.energy-track.options";
-
-function load(key: string): unknown {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-}
-
-function save(key: string, value: unknown) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // Not remembered, but it still works.
-  }
-}
 
 export function validParams(v: unknown): TrackParams {
   const o = v && typeof v === "object" ? (v as Record<string, unknown>) : {};
@@ -79,16 +63,16 @@ interface TrackStore {
 }
 
 export const useTrack = create<TrackStore>((set, get) => ({
-  params: validParams(load(PARAMS_KEY)),
-  options: validOptions(load(OPTIONS_KEY)),
+  params: validParams(saved(PARAMS_KEY)),
+  options: validOptions(saved(OPTIONS_KEY)),
   setParams: (patch) => {
     const params = validParams({ ...get().params, ...patch });
-    save(PARAMS_KEY, params);
+    remember(PARAMS_KEY, params);
     set({ params });
   },
   setOptions: (patch) => {
     const options = validOptions({ ...get().options, ...patch });
-    save(OPTIONS_KEY, options);
+    remember(OPTIONS_KEY, options);
     set({ options });
   },
   usePreset: (id) => {
