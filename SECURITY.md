@@ -1,21 +1,16 @@
-# Security Policy
+# Security
 
-## Supported Versions
+## Which version is supported
 
-Use this section to tell people about which versions of your project are
-currently being supported with security updates.
+Only the live site, <https://kurthilder.github.io/ClassKernel-Science/>. Every change is published there, so there are no
+older versions to keep safe. A copy that you run yourself is yours to update.
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 5.1.x   | :white_check_mark: |
-| 5.0.x   | :x:                |
-| 4.0.x   | :white_check_mark: |
-| < 4.0   | :x:                |
+## Reporting a problem
 
-## Reporting a Vulnerability
+- **Something that could harm the site's visitors:** please don't post it in public. Send an email to
+  classkernel@protonmail.com and say what you found and how to see it happen.
+- **Anything else:** open a [GitHub issue](https://github.com/KurtHilder/ClassKernel-Science/issues/new/choose).
 
-Use this section to tell people how to report a vulnerability.
-
-Tell them where to go, how often they can expect to get an update on a
-reported vulnerability, what to expect if the vulnerability is accepted or
-declined, etc.
+The access password is a courtesy and not a lock, so getting round it isn't a security problem: see
+[Development](docs/development.md#free-and-full-access). What the site keeps on your device, and what it counts, is in
+[PRIVACY.md](PRIVACY.md).

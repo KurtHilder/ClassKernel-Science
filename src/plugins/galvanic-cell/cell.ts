@@ -1,13 +1,13 @@
-// The chemistry of a galvanic cell, as the IEB / CAPS Physical Sciences
-// curriculum asks it: two half-cells from the standard electrode potentials
-// table, which one is the cathode, the half-reactions and the net equation,
-// E°cell, the cell notation, and the EMF at other concentrations and
-// temperatures from the Nernst equation. The view only draws what this works
-// out, so the maths is tested here without a browser.
+// The chemistry of a galvanic cell, for the IEB's Paper II: two half-cells
+// from the standard electrode potentials table, which one is the cathode, the
+// half-reactions and the net equation, E°cell and the cell notation. The EMF
+// at other concentrations and temperatures, from the Nernst equation, goes
+// further than the paper does. The view only draws what this works out, so the
+// maths is tested here without a browser.
 //
-// Conventions follow the South African data sheet: E° values are standard
-// reduction potentials at 298 K and 1 mol·dm⁻³ (gases at 101,3 kPa), with
-// R = 8,31 J·K⁻¹·mol⁻¹ and F = 96 500 C·mol⁻¹.
+// Conventions follow the IEB's data sheet: E° values are standard reduction
+// potentials at 298 K and 1 mol·dm⁻³ (gases at 101,3 kPa), with
+// F = 96 500 C·mol⁻¹. R = 8,31 J·K⁻¹·mol⁻¹ isn't on the sheet.
 
 import { formatFixed, formatSigFigs, superscript } from "../numbers";
 import { sameShape } from "../shared/useKept";

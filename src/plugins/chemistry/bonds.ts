@@ -8,9 +8,11 @@
 //   compounds; a few bonds differ a lot by compound (C=O is 805 in CO₂ and
 //   1 072 in CO against the 745 average) and the notes say so.
 // - Electronegativities: the data sheet (elements.ts).
-// - Polarity bands: the CAPS / IEB convention — a difference up to 0,4 is
-//   non-polar covalent, up to 2,1 polar covalent, above that ionic. Both
-//   limits are constants below; some textbooks use 1,7 for the second.
+// - Polarity bands: a rule of thumb from school textbooks — a difference up
+//   to 0,4 is non-polar covalent, up to 2,1 polar covalent, above that ionic.
+//   Both limits are constants below; some textbooks use 1,7 for the second.
+//   The IEB's Subject and Assessment Guidelines give no limits: there a bond is
+//   non-polar only when the difference is zero.
 
 import { elementBySymbol } from "./elements";
 

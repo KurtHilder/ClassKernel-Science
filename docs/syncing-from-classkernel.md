@@ -2,7 +2,7 @@
 
 [← README](../README.md)
 
-ClassKernel Science is a fork of [J4ckR4bbit/ClassKernel](https://github.com/J4ckR4bbit/ClassKernel) with the desktop
+ClassKernel Science is a fork of [ClassKernel](https://github.com/KurtHilder/ClassKernel-App) with the desktop
 app taken out. New tools and fixes to the tools still arrive there first. This page explains how to merge them in
 without bringing the desktop app back.
 
@@ -270,7 +270,7 @@ Everything else in ClassKernel (`src-tauri/`, the class pages in `src/components
 ## Step by step
 
 ```bash
-git remote add upstream https://github.com/J4ckR4bbit/ClassKernel.git   # once
+git remote add upstream https://github.com/KurtHilder/ClassKernel-App.git   # once
 git fetch upstream
 git checkout -b sync-classkernel
 git merge upstream/main

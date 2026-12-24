@@ -8,8 +8,9 @@
 // nitrate shows one N=O and two N–O; the Lewis diagram puts the formal
 // charges on those two oxygens, and the notes mention the resonance.
 //
-// SOURCES: solubility rules as the CAPS / IEB course states them; colours
-// and uses from the CRC Handbook and standard school texts.
+// SOURCES: solubility rules, colours and uses from the CRC Handbook and
+// standard school texts. The IEB's Subject and Assessment Guidelines list the
+// ions to know, but give no solubility rules.
 
 export interface PolyatomicIon {
   id: string;

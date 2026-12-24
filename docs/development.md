@@ -52,7 +52,7 @@ that the code puts together, such as `` `tm-${layout}` ``, so those are listed b
 
 ## Free and full access
 
-Most tools are free; the rest open with one access password. **It is a courtesy, not security**: the site is static
+Twelve of the 36 tools are free; the rest open with one access password. **It is a courtesy, not security**: the site is static
 files and the code is public under the MIT licence, so anyone determined can read the code, get round the check in
 their browser or run every tool from a copy of the code. What it does keep private is the password itself: the code
 holds only `PASSWORD_HASH`, the password's PBKDF2-SHA256 hash (salt `classkernel:`, 600 000 rounds). A slow hash makes

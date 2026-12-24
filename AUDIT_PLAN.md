@@ -1351,7 +1351,7 @@ These need no work. They're listed so that nobody has to check them again.
     Leave splitting the long files to ClassKernel: doing it here would make every later sync harder.
   - **Check it:** The browser tests for that tool pass, and its boxes take 2,5 and 1 200.
 
-- [ ] **POL-28: Some text is out of date** (Small, not tried)
+- [x] **POL-28: Some text is out of date** (Small, not tried)
   - **Where and what:**
     - `README.md:35`, `docs/development.md:52` and `docs/tools-guide.md:18` say most tools are free. Today 12 of the
       36 are.
