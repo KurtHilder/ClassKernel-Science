@@ -31,8 +31,8 @@ jobs:
   browser-tests:
     name: Browser tests
     # Not ubuntu-latest: the Playwright this repo pins (package.json) installs
-    # its browsers only on the Ubuntu releases it knows, and 24.04 is the newest
-    # of those. Move this on when Playwright is next upgraded.
+    # its browsers only on the Ubuntu releases it knows: 24.04 and 26.04 for
+    # version 1.66. The lettering tests measure this one's letters.
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0

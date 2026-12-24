@@ -1371,7 +1371,7 @@ These need no work. They're listed so that nobody has to check them again.
     Subject and Assessment Guidelines, once you've checked that the values match them.
   - **Check it:** Read the changed pages on GitHub.
 
-- [ ] **POL-29: Some packages have newer versions** (Small now, Medium later; not tried)
+- [x] **POL-29: Some packages have newer versions** (Small now, Medium later; not tried)
   - **Where:** `package.json:17-34`
   - **Problem:** Nothing is urgent. Small updates are waiting for Roboto (5.3.1), Vitest (4.1.12), Zustand (5.1.0),
     the React types and Playwright. There are also new main versions of React (19), Vite (8), TypeScript (7) and
@@ -1380,6 +1380,8 @@ These need no work. They're listed so that nobody has to check them again.
     Vite and its React plugin, each in its own pull request. Leave React 19 until ClassKernel moves too.
   - **Watch out for:** Playwright's version decides which browser it downloads, so update it on its own.
   - **Check it:** All unit and browser tests pass after each one.
+  - **Done:** the small updates, Vite 8 with its React plugin, TypeScript 6, Vitest 5 and Playwright 1.66, each in its own
+    pull request. TypeScript 7 waits for the linter (`typescript-eslint` reads up to 6.0), and React 19 for ClassKernel.
 
 - [x] **POL-30: A very early change of address is missed** (Small, tried)
   - **Where:** `src/tools/ToolsApp.tsx:80`, `:112` and `:141`
