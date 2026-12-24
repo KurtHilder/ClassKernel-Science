@@ -250,7 +250,7 @@ export default function GraphPaper() {
             </p>
           </div>
         ) : (
-          <canvas ref={canvasRef} className="gp-canvas" />
+          <canvas ref={canvasRef} className="gp-canvas" role="img" aria-label={`Graph paper, ${v.xMajor} blocks across and ${v.yMajor} up`} />
         )}
       </div>
     </div>

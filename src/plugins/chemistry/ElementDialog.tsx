@@ -116,12 +116,12 @@ export default function ElementDialog({ element, onClose }: { element: Element; 
       <div className="chem-element">
         <div className="chem-element-diagrams">
           <div className="chem-diagram">
-            <h4>Shell structure</h4>
+            <h4 aria-level={3}>Shell structure</h4>
             <BohrDiagram element={e} size={260} />
             <div className="chem-shells">{shells(orbitals).join(" , ")}</div>
           </div>
           <div className="chem-diagram">
-            <h4>Aufbau diagram</h4>
+            <h4 aria-level={3}>Aufbau diagram</h4>
             <AufbauDiagram element={e} />
           </div>
         </div>

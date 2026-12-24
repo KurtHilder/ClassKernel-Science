@@ -43,7 +43,7 @@ p.qv-problems { padding-left: 0; }
 .qv-marks { flex: 0 0 auto; padding-left: 16px; }
 .qv-table { border-collapse: collapse; margin: 6px 0 14px; font-size: 13px; }
 .qv-table th, .qv-table td { border: 1px solid #000; padding: 3px 8px; text-align: left; }
-.qv-break { display: flex; align-items: center; gap: 10px; margin: 22px -20px; color: #8a96a3; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; }
+.qv-break { display: flex; align-items: center; gap: 10px; margin: 22px -20px; color: #5f6b78; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; }
 .qv-break::before, .qv-break::after { content: ""; flex: 1; border-top: 1px dashed #b8c1ca; }
 
 .qv-empty { max-width: 320px; text-align: center; align-self: center; margin: auto; }

@@ -693,7 +693,7 @@ export default function SlopeSimulator() {
         </div>
       </div>
 
-      <div className="sl-main">
+      <div className="sl-main" tabIndex={0} role="region" aria-label="Pictures and results">
         <div className="sl-board">
           <div className="sl-sketch-box">{sketch}</div>
           {readouts}

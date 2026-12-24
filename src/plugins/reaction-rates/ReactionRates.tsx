@@ -499,7 +499,7 @@ export default function ReactionRates() {
         </div>
       </div>
 
-      <div className="sim-main">
+      <div className="sim-main" tabIndex={0} role="region" aria-label="Pictures and results">
         <div className="sim-board">
           <div className="sim-canvas-box">
             <canvas

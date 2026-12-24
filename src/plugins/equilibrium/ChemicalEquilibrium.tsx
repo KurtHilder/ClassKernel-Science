@@ -90,7 +90,9 @@ function Memo({ r, memo, from }: { r: ReactionData; memo: KcMemo; from: string }
         <table className="ce-rice">
           <thead>
             <tr>
-              <th />
+              <th>
+                <span className="sr-only">Amounts</span>
+              </th>
               {memo.formulas.map((f) => (
                 <th key={f}>{f}</th>
               ))}
@@ -609,7 +611,7 @@ export default function ChemicalEquilibrium() {
         </div>
       </div>
 
-      <div className="sim-main">
+      <div className="sim-main" tabIndex={0} role="region" aria-label="Pictures and results">
         <div className="sim-board">
           <div className="sim-canvas-box">
             <canvas

@@ -803,7 +803,7 @@ export default function ElectrolyticCell() {
         </div>
       </div>
 
-      <div className="gc-main">
+      <div className="gc-main" tabIndex={0} role="region" aria-label="Pictures and results">
         <div className="gc-stage ec-stage" ref={stageRef}>
           <canvas ref={canvasRef} className="gc-canvas" role="img" aria-label={`Electrolytic cell: ${el.name}, ${a.anodeMaterial.name} anode, ${a.cathodeMaterial.name} cathode`} />
         </div>

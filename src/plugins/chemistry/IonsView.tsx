@@ -71,7 +71,7 @@ function IonDialog({ ion, onClose }: { ion: PolyatomicIon; onClose: () => void }
       <div className="ion-body">
         <div className="chem-diagram ion-diagram">
           <div className="ion-diagram-head">
-            <h4>{lewis ? "Lewis diagram" : "Structure"}</h4>
+            <h4 aria-level={3}>{lewis ? "Lewis diagram" : "Structure"}</h4>
             <Segmented
               small
               label="Diagram"

@@ -906,7 +906,7 @@ export default function PhotoelectricView() {
   return (
     <div className="sim-tool photoelectric">
       <div className="sim-controls">{tab === "photoelectric" ? photoControls : spectraControls}</div>
-      <div className="sim-main">
+      <div className="sim-main" tabIndex={0} role="region" aria-label="Pictures and results">
         {tab === "photoelectric" ? photoBoard : spectraBoard}
         {tab === "photoelectric" && (
           <div className="panel sim-notes">

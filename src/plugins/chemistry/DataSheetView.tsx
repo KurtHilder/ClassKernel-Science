@@ -69,8 +69,13 @@ export default function DataSheetView({ classView }: { classView: boolean }) {
               </thead>
               <tbody>
                 {rows.map((r) => (
-                  <tr key={r.id} className={picked.includes(r.id) ? "picked" : ""} onClick={() => toggle(r)} data-id={r.id} role="button" tabIndex={0} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && toggle(r)}>
-                    <td className="ds-left">{r.left}</td>
+                  <tr key={r.id} className={picked.includes(r.id) ? "picked" : ""} onClick={() => toggle(r)} data-id={r.id}>
+                    <td className="ds-left">
+                      {/* For the keyboard and screen readers. A tap anywhere on the row does the same: the click goes up to it. */}
+                      <button className="ds-pick" aria-pressed={picked.includes(r.id)} aria-label={`${r.left} ⇌ ${r.right}, ${voltsText(r.E)}`}>
+                        {r.left}
+                      </button>
+                    </td>
                     <td className="ds-arrow">⇌</td>
                     <td className="ds-right">{r.right}</td>
                     <td className="ds-num">{voltsText(r.E)}</td>

@@ -742,7 +742,7 @@ export default function Fields() {
         </div>
       </div>
 
-      <div className="sim-main" ref={mainRef}>
+      <div className="sim-main" tabIndex={0} role="region" aria-label="Pictures and results" ref={mainRef}>
         <div className="sim-board">
           <div className="sim-canvas-box">{boardCanvas}</div>
           {readouts}

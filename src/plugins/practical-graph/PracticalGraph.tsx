@@ -238,17 +238,19 @@ export default function PracticalGraph() {
               <tr>
                 <th>{v.xLabel || "x"}</th>
                 <th>{v.yLabel || "y"}</th>
-                <th style={{ width: 36 }}></th>
+                <th style={{ width: 36 }}>
+                  <span className="sr-only">Remove</span>
+                </th>
               </tr>
             </thead>
             <tbody>
               {rows.map((r, i) => (
                 <tr key={i}>
                   <td>
-                    <input inputMode="decimal" aria-invalid={unreadable(r.x) || undefined} value={r.x} onChange={(e) => setRow(i, { x: e.target.value })} />
+                    <input inputMode="decimal" aria-label={`Reading ${i + 1}, ${v.xLabel || "x"}`} aria-invalid={unreadable(r.x) || undefined} value={r.x} onChange={(e) => setRow(i, { x: e.target.value })} />
                   </td>
                   <td>
-                    <input inputMode="decimal" aria-invalid={unreadable(r.y) || undefined} value={r.y} onChange={(e) => setRow(i, { y: e.target.value })} />
+                    <input inputMode="decimal" aria-label={`Reading ${i + 1}, ${v.yLabel || "y"}`} aria-invalid={unreadable(r.y) || undefined} value={r.y} onChange={(e) => setRow(i, { y: e.target.value })} />
                   </td>
                   <td>
                     <button className="small icon-only danger" title="Remove this reading" aria-label="Remove this reading" onClick={() => removeRow(i)}>
@@ -351,7 +353,7 @@ export default function PracticalGraph() {
             </button>
           </div>
         ) : (
-          <canvas ref={canvasRef} className="pg-canvas" />
+          <canvas ref={canvasRef} className="pg-canvas" role="img" aria-label={`${v.title || "Graph"}: ${v.yLabel || "y"} against ${v.xLabel || "x"}, ${readings.length} readings`} />
         )}
       </div>
     </div>
