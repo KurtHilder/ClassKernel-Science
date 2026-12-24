@@ -91,7 +91,8 @@ message or a pull request.
   either way up, as `simulations.css` lays them out; `redraw.e2e.ts` checks that six simulations draw nothing while
   nothing moves, and that their pictures follow every change; `sensors.e2e.ts` feeds the phone-sensor tools made-up
   motion and compass readings and a tone in place of the microphone (`sensorFeeds.ts`; the browser's permission for the
-  sensors is granted in `playwright.config.ts`). Every test fails if anything reaches the browser console as an error.
+  sensors is granted in `playwright.config.ts`); `pictures.e2e.ts` checks that the pictures keep their shape, are as
+  sharp as the screen and follow the window, and that the saved ones keep their size. Every test fails if anything reaches the browser console as an error.
 
 Both run in CI on every pull request, and again before the site is published (`.github/workflows/test.yml`). A branch
 without a pull request is tested only when you start them by hand: **Actions → Test → Run workflow**.

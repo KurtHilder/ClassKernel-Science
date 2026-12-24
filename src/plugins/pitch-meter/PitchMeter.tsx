@@ -9,6 +9,7 @@ import { SensorLayout, StartStop } from "../shared/SensorKit";
 import { keepScreenOn } from "../shared/sensors";
 import { GRAPH_H, GRAPH_W, SMALL_GRAPH_H, SMALL_GRAPH_W, TimeGraph, drawTimeGraph } from "../shared/timeGraph";
 import { usePhone } from "../shared/usePhone";
+import { useWindowSize } from "../shared/useWindowSize";
 import {
   DEFAULT_RANGE,
   Extremes,
@@ -68,6 +69,7 @@ export default function PitchMeter() {
   rangeRef.current = range;
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const phone = usePhone();
+  useWindowSize(); // the graph is drawn to fit its box, while the meter is stopped too
 
   /** Counts the Starts and Stops: a Start that is no longer the latest gives the microphone back. */
   const turn = useRef(0);

@@ -5,6 +5,7 @@ import { MAX_CANVAS_PX, canvasToPng } from "../png";
 import { formatNumber } from "../numbers";
 import DecimalInput from "../shared/DecimalInput";
 import { useKept } from "../shared/useKept";
+import { useWindowSize } from "../shared/useWindowSize";
 import {
   DEFAULT_GRAPH_PAPER,
   GraphPaperSettings,
@@ -104,6 +105,7 @@ export default function GraphPaper() {
   const [v, setV] = useKept<GraphPaperSettings>("graph-paper", "sheet", DEFAULT_GRAPH_PAPER);
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
+  const size = useWindowSize();
 
   const set = <K extends keyof GraphPaperSettings>(key: K, value: GraphPaperSettings[K]) =>
     setV((prev) => ({ ...prev, [key]: value }));
@@ -114,10 +116,11 @@ export default function GraphPaper() {
   // down a stepper shouldn't repaint every one of them on the way.
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || layout.tooLarge) return;
-    const timer = setTimeout(() => drawOnCanvas(canvas, v), 90);
+    // While a picture is saved the canvas is the file's; the preview comes back after it.
+    if (!canvas || layout.tooLarge || busy) return;
+    const timer = setTimeout(() => drawOnCanvas(canvas, v, true), 90);
     return () => clearTimeout(timer);
-  }, [v, layout.tooLarge]);
+  }, [v, layout.tooLarge, busy, size]);
 
   // Switching the y-axis line off takes its arrows with it, so the drawing and
   // the tick boxes can never disagree.

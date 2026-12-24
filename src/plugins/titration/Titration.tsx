@@ -99,7 +99,14 @@ export default function Titration() {
   // The tap: run titrant in while it is open.
   useEffect(() => {
     if (!t.tapOpen) return;
-    const interval = setInterval(() => useTitration.getState().add(useTitration.getState().tapRate * 0.05), 50);
+    let last = performance.now();
+    const interval = setInterval(() => {
+      const now = performance.now();
+      const { add, tapRate } = useTitration.getState();
+      // By the time that has really passed, on a slow computer too; but a hidden page doesn't empty the burette unseen.
+      add(tapRate * Math.min(0.25, (now - last) / 1000));
+      last = now;
+    }, 50);
     return () => clearInterval(interval);
   }, [t.tapOpen]);
 
