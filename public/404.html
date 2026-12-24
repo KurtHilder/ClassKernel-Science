@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en-ZA">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>Page not found · ClassKernel Science</title>
+    <!-- GitHub Pages shows this page for any address that isn't a file; so does the offline copy (src/tools/sw.js). A
+         tool's address without its # opens the tool: /ClassKernel-Science/circuits → /ClassKernel-Science/#/circuits -->
+    <script>
+      var parts = location.pathname.split("/").filter(Boolean);
+      var last = parts[parts.length - 1];
+      if (parts.length > 1 && !/\./.test(last)) location.replace("/" + parts[0] + "/#/" + last);
+    </script>
+  </head>
+  <body style="font-family: sans-serif; max-width: 30rem; margin: 15vh auto; padding: 0 1rem">
+    <h1>Page not found</h1>
+    <p><a href="/ClassKernel-Science/">Open ClassKernel Science</a></p>
+  </body>
+</html>

@@ -60,8 +60,9 @@ test.beforeEach(async () => {
     const file = path.startsWith(FOLDER) ? path.slice(FOLDER.length) || "index.html" : path;
     asked.push(file);
     const body = site.get(file);
-    if (!body) return response.writeHead(404, { "content-type": "text/html" }).end("Not found");
-    response.writeHead(200, { "content-type": TYPES[file.split(".").pop()!], "cache-control": "max-age=600" }).end(body);
+    if (!body) return response.writeHead(404, { "content-type": "text/html" }).end(site.get("404.html") ?? "Not found");
+    // The page for unknown addresses, asked for by name: some servers send it as a 404 all the same.
+    response.writeHead(file === "404.html" ? 404 : 200, { "content-type": TYPES[file.split(".").pop()!], "cache-control": "max-age=600" }).end(body);
   });
   await new Promise<void>((listening) => server.listen(0, "localhost", listening));
   address = `http://localhost:${(server.address() as AddressInfo).port}${FOLDER}`;
@@ -192,6 +193,31 @@ test("a tab left open while another one updates: its own Reload works too", asyn
   await expect(notice(page)).toHaveCount(0);
 });
 
+/** The ways someone may type or share the address of Clock, which is really …/#/clock. */
+const WITHOUT_HASH = ["clock", "clock/", "tools/clock", "clock?from=notes"];
+
+async function opensClock(page: Page, typed: string) {
+  await page.goto(address + typed);
+  await expect(page.locator(".top-bar-title"), typed).toHaveText("Clock");
+  expect(page.url(), typed).toBe(`${address}#/clock`);
+}
+
+test("an address without the # opens the tool from the offline copy, with the network on and off", async ({ page }) => {
+  deploy(builtSite());
+  await firstVisit(page);
+  for (const typed of WITHOUT_HASH) await opensClock(page, typed);
+  await page.context().setOffline(true);
+  await new Promise((closed) => {
+    server.closeAllConnections();
+    server.close(closed);
+  });
+  for (const typed of WITHOUT_HASH) await opensClock(page, typed);
+  await page.goto(`${address}no-such-tool`);
+  await expect(page.locator(".site-tool").first()).toBeVisible();
+  await page.goto(`${address}notes.pdf`);
+  await expect(page.getByRole("heading")).toHaveText("Page not found");
+});
+
 test("the notice stays until it is answered, and out of the way", async ({ page }) => {
   await page.clock.install();
   const now = builtSite();
@@ -236,6 +262,14 @@ test("the notice stays until it is answered, and out of the way", async ({ page 
 
 test.describe("with no offline copy, such as in a private window", () => {
   test.use({ serviceWorkers: "block" });
+
+  test("an address without the # opens the tool, and a file that isn't there says so", async ({ page }) => {
+    deploy(builtSite());
+    for (const typed of WITHOUT_HASH) await opensClock(page, typed);
+    await page.goto(`${address}notes.pdf`);
+    await expect(page.getByRole("heading")).toHaveText("Page not found");
+    await expect(page.getByRole("link")).toHaveAttribute("href", FOLDER);
+  });
 
   test("a page left open over an update: a tool opens in the new version", async ({ page }) => {
     await watchForBroken(page);
