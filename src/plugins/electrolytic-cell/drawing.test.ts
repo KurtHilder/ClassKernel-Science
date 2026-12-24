@@ -283,3 +283,16 @@ describe("on a phone", () => {
     expect(levels(draw, [80, 400])).toEqual(before.map((y) => y + 50));
   });
 });
+
+describe("what has been made so far", () => {
+  it("gives a gas one line, also when two half-reactions make it", () => {
+    const setup = PRESETS.find((p) => p.id === "brine")!.setup;
+    const progress = after(setup, 40 * 3600, 10);
+    const { scene } = onScreen(setup, progress);
+    const names = scene.made.map((line) => line.split(":")[0]);
+    expect(names).toEqual([...new Set(names)]);
+    // All the hydrogen: half a mole for each mole of electrons at the cathode.
+    const electrons = Object.entries(progress.electrons).filter(([key]) => key.startsWith("cathode:"));
+    expect(electrons.length).toBeGreaterThan(1);
+  });
+});

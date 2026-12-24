@@ -325,6 +325,7 @@ export function drawModel(ctx: CanvasRenderingContext2D, m: Model, view: ModelVi
 
   if (showDip) {
     // Each polar bond's dipole: a crossed arrow beside the bond, from δ⁺ to δ⁻.
+    let first: [number, number] | null = null;
     for (const b of m.bonds) {
       if (!b.polar) continue;
       const centreNeg = m.atoms[b.from].charge === "-";
@@ -341,10 +342,14 @@ export function drawModel(ctx: CanvasRenderingContext2D, m: Model, view: ModelVi
       const away = (sx: number, sy: number) => others.reduce((a, o) => a + Math.hypot(mx + sx * 30 - o.x, my + sy * 30 - o.y), 0);
       let nx = -dy / L;
       let ny = dx / L;
-      if (away(-nx, -ny) > away(nx, ny)) {
+      // Where both sides are as good, rounding must not choose (the arrow would jump from side to side as the model
+      // turns): the arrow then goes on the first arrow's side.
+      const better = away(-nx, -ny) - away(nx, ny);
+      if (Math.abs(better) > 1e-6 ? better > 0 : first && nx * first[0] + ny * first[1] < -0.5) {
         nx = -nx;
         ny = -ny;
       }
+      first ??= [nx, ny];
       const off = 30;
       const x1 = from.x + dx * 0.22 + nx * off;
       const y1 = from.y + dy * 0.22 + ny * off;
