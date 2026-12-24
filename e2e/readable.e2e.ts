@@ -32,11 +32,12 @@ for (const theme of ["Light", "Dark"]) {
       await expect.poll(() => contrast(page, `.ion-card${card} .ion-card-name`), `the contrast on a ${card} card`).toBeGreaterThan(4.5);
   });
 
-  test(`Noise Meter: the line under the reading can be read on a phone in the ${theme.toLowerCase()} theme`, async ({ page }) => {
+  test(`Noise Meter: the level and the line under it can be read on a phone in the ${theme.toLowerCase()} theme`, async ({ page }) => {
     await choose(page, theme);
     await page.setViewportSize({ width: 390, height: 844 });
     await openTool(page, "Noise Meter");
     await expect(page.getByText("Press Start to listen")).toBeVisible();
-    await expect.poll(() => contrast(page, ".nm-status")).toBeGreaterThan(4.5);
+    for (const small of [".nm-db", ".nm-status"])
+      await expect.poll(() => contrast(page, small), `the contrast of ${small}`).toBeGreaterThan(4.5);
   });
 }
