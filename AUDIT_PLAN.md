@@ -1208,7 +1208,7 @@ These need no work. They're listed so that nobody has to check them again.
     only at the top of `kurthilder.github.io`, which this repository can't change. I'd add neither.
   - **Check it:** Send yourself the link on WhatsApp after the deploy.
 
-- [ ] **POL-22: Nothing shows while the site loads, or without JavaScript** (Small, tried)
+- [x] **POL-22: Nothing shows while the site loads, or without JavaScript** (Small, tried)
   - **Where:** `index.html:21`
   - **Problem:** On a slow connection the page is blank for about a second. With JavaScript off it stays blank.
   - **Best fix:** Put a line of text on the page for each case:
