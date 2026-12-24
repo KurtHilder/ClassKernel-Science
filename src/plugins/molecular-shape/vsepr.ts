@@ -2,7 +2,7 @@
 // molecule's central atom push as far apart as they can; the bonding pairs
 // and lone pairs between them decide the shape. Each bond's polarity comes
 // from the data sheet's electronegativities (the same rule as the chemistry
-// reference: up to 0,4 non-polar); the molecule is polar when its bond
+// reference: non-polar only when they are equal); the molecule is polar when its bond
 // dipoles don't cancel.
 
 import { elementBySymbol } from "../chemistry/elements";
@@ -166,7 +166,7 @@ function tetrahedral(): Vec[] {
 export interface Atom {
   element: string;
   pos: Vec;
-  /** δ⁺ or δ⁻ from its bond's polarity; null when the bond is non-polar. */
+  /** δ⁺ or δ⁻ from its bond's polarity (the central atom's from its most polar bond); null when the bond is non-polar. */
   charge: "+" | "-" | null;
 }
 
@@ -219,13 +219,17 @@ export const BOND_LENGTH = 1;
 function finish(formula: string, name: string, central: string, ligands: Ligand[], lone: number, angle: number, angleText: string, en: (a: string, b: string) => { difference: number; negative: string | null; positive: string | null; polar: boolean }): Model {
   const dirs = directions(ligands.length, lone, angle);
   const atoms: Atom[] = [{ element: central, pos: [0, 0, 0], charge: null }];
+  let most = 0;
   const bonds: Bond[] = [];
   const net: Vec = [0, 0, 0];
   ligands.forEach((l, i) => {
     const d = dirs.bonds[i];
     const p = en(central, l.element);
     atoms.push({ element: l.element, pos: [d[0] * BOND_LENGTH, d[1] * BOND_LENGTH, d[2] * BOND_LENGTH], charge: p.polar ? (p.negative === l.element ? "-" : "+") : null });
-    if (p.polar) atoms[0].charge = p.negative === central ? "-" : "+";
+    if (p.polar && p.difference > most + 1e-9) {
+      most = p.difference;
+      atoms[0].charge = p.negative === central ? "-" : "+";
+    }
     // The dipole points from δ⁺ to δ⁻, its size the electronegativity difference; every bond counts towards the net.
     const sign = p.negative === null ? 0 : p.negative === l.element ? 1 : -1;
     const dip: Vec = [d[0] * p.difference * sign, d[1] * p.difference * sign, d[2] * p.difference * sign];
@@ -261,8 +265,7 @@ const degrees = (a: number) => `${formatNumber(a, 1)}°`;
 export function modelOf(m: MoleculeDef): Model {
   const realEn = (a: string, b: string) => {
     const p = polarity(a, b);
-    // C–H (0,4) and other differences up to 0,4 count as non-polar, as in the chemistry reference.
-    return { difference: p.difference, negative: p.negative ?? (elementBySymbol(a)!.en! > elementBySymbol(b)!.en! ? a : elementBySymbol(b)!.en! > elementBySymbol(a)!.en! ? b : null), positive: p.positive, polar: p.type !== "non-polar covalent" };
+    return { difference: p.difference, negative: p.negative, positive: p.positive, polar: p.type !== "non-polar covalent" };
   };
   return finish(m.formula, m.name, m.central, m.ligands, lonePairs(m), m.angle, m.angleText ?? degrees(m.angle), realEn);
 }

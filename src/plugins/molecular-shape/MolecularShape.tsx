@@ -31,7 +31,7 @@ const POINTS: Array<[string, string]> = [
   ["VSEPR", "Valence shell electron pair repulsion: the electron pairs round the central atom repel each other, so they move as far apart as they can."],
   ["Bonding and lone pairs", "Count the bonding pairs (a double or triple bond counts once, as one direction) and the lone pairs. Lone pairs repel more strongly than bonding pairs, so they squeeze the bonds closer together."],
   ["The shapes", "Linear (180°), trigonal planar (120°), tetrahedral (109,5°), trigonal bipyramidal (90° and 120°), octahedral (90°). With lone pairs: trigonal pyramidal (NH₃, 107°) and angular, or bent (H₂O, 104,5°)."],
-  ["Polar bonds", "A bond is polar when its atoms' electronegativities differ: the more electronegative atom is δ⁻. A difference up to 0,4 counts as non-polar, as C–H's does."],
+  ["Polar bonds", "A bond is polar when its atoms' electronegativities differ: the more electronegative atom is δ⁻. A bond is non-polar (pure) only when the difference is 0, so C–H (0,4) is slightly polar. Each atom shows the δ of its most polar bond."],
   ["Polar molecules", "A molecule is polar when its bond dipoles don't cancel. Polar bonds in a symmetrical shape (CO₂, BF₃, CCl₄) cancel, so the molecule is non-polar."],
 ];
 
@@ -39,7 +39,7 @@ const ASK: Array<[string, string]> = [
   ["Why is water angular and not linear?", "The oxygen atom has two bonding pairs and two lone pairs: four pairs, arranged tetrahedrally. Only two of them hold atoms, so the molecule is angular, and the lone pairs squeeze the angle to 104,5°."],
   ["CO₂ and H₂O both have two polar bonds. Why is only water polar?", "CO₂ is linear, so its two bond dipoles point in opposite directions and cancel. Water is angular, so its bond dipoles add up to a net dipole."],
   ["Why is NH₃'s bond angle smaller than CH₄'s?", "NH₃ has a lone pair, which repels the bonding pairs more strongly than another bond would, pushing them closer: 107° instead of 109,5°."],
-  ["Is CH₃Cl polar? And CCl₄?", "CH₃Cl is polar: the C–Cl bond is polar but the C–H bonds aren't, so nothing cancels it. CCl₄ is non-polar: four equal polar bonds in a tetrahedron cancel."],
+  ["Is CH₃Cl polar? And CCl₄?", "CH₃Cl is polar: the atoms round the carbon aren't all the same, so the bond dipoles don't cancel. CCl₄ is non-polar: four equal polar bonds in a tetrahedron cancel."],
 ];
 
 /** "a" or "an" before a word. */

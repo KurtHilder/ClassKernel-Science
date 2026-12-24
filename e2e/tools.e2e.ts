@@ -2041,6 +2041,8 @@ test("chemistry reference: the periodic table, its views and highlights, and an 
   await expect(page.locator(".pt-cell.shown")).toHaveCount(118);
   await expect(page.locator(".pt-cell[data-z='17'] .pt-mass")).toHaveText("35,5");
   await expect(page.locator(".pt-cell[data-z='17'] .pt-en")).toHaveText("3,0");
+  // A screen reader hears what the square shows, in the same order.
+  await expect(page.locator(".pt-cell[data-z='17']")).toHaveAccessibleName(/^Atomic number 17 ?, electronegativity 3,0 ?, Cl ?, Chlorine ?, relative atomic mass 35,5$/);
   // Iron: configuration in filling order, and ferromagnetic.
   await page.locator(".pt-cell[data-z='26']").click();
   const dialog = page.getByRole("dialog");
@@ -2092,6 +2094,7 @@ test("chemistry reference: polyatomic ions open a pop-up with the Lewis diagram 
   await page.locator("main .md-tab", { hasText: "Polyatomic ions" }).click();
   await expect(page.locator(".ion-card")).toHaveCount(32);
   await page.locator("main .chip", { hasText: "Syllabus table" }).click();
+  await expect(page.locator(".ion-card")).toHaveCount(16);
   await expect(page.locator(".ion-card.extra")).toHaveCount(0);
   await page.locator(".ion-card[data-ion='sulfate']").click();
   const dialog = page.getByRole("dialog");

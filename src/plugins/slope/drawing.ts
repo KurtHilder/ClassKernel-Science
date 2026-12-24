@@ -799,6 +799,7 @@ interface Taken {
  * step at a time either way, until it is clear. If that isn't enough, it gets
  * the best of many places, also further out, back beside the arrow or written
  * smaller: off the other labels, near its arrow, and across no arrow if it can.
+ * Gives back what writes it there.
  */
 function placeLabel(
   ctx: CanvasRenderingContext2D,
@@ -809,10 +810,10 @@ function placeLabel(
   taken: Taken,
   size: number,
   colour: string,
-) {
+): () => void {
   const put = (r: Rect, at: number) => {
     taken.labels.push(r);
-    text(ctx, s, (r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2, "center", at, colour);
+    return () => text(ctx, s, (r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2, "center", at, colour);
   };
   /** The place `side` to the side of the first one and `out` beyond it, for writing of size `at`. */
   const place = (side: number, out: number, at: number): Rect => {
@@ -845,7 +846,33 @@ function placeLabel(
       }
     }
   }
-  put(best, bestSize);
+  return put(best, bestSize);
+}
+
+/** The pieces of a line that lie outside every box, with bits shorter than `least` left out. */
+function piecesOutside([x0, y0, x1, y1]: [number, number, number, number], boxes: Rect[], least: number): Array<[number, number, number, number]> {
+  const [dx, dy] = [x1 - x0, y1 - y0];
+  // Where along the line (0 to 1) each box begins and ends.
+  const hidden = boxes.flatMap((b) => {
+    let [from, to] = [0, 1];
+    for (const [d, s, lo, hi] of [[dx, x0, b.x0, b.x1], [dy, y0, b.y0, b.y1]]) {
+      if (Math.abs(d) < 1e-9) {
+        if (s < lo || s > hi) return [];
+        continue;
+      }
+      const [a, z] = [(lo - s) / d, (hi - s) / d];
+      from = Math.max(from, Math.min(a, z));
+      to = Math.min(to, Math.max(a, z));
+    }
+    return from < to ? [[from, to]] : [];
+  });
+  const pieces: Array<[number, number, number, number]> = [];
+  let at = 0;
+  for (const [from, to] of [...hidden.sort((p, q) => p[0] - q[0]), [1, 1]]) {
+    if ((from - at) * Math.hypot(dx, dy) >= least) pieces.push([x0 + dx * at, y0 + dy * at, x0 + dx * from, y0 + dy * from]);
+    at = Math.max(at, to);
+  }
+  return pieces;
 }
 
 const FBD_LABEL = 19;
@@ -865,19 +892,6 @@ function drawFbd(
   const cy = box.y + box.h / 2 + (look.big ? 0 : 12);
   // Big, the picker above it names the diagram.
   if (!look.big) text(ctx, title, box.x + 14, box.y + 20, "left", 18, look.screen ? "#37474f" : INK, "700");
-  if (slopeAxes) {
-    // Dashed axes along and across the slope.
-    ctx.strokeStyle = "#9aa4ae";
-    ctx.lineWidth = 1;
-    ctx.setLineDash([4, 5]);
-    for (const d of [slopeAxes.u, slopeAxes.n]) {
-      ctx.beginPath();
-      ctx.moveTo(cx - d.x * 150 * k, cy + d.y * 150 * k);
-      ctx.lineTo(cx + d.x * 150 * k, cy - d.y * 150 * k);
-      ctx.stroke();
-    }
-    ctx.setLineDash([]);
-  }
   // Two solid forces the same way (the tension and the floor's push on a landed mass): a bigger dot, and the two
   // arrows side by side, each leaving the dot, not one on top of the other.
   const same = (p: FbdArrow, q: FbdArrow) => !p.dashed && !q.dashed && Math.abs(p.dir.x - q.dir.x) + Math.abs(p.dir.y - q.dir.y) < 1e-6;
@@ -897,14 +911,7 @@ function drawFbd(
     const y0 = cy + py * off + dy * out;
     return { a, x0, y0, x: x0 + dx * len, y: y0 + dy * len };
   });
-  for (const { a, x0, y0, x, y } of tips) {
-    arrow(ctx, x0, y0, x, y, look.screen ? a.colour : INK, { width: (a.dashed ? 2.4 : 3.2) * k, dashed: a.dashed, head: 13 * k });
-  }
-  ctx.beginPath();
-  ctx.arc(cx, cy, dot, 0, Math.PI * 2);
-  ctx.fillStyle = INK;
-  ctx.fill();
-  // Labels last, solid ones first so the forces keep the best places.
+  // The labels' places, solid ones first so the forces keep the best places.
   const area = { x0: box.x, y0: box.y + (look.big ? 4 : 34), x1: box.x + box.w, y1: box.y + box.h };
   // Keep labels off the dot and off every arrow's shaft (sampled as small squares along it).
   const taken: Taken = { labels: [], lines: [{ x0: cx - dot - 2, y0: cy - dot - 2, x1: cx + dot + 2, y1: cy + dot + 2 }] };
@@ -916,9 +923,33 @@ function drawFbd(
       taken.lines.push({ x0: px - 3, y0: py - 3, x1: px + 3, y1: py + 3 });
     }
   }
+  const labels: Array<() => void> = [];
   for (const { a, x, y } of [...tips].sort((p, q) => Number(p.a.dashed) - Number(q.a.dashed))) {
-    placeLabel(ctx, a.label, { x, y }, { x: a.dir.x, y: -a.dir.y }, area, taken, Math.round(FBD_LABEL * k), look.screen ? a.colour : INK);
+    labels.push(placeLabel(ctx, a.label, { x, y }, { x: a.dir.x, y: -a.dir.y }, area, taken, Math.round(FBD_LABEL * k), look.screen ? a.colour : INK));
   }
+  if (slopeAxes) {
+    // Dashed axes along and across the slope, under the arrows; they stop short of a label and go on after it.
+    const clear = taken.labels.map((r) => ({ x0: r.x0 - 4, y0: r.y0 - 1, x1: r.x1 + 4, y1: r.y1 + 1 }));
+    ctx.strokeStyle = "#9aa4ae";
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 5]);
+    for (const d of [slopeAxes.u, slopeAxes.n])
+      for (const [x0, y0, x1, y1] of piecesOutside([cx - d.x * 150 * k, cy + d.y * 150 * k, cx + d.x * 150 * k, cy - d.y * 150 * k], clear, 14)) {
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x1, y1);
+        ctx.stroke();
+      }
+    ctx.setLineDash([]);
+  }
+  for (const { a, x0, y0, x, y } of tips) {
+    arrow(ctx, x0, y0, x, y, look.screen ? a.colour : INK, { width: (a.dashed ? 2.4 : 3.2) * k, dashed: a.dashed, head: 13 * k });
+  }
+  ctx.beginPath();
+  ctx.arc(cx, cy, dot, 0, Math.PI * 2);
+  ctx.fillStyle = INK;
+  ctx.fill();
+  for (const write of labels) write();
 }
 
 /** The diagrams' arrows, all to one scale, so the relative sizes of the forces are right. */

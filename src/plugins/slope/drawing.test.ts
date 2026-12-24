@@ -144,6 +144,27 @@ describe.each(["symbols", "words"] as const)("the labels of the force diagrams, 
   });
 });
 
+it.each(["symbols", "words"] as const)("the dashed axes of the resolved diagram are there, and stop short of every label, in %s", (style) => {
+  const look = { screen: true, labels: style, sizes: true };
+  for (const p of slopes()) {
+    const m = startMotion(p);
+    const f = forces(p, m);
+    for (const draw of [(ctx: CanvasRenderingContext2D) => drawFbds(ctx, p, f, m, look), (ctx: CanvasRenderingContext2D) => drawFbds(ctx, p, f, m, look, "column"), (ctx: CanvasRenderingContext2D) => drawOneFbd(ctx, p, f, m, { ...look, big: true }, "resolved")]) {
+      // Only what is stroked in the axes' grey.
+      const { labels, lines } = drawn((ctx) =>
+        draw(
+          new Proxy(ctx, {
+            get: (c, key) => (key === "stroke" ? () => c.strokeStyle === "#9aa4ae" && c.stroke() : Reflect.get(c, key)),
+            set: (c, key, v) => Reflect.set(c, key, v),
+          }),
+        ),
+      );
+      expect(lines.length).toBeGreaterThanOrEqual(2);
+      expect(struck(labels, lines, 0).map((l) => `${named(p)}: ${l}`)).toEqual([]);
+    }
+  }
+});
+
 describe.each([["laptop", false], ["phone", true]] as const)("the arrows on the block on a %s", (_, small) => {
   // The colours of the five forces' arrows. The velocity's is another.
   const colours = ["#1565c0", "#2e7d32", "#c62828", "#6a1b9a", "#e65100"];

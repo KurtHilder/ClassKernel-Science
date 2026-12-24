@@ -1459,7 +1459,7 @@ turn it, or let it **Spin**; **Reset the view** puts it back.
 - **The panel beside it**: the electron pairs on the central atom (groups of electrons, where a bond is double or triple), how they're arranged, the shape, the bond angle,
   whether the bonds are polar and whether the molecule is.
 - **The chart**: the atoms' electronegativities from the data sheet, and each kind of bond's ΔEN on the polarity scale:
-  up to 0,4 non-polar (C–H's 0,4 included), then polar covalent, and above 2,1 ionic.
+  non-polar (pure) only at 0, as the IEB has it, so C–H (0,4) is slightly polar; above 2,1 ionic, a textbook rule.
 - **The working**: the central atom's valence electrons, the bonding pairs (a double or triple bond counts once), the
   lone pairs as (valence − electrons in bonds) ÷ 2, the shape, each bond's polarity, and why the molecule is or isn't
   polar.
@@ -1549,7 +1549,7 @@ the NIST Atomic Spectra Database (ionisation energies) and the CRC Handbook (mel
 - **Show δ+ and δ−** puts the partial charges on each polar bond; **Show electronegativities** prints each atom's
   value under it.
 - The **bond table** lists every bond type with how many there are, the **average bond enthalpy** (kJ·mol⁻¹), the
-  electronegativity difference and its type (non-polar covalent up to 0,4, polar covalent up to 2,1, ionic above),
+  electronegativity difference and its type (non-polar covalent only at 0, polar covalent up to 2,1, ionic above),
   and the energy to break every bond in a mole — the numbers a ΔH-from-bond-enthalpies question needs. A salt
   adds a row for its ionic lattice.
 
@@ -1561,8 +1561,8 @@ Substances live in `src/plugins/chemistry/substanceData.ts`, the enthalpy table 
 
 ![A polyatomic ion's pop-up](images/polyatomic-ions.png)
 
-- The ions as cards grouped by charge — the cations, then the 1−, 2− and 3− anions — with the SAG's table of
-  common polyatomic ions marked and the extras that come up in practicals (thiocyanate, iodate, manganate…) edged
+- The ions as cards grouped by charge — the cations, then the 1−, 2− and 3− anions — with the 16 on the
+  SAG's list marked and the extras that come up in practicals (chromate, thiocyanate, peroxide…) edged
   with a dash. Filter to the **Syllabus table**, the cations or one charge.
 - Tap an ion for its pop-up: the formula and charge, its molar mass and valence electron count; a **Lewis diagram**
   with the lone pairs as dots and the **formal charge** circled on the atoms that carry it (they add up to the ion's
@@ -1573,7 +1573,7 @@ Substances live in `src/plugins/chemistry/substanceData.ts`, the enthalpy table 
   structure drawn. Where resonance spreads a double bond over several equal bonds (nitrate, carbonate, ethanoate),
   one form is drawn and the notes say so.
 
-The `syllabus` flag in `src/plugins/chemistry/ions.ts` marks the SAG table as best known; check it against your copy.
+The `syllabus` flag in `src/plugins/chemistry/ions.ts` marks the ions on the SAG's list.
 
 **Quiz**
 

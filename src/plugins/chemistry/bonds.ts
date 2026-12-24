@@ -8,15 +8,13 @@
 //   compounds; a few bonds differ a lot by compound (C=O is 805 in CO₂ and
 //   1 072 in CO against the 745 average) and the notes say so.
 // - Electronegativities: the data sheet (elements.ts).
-// - Polarity bands: a rule of thumb from school textbooks — a difference up
-//   to 0,4 is non-polar covalent, up to 2,1 polar covalent, above that ionic.
-//   Both limits are constants below; some textbooks use 1,7 for the second.
-//   The IEB's Subject and Assessment Guidelines give no limits: there a bond is
-//   non-polar only when the difference is zero.
+// - Polarity: the IEB's Subject and Assessment Guidelines call a covalent bond
+//   non-polar (pure) only when the difference in electronegativity is zero, and
+//   polar when there is one, so C–H (0,4) is slightly polar. They give no limit
+//   for ionic: above 2,1 is a rule of thumb from school textbooks (some use 1,7).
 
 import { elementBySymbol } from "./elements";
 
-export const NON_POLAR_MAX = 0.4;
 export const IONIC_MIN = 2.1;
 
 export type BondOrder = 1 | 2 | 3;
@@ -102,9 +100,24 @@ export function polarity(a: string, b: string): Polarity {
   const eb = elementBySymbol(b)?.en;
   if (ea === undefined || eb === undefined) return { difference: 0, type: "non-polar covalent", negative: null, positive: null };
   const difference = Math.abs(ea - eb);
-  const type: BondType = difference > IONIC_MIN ? "ionic" : difference > NON_POLAR_MAX ? "polar covalent" : "non-polar covalent";
-  if (type === "non-polar covalent" || ea === eb) return { difference, type, negative: null, positive: null };
+  const type: BondType = difference > IONIC_MIN ? "ionic" : difference > 0 ? "polar covalent" : "non-polar covalent";
+  if (type === "non-polar covalent") return { difference, type, negative: null, positive: null };
   return { difference, type, negative: ea > eb ? a : b, positive: ea > eb ? b : a };
+}
+
+/**
+ * δ⁺ or δ⁻ on each atom, by its number, from its most polar bond: the carbon of CH₃Cl is δ⁺ (C–Cl, 0,5) although
+ * its C–H bonds (0,4) pull the other way. An atom with only non-polar bonds isn't there.
+ */
+export function partialCharges(bonds: Array<{ from: number; to: number }>, element: (atom: number) => string): Map<number, "+" | "-"> {
+  const most = new Map<number, { difference: number; charge: "+" | "-" }>();
+  for (const { from, to } of bonds) {
+    const p = polarity(element(from), element(to));
+    if (!p.negative) continue;
+    for (const atom of [from, to])
+      if (p.difference > (most.get(atom)?.difference ?? 0) + 1e-9) most.set(atom, { difference: p.difference, charge: element(atom) === p.negative ? "-" : "+" });
+  }
+  return new Map([...most].map(([atom, m]) => [atom, m.charge]));
 }
 
 // ---- Structural formulas ---------------------------------------------------

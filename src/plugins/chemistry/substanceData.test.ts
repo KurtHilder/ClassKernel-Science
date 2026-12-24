@@ -92,7 +92,10 @@ describe("the polyatomic ions", () => {
       expect(ion.occurs.length, `${ion.id}: where it occurs`).toBeGreaterThan(0);
       expect(ion.notes.length).toBeGreaterThan(20);
     }
-    expect(POLYATOMIC_IONS.filter((i) => i.syllabus).length).toBeGreaterThanOrEqual(20);
+    // The list in the IEB's Subject and Assessment Guidelines, Paper II.
+    expect(POLYATOMIC_IONS.filter((i) => i.syllabus).map((i) => i.id).sort()).toEqual(
+      ["ammonium", "carbonate", "chlorate", "dichromate", "ethanoate", "hydrogen-carbonate", "hydrogen-sulfate", "hydronium", "hydroxide", "nitrate", "nitrite", "permanganate", "phosphate", "sulfate", "sulfite", "thiosulfate"],
+    );
     expect(parseMonatomicIon("Fe³⁺")).toEqual({ symbol: "Fe", charge: 3 });
     expect(parseMonatomicIon("O²⁻")).toEqual({ symbol: "O", charge: -2 });
     expect(parseMonatomicIon("sulfate")).toBeNull();

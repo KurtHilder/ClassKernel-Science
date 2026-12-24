@@ -322,6 +322,8 @@ test.describe("on a phone", () => {
     const grid = page.locator(".pt-grid.full");
     const iron = page.locator(".pt-cell[data-z='26']");
     expect((await iron.boundingBox())!.width).toBeGreaterThanOrEqual(38);
+    // There's no room for its name, but a screen reader still hears it.
+    await expect(iron).toHaveAccessibleName(/^Atomic number 26 ?, electronegativity 1,8 ?, Fe ?, Iron ?, relative atomic mass 56$/);
     // Every symbol whole, not cut off by its square.
     const cut = await grid.locator(".pt-symbol").evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth + 1).length);
     expect(cut).toBe(0);

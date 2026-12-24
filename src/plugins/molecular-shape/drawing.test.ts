@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Label, cutOff, onEachOther, written } from "../shared/writing.fixture";
+import { Label, cutOff, drawn, onEachOther, struck, written } from "../shared/writing.fixture";
 import { Look, SMALL_APP_H, SMALL_APP_W, SMALL_CHART_H, SMALL_MODEL, SMALL_W, START_VIEW, SmallMarks, drawChart, drawModel, holdsModel, smallMarks } from "./drawing";
 import { MOLECULES, Model, maxLone, modelOf, modelOfBuilt } from "./vsepr";
 
@@ -71,8 +71,9 @@ describe("on a phone", () => {
     }
   });
 
-  it.each(ALL)("draws each bond's dipole beside its bond, from δ⁺ to δ⁻: %s", (_, m) => {
+  it.each(ALL)("draws each bond's dipole beside its bond, towards the more electronegative atom: %s", (_, m) => {
     let drawn = 0;
+    const en = (i: number) => m.elements.find((e) => e.symbol === m.atoms[i].element)!.en;
     for (const view of SIDES) {
       const { balls, symbols, charges, arrows, angles } = marksAt(m, view);
       // None runs through writing, but for an atom's in front of it.
@@ -85,7 +86,7 @@ describe("on a phone", () => {
         }
       m.bonds.forEach((bond, n) => {
         const arrow = arrows.find((a) => a.bond === n);
-        const [plus, minus] = m.atoms[bond.from].charge === "+" ? [balls[bond.from], balls[bond.to]] : [balls[bond.to], balls[bond.from]];
+        const [plus, minus] = en(bond.from) < en(bond.to) ? [balls[bond.from], balls[bond.to]] : [balls[bond.to], balls[bond.from]];
         const long = apart(plus, minus);
         if (arrow) {
           drawn++;
@@ -165,6 +166,25 @@ describe("the bond dipoles on a laptop", () => {
     );
     return at;
   };
+
+  it.each(["ch4", "ch3cl", "ch2o", "chcl3", "hcn", "nh3", "h2o"])("lie across no δ⁺ or δ⁻ as the model opens: %s", (id) => {
+    const m = NAMED.find(([name]) => name === id)![1];
+    const { labels, lines } = drawn((ctx) =>
+      drawModel(
+        new Proxy(ctx, {
+          get: (c, key) => (key === "stroke" ? () => c.lineWidth === 2.6 && c.stroke() : Reflect.get(c, key)),
+          set: (c, key, v) => Reflect.set(c, key, v),
+        }),
+        m,
+        START_VIEW,
+        { screen: true, question: false, lone: true, dipoles: true },
+      ),
+    );
+    const charges = labels.filter((l) => l.words.startsWith("δ"));
+    expect(charges).toHaveLength(m.atoms.length);
+    expect(lines.length).toBeGreaterThanOrEqual(m.bonds.length);
+    expect(struck(charges, lines, 0)).toEqual([]);
+  });
 
   it.each(["co2", "becl2", "hcn", "sf6"])("keep to their side of the bond while the model spins: %s", (id) => {
     const m = NAMED.find(([name]) => name === id)![1];
