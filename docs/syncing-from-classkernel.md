@@ -208,7 +208,9 @@ for swapped roles in `cell.ts` and `GalvanicCell.tsx`; `makesGas`, a positive *E
 `LimitingReactants.tsx` and `limiting/drawing.ts`; and *R* in `gas-laws/`, which that sheet doesn't have. Their tests
 are `view.test.ts` in each folder, and those in `cell.test.ts`, `electrolysis.test.ts`, `explain.test.ts` and
 `limiting.test.ts`. The Periodic Table's data sheet (`chemistry/datasheet.ts`) has the IEB's *E*° as well, for every
-couple on its sheet; `datasheet.test.ts` holds it and both cell tools to them. If a sync touches those lines, keep them,
+couple on its sheet; `datasheet.test.ts` holds it and both cell tools to them. What that sheet doesn't give is marked:
+`offSheet` in `datasheet.ts`, and `massOnSheet` and `enOnSheet` in `chemistry/elements.ts`. *R* in Chemical Equilibrium
+is `R_GAS` in `equilibrium/equilibrium.ts`, 8,31 as everywhere else. If a sync touches those lines, keep them,
 and run those tests.
 
 On a phone, one finger scrolls the page from a picture and two zoom in on it, while a finger on something that can be

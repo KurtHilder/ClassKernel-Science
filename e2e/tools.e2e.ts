@@ -1294,7 +1294,7 @@ test.describe("chemical equilibrium", () => {
   test("heating changes Kc; Question mode hides Kc, Qc and the notes; the graphs save", async ({ page }) => {
     await page.getByRole("button", { name: "Skip to equilibrium" }).click();
     await page.getByRole("button", { name: "Heat by 25 °C" }).click();
-    await expect(readout(page, "Kc at 50 °C")).toHaveText("0,0276");
+    await expect(readout(page, "Kc at 50 °C")).toHaveText("0,0277");
     await expect(page.locator(".sim-notes")).toContainText("changes with temperature: it increases");
     await page.getByRole("button", { name: "Question mode" }).click();
     await expect(readout(page, "Kc at 50 °C")).toHaveText("?");
@@ -1349,7 +1349,7 @@ test.describe("chemical equilibrium", () => {
     await tm.getByRole("button", { name: "Heat by 25 °C" }).click();
     await expect(tm.locator('[data-readout="kc"].tm-flash')).toHaveCount(1);
     await expect(value("T")).toHaveText("50 °C");
-    await expect(value("kc")).toHaveText("0,0276");
+    await expect(value("kc")).toHaveText("0,0277");
     await expect(now).toContainText("favouring the endothermic reaction");
     // A substance by name: one concentration and Q_c.
     await tm.getByRole("button", { name: "Add 0,04 mol N₂O₄" }).click();
