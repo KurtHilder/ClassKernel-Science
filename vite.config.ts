@@ -4,6 +4,7 @@ import purgecss from "@fullhuman/postcss-purgecss";
 import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { withSecurityPolicy } from "./src/tools/security-policy";
 import { fillServiceWorker, precacheList, type BuiltFile } from "./src/tools/precache";
 import { BUILT_CLASSES } from "./src/tools/built-classes";
 import { VERSION_META, versionMark } from "./src/tools/version";
@@ -48,6 +49,11 @@ function serviceWorker(): Plugin {
   };
 }
 
+/** Writes the security policy into index.html. Only in the built site: the dev server needs scripts inside the page. */
+function securityPolicy(): Plugin {
+  return { name: "ck-science-security-policy", apply: "build", transformIndexHtml: withSecurityPolicy };
+}
+
 /** Writes into index.html which pull request this build is from, for the front page's footer (src/tools/version.ts). */
 function siteVersion(): Plugin {
   return {
@@ -80,7 +86,7 @@ const unusedStyles = purgecss({
 });
 
 export default defineConfig({
-  plugins: [react(), siteVersion(), serviceWorker()],
+  plugins: [react(), securityPolicy(), siteVersion(), serviceWorker()],
   base: "./",
   clearScreen: false,
   server: {

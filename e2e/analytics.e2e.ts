@@ -148,6 +148,29 @@ test.describe("interest in the full toolbox", () => {
   });
 });
 
+test("the page refuses a script, and a request, for an address it doesn't name", async ({ page }) => {
+  const reached: string[] = [];
+  await page.route("https://elsewhere.example/**", (route: Route) => {
+    reached.push(route.request().url());
+    return route.fulfill({ contentType: "text/javascript", headers: { "access-control-allow-origin": "*" }, body: "" });
+  });
+  await page.goto("/");
+  await expect(page.locator(".site-tool").first()).toBeVisible();
+  await page.evaluate(async () => {
+    const rules: string[] = ((window as unknown as { refused: string[] }).refused = []);
+    document.addEventListener("securitypolicyviolation", (e) => rules.push(e.effectiveDirective));
+    await new Promise((done) => {
+      const script = document.createElement("script");
+      script.onload = script.onerror = done;
+      script.src = "https://elsewhere.example/script.js";
+      document.body.append(script);
+    });
+    await fetch("https://elsewhere.example/data").catch(() => undefined);
+  });
+  await expect.poll(() => page.evaluate(() => (window as unknown as { refused: string[] }).refused)).toEqual(["script-src-elem", "connect-src"]);
+  expect(reached).toEqual([]);
+});
+
 test("the front page says visits are counted, and links to GitHub to report a problem or suggest an idea", async ({ page }) => {
   await page.goto("/");
   const foot = page.locator(".site-foot");
