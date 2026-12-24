@@ -36,7 +36,7 @@ export function crc32(bytes: Uint8Array): number {
 }
 
 /** Insert a pHYs chunk stating `dpi` straight after the PNG's IHDR. */
-export function addDpiChunk(png: Uint8Array, dpi: number): Uint8Array {
+export function addDpiChunk(png: Uint8Array<ArrayBuffer>, dpi: number): Uint8Array<ArrayBuffer> {
   const ppm = Math.round(dpi / 0.0254); // pixels per metre
   const chunk = new Uint8Array(21); // 4 length + 4 type + 9 data + 4 crc
   const dv = new DataView(chunk.buffer);
@@ -56,7 +56,7 @@ export function addDpiChunk(png: Uint8Array, dpi: number): Uint8Array {
 }
 
 /** The finished PNG for a canvas, tagged at 300 dpi. */
-export async function canvasToPng(canvas: HTMLCanvasElement): Promise<Uint8Array> {
+export async function canvasToPng(canvas: HTMLCanvasElement): Promise<Uint8Array<ArrayBuffer>> {
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
   if (!blob) throw new Error("The browser could not turn the drawing into a PNG");
   return addDpiChunk(new Uint8Array(await blob.arrayBuffer()), DPI);

@@ -22,7 +22,7 @@ function dosTime(d: Date): { time: number; date: number } {
 }
 
 /** A zip of the files, stored as they are (no compression). */
-export function zipStore(entries: ZipEntry[], when = new Date()): Uint8Array {
+export function zipStore(entries: ZipEntry[], when = new Date()): Uint8Array<ArrayBuffer> {
   const enc = new TextEncoder();
   const { time, date } = dosTime(when);
   const locals: Uint8Array[] = [];
@@ -203,7 +203,7 @@ function coreXml(title: string, when: Date): string {
 }
 
 /** The whole .docx for the blocks, ready to download. */
-export function makeDocx(blocks: Block[], title: string, when = new Date()): Uint8Array {
+export function makeDocx(blocks: Block[], title: string, when = new Date()): Uint8Array<ArrayBuffer> {
   const enc = new TextEncoder();
   return zipStore(
     [
