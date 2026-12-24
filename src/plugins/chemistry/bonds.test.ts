@@ -7,6 +7,7 @@ import {
   lewisStructure,
   molarMass,
   parseStructure,
+  partialCharges,
   polarity,
   structureComposition,
   summariseBonds,
@@ -80,12 +81,27 @@ describe("bond enthalpies and polarity", () => {
 
   it("classifies polarity from the data sheet's electronegativities", () => {
     expect(polarity("H", "H")).toMatchObject({ difference: 0, type: "non-polar covalent", negative: null });
-    expect(polarity("C", "H")).toMatchObject({ type: "non-polar covalent" }); // 0,4
+    // Only a difference of zero is non-polar: C–H's 0,4 is not.
+    expect(polarity("C", "H")).toMatchObject({ type: "polar covalent", negative: "C", positive: "H" });
+    expect(polarity("P", "H")).toMatchObject({ difference: 0, type: "non-polar covalent", negative: null });
     expect(polarity("H", "Cl")).toMatchObject({ type: "polar covalent", negative: "Cl", positive: "H" });
     expect(polarity("O", "H").difference).toBeCloseTo(1.4, 6);
     expect(polarity("Na", "Cl")).toMatchObject({ type: "polar covalent", negative: "Cl" }); // 2,1 is the limit
     expect(polarity("Na", "F")).toMatchObject({ type: "ionic", negative: "F" });
   });
+});
+
+it("gives each atom δ⁺ or δ⁻ from its most polar bond", () => {
+  const charges = (structure: string) => {
+    const m = layoutMolecule(parseStructure(structure));
+    return Object.fromEntries([...partialCharges(m.bonds, (i) => m.atoms[i].element)].map(([i, c]) => [`${m.atoms[i].element}${i}`, c]));
+  };
+  // Methanol's carbon: C–O (1,0) counts, not C–H (0,4). Methane's has only C–H.
+  const methanol = Object.entries(charges("CH3-OH"));
+  expect(methanol.filter(([atom]) => atom.startsWith("C")).map(([, c]) => c)).toEqual(["+"]);
+  expect(methanol.filter(([atom]) => atom.startsWith("O")).map(([, c]) => c)).toEqual(["-"]);
+  expect(Object.entries(charges("CH4")).filter(([atom]) => atom.startsWith("C")).map(([, c]) => c)).toEqual(["-"]);
+  expect(charges("Cl-Cl")).toEqual({});
 });
 
 describe("formulas", () => {

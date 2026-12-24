@@ -186,6 +186,41 @@ function arcOf(m: Model, i: number, j: number) {
   return { point, theta };
 }
 
+/** The atoms a polar bond's dipole points from and to: the less and the more electronegative one, whatever the central atom's own δ. */
+const dipoleEnds = (m: Model, b: Bond): [number, number] => (dot(b.dipole, sub(m.atoms[b.to].pos, m.atoms[b.from].pos)) < 0 ? [b.to, b.from] : [b.from, b.to]);
+
+/** On a laptop, each polar bond's arrow beside its bond, from δ⁺ to δ⁻, and which side of the bond it is on. */
+function bigDipoles(m: Model, pts: Pt[]): Array<{ line: Line; side: [number, number] }> {
+  const dipoles: Array<{ line: Line; side: [number, number] }> = [];
+  let first: [number, number] | null = null;
+  for (const b of m.bonds) {
+    if (!b.polar) continue;
+    const [from, to] = dipoleEnds(m, b).map((i) => pts[i]);
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const L = Math.hypot(dx, dy);
+    if (L < 40) continue;
+    // Beside the bond on its outer side, away from the other atoms (and the angle's label).
+    const others = m.bonds.filter((o) => o !== b).map((o) => pts[o.to]);
+    const mx = (from.x + to.x) / 2;
+    const my = (from.y + to.y) / 2;
+    const away = (sx: number, sy: number) => others.reduce((a, o) => a + Math.hypot(mx + sx * 30 - o.x, my + sy * 30 - o.y), 0);
+    let nx = -dy / L;
+    let ny = dx / L;
+    // Where both sides are as good, rounding must not choose (the arrow would jump from side to side as the model
+    // turns): the arrow then goes on the first arrow's side.
+    const better = away(-nx, -ny) - away(nx, ny);
+    if (Math.abs(better) > 1e-6 ? better > 0 : first && nx * first[0] + ny * first[1] < -0.5) {
+      nx = -nx;
+      ny = -ny;
+    }
+    first ??= [nx, ny];
+    const off = 30;
+    dipoles.push({ line: [from.x + dx * 0.22 + nx * off, from.y + dy * 0.22 + ny * off, from.x + dx * 0.8 + nx * off, from.y + dy * 0.8 + ny * off], side: [nx, ny] });
+  }
+  return dipoles;
+}
+
 export function drawModel(ctx: CanvasRenderingContext2D, m: Model, view: ModelView, look: Look) {
   const scr = look.screen;
   const q = look.question;
@@ -194,6 +229,7 @@ export function drawModel(ctx: CanvasRenderingContext2D, m: Model, view: ModelVi
   const at = look.small ? SMALL : BIG;
   const pts = m.atoms.map((a) => project(a.pos, view, at));
   const radius = (i: number) => atomOf(m.atoms[i].element).r;
+  const dipoles = showDip && !look.small ? bigDipoles(m, pts) : [];
 
   // Bonds: sticks between the balls, one line a pair of electrons shared.
   for (const b of m.bonds) {
@@ -290,8 +326,13 @@ export function drawModel(ctx: CanvasRenderingContext2D, m: Model, view: ModelVi
         if (look.small) return;
         const size = Math.max(14, Math.min(30, R * 0.62));
         richText(ctx, a.element, p.x, p.y + 1, "center", size, scr ? look3.label : INK, "700");
-        // The central atom's charge to its upper left, clear of the angle's label.
-        if (showDip && a.charge) haloText(ctx, a.charge === "+" ? "δ+" : "δ−", p.x + (i ? R * 0.8 : -R * 0.8), p.y - R * 0.95, 20, scr ? C.dipole : INK, "700", i ? "left" : "right");
+        if (!showDip || !a.charge) return;
+        // The central atom's charge to its upper left, clear of the angle's label. An outer atom's to its upper right, or
+        // to its upper left where a dipole's arrow is in the way.
+        const y = p.y - R * 0.95;
+        const free = (side: number) => !dipoles.some((d) => touches(lineAt(d.line, 9), { x: p.x + side * (R * 0.8 + 12), y, w: 12, h: 9 }));
+        const side = i && (free(1) || !free(-1)) ? 1 : -1;
+        haloText(ctx, a.charge === "+" ? "δ+" : "δ−", p.x + side * R * 0.8, y, 20, scr ? C.dipole : INK, "700", side > 0 ? "left" : "right");
       },
     });
   });
@@ -325,43 +366,15 @@ export function drawModel(ctx: CanvasRenderingContext2D, m: Model, view: ModelVi
 
   if (showDip) {
     // Each polar bond's dipole: a crossed arrow beside the bond, from δ⁺ to δ⁻.
-    let first: [number, number] | null = null;
-    for (const b of m.bonds) {
-      if (!b.polar) continue;
-      const centreNeg = m.atoms[b.from].charge === "-";
-      const from = pts[centreNeg ? b.to : b.from];
-      const to = pts[centreNeg ? b.from : b.to];
-      const dx = to.x - from.x;
-      const dy = to.y - from.y;
-      const L = Math.hypot(dx, dy);
-      if (L < 40) continue;
-      // Beside the bond on its outer side, away from the other atoms (and the angle's label).
-      const others = m.bonds.filter((o) => o !== b).map((o) => pts[o.to]);
-      const mx = (from.x + to.x) / 2;
-      const my = (from.y + to.y) / 2;
-      const away = (sx: number, sy: number) => others.reduce((a, o) => a + Math.hypot(mx + sx * 30 - o.x, my + sy * 30 - o.y), 0);
-      let nx = -dy / L;
-      let ny = dx / L;
-      // Where both sides are as good, rounding must not choose (the arrow would jump from side to side as the model
-      // turns): the arrow then goes on the first arrow's side.
-      const better = away(-nx, -ny) - away(nx, ny);
-      if (Math.abs(better) > 1e-6 ? better > 0 : first && nx * first[0] + ny * first[1] < -0.5) {
-        nx = -nx;
-        ny = -ny;
-      }
-      first ??= [nx, ny];
-      const off = 30;
-      const x1 = from.x + dx * 0.22 + nx * off;
-      const y1 = from.y + dy * 0.22 + ny * off;
-      const x2 = from.x + dx * 0.8 + nx * off;
-      const y2 = from.y + dy * 0.8 + ny * off;
+    for (const { line: [x1, y1, x2, y2], side: [nx, ny] } of dipoles) {
+      const L = Math.hypot(x2 - x1, y2 - y1);
       ctx.strokeStyle = scr ? C.dipole : INK;
       ctx.fillStyle = scr ? C.dipole : INK;
       ctx.lineWidth = 2.6;
       arrow(ctx, x1, y1, x2, y2, 13);
       // The cross at the δ⁺ end.
-      const cx = x1 + (dx / L) * 10;
-      const cy = y1 + (dy / L) * 10;
+      const cx = x1 + ((x2 - x1) / L) * 10;
+      const cy = y1 + ((y2 - y1) / L) * 10;
       line(ctx, cx - nx * 8, cy - ny * 8, cx + nx * 8, cy + ny * 8);
     }
     // The molecule's own dipole (the bond dipoles added), on a dial in the corner so it
@@ -522,7 +535,7 @@ export function smallMarks(ctx: CanvasRenderingContext2D, m: Model, view: ModelV
   if (showDip)
     m.bonds.forEach((bond, n) => {
       if (!bond.polar) return;
-      const [tail, head] = m.atoms[bond.from].charge === "-" ? [bond.to, bond.from] : [bond.from, bond.to];
+      const [tail, head] = dipoleEnds(m, bond);
       const off = offBond(m, bond);
       const beside = (t: number) => spot(add(add(m.atoms[tail].pos, sub(m.atoms[head].pos, m.atoms[tail].pos), t), off, 0.185));
       const [p, q] = [beside(0.22), beside(0.8)];
@@ -740,26 +753,30 @@ export function drawChart(ctx: CanvasRenderingContext2D, m: Model, look: Look, s
     text(ctx, i === 0 ? "central" : "outer", cx, bottom + (phone ? 36 : 34), "center", phone ? 14 : 12, dim);
   });
 
-  // The polarity scale: each kind of bond's ΔEN, with where non-polar ends and ionic begins.
+  // The polarity scale: each kind of bond's ΔEN. Only 0 is non-polar; ionic begins at 2,1.
   const sx0 = small ? 30 : 580;
   const sx1 = small ? W - 30 : W - 40;
   const sy = phone ? 298 : small ? 272 : 170;
   const X = (d: number) => sx0 + (d / 3.3) * (sx1 - sx0);
   text(ctx, "ΔEN of each bond", sx0, sy - (phone ? 62 : small ? 60 : 82), "left", phone ? 17 : 15, INK);
   const bands: Array<[number, number, string, string]> = [
-    [0, 0.4, "non-polar", scr ? "#e3e7eb" : "#fff"],
-    [0.4, 2.1, "polar covalent", scr ? "#fde3d6" : "#eee"],
+    [0, 2.1, "polar covalent", scr ? "#fde3d6" : "#eee"],
     [2.1, 3.3, "ionic", scr ? "#e4dcf3" : "#ddd"],
   ];
+  const bandSize = phone ? 14 : small ? 11 : 13;
   for (const [a, b, label, fill] of bands) {
     ctx.fillStyle = fill;
     ctx.fillRect(X(a), sy, X(b) - X(a), 16);
     ctx.strokeStyle = scr ? "#9aa3ad" : INK;
     ctx.lineWidth = 1;
     ctx.strokeRect(X(a), sy, X(b) - X(a), 16);
-    text(ctx, label, (X(a) + X(b)) / 2, sy + 30, "center", phone ? 14 : small ? 11 : 13, dim);
+    // "polar covalent" stands clear of "non-polar", which begins at 0.
+    text(ctx, label, (X(a) + (a ? 0 : phone ? 70 : 60) + X(b)) / 2, sy + 30, "center", bandSize, dim);
   }
-  for (const d of [0, 0.4, 2.1, 3.3]) text(ctx, formatNumber(d, 1), X(d), sy + (phone ? 49 : small ? 46 : 50), "center", phone ? 14 : 12, dim);
+  ctx.fillStyle = INK;
+  ctx.fillRect(X(0) - 2, sy - 1, 4, 21);
+  text(ctx, "non-polar", X(0) - 4, sy + 30, "left", bandSize, dim);
+  for (const d of [0, 2.1, 3.3]) text(ctx, formatNumber(d, 1), X(d), sy + (phone ? 49 : small ? 46 : 50), "center", phone ? 14 : 12, dim);
   const kinds = new Map<string, number>();
   for (const b of m.bonds) kinds.set(`${m.atoms[b.from].element}–${m.atoms[b.to].element}`, b.difference);
   // On a phone the bonds' names stand in one row, moved apart where their marks are close: no leader crosses a name.

@@ -49,7 +49,10 @@
 .pt-grid.simplified .pt-mass { font-size: clamp(10px, 1.5cqw, 20px); }
 .pt-placeholder { display: flex; align-items: center; justify-content: center; font-size: clamp(7px, 0.75cqw, 12px); color: var(--text-dim); border: 1px dashed var(--border); border-radius: 4px; }
 .pt-fblock-label { border: none; justify-content: flex-end; padding-right: 6px; }
-@container (max-width: 1000px) { .pt-grid.full .pt-name { display: none; } }
+/* For a screen reader only. */
+.pt-say { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: pre; }
+/* No room for the name: it is still read out. */
+@container (max-width: 1000px) { .pt-grid.full .pt-name { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); } }
 
 /* A value that the IEB data sheet doesn't give (PeriodicTable.tsx says so under the table). */
 .pt-off-sheet, .pt-sheet-note i { font-style: italic; }

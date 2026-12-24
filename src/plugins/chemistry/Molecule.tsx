@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { formatFixed } from "../numbers";
-import { Molecule as Placed, Shape, layoutMolecule, lewisStructure, parseStructure, polarity } from "./bonds";
+import { Molecule as Placed, Shape, layoutMolecule, lewisStructure, parseStructure, partialCharges } from "./bonds";
 import { elementBySymbol } from "./elements";
 
 /** Colours by element, the usual classroom set. */
@@ -61,16 +61,8 @@ export default function Molecule({ structure, shape, showDeltas, showEN, scale =
   // with four oxygens gets one δ+ rather than four on top of each other.
   const deltas: Array<{ x: number; y: number; text: string }> = [];
   if (showDeltas) {
-    const sign = new Map<number, string>();
-    for (const b of placed.bonds) {
-      const a1 = placed.atoms[b.from];
-      const a2 = placed.atoms[b.to];
-      const p = polarity(a1.element, a2.element);
-      if (!p.negative) continue;
-      if (!sign.has(b.from)) sign.set(b.from, a1.element === p.negative ? "δ−" : "δ+");
-      if (!sign.has(b.to)) sign.set(b.to, a2.element === p.negative ? "δ−" : "δ+");
-    }
-    for (const [id, text] of sign) {
+    for (const [id, charge] of partialCharges(placed.bonds, (i) => placed.atoms[i].element)) {
+      const text = charge === "-" ? "δ−" : "δ+";
       const neighbours = placed.bonds.filter((b) => b.from === id || b.to === id).map((b) => (b.from === id ? b.to : b.from));
       let dx = 0;
       let dy = 0;

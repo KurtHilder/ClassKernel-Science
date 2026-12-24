@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import Segmented from "../../components/Segmented";
 import { formatFixed, formatNumber } from "../numbers";
-import { IONIC_MIN, NON_POLAR_MAX, layoutMolecule, molarMass, parseStructure, polarity, summariseBonds, totalBondEnthalpy } from "./bonds";
+import { IONIC_MIN, layoutMolecule, molarMass, parseStructure, polarity, summariseBonds, totalBondEnthalpy } from "./bonds";
 import { chargeText, ionById } from "./ions";
 import Molecule from "./Molecule";
 import { INORGANIC_GROUPS, ORGANIC_GROUPS, SUBSTANCES, Section, Substance, parseMonatomicIon } from "./substanceData";
@@ -10,6 +10,9 @@ import { elementBySymbol } from "./elements";
 const STATE_WORD = { solid: "Solid", liquid: "Liquid", gas: "Gas", unknown: "—" };
 
 /** One ion of an ionic substance: a polyatomic one drawn, a monatomic one as a labelled disc. */
+/** The IEB counts every hydrocarbon as non-polar, symmetrical or not (propane, propene, propyne). */
+const HYDROCARBONS = ["Alkanes", "Alkenes", "Alkynes"];
+
 function IonBlock({ ion, count, showDeltas, showEN }: { ion: string; count: number; showDeltas: boolean; showEN: boolean }) {
   const mono = parseMonatomicIon(ion);
   const label = count > 1 ? `${count} ×` : "";
@@ -171,7 +174,7 @@ export default function Substances({ classView }: { classView: boolean }) {
           {substance.polarMolecule !== null && (
             <p className="sub-polar">
               The molecule is <strong>{substance.polarMolecule ? "polar" : "non-polar"}</strong>
-              {substance.polarMolecule === false && bonds.some((b) => b.polarity.negative) ? " — its polar bonds cancel by symmetry." : substance.polarMolecule ? " — its dipoles do not cancel." : "."}
+              {substance.polarMolecule ? " — its dipoles do not cancel." : HYDROCARBONS.includes(substance.group) ? ", as all hydrocarbons are: their C–H bonds are only slightly polar." : bonds.some((b) => b.polarity.negative) ? " — its polar bonds cancel by symmetry." : "."}
             </p>
           )}
         </div>
@@ -237,7 +240,7 @@ export default function Substances({ classView }: { classView: boolean }) {
 
         <p className="sub-note">{substance.notes}</p>
         <p className="muted sub-small">
-          Polarity from the data sheet's electronegativities: a difference up to {formatFixed(NON_POLAR_MAX, 1)} is non-polar covalent, up to {formatFixed(IONIC_MIN, 1)} polar covalent, above that ionic. Bond enthalpies are averages (CRC Handbook).
+          Polarity from the data sheet's electronegativities: a covalent bond is non-polar (pure) only when the difference is 0, and polar when there is one. Above {formatFixed(IONIC_MIN, 1)} it is called ionic here: a textbook rule, not the IEB's. Bond enthalpies are averages (CRC Handbook).
         </p>
       </div>
     </div>

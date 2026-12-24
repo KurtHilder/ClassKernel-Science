@@ -66,10 +66,18 @@ describe("polarity", () => {
   it("unsymmetrical ones are polar", () => {
     expect(["hcn", "ch2o", "ch3cl", "chcl3", "nh3", "pcl3", "h2o", "of2"].map(polar)).toEqual(Array(8).fill(true));
   });
-  it("methane is non-polar, and its C–H bonds count as non-polar (ΔEN 0,4)", () => {
+  it("methane is non-polar because its slightly polar C–H bonds (ΔEN 0,4) cancel", () => {
     const m = modelOf(moleculeById("ch4"));
     expect(m.polar).toBe(false);
-    expect(m.bonds.every((b) => !b.polar)).toBe(true);
+    expect(m.bonds.every((b) => b.polar)).toBe(true);
+    expect(m.atoms.map((a) => a.charge)).toEqual(["-", "+", "+", "+", "+"]);
+    expect(polarityWords(m)).toBe("Non-polar: its bonds are polar, but the shape is symmetrical, so the bond dipoles cancel.");
+  });
+  it("the central atom's δ comes from its most polar bond: δ⁺ on the carbon of CH₃Cl, CHCl₃, CH₂O and HCN", () => {
+    for (const id of ["ch3cl", "chcl3", "ch2o", "hcn"]) {
+      const m = modelOf(moleculeById(id));
+      expect(m.atoms.map((a) => a.element + a.charge).sort(), id).toEqual(m.atoms.map((a) => a.element + (["Cl", "O", "N"].includes(a.element) ? "-" : "+")).sort());
+    }
   });
   it("δ⁺ and δ⁻ on the atoms of a polar bond", () => {
     const m = modelOf(moleculeById("h2o"));

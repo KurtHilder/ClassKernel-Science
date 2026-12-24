@@ -129,16 +129,21 @@ export default function PeriodicTable({
               className={`pt-cell shown ${dimmed(e) ? "dim" : ""} ${marks.map((m) => `mark-${m}`).join(" ")} ${selected?.z === e.z ? "selected" : ""}`}
               style={{ gridColumn: position.column, gridRow: position.row, background: cellColour(e, colourBy) }}
               onClick={() => onSelect(e)}
-              aria-label={`${e.name}, ${e.symbol}, atomic number ${e.z}`}
               title={`${e.name} (${e.z})`}
               data-z={e.z}
             >
+              {/* A screen reader reads what the square shows, with a word for each number. */}
               <span className="pt-top">
+                <span className="pt-say">Atomic number </span>
                 <span className="pt-z">{e.z}</span>
+                {e.en !== undefined && <span className="pt-say">, electronegativity </span>}
                 <span className={`pt-en ${enOnSheet(e) ? "" : "pt-off-sheet"}`}>{enText(e)}</span>
+                <span className="pt-say">, </span>
               </span>
               <span className="pt-symbol">{e.symbol}</span>
+              <span className="pt-say">, </span>
               <span className="pt-name">{e.name}</span>
+              <span className="pt-say">, relative atomic mass </span>
               <span className={`pt-mass ${massOnSheet(e) ? "" : "pt-off-sheet"}`}>{massText(e)}</span>
               {e.diatomic && highlights.has("diatomic") && <span className="pt-badge">₂</span>}
             </button>
