@@ -1338,7 +1338,7 @@ These need no work. They're listed so that nobody has to check them again.
   - **Check it:** Break one file path on purpose, for example `/icons/prism.svg` in `src/tools/ToolsApp.tsx:162`. The
     tests now fail, as they should.
 
-- [ ] **POL-27: The same small parts are written several times** (Large, not tried, shared code)
+- [x] **POL-27: The same small parts are written several times** (Large, not tried, shared code)
   - **Where:** the number box, 8 times (`src/plugins/shared/SimControls.tsx:19`,
     `src/plugins/slope/SlopeSimulator.tsx:67`, `src/plugins/generator/GeneratorView.tsx:49`,
     `src/plugins/circuit-builder/CircuitBuilder.tsx:118`, `src/plugins/energy-profile/EnergyProfile.tsx:30`,
@@ -1350,6 +1350,9 @@ These need no work. They're listed so that nobody has to check them again.
   - **Best fix:** Point the copies at the shared versions, one tool per pull request, starting with the number box.
     Leave splitting the long files to ClassKernel: doing it here would make every later sync harder.
   - **Check it:** The browser tests for that tool pass, and its boxes take 2,5 and 1 200.
+  - **Done:** the seven tools use the shared number box and number reader. All seven are in one pull request, with a
+    commit for each part, because they share the same files. Plot Data keeps its own reader, which also takes 1,2E-3. The long
+    files are left to ClassKernel.
 
 - [ ] **POL-28: Some text is out of date** (Small, not tried)
   - **Where and what:**

@@ -136,6 +136,8 @@ const outcome = await savePluginFile({
 | `shared/FlipDigits.tsx` | The split-flap digits the timer and the clock share (styles in `shared/flip-digits.css`). |
 | `shared/canvas.ts` | Sizing a canvas to its box, the print canvas, lines, arrows, text with subscripts, and a seeded random-number generator — for the simulations (collisions, photoelectric effect, reaction rates). |
 | `shared/graph.ts` | Graph axes the way a paper draws them (arrows, the x-axis through zero, labels with units) and plotting on them. |
+| `shared/DecimalInput.tsx` | The number box every tool uses: a decimal comma or point, spaces between thousands, and a value over the limit pulled into range. |
+| `shared/StepField.tsx` | The same box between a − and a + button, for the figure tools. |
 | `shared/SimControls.tsx` | The simulations' number fields (decimal comma, optional slider) and memo layout; styles and the shared two-pane layout in `shared/sim-controls.css`. |
 | `shared/TimeControls.tsx`, `shared/timeSteps.ts` | This site's own: the time under a simulation's pictures, to choose a moment (a step back, a slider, a step on, the step size; the ← and → keys) and the step arithmetic — for the collisions, the magnet drop and the trampoline (styles in `shared/time-controls.css`). |
 | `shared/tool-layout.css` | The two-pane layout the assessment tools and the noise meter share: controls left, sheet right. A new tool that uses it adds its classes to each list there, and its root and controls classes to the phone lists in `src/styles.css` (search for `.graph-paper,`), or the two panes won't stack on a phone. |

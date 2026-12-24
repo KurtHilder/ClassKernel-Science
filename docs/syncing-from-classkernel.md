@@ -195,13 +195,14 @@ Their tests are *on a laptop* in `phonePlot.test.ts` and in the two `drawing.tes
 `timeGraph.test.ts`. If a sync touches those lines, keep them, and run those tests.
 
 A number box keeps the number typed, and one over its limit becomes the nearest number allowed when the box is left. The
-lines that do it are this site's: `onBlur` in the `NumberField` of `src/plugins/shared/SimControls.tsx`,
-`slope/SlopeSimulator.tsx`, `generator/GeneratorView.tsx` and `circuit-builder/CircuitBuilder.tsx`; the `DecimalInput`
-boxes for the temperature in `galvanic-cell/GalvanicCell.tsx`, the switch-off time in
+lines that do it are this site's: `onBlur` in the `NumberField` of `src/plugins/shared/SimControls.tsx`; the
+`DecimalInput` boxes for the temperature in `galvanic-cell/GalvanicCell.tsx`, the switch-off time in
 `electrolytic-cell/ElectrolyticCell.tsx`, the two times in `test-timer/TestTimer.tsx` and the sheet's size in
 `practical-graph/PracticalGraph.tsx`; and `empty` in `shared/DecimalInput.tsx`. Galvanic Cells shows a temperature's
 decimals too, the timer shows its minutes with a decimal comma, and `typedAt` in `ElectrolyticCell.tsx` keeps a
-half-typed switch-off time from stopping the cell. Their tests are *number boxes* and *a part's number over the limit*
+half-typed switch-off time from stopping the cell. Inclined Plane, AC Generator and Circuits use these shared boxes
+here, and Graph Paper, Kinematic Graphs, Free-body Diagrams and Energy Profiles use `shared/StepField.tsx`, where
+ClassKernel has a `NumberField` in each tool: at a sync, leave its copies out. Their tests are *number boxes* and *a part's number over the limit*
 in `e2e/tools.e2e.ts`. If a sync touches those lines, keep them, and run those tests.
 
 What is typed into a tool stays until its tab is closed. `src/plugins/shared/useKept.ts` does it and is this site's own,
