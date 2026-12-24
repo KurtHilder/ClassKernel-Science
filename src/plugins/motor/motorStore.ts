@@ -3,6 +3,7 @@
 // motion itself lives in the view (it changes every frame).
 
 import { create } from "zustand";
+import { remember, saved } from "../../lib/saved";
 import { DEFAULT_PARAMS, DEFAULT_SLOW, LIMITS, MotorParams, SLOWS } from "./motor";
 import { knownStep } from "../shared/timeSteps";
 
@@ -35,23 +36,6 @@ interface Options {
 
 const PARAMS_KEY = "classkernel.dc-motor.params";
 const OPTIONS_KEY = "classkernel.dc-motor.options";
-
-function load(key: string): unknown {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-}
-
-function save(key: string, value: unknown) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // Not remembered, but it still works.
-  }
-}
 
 export function validParams(v: unknown): MotorParams {
   const o = v && typeof v === "object" ? (v as Record<string, unknown>) : {};
@@ -108,26 +92,26 @@ interface MotorStore {
 }
 
 export const useMotor = create<MotorStore>((set, get) => ({
-  params: validParams(load(PARAMS_KEY)),
-  options: validOptions(load(OPTIONS_KEY)),
+  params: validParams(saved(PARAMS_KEY)),
+  options: validOptions(saved(OPTIONS_KEY)),
   on: false,
   paused: false,
   resets: 0,
   setParams: (patch) => {
     const params = validParams({ ...get().params, ...patch });
-    save(PARAMS_KEY, params);
+    remember(PARAMS_KEY, params);
     set({ params });
   },
   setOptions: (patch) => {
     const options = { ...get().options, ...patch };
-    save(OPTIONS_KEY, options);
+    remember(OPTIONS_KEY, options);
     set({ options });
   },
   setOn: (on) => set({ on }),
   setPaused: (paused) => set({ paused }),
   reset: () => set({ on: false, paused: false, resets: get().resets + 1 }),
   defaults: () => {
-    save(PARAMS_KEY, DEFAULT_PARAMS);
+    remember(PARAMS_KEY, DEFAULT_PARAMS);
     set({ params: { ...DEFAULT_PARAMS }, on: false, paused: false, resets: get().resets + 1 });
   },
 }));

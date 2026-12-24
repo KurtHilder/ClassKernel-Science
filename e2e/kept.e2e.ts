@@ -414,6 +414,8 @@ test("Refraction's readings don't come back once another tab has changed the blo
   await other.goto(page.url());
   await other.getByLabel("The block's refractive index in").fill("1,6");
   await other.getByLabel("The block's refractive index in").blur();
+  // It saves 0,3 s after the change (src/lib/saved.ts), or as soon as the visitor leaves that tab for this one.
+  await expect.poll(() => other.evaluate(() => localStorage.getItem("classkernel.refraction.params"))).toContain('"blockN":1.6');
   await page.reload();
   await expect(page.getByLabel("The block's refractive index in")).toHaveValue("1,6");
   await expect(page.getByText("No readings yet.")).toBeVisible();

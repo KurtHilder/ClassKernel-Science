@@ -3,6 +3,7 @@
 // set-ups and the display options (localStorage); nothing is uploaded.
 
 import { create } from "zustand";
+import { remember, saved } from "../../lib/saved";
 import { Box, createBox } from "./particles";
 import { HEAT_BOX } from "./drawing";
 import { HeatRun, Heater, SUBSTANCES, SUBSTANCE_IDS, SubstanceId, boils, createRun, setHeater, stateAt } from "./matter";
@@ -48,23 +49,6 @@ const OPTIONS_KEY = "classkernel.particle-model.options";
 
 /** The diffusion set-ups' temperature range, °C. */
 export const DIFFUSION_T = { min: 0, max: 100 };
-
-function load(key: string): Record<string, unknown> {
-  try {
-    const saved = JSON.parse(localStorage.getItem(key) ?? "{}");
-    return saved && typeof saved === "object" ? saved : {};
-  } catch {
-    return {};
-  }
-}
-
-function remember(key: string, value: object) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // Not remembered on this computer; it still works until the page closes.
-  }
-}
 
 /** Saved settings this version can use; anything else goes back to the defaults. */
 export function validSettings(saved: Record<string, unknown>): Settings {
@@ -131,11 +115,11 @@ export interface ParticleState {
 }
 
 export const useParticles = create<ParticleState>((set, get) => {
-  const settings = validSettings(load(SETTINGS_KEY));
+  const settings = validSettings((saved(SETTINGS_KEY) ?? {}) as Record<string, unknown>);
   const run = createRun(settings.substance);
   return {
     settings,
-    options: validOptions(load(OPTIONS_KEY)),
+    options: validOptions((saved(OPTIONS_KEY) ?? {}) as Record<string, unknown>),
     states: createStates(1),
     run,
     box: heatingBox(run, 1),

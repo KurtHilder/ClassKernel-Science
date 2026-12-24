@@ -4,9 +4,10 @@
 // data folder.
 
 import { create } from "zustand";
+import { between, loadSaved, oneOf, remember } from "../../lib/saved";
 import { CollParams, DEFAULT_PARAMS, EXAMPLES } from "./collisions";
 import type { Positive } from "./memo";
-import { knownStep } from "../shared/timeSteps";
+import { STEPS } from "../shared/timeSteps";
 
 export interface CollOptions {
   positive: Positive;
@@ -25,32 +26,9 @@ const DEFAULT_OPTIONS: CollOptions = { positive: "right", slowMo: true, average:
 const PARAMS_KEY = "classkernel.collisions.params";
 const OPTIONS_KEY = "classkernel.collisions.options";
 
-function load<T extends object>(key: string, fallback: T): T {
-  try {
-    const saved = JSON.parse(localStorage.getItem(key) ?? "{}") as Partial<T>;
-    const out = { ...fallback };
-    for (const k of Object.keys(fallback) as Array<keyof T>) {
-      if (typeof saved[k] === typeof fallback[k] && (typeof saved[k] !== "number" || Number.isFinite(saved[k]))) out[k] = saved[k] as T[keyof T];
-    }
-    return out;
-  } catch {
-    return { ...fallback };
-  }
-}
-
-/** The display options, with a step size that is one of the step buttons'. */
-function loadOptions(): CollOptions {
-  const o = load(OPTIONS_KEY, DEFAULT_OPTIONS);
-  return { ...o, step: knownStep(o.step) };
-}
-
-function remember(key: string, value: object) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // Not remembered on this computer; it still works until the app closes.
-  }
-}
+/** The limits of the boxes in CollisionsView.tsx. */
+const mass = between(0.01, 100000);
+const velocity = between(-50, 50);
 
 export interface CollState {
   params: CollParams;
@@ -76,8 +54,16 @@ export interface CollState {
 }
 
 export const useCollisions = create<CollState>((set, get) => ({
-  params: load(PARAMS_KEY, DEFAULT_PARAMS),
-  options: loadOptions(),
+  params: loadSaved(PARAMS_KEY, DEFAULT_PARAMS, {
+    kind: oneOf(["stick", "elastic", "given", "explosion", "wall"]),
+    massA: mass,
+    massB: mass,
+    uA: velocity,
+    uB: velocity,
+    vAGiven: velocity,
+    contactTime: between(0.001, 2),
+  }),
+  options: loadSaved(OPTIONS_KEY, DEFAULT_OPTIONS, { positive: oneOf(["right", "left"]), step: oneOf<number>(STEPS) }),
   example: "",
   t: 0,
   running: false,

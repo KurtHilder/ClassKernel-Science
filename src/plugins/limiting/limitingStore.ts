@@ -4,6 +4,7 @@
 // remembered in localStorage.
 
 import { create } from "zustand";
+import { remember, saved } from "../../lib/saved";
 import { Mode, REACTIONS, ROWING, Reaction, reactionById } from "./limiting";
 
 export type Tab = "rowing" | "reactions";
@@ -44,23 +45,6 @@ interface Options {
 
 const SETTINGS_KEY = "classkernel.limiting-reactants.settings";
 const OPTIONS_KEY = "classkernel.limiting-reactants.options";
-
-function load(key: string): unknown {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-}
-
-function save(key: string, value: unknown) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // Not remembered, but it still works.
-  }
-}
 
 const startAmounts = (r: Reaction): Amounts => ({ particles: [...r.start.particles], moles: [...r.start.moles] });
 
@@ -140,13 +124,13 @@ interface LimitingState {
 
 export const useLimiting = create<LimitingState>((set, get) => {
   const persist = (settings: Settings) => {
-    save(SETTINGS_KEY, settings);
+    remember(SETTINGS_KEY, settings);
     // A new set-up: back to before the reaction.
     set({ settings, reactT: null, prediction: null, version: get().version + 1 });
   };
   return {
-    settings: validSettings(load(SETTINGS_KEY)),
-    options: validOptions(load(OPTIONS_KEY)),
+    settings: validSettings(saved(SETTINGS_KEY)),
+    options: validOptions(saved(OPTIONS_KEY)),
     prediction: null,
     reactT: null,
     version: 0,
@@ -165,12 +149,12 @@ export const useLimiting = create<LimitingState>((set, get) => {
     setActual: (grams) => {
       const s = get().settings;
       const settings = { ...s, actual: { ...s.actual, [s.reaction]: grams } };
-      save(SETTINGS_KEY, settings);
+      remember(SETTINGS_KEY, settings);
       set({ settings, version: get().version + 1 });
     },
     setOptions: (patch) => {
       const options = { ...get().options, ...patch };
-      save(OPTIONS_KEY, options);
+      remember(OPTIONS_KEY, options);
       set({ options, version: get().version + 1 });
     },
     predict: (p) => set({ prediction: p, version: get().version + 1 }),

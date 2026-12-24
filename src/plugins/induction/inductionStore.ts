@@ -4,8 +4,9 @@
 // is closed.
 
 import { create } from "zustand";
+import { loadSaved, oneOf, remember } from "../../lib/saved";
 import { DROP_TURNS, MAGNETS, PUSH_RANGES, PUSH_TURNS, Speed, Supply, Trial } from "./induction";
-import { knownStep } from "../shared/timeSteps";
+import { STEPS } from "../shared/timeSteps";
 import { readKept, sameShape } from "../shared/useKept";
 
 export type Tab = "push" | "drop" | "ring";
@@ -55,26 +56,20 @@ export const DEFAULT_PARAMS: InductionParams = {
 
 const PARAMS_KEY = "classkernel.induction.params";
 
+/** The set-up remembered here. A value that is no longer offered (the old 150 turns) falls back to the default. */
 function loadParams(): InductionParams {
-  try {
-    const saved = JSON.parse(localStorage.getItem(PARAMS_KEY) ?? "{}") as Partial<InductionParams>;
-    const out = { ...DEFAULT_PARAMS };
-    for (const k of Object.keys(DEFAULT_PARAMS) as Array<keyof InductionParams>) {
-      const v = saved[k];
-      if (typeof v === typeof DEFAULT_PARAMS[k] && (typeof v !== "number" || Number.isFinite(v))) (out as Record<string, unknown>)[k] = v;
-    }
-    if (!DROP_TURNS.includes(out.dropTurns)) out.dropTurns = DROP_TURNS[0];
-    // A saved value that is no longer on a slider stop (e.g. the old 150 turns) falls back to the default.
-    if (!PUSH_TURNS.includes(out.pushTurns)) out.pushTurns = DEFAULT_PARAMS.pushTurns;
-    if (!MAGNETS.some((m) => m.id === out.pushMagnet)) out.pushMagnet = DEFAULT_PARAMS.pushMagnet;
-    if (!PUSH_RANGES.includes(out.pushRange)) out.pushRange = DEFAULT_PARAMS.pushRange;
-    out.height = Math.min(0.3, Math.max(0, out.height));
-    out.frequency = Math.min(2, Math.max(0.2, out.frequency));
-    out.step = knownStep(out.step);
-    return out;
-  } catch {
-    return { ...DEFAULT_PARAMS };
-  }
+  const p = loadSaved(PARAMS_KEY, DEFAULT_PARAMS, {
+    pushMagnet: (id) => MAGNETS.some((m) => m.id === id),
+    pushTurns: oneOf(PUSH_TURNS),
+    pushRange: oneOf(PUSH_RANGES),
+    pole: oneOf(["N", "S"]),
+    speed: oneOf(["slow", "fast"]),
+    dropTurns: oneOf(DROP_TURNS),
+    dropMagnet: (id) => MAGNETS.some((m) => m.id === id),
+    step: oneOf<number>(STEPS),
+    supply: oneOf(["dc", "ac"]),
+  });
+  return { ...p, height: Math.min(0.3, Math.max(0, p.height)), frequency: Math.min(2, Math.max(0.2, p.frequency)) };
 }
 
 export interface InductionState {
@@ -130,10 +125,5 @@ export const useInduction = create<InductionState>((set, get) => ({
 }));
 
 useInduction.subscribe((s, before) => {
-  if (s.params === before.params) return;
-  try {
-    localStorage.setItem(PARAMS_KEY, JSON.stringify(s.params));
-  } catch {
-    // Not remembered on this computer; it still works until the app closes.
-  }
+  if (s.params !== before.params) remember(PARAMS_KEY, s.params);
 });

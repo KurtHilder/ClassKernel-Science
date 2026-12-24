@@ -12,15 +12,12 @@ import { usePhone } from "../shared/usePhone";
 import { useTouchDrag } from "../shared/useTouchDrag";
 import { APP_H, APP_W, Across, END_VIEW, GRAPH_H, GRAPH_W, drawApparatus, drawGraphs } from "./drawing";
 import { GenParams, Kind, StartPlane, angleStep, degrees, drive, driveOmega, flux, fluxRate, outputEmf, peakEmf, position, sample, turned } from "./generator";
-import { GenOptions, GenState, GraphAxis, useGenerator } from "./generatorStore";
+import { GenOptions, GenState, GraphAxis, TURNS, WINDOWS, useGenerator } from "./generatorStore";
 import { SMALL_APP_H, SMALL_APP_W, SMALL_END_VIEW, SMALL_GRAPH_H, SMALL_GRAPH_W, takesSmallScene } from "./drawing";
 import "./generator.css";
 
-const WINDOWS = [1, 2, 4, 8].map((s) => ({ value: s, label: `${s} s` }));
-const TURNS = [
-  { value: 1, label: "1 turn" },
-  { value: 2, label: "2 turns" },
-];
+const WINDOW_CHOICES = WINDOWS.map((s) => ({ value: s, label: `${s} s` }));
+const TURN_CHOICES = TURNS.map((n) => ({ value: n, label: n === 1 ? "1 turn" : `${n} turns` }));
 
 /** How far the coil has turned since this sweep began, in degrees, in the direction it is set to turn. */
 function turnedNow(st: Pick<GenState, "params" | "samples" | "theta">): number {
@@ -492,9 +489,9 @@ export default function GeneratorView() {
   );
   const acrossPicker =
     o.axis === "angle" ? (
-      <Segmented<number> small label="Turns across the graphs" options={TURNS} value={o.turns} onChange={(v) => s.setOptions({ turns: v })} />
+      <Segmented<number> small label="Turns across the graphs" options={TURN_CHOICES} value={o.turns} onChange={(v) => s.setOptions({ turns: v })} />
     ) : (
-      <Segmented<number> small label="Time across the graphs" options={WINDOWS} value={o.window} onChange={(v) => s.setOptions({ window: v })} />
+      <Segmented<number> small label="Time across the graphs" options={WINDOW_CHOICES} value={o.window} onChange={(v) => s.setOptions({ window: v })} />
     );
   const check = (key: "markers" | "current" | "normal" | "values" | "pauseAtEnd", label: string) => (
     <label className="gen-check">

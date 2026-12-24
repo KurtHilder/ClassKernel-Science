@@ -3,6 +3,7 @@
 // until the browser tab is closed.
 
 import { create } from "zustand";
+import { remember, saved } from "../../lib/saved";
 import { BlockReading, BlockWay, COLOURS, MEDIA, Setup, blockAngles } from "./optics";
 import { readKept, sameShape } from "../shared/useKept";
 
@@ -58,23 +59,6 @@ export const MAX_READINGS = 12;
 const PARAMS_KEY = "classkernel.refraction.params";
 const OPTIONS_KEY = "classkernel.refraction.options";
 
-function load(key: string): unknown {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-}
-
-function save(key: string, value: unknown) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // Not remembered, but it still works.
-  }
-}
-
 export function validParams(v: unknown): RefractionParams {
   const o = v && typeof v === "object" ? (v as Record<string, unknown>) : {};
   const num = (k: keyof typeof LIMITS) => {
@@ -125,19 +109,19 @@ function keptReadings(blockN: number): BlockReading[] {
 }
 
 export const useRefraction = create<RefractionStore>((set, get) => ({
-  params: validParams(load(PARAMS_KEY)),
-  options: validOptions(load(OPTIONS_KEY)),
-  readings: keptReadings(validParams(load(PARAMS_KEY)).blockN),
+  params: validParams(saved(PARAMS_KEY)),
+  options: validOptions(saved(OPTIONS_KEY)),
+  readings: keptReadings(validParams(saved(PARAMS_KEY)).blockN),
   setParams: (patch) => {
     const params = validParams({ ...get().params, ...patch });
-    save(PARAMS_KEY, params);
+    remember(PARAMS_KEY, params);
     // A different block makes the old readings another experiment's.
     const readings = params.blockN !== get().params.blockN ? [] : get().readings;
     set({ params, readings });
   },
   setOptions: (patch) => {
     const options = validOptions({ ...get().options, ...patch });
-    save(OPTIONS_KEY, options);
+    remember(OPTIONS_KEY, options);
     set({ options });
   },
   record: () => {

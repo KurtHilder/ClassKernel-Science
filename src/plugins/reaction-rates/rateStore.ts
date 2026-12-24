@@ -3,8 +3,9 @@
 // display options (localStorage); nothing goes into the data folder.
 
 import { create } from "zustand";
+import { between, loadSaved, oneOf, remember } from "../../lib/saved";
 import type { Held } from "./drawing";
-import { DEFAULT_PARAMS, RateParams, SOLIDS, Sim, createSim, setCatalyst, setTemperature } from "./rates";
+import { DEFAULT_PARAMS, RateParams, SOLIDS, Sim, Solid, createSim, setCatalyst, setTemperature } from "./rates";
 
 export type Speed = 1 | 2 | 4 | 8;
 
@@ -20,27 +21,6 @@ const DEFAULT_OPTIONS: RateOptions = { speed: 4, histogram: true, values: true, 
 
 const PARAMS_KEY = "classkernel.reactionRates.params";
 const OPTIONS_KEY = "classkernel.reactionRates.options";
-
-function load<T extends object>(key: string, fallback: T): T {
-  try {
-    const saved = JSON.parse(localStorage.getItem(key) ?? "{}") as Partial<T>;
-    const out = { ...fallback };
-    for (const k of Object.keys(fallback) as Array<keyof T>) {
-      if (typeof saved[k] === typeof fallback[k] && (typeof saved[k] !== "number" || Number.isFinite(saved[k]))) out[k] = saved[k] as T[keyof T];
-    }
-    return out;
-  } catch {
-    return { ...fallback };
-  }
-}
-
-function remember(key: string, value: object) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // Not remembered on this computer; it still works until the app closes.
-  }
-}
 
 export interface RateState {
   params: RateParams;
@@ -64,20 +44,18 @@ export interface RateState {
   bump(): void;
 }
 
-/** Saved settings, with any choice this version doesn't know put back to the default. */
-function loadParams(): RateParams {
-  const p = load(PARAMS_KEY, DEFAULT_PARAMS);
-  if (!["acid", "peroxide"].includes(p.reaction)) p.reaction = DEFAULT_PARAMS.reaction;
-  if (!(p.solid in SOLIDS)) p.solid = DEFAULT_PARAMS.solid;
-  if (!["lump", "pieces", "powder"].includes(p.surface)) p.surface = DEFAULT_PARAMS.surface;
-  return p;
-}
-
 export const useRates = create<RateState>((set, get) => {
-  const params = loadParams();
+  // The numbers as far as the boxes in ReactionRates.tsx allow them.
+  const params = loadSaved(PARAMS_KEY, DEFAULT_PARAMS, {
+    reaction: oneOf(["acid", "peroxide"]),
+    temperature: between(0, 100),
+    concentration: between(0.5, 2),
+    surface: oneOf(["lump", "pieces", "powder"]),
+    solid: oneOf(Object.keys(SOLIDS) as Solid[]),
+  });
   return {
     params,
-    options: load(OPTIONS_KEY, DEFAULT_OPTIONS),
+    options: loadSaved(OPTIONS_KEY, DEFAULT_OPTIONS, { speed: oneOf<Speed>([1, 2, 4, 8]) }),
     sim: createSim(params, 1),
     seed: 1,
     running: false,

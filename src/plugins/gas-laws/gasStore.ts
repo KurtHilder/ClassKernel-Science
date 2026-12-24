@@ -3,6 +3,7 @@
 // the readings last for the lesson (until the browser tab is closed).
 
 import { create } from "zustand";
+import { remember, saved } from "../../lib/saved";
 import { DEFAULT_PARAMS, GasParams, GraphKind, LIMITS, Law, Reading, takeReading } from "./gasModel";
 import { readKept, sameShape } from "../shared/useKept";
 
@@ -22,23 +23,6 @@ export const MAX_READINGS = 12;
 
 const PARAMS_KEY = "classkernel.gas-laws.params";
 const OPTIONS_KEY = "classkernel.gas-laws.options";
-
-function load(key: string): unknown {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-}
-
-function save(key: string, value: unknown) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // Not remembered, but it still works.
-  }
-}
 
 export function validParams(v: unknown): GasParams {
   const o = v && typeof v === "object" ? (v as Record<string, unknown>) : {};
@@ -88,19 +72,19 @@ interface GasStore {
 const TABLE: Reading[] = [{ p: 0, V: 0, theta: 0, n: 0 }];
 
 export const useGas = create<GasStore>((set, get) => ({
-  params: validParams(load(PARAMS_KEY)),
-  options: validOptions(load(OPTIONS_KEY)),
+  params: validParams(saved(PARAMS_KEY)),
+  options: validOptions(saved(OPTIONS_KEY)),
   readings: readKept<Record<Law, Reading[]>>("gas-laws", "readings", { boyle: [], charles: [], pressure: [] }, (kept) =>
     sameShape(kept, { boyle: TABLE, charles: TABLE, pressure: TABLE }),
   ),
   setParams: (patch) => {
     const params = validParams({ ...get().params, ...patch });
-    save(PARAMS_KEY, params);
+    remember(PARAMS_KEY, params);
     set({ params });
   },
   setOptions: (patch) => {
     const options = { ...get().options, ...patch };
-    save(OPTIONS_KEY, options);
+    remember(OPTIONS_KEY, options);
     set({ options });
   },
   setGraph: (kind) => {
@@ -123,7 +107,7 @@ export const useGas = create<GasStore>((set, get) => ({
   },
   defaults: () => {
     const params = { ...DEFAULT_PARAMS, law: get().params.law };
-    save(PARAMS_KEY, params);
+    remember(PARAMS_KEY, params);
     set({ params });
   },
 }));

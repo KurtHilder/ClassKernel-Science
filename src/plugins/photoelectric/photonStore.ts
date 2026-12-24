@@ -4,6 +4,7 @@
 // into the data folder.
 
 import { create } from "zustand";
+import { between, loadSaved, oneOf, remember } from "../../lib/saved";
 import type { EnergyUnit, GraphKind } from "./drawing";
 import { CUSTOM_METAL, ELEMENTS, METALS, frequencyOf, metalById } from "./photons";
 
@@ -66,30 +67,6 @@ const DEFAULT_OPTIONS: PhotoOptions = {
 const PARAMS_KEY = "classkernel.photoelectric.params";
 const OPTIONS_KEY = "classkernel.photoelectric.options";
 
-function load<T extends object>(key: string, fallback: T): T {
-  try {
-    const saved = JSON.parse(localStorage.getItem(key) ?? "{}") as Partial<T>;
-    const out = { ...fallback };
-    for (const k of Object.keys(fallback) as Array<keyof T>) {
-      const v = saved[k];
-      if (Array.isArray(fallback[k])) {
-        if (Array.isArray(v)) out[k] = v as T[keyof T];
-      } else if (typeof v === typeof fallback[k] && (typeof v !== "number" || Number.isFinite(v))) out[k] = v as T[keyof T];
-    }
-    return out;
-  } catch {
-    return { ...fallback };
-  }
-}
-
-function remember(key: string, value: object) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // Not remembered on this computer; it still works until the app closes.
-  }
-}
-
 /** The metal's name and work function (eV), "Your own" included. */
 export function metalOf(p: PhotoParams): { name: string; workFunction: number } {
   if (p.metalId === CUSTOM_METAL) return { name: "Metal X", workFunction: p.customW0 };
@@ -129,8 +106,21 @@ export interface PhotoState {
 
 export const usePhotons = create<PhotoState>((set, get) => ({
   tab: "photoelectric",
-  params: load(PARAMS_KEY, DEFAULT_PARAMS),
-  options: load(OPTIONS_KEY, DEFAULT_OPTIONS),
+  // The numbers as far as the boxes in PhotoelectricView.tsx allow them (100 to 1 000 nm, or 3 to 30 × 10¹⁴ Hz).
+  params: loadSaved(PARAMS_KEY, DEFAULT_PARAMS, {
+    metalId: (id) => id === CUSTOM_METAL || !!metalById(id),
+    customW0: between(0.5, 10),
+    frequency: between(frequencyOf(1000.1), 3.0001e15),
+    setBy: oneOf(["wavelength", "frequency"]),
+    intensity: between(0, 100),
+    compareId: (id) => id === "" || !!metalById(id),
+    battery: between(-6, 3),
+  }),
+  options: loadSaved(OPTIONS_KEY, DEFAULT_OPTIONS, {
+    graph: oneOf(["ek-f", "ek-i", "i-i"]),
+    unit: oneOf(["J", "eV"]),
+    shown: (ids) => ids.every((id) => ELEMENTS.some((e) => e.id === id)),
+  }),
   mode: "hydrogen",
   electron: 1,
   last: null,
