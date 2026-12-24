@@ -57,6 +57,31 @@ test("the header's two lines are in Roboto Mono, the same size, on the front pag
   expect(await page.evaluate(async () => (await document.fonts.ready).check('500 18px "Roboto Mono"'))).toBe(true);
 });
 
+test("a line says the site is opening until its code arrives, and then goes", async ({ page }) => {
+  let arrive!: () => void;
+  const arrived = new Promise<void>((resolve) => (arrive = resolve));
+  await page.route("**/assets/index-*.js", async (route) => {
+    await arrived;
+    await route.continue();
+  });
+  await page.goto(SITE, { waitUntil: "commit" });
+  const line = page.getByText("Opening ClassKernel Science…");
+  await expect(line).toBeVisible();
+  arrive();
+  await expect(tools(page).first()).toBeVisible();
+  await expect(line).toHaveCount(0);
+});
+
+test.describe("with JavaScript off", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("the page says that it needs it, and not that it is opening", async ({ page }) => {
+    await page.goto(SITE);
+    await expect(page.locator("noscript p", { hasText: "ClassKernel Science needs JavaScript." })).toBeVisible();
+    await expect(page.getByText("Opening ClassKernel Science…")).toBeHidden();
+  });
+});
+
 test("the footer says the code is open source under the MIT licence, with links to it on GitHub", async ({ page }) => {
   await page.goto(SITE);
   const foot = page.locator(".site-foot");
