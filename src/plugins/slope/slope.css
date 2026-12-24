@@ -8,13 +8,8 @@
 .sl-row { margin-top: 10px; align-items: center; }
 .sl-seg { margin-bottom: 10px; }
 .sl-select { width: 100%; }
-.sl-field { margin-bottom: 8px; }
-.sl-field-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .sl-field-label { flex: 1; font-size: 13px; }
-.sl-number { display: flex; align-items: center; gap: 6px; }
-.sl-number input { width: 84px; text-align: right; font-variant-numeric: tabular-nums; }
-.sl-number input.sl-bad { border-color: var(--md-error); }
-.sl-field input[type="range"] { width: 100%; margin-top: 4px; }
+.sl-controls .sim-unit { min-width: auto; font-size: 14px; }
 .sl-check { display: flex; align-items: center; gap: 9px; font-size: 13px; margin: 8px 0; cursor: pointer; }
 .sl-inline { min-height: 0; padding: 0 4px; font-size: 12px; text-decoration: underline; }
 .sl-warn { font-size: 13px; color: var(--on-warning-container); background: var(--warning-container); border-radius: var(--md-shape-s); padding: 6px 10px; margin: 6px 0 0; }
@@ -39,6 +34,9 @@
 /* Teacher mode (shared/teacher-mode.css lays it out): the checks in a wrap, and the speed on one line. */
 .sl-tm-checks { display: flex; flex-wrap: wrap; gap: 4px 18px; }
 .sl-tm-speed { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+/* The shared sim-controls.css is for the lists beside the pictures; here the tick boxes stay side by side. */
+.sl-tm-checks .sim-check { display: block; cursor: default; }
+.sl-tm-speed .sim-field-label { flex: initial; font-size: 14px; }
 
 .sl-memo { padding: 14px 18px; }
 .sl-hidden { font-size: 13px; margin: 0; }

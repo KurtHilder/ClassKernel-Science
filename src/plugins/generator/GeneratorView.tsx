@@ -1,8 +1,9 @@
-import { PointerEvent as ReactPointerEvent, ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { PointerEvent as ReactPointerEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useAppPick } from "../../store/appStore";
 import { savePluginFile } from "../host";
 import { canvasToPng, mm } from "../png";
 import { formatFixed, formatNumber, formatSigFigs } from "../numbers";
+import { NumberField } from "../shared/SimControls";
 import { enterFullscreen, restoreWindow } from "../../lib/teachingWindow";
 import Icon from "../../components/Icon";
 import Segmented from "../../components/Segmented";
@@ -39,68 +40,6 @@ const PRINT_MM_PER_UNIT = 0.15;
 const signed = (v: number, dp = 2) => formatFixed(v, dp).replace(/^-/, "−");
 /** A value to 3 significant figures with the true minus sign. */
 const sig = (v: number) => (Math.abs(v) < 1e-12 ? "0" : formatSigFigs(v, 3).replace(/^-/, "−"));
-
-function parseInput(text: string): number | null {
-  const cleaned = text.replace(/[\s ]/g, "").replace(",", ".");
-  if (!/^(\d+\.?\d*|\.\d+)$/.test(cleaned)) return null;
-  const n = Number(cleaned);
-  return Number.isFinite(n) ? n : null;
-}
-
-function NumberField({
-  label,
-  unit,
-  value,
-  min,
-  max,
-  step,
-  slider = false,
-  onChange,
-}: {
-  label: ReactNode;
-  unit: string;
-  value: number;
-  min: number;
-  max: number;
-  step: number;
-  slider?: boolean;
-  onChange: (v: number) => void;
-}) {
-  const [draft, setDraft] = useState<string | null>(null);
-  const n = draft === null ? null : parseInput(draft);
-  const bad = draft !== null && (n === null || n < min || n > max);
-  const name = typeof label === "string" ? label : "";
-  return (
-    <div className="gen-field">
-      <div className="gen-field-head">
-        <span className="gen-field-label">{label}</span>
-        <span className="gen-number">
-          <input
-            type="text"
-            inputMode="decimal"
-            aria-label={`${name} in ${unit}`.trim()}
-            aria-invalid={bad}
-            className={bad ? "gen-bad" : ""}
-            value={draft ?? formatNumber(value, 3)}
-            onChange={(e) => {
-              setDraft(e.target.value);
-              const v = parseInput(e.target.value);
-              if (v !== null && v >= min && v <= max) onChange(v);
-            }}
-            onBlur={() => {
-              if (n !== null && (n < min || n > max)) onChange(Math.min(max, Math.max(min, n)));
-              setDraft(null);
-            }}
-          />
-          <span className="muted">{unit}</span>
-        </span>
-      </div>
-      {slider && (
-        <input type="range" aria-label={`${name} slider`} min={min} max={max} step={step} value={value} onChange={(e) => onChange(parseFloat(e.target.value))} />
-      )}
-    </div>
-  );
-}
 
 /** Size a canvas to its box at the scene's shape (as wide as the box, or as big as fits it both ways) and clear it to white. */
 function sizeCanvas(canvas: HTMLCanvasElement, sceneW: number, sceneH: number, fitHeight: boolean): CanvasRenderingContext2D | null {
