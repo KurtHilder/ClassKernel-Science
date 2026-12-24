@@ -70,6 +70,16 @@ test("the Motion Sensor zeroes itself, then reads a lift's acceleration and the 
   expect(last[2]).toBeCloseTo(708, -1);
 });
 
+test("the Motion Sensor's graph follows the window while the sensor is stopped", async ({ page }) => {
+  await openTool(page, "Motion Sensor");
+  for (const width of [560, 420, 580, 1100]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect
+      .poll(() => page.locator(".plugin-body canvas").first().evaluate((el) => Math.abs(el.getBoundingClientRect().width - el.parentElement!.getBoundingClientRect().width)), `the graph's width at ${width}`)
+      .toBeLessThan(1);
+  }
+});
+
 test("the Magnetic Compass reads the heading, then how far the needle swings from zero", async ({ page }) => {
   await openTool(page, "Magnetic Compass");
   await start(page);
