@@ -1220,7 +1220,7 @@ These need no work. They're listed so that nobody has to check them again.
 
   - **Check it:** In DevTools, set the network to **Slow 4G** and reload: the line shows until the tools appear.
 
-- [ ] **POL-23: The two visit counters could load anything** (Small, tried except the counters)
+- [x] **POL-23: The two visit counters could load anything** (Small, tried except the counters)
   - **Where:** `src/tools/analytics.ts:25` and `:31`; the fix goes in `vite.config.ts:47-48`
   - **Problem:** The site loads scripts from Cloudflare and GoatCounter. If either were tampered with, nothing would
     limit what its script could do or where it could send data. GitHub Pages can't send security headers, but the page
