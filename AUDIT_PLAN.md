@@ -842,7 +842,7 @@ These need no work. They're listed so that nobody has to check them again.
   - **Done:** as above. Because it stays, another message only covers it for a moment, it sits above a running timer on
     a small screen instead of over it, and it isn't shown over something that is being shown to the class.
 
-- [ ] **POL-07: Addresses without the `#` don't open the tool** (Small, tried)
+- [x] **POL-07: Addresses without the `#` don't open the tool** (Small, tried)
   - **Where:** no `public/404.html` yet; `src/tools/sw.js:39-40`
   - **Problem:** `…/ClassKernel-Science/circuits` shows GitHub's own 404 page. For someone who has the offline copy,
     `…/circuits/` gives a blank page, because the page then looks for its files in the wrong folder.

@@ -14,6 +14,9 @@ const FILES = __FILES__;
 const PREFIX = "ck-science-";
 const CACHE = PREFIX + VERSION;
 
+/** The page for an address that isn't a file: it opens the tool that the address names (public/404.html). */
+const NOT_FOUND = "404.html";
+
 const inScope = (file) => new URL(file, self.registration.scope).href;
 
 // GitHub Pages lets a browser keep any file for ten minutes. For the files in assets/ that is fine: their
@@ -34,7 +37,11 @@ self.addEventListener("install", (event) => {
         throw new Error("The page the site sent isn't this version's");
       }
       const cache = await caches.open(CACHE);
-      await cache.addAll(FILES.filter((file) => file !== "index.html").map(fresh));
+      await cache.addAll(FILES.filter((file) => file !== "index.html" && file !== NOT_FOUND).map(fresh));
+      // Kept apart from the rest: a server may send this page with the status 404, which addAll would refuse.
+      const notFound = await fetch(fresh(NOT_FOUND));
+      if (!notFound.ok && notFound.status !== 404) throw new Error("The site didn't send its page for unknown addresses");
+      await cache.put(inScope(NOT_FOUND), notFound);
       await cache.put(inScope("index.html"), response);
     })(),
   );
@@ -56,8 +63,12 @@ self.addEventListener("message", (event) => {
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET" || new URL(request.url).origin !== self.location.origin) return;
-  // Every address is the one page (a tool is #/<id>): answer it from the cache.
-  const lookup = request.mode === "navigate" ? inScope("index.html") : request;
+  // The site is one page (a tool is #/<id>), answered from the cache. Any other page's address, such as /circuits,
+  // gets the page that GitHub Pages would send, which goes on to #/circuits.
+  const { pathname } = new URL(request.url);
+  const root = new URL(self.registration.scope).pathname;
+  const home = pathname === root || pathname === `${root}index.html`;
+  const lookup = request.mode === "navigate" ? inScope(home ? "index.html" : NOT_FOUND) : request;
   event.respondWith(
     caches
       .open(CACHE)
