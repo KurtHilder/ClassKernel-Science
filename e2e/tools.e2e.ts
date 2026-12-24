@@ -224,6 +224,26 @@ test.describe("number boxes: the number typed is the number used", () => {
     await expect(page.getByLabel("Height (mm)")).toHaveValue("50");
   });
 
+  test("Inclined Plane and Graph Paper: their boxes read numbers like the others", async ({ page }) => {
+    await openTool(page, "Inclined Plane");
+    const velocity = page.getByLabel("Starting velocity (up +) in m·s⁻¹");
+    // A hyphen or a dash is a minus sign, and is shown as one.
+    for (const typed of ["-2,5", "–2.5", "−2,5"]) {
+      await typeIn(velocity, typed);
+      await expect(velocity).toHaveValue("−2,5");
+    }
+    // Below the least allowed, it's the least.
+    const mass = page.getByLabel("Mass of the block in kg");
+    await typeIn(mass, "-5");
+    await expect(mass).toHaveValue("0,1");
+
+    await openTool(page, "Graph Paper");
+    const across = page.getByLabel("Blocks across", { exact: true });
+    await typeIn(across, "12");
+    await page.getByRole("button", { name: "Increase Blocks across" }).click();
+    await expect(across).toHaveValue("13");
+  });
+
   test("Test Timer: 2,5 minutes is two and a half, and an emptied box leaves its phase out", async ({ page }) => {
     await openTool(page, "Test Timer");
     const reading = page.getByLabel("Reading time (min)");

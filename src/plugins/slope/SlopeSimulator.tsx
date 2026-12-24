@@ -1,8 +1,9 @@
-import { Fragment, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAppPick } from "../../store/appStore";
 import { savePluginFile } from "../host";
 import { canvasToPng, mm } from "../png";
 import { formatFixed, formatNumber } from "../numbers";
+import { NumberField } from "../shared/SimControls";
 import { prefersReducedMotion } from "../../lib/motion";
 import { enterFullscreen, restoreWindow } from "../../lib/teachingWindow";
 import Icon from "../../components/Icon";
@@ -56,81 +57,6 @@ function Sub({ text }: { text: string }) {
     <>
       {subscriptRuns(text).map(([t, sub], i) => (sub ? <sub key={i}>{t}</sub> : <Fragment key={i}>{t}</Fragment>))}
     </>
-  );
-}
-
-function parseInput(text: string): number | null {
-  const cleaned = text.replace(/[\s ]/g, "").replace(",", ".").replace("−", "-");
-  if (!/^-?(\d+\.?\d*|\.\d+)$/.test(cleaned)) return null;
-  const n = Number(cleaned);
-  return Number.isFinite(n) ? n : null;
-}
-
-/** A number typed either way (2,5 or 2.5), with a slider under it when there is a sensible range. */
-function NumberField({
-  label,
-  unit,
-  value,
-  min,
-  max,
-  step,
-  slider = false,
-  onChange,
-  disabled = false,
-}: {
-  label: ReactNode;
-  unit: string;
-  value: number;
-  min: number;
-  max: number;
-  step: number;
-  slider?: boolean;
-  onChange: (v: number) => void;
-  disabled?: boolean;
-}) {
-  const [draft, setDraft] = useState<string | null>(null);
-  const n = draft === null ? null : parseInput(draft);
-  const bad = draft !== null && (n === null || n < min || n > max);
-  const name = typeof label === "string" ? label : "";
-  return (
-    <div className="sl-field">
-      <div className="sl-field-head">
-        <span className="sl-field-label">{label}</span>
-        <span className="sl-number">
-          <input
-            type="text"
-            inputMode="decimal"
-            aria-label={`${name} in ${unit}`.trim()}
-            aria-invalid={bad}
-            className={bad ? "sl-bad" : ""}
-            disabled={disabled}
-            value={draft ?? formatNumber(value, 3)}
-            onChange={(e) => {
-              setDraft(e.target.value);
-              const v = parseInput(e.target.value);
-              if (v !== null && v >= min && v <= max) onChange(v);
-            }}
-            onBlur={() => {
-              if (n !== null && (n < min || n > max)) onChange(Math.min(max, Math.max(min, n)));
-              setDraft(null);
-            }}
-          />
-          <span className="muted">{unit}</span>
-        </span>
-      </div>
-      {slider && (
-        <input
-          type="range"
-          aria-label={`${name} slider`}
-          min={min}
-          max={max}
-          step={step}
-          value={value}
-          disabled={disabled}
-          onChange={(e) => onChange(parseFloat(e.target.value))}
-        />
-      )}
-    </div>
   );
 }
 
@@ -598,10 +524,10 @@ export default function SlopeSimulator() {
               onChange={(v) => s.setParams({ setup: v })}
             />
           </div>
-          <NumberField label="Angle θ" unit="°" value={p.angle} min={0} max={MAX_ANGLE} step={0.5} slider disabled={tilting} onChange={(v) => s.setParams({ angle: v })} />
-          <NumberField label="Mass of the block" unit="kg" value={p.mass} min={0.1} max={100} step={0.1} slider onChange={(v) => s.setParams({ mass: v })} />
+          <NumberField allowNegative label="Angle θ" unit="°" value={p.angle} min={0} max={MAX_ANGLE} step={0.5} slider disabled={tilting} onChange={(v) => s.setParams({ angle: v })} />
+          <NumberField allowNegative label="Mass of the block" unit="kg" value={p.mass} min={0.1} max={100} step={0.1} slider onChange={(v) => s.setParams({ mass: v })} />
           {pulley && (
-            <NumberField label="Hanging mass" unit="kg" value={p.hangingMass} min={0.1} max={100} step={0.1} slider onChange={(v) => s.setParams({ hangingMass: v })} />
+            <NumberField allowNegative label="Hanging mass" unit="kg" value={p.hangingMass} min={0.1} max={100} step={0.1} slider onChange={(v) => s.setParams({ hangingMass: v })} />
           )}
           <label className="sl-check">
             <input type="checkbox" checked={p.frictionless} onChange={(e) => s.setParams({ frictionless: e.target.checked })} />
@@ -609,8 +535,8 @@ export default function SlopeSimulator() {
           </label>
           {!p.frictionless && (
             <>
-              <NumberField label="μₛ (static)" unit="" value={p.muS} min={0} max={1.5} step={0.01} slider onChange={(v) => s.setParams({ muS: v })} />
-              <NumberField label="μₖ (kinetic)" unit="" value={p.muK} min={0} max={1.5} step={0.01} slider onChange={(v) => s.setParams({ muK: v })} />
+              <NumberField allowNegative label="μₛ (static)" unit="" value={p.muS} min={0} max={1.5} step={0.01} slider onChange={(v) => s.setParams({ muS: v })} />
+              <NumberField allowNegative label="μₖ (kinetic)" unit="" value={p.muK} min={0} max={1.5} step={0.01} slider onChange={(v) => s.setParams({ muK: v })} />
               {muSWarn && <p className="sl-warn">μₖ is usually smaller than μₛ: a block slides more easily than it starts.</p>}
             </>
           )}
@@ -619,7 +545,7 @@ export default function SlopeSimulator() {
         {!pulley && (
           <div className="panel">
             <h3>Applied force F</h3>
-            <NumberField label="F" unit="N" value={p.force} min={0} max={1000} step={0.5} slider onChange={(v) => s.setParams({ force: v })} />
+            <NumberField allowNegative label="F" unit="N" value={p.force} min={0} max={1000} step={0.5} slider onChange={(v) => s.setParams({ force: v })} />
             <div className="row sl-row">
               <span className="sl-field-label">Along the slope</span>
               <Segmented
@@ -633,7 +559,7 @@ export default function SlopeSimulator() {
                 onChange={(v) => s.setParams({ forceDir: v })}
               />
             </div>
-            <NumberField label="Angle to the slope" unit="°" value={p.forceAngle} min={-90} max={90} step={1} slider onChange={(v) => s.setParams({ forceAngle: v })} />
+            <NumberField allowNegative label="Angle to the slope" unit="°" value={p.forceAngle} min={-90} max={90} step={1} slider onChange={(v) => s.setParams({ forceAngle: v })} />
             <p className="muted sl-note">
               Positive tilts F away from the slope (a pull); negative into it (a push).
               {p.angle > 0 && (
@@ -650,9 +576,9 @@ export default function SlopeSimulator() {
 
         <div className="panel">
           <h3>The start</h3>
-          <NumberField label="Slope length" unit="m" value={p.length} min={1} max={20} step={0.5} onChange={(v) => s.setParams({ length: v, start: Math.min(p.start, v) })} />
-          <NumberField label="Start, from the bottom" unit="m" value={p.start} min={0} max={p.length} step={0.1} slider onChange={(v) => s.setParams({ start: v })} />
-          <NumberField label="Starting velocity (up +)" unit="m·s⁻¹" value={p.v0} min={-20} max={20} step={0.1} slider onChange={(v) => s.setParams({ v0: v })} />
+          <NumberField allowNegative label="Slope length" unit="m" value={p.length} min={1} max={20} step={0.5} onChange={(v) => s.setParams({ length: v, start: Math.min(p.start, v) })} />
+          <NumberField allowNegative label="Start, from the bottom" unit="m" value={p.start} min={0} max={p.length} step={0.1} slider onChange={(v) => s.setParams({ start: v })} />
+          <NumberField allowNegative label="Starting velocity (up +)" unit="m·s⁻¹" value={p.v0} min={-20} max={20} step={0.1} slider onChange={(v) => s.setParams({ v0: v })} />
         </div>
 
         <div className="panel">

@@ -15,11 +15,11 @@
 .gp-note, .pg-note, .mg-note, .fb-note, .ep-note, .qv-note { font-size: 12px; margin: 6px 0 10px; }
 
 .gp-field, .pg-field, .mg-field, .fb-field, .ep-field, .qv-field { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
-.gp-field-label, .pg-field-label, .mg-field-label, .fb-field-label, .ep-field-label, .qv-field-label { flex: 1; font-size: 13px; }
+.step-label, .gp-field-label, .pg-field-label, .mg-field-label, .fb-field-label, .ep-field-label, .qv-field-label { flex: 1; font-size: 13px; }
 .gp-check, .pg-check, .mg-check, .fb-check, .ep-check, .qv-check { display: flex; align-items: center; gap: 9px; font-size: 13px; margin-bottom: 8px; cursor: pointer; }
-.gp-number, .mg-number, .fb-number, .ep-number, .qv-number { display: flex; align-items: center; gap: 4px; }
-.gp-number input, .mg-number input, .fb-number input, .ep-number input, .qv-number input { width: 74px; text-align: center; font-variant-numeric: tabular-nums; }
-.gp-number button, .mg-number button, .fb-number button, .ep-number button, .qv-number button { font-size: 16px; line-height: 1; padding: 4px 8px; }
+.step-number, .qv-number { display: flex; align-items: center; gap: 4px; }
+.step-number input, .qv-number input { width: 74px; text-align: center; font-variant-numeric: tabular-nums; }
+.step-number button, .qv-number button { font-size: 16px; line-height: 1; padding: 4px 8px; }
 
 /* Tinted, so the white sheet reads as paper laid on a desk. */
 .gp-preview, .pg-preview, .mg-preview, .fb-preview, .ep-preview, .qv-preview {

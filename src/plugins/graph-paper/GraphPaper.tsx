@@ -3,7 +3,7 @@ import { useAppPick } from "../../store/appStore";
 import { savePluginFile } from "../host";
 import { MAX_CANVAS_PX, canvasToPng } from "../png";
 import { formatNumber } from "../numbers";
-import DecimalInput from "../shared/DecimalInput";
+import StepField from "../shared/StepField";
 import { useKept } from "../shared/useKept";
 import { useWindowSize } from "../shared/useWindowSize";
 import {
@@ -17,53 +17,6 @@ import {
 } from "./drawing";
 import "../shared/tool-layout.css";
 import "./graph-paper.css";
-
-/**
- * Number entry with big +/− buttons either side. The app is built for a touch
- * panel, where the native spinner arrows are far too small to hit.
- */
-function NumberField({
-  label,
-  value,
-  onChange,
-  min,
-  max,
-  step,
-  disabled,
-  suffix,
-}: {
-  label: string;
-  value: number;
-  onChange: (v: number) => void;
-  min: number;
-  max: number;
-  step: number;
-  disabled?: boolean;
-  suffix?: string;
-}) {
-  const decimals = step < 1 ? 2 : 0;
-  const clamp = (n: number) => Math.min(max, Math.max(min, Number(n.toFixed(decimals))));
-  const nudge = (dir: number) => onChange(clamp(value + dir * step));
-
-  return (
-    <label className={`gp-field ${disabled ? "disabled" : ""}`}>
-      <span className="gp-field-label">
-        {label}
-        {suffix ? <span className="muted"> ({suffix})</span> : null}
-      </span>
-      <span className="gp-number">
-        <button className="small" disabled={disabled} onClick={() => nudge(-1)} aria-label={`Decrease ${label}`}>
-          −
-        </button>
-        {/* A half-typed value is left alone while typing, then pulled into range. */}
-        <DecimalInput label={suffix ? `${label} (${suffix})` : label} value={value} min={min} max={max} decimals={decimals} disabled={disabled} onChange={onChange} />
-        <button className="small" disabled={disabled} onClick={() => nudge(1)} aria-label={`Increase ${label}`}>
-          +
-        </button>
-      </span>
-    </label>
-  );
-}
 
 function CheckField({
   label,
@@ -179,12 +132,12 @@ export default function GraphPaper() {
         <div className="panel">
           <h3>Grid</h3>
           <p className="muted gp-note">The big blocks, and the small squares inside each one.</p>
-          <NumberField label="Blocks across" value={v.xMajor} onChange={(n) => set("xMajor", n)} min={1} max={50} step={1} />
-          <NumberField label="Blocks up" value={v.yMajor} onChange={(n) => set("yMajor", n)} min={1} max={50} step={1} />
-          <NumberField label="Minor squares across" value={v.xMinor} onChange={(n) => set("xMinor", n)} min={1} max={20} step={1} />
-          <NumberField label="Minor squares up" value={v.yMinor} onChange={(n) => set("yMinor", n)} min={1} max={20} step={1} />
-          <NumberField label="Block width" suffix="mm" value={v.xMm} onChange={(n) => set("xMm", n)} min={2} max={100} step={0.05} />
-          <NumberField label="Block height" suffix="mm" value={v.yMm} onChange={(n) => set("yMm", n)} min={2} max={100} step={0.05} />
+          <StepField className="gp-field" label="Blocks across" value={v.xMajor} onChange={(n) => set("xMajor", n)} min={1} max={50} step={1} decimals={0} />
+          <StepField className="gp-field" label="Blocks up" value={v.yMajor} onChange={(n) => set("yMajor", n)} min={1} max={50} step={1} decimals={0} />
+          <StepField className="gp-field" label="Minor squares across" value={v.xMinor} onChange={(n) => set("xMinor", n)} min={1} max={20} step={1} decimals={0} />
+          <StepField className="gp-field" label="Minor squares up" value={v.yMinor} onChange={(n) => set("yMinor", n)} min={1} max={20} step={1} decimals={0} />
+          <StepField className="gp-field" label="Block width" suffix="mm" value={v.xMm} onChange={(n) => set("xMm", n)} min={2} max={100} step={0.05} />
+          <StepField className="gp-field" label="Block height" suffix="mm" value={v.yMm} onChange={(n) => set("yMm", n)} min={2} max={100} step={0.05} />
         </div>
 
         <div className="panel">
@@ -195,11 +148,11 @@ export default function GraphPaper() {
             onChange={(on) => set("autoWeights", on)}
           />
           <p className="muted gp-note">x is the vertical lines, y the horizontal ones.</p>
-          <NumberField label="x major" suffix="mm" value={v.xMajorW} onChange={(n) => set("xMajorW", n)} min={0.05} max={5} step={0.05} disabled={v.autoWeights} />
-          <NumberField label="x minor" suffix="mm" value={v.xMinorW} onChange={(n) => set("xMinorW", n)} min={0.05} max={5} step={0.05} disabled={v.autoWeights} />
-          <NumberField label="y major" suffix="mm" value={v.yMajorW} onChange={(n) => set("yMajorW", n)} min={0.05} max={5} step={0.05} disabled={v.autoWeights} />
-          <NumberField label="y minor" suffix="mm" value={v.yMinorW} onChange={(n) => set("yMinorW", n)} min={0.05} max={5} step={0.05} disabled={v.autoWeights} />
-          <NumberField label="Axis lines" suffix="mm" value={v.axisW} onChange={(n) => set("axisW", n)} min={0.1} max={5} step={0.05} disabled={v.autoWeights} />
+          <StepField className="gp-field" label="x major" suffix="mm" value={v.xMajorW} onChange={(n) => set("xMajorW", n)} min={0.05} max={5} step={0.05} disabled={v.autoWeights} />
+          <StepField className="gp-field" label="x minor" suffix="mm" value={v.xMinorW} onChange={(n) => set("xMinorW", n)} min={0.05} max={5} step={0.05} disabled={v.autoWeights} />
+          <StepField className="gp-field" label="y major" suffix="mm" value={v.yMajorW} onChange={(n) => set("yMajorW", n)} min={0.05} max={5} step={0.05} disabled={v.autoWeights} />
+          <StepField className="gp-field" label="y minor" suffix="mm" value={v.yMinorW} onChange={(n) => set("yMinorW", n)} min={0.05} max={5} step={0.05} disabled={v.autoWeights} />
+          <StepField className="gp-field" label="Axis lines" suffix="mm" value={v.axisW} onChange={(n) => set("axisW", n)} min={0.1} max={5} step={0.05} disabled={v.autoWeights} />
         </div>
 
         <div className="panel">
@@ -219,18 +172,18 @@ export default function GraphPaper() {
           <CheckField label="Dark line on the x-axis" checked={v.xAxisLine} onChange={setXAxis} />
           <CheckField label="Arrow at the right" checked={v.xArrowRight} onChange={(on) => set("xArrowRight", on)} disabled={!v.xAxisLine} indent />
           <CheckField label="Arrow at the left" checked={v.xArrowLeft} onChange={(on) => set("xArrowLeft", on)} disabled={!v.xAxisLine} indent />
-          <NumberField label="Arrowhead size" suffix="mm" value={v.arrowSize} onChange={(n) => set("arrowSize", n)} min={0.5} max={30} step={0.05} />
+          <StepField className="gp-field" label="Arrowhead size" suffix="mm" value={v.arrowSize} onChange={(n) => set("arrowSize", n)} min={0.5} max={30} step={0.05} />
         </div>
 
         <div className="panel">
           <h3>Tick marks</h3>
           <p className="muted gp-note">Ticks straddle the axis, half the length each side. The one at the origin is left out.</p>
           <CheckField label="Ticks on the x-axis" checked={v.xTicks} onChange={(on) => set("xTicks", on)} />
-          <NumberField label="x-tick length" suffix="mm" value={v.xTickLen} onChange={(n) => set("xTickLen", n)} min={0.5} max={50} step={0.05} disabled={!v.xTicks} />
-          <NumberField label="x-tick weight" suffix="mm" value={v.xTickW} onChange={(n) => set("xTickW", n)} min={0.05} max={5} step={0.05} disabled={!v.xTicks || v.autoWeights} />
+          <StepField className="gp-field" label="x-tick length" suffix="mm" value={v.xTickLen} onChange={(n) => set("xTickLen", n)} min={0.5} max={50} step={0.05} disabled={!v.xTicks} />
+          <StepField className="gp-field" label="x-tick weight" suffix="mm" value={v.xTickW} onChange={(n) => set("xTickW", n)} min={0.05} max={5} step={0.05} disabled={!v.xTicks || v.autoWeights} />
           <CheckField label="Ticks on the y-axis" checked={v.yTicks} onChange={(on) => set("yTicks", on)} />
-          <NumberField label="y-tick length" suffix="mm" value={v.yTickLen} onChange={(n) => set("yTickLen", n)} min={0.5} max={50} step={0.05} disabled={!v.yTicks} />
-          <NumberField label="y-tick weight" suffix="mm" value={v.yTickW} onChange={(n) => set("yTickW", n)} min={0.05} max={5} step={0.05} disabled={!v.yTicks || v.autoWeights} />
+          <StepField className="gp-field" label="y-tick length" suffix="mm" value={v.yTickLen} onChange={(n) => set("yTickLen", n)} min={0.5} max={50} step={0.05} disabled={!v.yTicks} />
+          <StepField className="gp-field" label="y-tick weight" suffix="mm" value={v.yTickW} onChange={(n) => set("yTickW", n)} min={0.05} max={5} step={0.05} disabled={!v.yTicks || v.autoWeights} />
         </div>
 
         <div className="panel">

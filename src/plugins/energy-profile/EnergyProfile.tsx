@@ -3,7 +3,7 @@ import { useAppPick } from "../../store/appStore";
 import { savePluginFile } from "../host";
 import { canvasToPng } from "../png";
 import { formatNumber } from "../numbers";
-import DecimalInput from "../shared/DecimalInput";
+import StepField from "../shared/StepField";
 import { useKept } from "../shared/useKept";
 import { useWindowSize } from "../shared/useWindowSize";
 import { usePhone } from "../shared/usePhone";
@@ -26,28 +26,6 @@ function Sub({ text }: { text: string }) {
     <>
       {subscriptRuns(text).map(([t, sub], i) => (sub ? <sub key={i}>{t}</sub> : <Fragment key={i}>{t}</Fragment>))}
     </>
-  );
-}
-
-/** Number entry with +/− buttons. */
-function NumberField({ label, value, onChange, min, max, step, suffix, decimals = 2 }: { label: string; value: number; onChange: (v: number) => void; min: number; max: number; step: number; suffix?: string; decimals?: number }) {
-  const clamp = (n: number) => Math.min(max, Math.max(min, Number(n.toFixed(decimals))));
-  return (
-    <label className="ep-field">
-      <span className="ep-field-label">
-        {label}
-        {suffix ? <span className="muted"> ({suffix})</span> : null}
-      </span>
-      <span className="ep-number">
-        <button className="small" onClick={() => onChange(clamp(value - step))} aria-label={`Decrease ${label}`}>
-          −
-        </button>
-        <DecimalInput label={suffix ? `${label} (${suffix})` : label} value={value} min={min} max={max} decimals={decimals} onChange={onChange} />
-        <button className="small" onClick={() => onChange(clamp(value + step))} aria-label={`Increase ${label}`}>
-          +
-        </button>
-      </span>
-    </label>
   );
 }
 
@@ -144,15 +122,15 @@ export default function EnergyProfile() {
             <span className="ep-field-label">Type</span>
             <Segmented small label="Type of reaction" options={KINDS} value={isExothermic(s) ? "exothermic" : "endothermic"} onChange={setKind} />
           </div>
-          <NumberField label="Reactants" suffix={unit} value={s.reactants} onChange={(n) => set("reactants", n)} min={-100000} max={100000} step={10} />
-          <NumberField label="Activated complex" suffix={unit} value={s.peak} onChange={(n) => set("peak", n)} min={-100000} max={100000} step={10} />
-          <NumberField label="Products" suffix={unit} value={s.products} onChange={(n) => set("products", n)} min={-100000} max={100000} step={10} />
+          <StepField className="ep-field" label="Reactants" suffix={unit} value={s.reactants} onChange={(n) => set("reactants", n)} min={-100000} max={100000} step={10} />
+          <StepField className="ep-field" label="Activated complex" suffix={unit} value={s.peak} onChange={(n) => set("peak", n)} min={-100000} max={100000} step={10} />
+          <StepField className="ep-field" label="Products" suffix={unit} value={s.products} onChange={(n) => set("products", n)} min={-100000} max={100000} step={10} />
           <label className="ep-check">
             <input type="checkbox" checked={s.catalysed} onChange={(e) => set("catalysed", e.target.checked)} />
             <span>Catalysed path (dashed)</span>
           </label>
           {s.catalysed && (
-            <NumberField label="Catalysed peak" suffix={unit} value={s.catalysedPeak} onChange={(n) => set("catalysedPeak", n)} min={-100000} max={100000} step={10} />
+            <StepField className="ep-field" label="Catalysed peak" suffix={unit} value={s.catalysedPeak} onChange={(n) => set("catalysedPeak", n)} min={-100000} max={100000} step={10} />
           )}
           <p className="muted ep-note tail">
             The energies are potential energies, read off the vertical axis. A catalyst lowers the activation energy; it
@@ -234,7 +212,7 @@ export default function EnergyProfile() {
             <span className="ep-field-label">Title</span>
             <input value={s.title} placeholder="e.g. Question 5.3" onChange={(e) => set("title", e.target.value)} />
           </label>
-          <NumberField label="Width" suffix="mm" value={s.widthMm} onChange={(n) => set("widthMm", n)} min={60} max={200} step={5} decimals={0} />
+          <StepField className="ep-field" label="Width" suffix="mm" value={s.widthMm} onChange={(n) => set("widthMm", n)} min={60} max={200} step={5} decimals={0} />
           <label className="ep-field">
             <span className="ep-field-label">Curve colour</span>
             <input type="color" value={s.curveColor} onChange={(e) => set("curveColor", e.target.value)} />

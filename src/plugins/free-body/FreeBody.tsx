@@ -4,6 +4,7 @@ import { savePluginFile } from "../host";
 import { canvasToPng } from "../png";
 import { formatNumber } from "../numbers";
 import DecimalInput from "../shared/DecimalInput";
+import StepField from "../shared/StepField";
 import { useKept } from "../shared/useKept";
 import { useWindowSize } from "../shared/useWindowSize";
 import { subscriptRuns } from "../shared/canvas";
@@ -49,28 +50,6 @@ function Sub({ text }: { text: string }) {
     <>
       {subscriptRuns(text).map(([t, sub], i) => (sub ? <sub key={i}>{t}</sub> : <Fragment key={i}>{t}</Fragment>))}
     </>
-  );
-}
-
-/** Number entry with +/− buttons, for the sheet's size. */
-function NumberField({ label, value, onChange, min, max, step, suffix }: { label: string; value: number; onChange: (v: number) => void; min: number; max: number; step: number; suffix?: string }) {
-  const clamp = (n: number) => Math.min(max, Math.max(min, n));
-  return (
-    <label className="fb-field">
-      <span className="fb-field-label">
-        {label}
-        {suffix ? <span className="muted"> ({suffix})</span> : null}
-      </span>
-      <span className="fb-number">
-        <button className="small" onClick={() => onChange(clamp(value - step))} aria-label={`Decrease ${label}`}>
-          −
-        </button>
-        <DecimalInput label={suffix ? `${label} (${suffix})` : label} value={value} min={min} max={max} decimals={0} onChange={onChange} />
-        <button className="small" onClick={() => onChange(clamp(value + step))} aria-label={`Increase ${label}`}>
-          +
-        </button>
-      </span>
-    </label>
   );
 }
 
@@ -287,7 +266,7 @@ export default function FreeBody() {
             <span className="fb-field-label">Title</span>
             <input value={s.title} placeholder="e.g. Question 3.2" onChange={(e) => set("title", e.target.value)} />
           </label>
-          <NumberField label="Each diagram" suffix="mm" value={s.panelMm} onChange={(n) => set("panelMm", n)} min={35} max={120} step={5} />
+          <StepField className="fb-field" label="Each diagram" suffix="mm" value={s.panelMm} onChange={(n) => set("panelMm", n)} min={35} max={120} step={5} decimals={0} />
           <label className="fb-check">
             <input type="checkbox" checked={s.colour} onChange={(e) => set("colour", e.target.checked)} />
             <span>A colour for each force</span>
