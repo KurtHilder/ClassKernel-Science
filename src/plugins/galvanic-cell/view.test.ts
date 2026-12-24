@@ -27,4 +27,17 @@ describe("the memo and the notes on the screen", () => {
     const text = screen({ ...DEFAULT_STATE, right: sideFor("h") });
     expect(text).toContain("Only the concentrations, the pressure of the gas and the temperature do.");
   });
+
+  it("offers hydrogen as the reference only with a hydrogen electrode, and reads −0,76 V against zinc", () => {
+    const name = "Hydrogen electrode as the reference (IEB)";
+    expect(screen(DEFAULT_STATE)).not.toContain(name);
+    const state = { ...DEFAULT_STATE, right: sideFor("h") };
+    expect(screen(state)).toContain(name);
+    expect(screen(state)).toContain("+0,76 V");
+    const text = screen({ ...state, reference: true });
+    expect(text).toContain("H⁺ / H₂ (Pt): E° = +0,00 V".replace("+0,00", "0,00"));
+    expect(text).toContain("the reference: taken as the anode");
+    expect(text).toContain("negative: the reaction as written isn't spontaneous.");
+    expect(text).toContain("Anode, oxidation: H₂(g) → 2H⁺(aq) + 2e⁻");
+  });
 });

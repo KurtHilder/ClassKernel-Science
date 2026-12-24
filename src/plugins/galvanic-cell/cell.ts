@@ -118,6 +118,8 @@ export interface CellState {
   load: boolean;
   /** The resistor, Ω. */
   loadOhms: number;
+  /** Hydrogen as the reference: with one hydrogen electrode it is always the anode, as the IEB defines E°, so the reading can be negative. */
+  reference: boolean;
 }
 
 export type Area = "strip" | "foil" | "mesh";
@@ -162,6 +164,7 @@ export const DEFAULT_STATE: CellState = {
   area: "strip",
   load: false,
   loadOhms: 10,
+  reference: false,
 };
 
 /** Can this version show the cell that the browser tab kept (shared/useKept.ts)? It throws at a half-cell it doesn't know. */
@@ -245,11 +248,21 @@ export interface Analysis {
   running: boolean;
   /** E has fallen to (nearly) zero: the reaction has reached equilibrium. */
   flat: boolean;
+  /** Hydrogen is the reference: the anode, whatever stands beside it. */
+  reference: boolean;
+  /** The reaction as written isn't spontaneous (the EMF is negative): a measurement, with nothing flowing. */
+  measuredOnly: boolean;
   /** Current flowing on a complete circuit, as a fraction of 1,1 V. */
   flow: number;
 }
 
 const FLAT_BELOW = 0.0005;
+
+/** Where the hydrogen electrode stands when it is the reference: only with a different half-cell beside it. */
+export function hydrogenSide(state: Pick<CellState, "left" | "right">): Side | null {
+  if ((state.left.cell === "h") === (state.right.cell === "h")) return null;
+  return state.left.cell === "h" ? "left" : "right";
+}
 
 /** Work the whole cell out from its state. */
 export function analyse(state: CellState): Analysis {
@@ -261,10 +274,12 @@ export function analyse(state: CellState): Analysis {
   const concentrationCell = left.id === right.id;
 
   // The half-cell with the higher potential is reduced: it is the cathode.
-  const cathodeSide: Side = rightPotential >= leftPotential ? "right" : "left";
+  // With hydrogen as the reference, hydrogen is the anode whatever the potentials are.
+  const referenceSide = state.reference ? hydrogenSide(state) : null;
+  const cathodeSide: Side = referenceSide ? (referenceSide === "left" ? "right" : "left") : rightPotential >= leftPotential ? "right" : "left";
   const anodeSide: Side = cathodeSide === "right" ? "left" : "right";
   const standardCathodeSide: Side =
-    right.E0 > left.E0 ? "right" : left.E0 > right.E0 ? "left" : cathodeSide;
+    referenceSide ? cathodeSide : right.E0 > left.E0 ? "right" : left.E0 > right.E0 ? "left" : cathodeSide;
   const cathode = cathodeSide === "right" ? right : left;
   const anode = cathodeSide === "right" ? left : right;
   const cathodeAmounts = state[cathodeSide].amounts;
@@ -288,8 +303,10 @@ export function analyse(state: CellState): Analysis {
   const correction = ((R * T) / (n * F)) * lnQ;
   const E = E0cell - correction;
 
-  const flat = E < FLAT_BELOW;
-  const running = state.saltBridge && !flat;
+  // Written with hydrogen as the anode the reaction may not be spontaneous: the EMF is negative, and is only measured.
+  const measuredOnly = referenceSide !== null && E <= -FLAT_BELOW;
+  const flat = !measuredOnly && E < FLAT_BELOW;
+  const running = state.saltBridge && !flat && !measuredOnly;
   const internalR = internalResistance(state);
   const emf = Math.max(0, E);
   const current = state.load && state.saltBridge ? emf / (Math.max(0, state.loadOhms) + internalR) : 0;
@@ -313,12 +330,14 @@ export function analyse(state: CellState): Analysis {
     E,
     leftPotential,
     rightPotential,
-    reading: !state.saltBridge ? 0 : state.load ? terminal : emf,
+    reading: !state.saltBridge ? 0 : measuredOnly ? E : state.load ? terminal : emf,
     internalR,
     current,
     terminal,
     running,
     flat,
+    reference: referenceSide !== null,
+    measuredOnly,
     flow: running ? Math.min(1, Math.max(0.15, E / 1.1)) : 0,
   };
 }
@@ -540,6 +559,13 @@ export function logCoefficient(temperature: number, n: number): number {
   return (Math.LN10 * R * temperature) / (n * F);
 }
 
+/** What to say when the reading against hydrogen is negative. */
+const REFERENCE_POINTS = (a: Analysis): string[] => [
+  "The standard hydrogen electrode is the reference: its E° is defined as 0 V. To find another half-cell's E°, hydrogen is taken as the anode.",
+  `The reading is negative, so the reaction as it is written isn't spontaneous: ${a.cathode.red.map((t) => t.formula).join(" / ")} is a stronger reducing agent than H₂.`,
+  `Left to itself the cell runs the other way: ${a.cathode.electrode} would be the anode and the hydrogen electrode the cathode. Switch the setting off to see it.`,
+];
+
 /**
  * What a learner is expected to say about this cell, as short points for the
  * memo under the picture.
@@ -556,6 +582,9 @@ export function talkingPoints(a: Analysis, state: CellState): string[] {
         "The EMF comes only from the difference in concentration: the more concentrated solution is the cathode and the dilute one the anode, until the two concentrations are equal."
       }`,
     );
+  } else if (a.measuredOnly) {
+    points.push(...REFERENCE_POINTS(a));
+    return points;
   } else if (a.polarityReversed) {
     points.push(
       `${cathodeIon} is reduced at the ${a.cathode.electrode} electrode: it is the cathode (+). ${anodeRed} is oxidised at the ${a.anode.electrode} electrode: the anode (−). The concentrations decide this, not E° alone.`,
