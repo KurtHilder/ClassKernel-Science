@@ -1258,7 +1258,7 @@ These need no work. They're listed so that nobody has to check them again.
     I believe GoatCounter offers fixed versions that support them; its help pages will say.
   - **Check it:** The live site's console shows no "Content Security Policy" messages.
 
-- [ ] **POL-24: The workflows and packages need a little upkeep** (Small, the package fix tried)
+- [x] **POL-24: The workflows and packages need a little upkeep** (Small, the package fix tried)
   - **Where:** `.github/workflows/test.yml:13`, `:14`, `:30`, `:31` and `:40`; `.github/workflows/tools-site.yml:32`,
     `:33`, `:40`, `:41` and `:45`; `package.json:25-34`
   - **Problem:** `npm audit` lists 3 moderate problems. All are in development tools, so none reaches a visitor. The
@@ -1292,7 +1292,7 @@ These need no work. They're listed so that nobody has to check them again.
 
   - **Check it:** `npm audit` says "found 0 vulnerabilities", and the tests pass.
 
-- [ ] **POL-25: One slow test fails at random, and there's no linter** (Small, tried)
+- [x] **POL-25: One slow test fails at random, and there's no linter** (Small, tried)
   - **Where:** `src/plugins/registry.test.ts:76-85`; `package.json:8-16`; `tsconfig.json:19`
   - **Problem:** The test that loads every tool takes 3 to 4 seconds and has a limit of 5. It ran out of time twice
     while I was working. Once HIGH-11 is in, that would stop a deploy now and then. There's also no lint command,
@@ -1320,7 +1320,7 @@ These need no work. They're listed so that nobody has to check them again.
   - **Watch out for:** Don't run a formatter over the shared files, or every line will clash at the next sync with
     ClassKernel.
   - **Check it:** `npm run lint` takes about 5 seconds and gives 10 warnings and no errors today.
-  - **Done so far:** the 30-second limit. **Still to do:** the linter.
+  - **Done:** the 30-second limit first, the linter later. It allows today's 12 warnings and no more.
 
 - [ ] **POL-26: The browser tests don't run where the site lives** (Small for the path, Medium for Safari; the path
   tried)

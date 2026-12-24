@@ -131,7 +131,6 @@ export default function WaveMachine() {
     const small = look.small || fit || isNarrow(graphRef.current);
     const graph = graphRef.current && (small ? sizeCanvas(graphRef.current, SMALL_W, SMALL_H, fit) : sizeCanvas(graphRef.current, GRAPH_W, GRAPH_H, false));
     if (graph) drawGraph(graph, { kind: s.options.graph, p: s.params, s: stateRef.current, history: historyUpToNow() }, { ...look, values: s.options.values }, small);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   /** The red particle's displacement up to the moment shown (it may have been stepped back). */

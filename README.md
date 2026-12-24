@@ -99,6 +99,7 @@ as in ClassKernel, so new tools and fixes there can still be brought across: see
 npm install
 npm run dev               # the site at http://localhost:1420
 npm test                  # unit tests
+npm run lint              # looks for mistakes in the code
 npm run test:e2e          # browser tests (first time: npx playwright install chromium)
 npm run docs:screenshots  # retake the tools guide's pictures
 npm run build             # the site, into dist/

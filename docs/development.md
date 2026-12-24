@@ -4,7 +4,7 @@
 
 ## Prerequisites
 
-**Node.js 22** (what CI uses) and npm. There is no server and no backend: the site is static files.
+**Node.js 22** (what CI uses, from `.nvmrc`) and npm. There is no server and no backend: the site is static files.
 
 ## Commands
 
@@ -97,8 +97,11 @@ message or a pull request.
   motion and compass readings and a tone in place of the microphone (`sensorFeeds.ts`; the browser's permission for the
   sensors is granted in `playwright.config.ts`); `pictures.e2e.ts` checks that the pictures keep their shape, are as
   sharp as the screen and follow the window, and that the saved ones keep their size. Every test fails if anything reaches the browser console as an error.
+- **Lint**: `npm run lint` (`eslint.config.js`) looks for mistakes, mostly in how React's hooks are used. The 12
+  warnings it gives are of code that leaves something out on purpose; one more, or any error, fails it. It says nothing
+  about layout, and there is no formatter, because every changed line in a tool makes the next sync harder.
 
-Both run in CI on every pull request, and again before the site is published (`.github/workflows/test.yml`). A branch
+All three run in CI on every pull request, and again before the site is published (`.github/workflows/test.yml`). A branch
 without a pull request is tested only when you start them by hand: **Actions → Test → Run workflow**.
 
 **Lettering on a phone.** `e2e/lettering.e2e.ts` opens a list of tools at a phone's size and checks that the typical
@@ -130,7 +133,7 @@ phone's screen; Application → Service workers and Manifest show the offline co
 
 ## Publishing
 
-On every push to `main`, `.github/workflows/tools-site.yml` runs the unit tests and the browser tests. Only if they all
+On every push to `main`, `.github/workflows/tools-site.yml` runs the lint, the unit tests and the browser tests. Only if they all
 pass does it build the site and publish `dist/` to GitHub Pages, so a merge is live after about 7 minutes. If a test
 fails, the version before stays live; if it looks like chance, open that run in **Actions** and choose **Re-run failed
 jobs**. If only the publishing fails, because GitHub doesn't find the file it has just been given, the run waits two
@@ -145,6 +148,13 @@ number makes every publish a new version, so an open page offers **Reload** even
 
 The site's address follows the repository's name: `https://<owner>.github.io/<repository>/`. The site uses relative
 addresses, so it works under any name. If the repository is renamed, update the link in the README.
+
+## Newer packages
+
+Once a month Dependabot (`.github/dependabot.yml`) opens pull requests with newer versions: the small updates together,
+each main version on its own, and the actions of the workflows, which are pinned to a commit with the version beside it.
+The tests run on them as on any other. Playwright comes on its own, because its version decides which browser the tests
+use. React's main versions are left out until ClassKernel moves too.
 
 ## Bringing in updates from ClassKernel
 
