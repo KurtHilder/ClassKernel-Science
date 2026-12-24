@@ -1,5 +1,5 @@
 /* Electrolytic cell: the galvanic cell's layout (galvanic-cell.css), with a few pieces of its own. */
-.ec-stage { aspect-ratio: 1000 / 660; }
+.gc-stage.ec-stage { aspect-ratio: 1000 / 660; }
 .ec-stop { gap: 8px; }
 .ec-stop .gc-check { margin: 0; flex: 1; }
 .ec-stop .decimal-input { width: 72px; text-align: right; }

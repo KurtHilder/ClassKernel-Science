@@ -234,13 +234,6 @@ export default function WaveMachine() {
   }, []);
   useStepKeys(stepBy);
 
-  useEffect(() => {
-    const ro = new ResizeObserver(() => draw());
-    if (sceneRef.current?.parentElement) ro.observe(sceneRef.current.parentElement);
-    if (graphRef.current?.parentElement) ro.observe(graphRef.current.parentElement);
-    return () => ro.disconnect();
-  }, [classView, draw]);
-
   // ---------- actions ----------
 
   const restart = () => {

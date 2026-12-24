@@ -87,7 +87,7 @@
 .tools-site .plugin-body .induction .em-board-drop > .sim-canvas-box + .sim-canvas-box { max-width: calc(var(--pic-room) / 0.8); }
 .tools-site .plugin-body .titration .ti-graph { max-width: calc(var(--pic-room) / 0.57); }
 /* The cells fit their drawing inside the stage, so the stage is held to the room, as the circuit builder's is. */
-.tools-site .plugin-body .gc-stage { max-height: var(--pic-room); }
+.tools-site .plugin-body .gc-stage { max-height: calc(var(--pic-room) - 30px); } /* and its padding and border */
 
 /* ---------- stacked (a tablet, a phone): the memo after the settings ----------
    At 900 pixels and narrower the two columns stack (styles.css): Run and the

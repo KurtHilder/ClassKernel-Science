@@ -29,6 +29,7 @@
 // enough to see on screen. Real activation energies are many times kT, so a
 // real reaction is far more sensitive to temperature than this model is.
 
+import { thin } from "../../lib/thin";
 import { seededRandom } from "../shared/canvas";
 
 export type Surface = "lump" | "pieces" | "powder";
@@ -435,7 +436,10 @@ function substep(sim: Sim, h: number) {
   const before = Math.floor(sim.t * 4);
   sim.t += h;
   const gas = gasFrom(sim.params, sim.effective);
-  if (Math.floor(sim.t * 4) > before) sim.gas.push([sim.t, gas]);
+  if (Math.floor(sim.t * 4) > before) {
+    sim.gas.push([sim.t, gas]);
+    sim.gas = thin(sim.gas, INITIAL_SPAN); // every reading the initial rate goes by is kept
+  }
   if (!sim.particles.length || (!peroxide && !metalLeft(sim))) {
     sim.done = true;
     sim.gas.push([sim.t, gas]);

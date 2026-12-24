@@ -24,6 +24,7 @@
 // collisions are elastic. So a rerun from the same start (a fair test) plays out
 // exactly the same way, only faster or slower.
 
+import { thin } from "../../lib/thin";
 import { seededRandom } from "../shared/canvas";
 
 export type DiffusionSetup = "gases" | "ink" | "tube";
@@ -247,6 +248,7 @@ export function stepDiffusion(sim: DiffusionSim, dt: number): void {
       if (sim.sampleIn <= 0 && sim.setup !== "tube") {
         sim.sampleIn = 0.25;
         sim.history.push([sim.t, farShare(sim)]);
+        sim.history = thin(sim.history);
       }
     }
   }

@@ -370,11 +370,16 @@ export default function CircuitBuilder() {
     resized.current = true;
   }, []);
 
+  // Set when the box changes size: the loop below then fits the canvas just before it draws.
+  const refit = useRef(false);
+
   useEffect(() => {
     fit();
     const stage = stageRef.current;
     if (!stage || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(fit);
+    const observer = new ResizeObserver(() => {
+      refit.current = true;
+    });
     // The border box: fit changes the stage's padding, which must not set it off again.
     observer.observe(stage, { box: "border-box" });
     return () => observer.disconnect();
@@ -400,6 +405,10 @@ export default function CircuitBuilder() {
     let published = last;
     const loop = (now: number) => {
       frame = requestAnimationFrame(loop);
+      if (refit.current) {
+        refit.current = false;
+        fit();
+      }
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       const L = live.current;

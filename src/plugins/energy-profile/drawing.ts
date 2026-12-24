@@ -7,7 +7,7 @@
 // the page at 300 dpi and sets the transform.
 
 import { PX_PER_MM } from "../png";
-import { FONT, INK, subscriptRuns } from "../shared/canvas";
+import { FONT, INK, sizePreview, subscriptRuns } from "../shared/canvas";
 import {
   COURSE,
   EnergySettings,
@@ -298,12 +298,16 @@ export function pixelSize(s: EnergySettings): { width: number; height: number; s
   return { width: Math.round(w * scale), height: Math.round(h * scale), scale };
 }
 
-/** `onPhone`: for the page on a phone, not for a saved picture. */
-export function drawEnergy(canvas: HTMLCanvasElement, s: EnergySettings, onPhone = false) {
-  if (onPhone) return drawPhone(canvas, s);
-  const { width, height, scale } = pixelSize(s);
-  canvas.width = width;
-  canvas.height = height;
+/** `preview`: for the page, as sharp as the screen is, and laid out for a "phone" there; without it, for a saved picture. */
+export function drawEnergy(canvas: HTMLCanvasElement, s: EnergySettings, preview?: "phone" | "laptop") {
+  if (preview === "phone") return drawPhone(canvas, s);
+  const { width, height, scale: print } = pixelSize(s);
+  let scale = print;
+  if (preview) scale *= sizePreview(canvas, width, height);
+  else {
+    canvas.width = width;
+    canvas.height = height;
+  }
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
@@ -569,9 +573,8 @@ function drawPhone(canvas: HTMLCanvasElement, s: EnergySettings) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   const { w, h, paint } = phoneLayout(ctx, s);
-  const scale = (SMALL_MM * PX_PER_MM) / w;
-  canvas.width = Math.round(w * scale);
-  canvas.height = Math.round(h * scale);
+  let scale = (SMALL_MM * PX_PER_MM) / w;
+  scale *= sizePreview(canvas, Math.round(w * scale), Math.round(h * scale));
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   paint();
 }

@@ -7,7 +7,7 @@
 // for the page and sets the transform.
 
 import { PX_PER_MM } from "../png";
-import { FONT, INK, subscriptRuns } from "../shared/canvas";
+import { FONT, INK, sizePreview, subscriptRuns } from "../shared/canvas";
 import {
   FbdArrow,
   FreeBodySettings,
@@ -227,11 +227,15 @@ export function pixelSize(s: FreeBodySettings): { width: number; height: number;
   return { width: Math.round(w * scale), height: Math.round(h * scale), scale };
 }
 
-/** Size the canvas for the page at 300 dpi and paint it. */
-export function drawFreeBody(canvas: HTMLCanvasElement, s: FreeBodySettings) {
-  const { width, height, scale } = pixelSize(s);
-  canvas.width = width;
-  canvas.height = height;
+/** Size the canvas for the page at 300 dpi and paint it. `preview`: for the page, as sharp as the screen is, not for a saved picture. */
+export function drawFreeBody(canvas: HTMLCanvasElement, s: FreeBodySettings, preview = false) {
+  const { width, height, scale: print } = pixelSize(s);
+  let scale = print;
+  if (preview) scale *= sizePreview(canvas, width, height);
+  else {
+    canvas.width = width;
+    canvas.height = height;
+  }
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   ctx.setTransform(scale, 0, 0, scale, 0, 0);

@@ -798,7 +798,7 @@ These need no work. They're listed so that nobody has to check them again.
   - **Done:** as above. The optical fibre's note and picture made the same claim about a cladding with the core's
     refractive index, so I reworded those too. Refraction was also built for this site, so it isn't shared code.
 
-- [ ] **POL-05: Some pictures are slightly squeezed or soft** (Small, tried for the cells, shared code)
+- [x] **POL-05: Some pictures are slightly squeezed or soft** (Small, tried for the cells, shared code)
   - **Where:** `src/plugins/galvanic-cell/GalvanicCell.tsx:183-184`,
     `src/plugins/electrolytic-cell/ElectrolyticCell.tsx:223-224`, `src/plugins/pitch-meter/PitchMeter.tsx:169-174`,
     `src/plugins/free-body/drawing.ts:233-234`, `src/plugins/graph-paper/drawing.ts:413-414`,
@@ -1035,7 +1035,7 @@ These need no work. They're listed so that nobody has to check them again.
   - **Check it:** In DevTools, set `classkernel.trampoline.params` to `{"bounceHeight":-5}` and reload: the tool opens
     at 1,2 m.
 
-- [ ] **POL-14: Two graphs keep every reading for ever** (Small, tried, shared code)
+- [x] **POL-14: Two graphs keep every reading for ever** (Small, tried, shared code)
   - **Where:** `src/plugins/particle-model/diffusion.ts:249`; `src/plugins/reaction-rates/rates.ts:438`
   - **Problem:** Left running for a whole lesson, the list of points keeps growing, and all of it is drawn on every
     frame.
@@ -1135,7 +1135,7 @@ These need no work. They're listed so that nobody has to check them again.
     that I found the tools drawing come out the same as with the browser's own command, dot for dot. Not tried on an
     older iPad.
 
-- [ ] **POL-18: Resizing the window fills the error log in three simulations** (Small, tried, shared code)
+- [x] **POL-18: Resizing the window fills the error log in three simulations** (Small, tried, shared code)
   - **Where:** `src/plugins/circuit-builder/CircuitBuilder.tsx:354`,
     `src/plugins/electrolytic-cell/ElectrolyticCell.tsx:237`, `src/plugins/wave-machine/WaveMachine.tsx:228`
   - **Problem:** Each change of size gives "ResizeObserver loop completed with undelivered notifications". It's
@@ -1169,7 +1169,7 @@ These need no work. They're listed so that nobody has to check them again.
 
   - **Check it:** Add a unit test: −0,001 to 2 decimals gives "0,00", and −1 234,5 still keeps its sign.
 
-- [ ] **POL-20: The tap in pH Curves runs slow on a busy computer** (Small, tried, shared code)
+- [x] **POL-20: The tap in pH Curves runs slow on a busy computer** (Small, tried, shared code)
   - **Where:** `src/plugins/titration/Titration.tsx:98`
   - **Problem:** The tap adds a fixed volume at each tick, however late the tick comes. With the processor slowed 12
     times it ran 8 % too slowly, and in a hidden tab it almost stops.

@@ -5,6 +5,7 @@ import { canvasToPng } from "../png";
 import { formatNumber } from "../numbers";
 import DecimalInput from "../shared/DecimalInput";
 import { useKept } from "../shared/useKept";
+import { useWindowSize } from "../shared/useWindowSize";
 import { usePhone } from "../shared/usePhone";
 import { subscriptRuns } from "../shared/canvas";
 import Segmented from "../../components/Segmented";
@@ -62,16 +63,18 @@ export default function EnergyProfile() {
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
   const phone = usePhone();
+  const size = useWindowSize();
 
   const set = <K extends keyof EnergySettings>(key: K, value: EnergySettings[K]) => setS((prev) => ({ ...prev, [key]: value }));
   const wrong = problems(s);
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
-    const timer = setTimeout(() => drawEnergy(canvas, s, phone), 90);
+    // While a picture is saved the canvas is the file's; the preview comes back after it.
+    if (!canvas || busy) return;
+    const timer = setTimeout(() => drawEnergy(canvas, s, phone ? "phone" : "laptop"), 90);
     return () => clearTimeout(timer);
-  }, [s, phone]);
+  }, [s, phone, busy, size]);
 
   const save = async () => {
     const shown = canvasRef.current;

@@ -5,6 +5,7 @@ import { canvasToPng } from "../png";
 import { formatNumber } from "../numbers";
 import DecimalInput from "../shared/DecimalInput";
 import { useKept } from "../shared/useKept";
+import { useWindowSize } from "../shared/useWindowSize";
 import { subscriptRuns } from "../shared/canvas";
 import Icon from "../../components/Icon";
 import Segmented from "../../components/Segmented";
@@ -138,6 +139,7 @@ export default function FreeBody() {
   const [preset, setPreset] = useKept("free-body-diagrams", "preset", DEFAULT_PRESET, (id) => !!presetById(String(id)));
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
+  const size = useWindowSize();
 
   const set = <K extends keyof FreeBodySettings>(key: K, value: FreeBodySettings[K]) => setS((prev) => ({ ...prev, [key]: value }));
   const setBodies = (fn: (bodies: Body[]) => Body[]) => setS((prev) => ({ ...prev, bodies: fn(prev.bodies) }));
@@ -149,10 +151,11 @@ export default function FreeBody() {
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || empty) return;
-    const timer = setTimeout(() => drawFreeBody(canvas, s), 90);
+    // While a picture is saved the canvas is the file's; the preview comes back after it.
+    if (!canvas || empty || busy) return;
+    const timer = setTimeout(() => drawFreeBody(canvas, s, true), 90);
     return () => clearTimeout(timer);
-  }, [s, empty]);
+  }, [s, empty, busy, size]);
 
   const load = (id: string) => {
     const p = presetById(id);

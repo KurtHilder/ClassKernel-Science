@@ -242,13 +242,15 @@ export default function ElectrolyticCell() {
     const canvas = canvasRef.current;
     const stage = stageRef.current;
     if (!canvas || !stage) return;
-    const box = stage.getBoundingClientRect();
-    let width = Math.max(200, Math.min(box.width, (box.height * SCENE_W) / SCENE_H || Infinity));
+    // The room inside the stage's padding, so that the picture keeps its shape.
+    const style = getComputedStyle(stage);
+    const boxW = stage.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    const boxH = stage.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+    let width = Math.max(200, Math.min(boxW, (boxH * SCENE_W) / SCENE_H || Infinity));
     let height = (width * SCENE_H) / SCENE_W;
     if (live.current.phone) {
       // Across the stage, as tall as that makes it: the page scrolls.
-      const style = getComputedStyle(stage);
-      width = Math.max(200, stage.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight));
+      width = Math.max(200, boxW);
       height = (width * live.current.smallH) / SMALL_SCENE_W;
     }
     const dpr = Math.min(3, window.devicePixelRatio || 1);
@@ -258,11 +260,16 @@ export default function ElectrolyticCell() {
     canvas.height = Math.round(height * dpr);
   }, []);
 
+  // Set when the box changes size: the loop below then fits the canvas just before it draws.
+  const refit = useRef(false);
+
   useEffect(() => {
     fit();
     const stage = stageRef.current;
     if (!stage || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(fit);
+    const observer = new ResizeObserver(() => {
+      refit.current = true;
+    });
     observer.observe(stage);
     return () => observer.disconnect();
   }, [fit, classView, phone]);
@@ -276,6 +283,10 @@ export default function ElectrolyticCell() {
     let lastPublished = last;
     const tick = (now: number) => {
       frame = requestAnimationFrame(tick);
+      if (refit.current) {
+        refit.current = false;
+        fit();
+      }
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       const current = live.current;
@@ -323,7 +334,7 @@ export default function ElectrolyticCell() {
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, []);
+  }, [fit]);
 
   // The class view owns the screen; Escape (or Close) hands it back.
   const openClassView = () => {

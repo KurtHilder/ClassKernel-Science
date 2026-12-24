@@ -8,6 +8,7 @@
 
 import { MAX_CANVAS_PX, PX_PER_MM } from "../png";
 import { formatNumber } from "../numbers";
+import { sizePreview } from "../shared/canvas";
 
 // Automatic line weights are anchored to a 10 mm block and scale from there.
 const MINOR_W = 2;
@@ -406,13 +407,21 @@ export function paint(ctx: PaintContext, v: GraphPaperSettings, layout: GraphPap
   }
 }
 
-/** Size the canvas from the settings and draw. Returns the layout used. */
-export function drawOnCanvas(canvas: HTMLCanvasElement, v: GraphPaperSettings): GraphPaperLayout {
+/**
+ * Size the canvas from the settings and draw. Returns the layout used.
+ * `preview`: for the page, as sharp as the screen is, not for a saved picture.
+ */
+export function drawOnCanvas(canvas: HTMLCanvasElement, v: GraphPaperSettings, preview = false): GraphPaperLayout {
   const layout = computeLayout(v);
   if (layout.tooLarge) return layout;
-  canvas.width = layout.width;
-  canvas.height = layout.height;
+  let scale = 1;
+  if (preview) scale = sizePreview(canvas, layout.width, layout.height);
+  else {
+    canvas.width = layout.width;
+    canvas.height = layout.height;
+  }
   const ctx = canvas.getContext("2d");
+  ctx?.setTransform(scale, 0, 0, scale, 0, 0);
   if (ctx) paint(ctx, v, layout);
   return layout;
 }
