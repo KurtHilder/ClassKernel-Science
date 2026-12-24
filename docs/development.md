@@ -12,14 +12,14 @@
 npm install
 npm run dev               # the site at http://localhost:1420, reloading as you edit
 npm test                  # unit tests (Vitest)
-npm run test:e2e          # browser tests: builds the site and clicks through it in Chromium
+npm run test:e2e          # browser tests: builds the site and clicks through it in Chromium, and a little in WebKit
 npm run docs:screenshots  # retakes the tools guide's pictures into docs/images/
 npm run build             # the site, into dist/
-npm run preview           # serves dist/ to try the built site
+npm run preview           # serves dist/ to try the built site, under the live site's path
 ```
 
 The first time you run the browser tests or the screenshots, install the browser with
-`npx playwright install chromium`.
+`npx playwright install chromium webkit`.
 
 Vite runs with `--mode tools` (set in `package.json`). The tools were written for ClassKernel, where that mode means
 "on the website, not in the desktop app". For example, the clock then names the device's time zone rather than the
@@ -96,7 +96,11 @@ message or a pull request.
   nothing moves, and that their pictures follow every change; `sensors.e2e.ts` feeds the phone-sensor tools made-up
   motion and compass readings and a tone in place of the microphone (`sensorFeeds.ts`; the browser's permission for the
   sensors is granted in `playwright.config.ts`); `pictures.e2e.ts` checks that the pictures keep their shape, are as
-  sharp as the screen and follow the window, and that the saved ones keep their size. Every test fails if anything reaches the browser console as an error.
+  sharp as the screen and follow the window, and that the saved ones keep their size; `safari.e2e.ts` runs a few key tests
+  in WebKit, Safari's engine, as on an iPhone: every tool but the two that listen opens and draws. WebKit is the newest
+  Safari, not the oldest one the README names. Every test fails if anything reaches the browser console as an error. The
+  site is served at `/ClassKernel-Science/`, as it is live, so a wrong path to a file fails too: a test opens `./` or
+  `./#/a-tool`, never `/`. For one browser: `npm run test:e2e -- --project=chromium` (or `safari`).
 - **Lint**: `npm run lint` (`eslint.config.js`) looks for mistakes, mostly in how React's hooks are used. The 12
   warnings it gives are of code that leaves something out on purpose; one more, or any error, fails it. It says nothing
   about layout, and there is no formatter, because every changed line in a tool makes the next sync harder.

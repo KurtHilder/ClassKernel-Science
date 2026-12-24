@@ -30,6 +30,10 @@ The bar's **×** hides it for good on that device; **Install the app** in the fo
   <img src="docs/images/phone-photoelectric.png" alt="The photoelectric effect on a phone" width="240">
 </p>
 
+**Which browsers?** Any from about the last three years: Chrome, Edge or Samsung Internet built on Chrome 111 or later,
+Safari 16.4 or later (an iPhone or iPad with iOS 16.4), or Firefox 121 or later. An older one may show the page out of
+shape, or not open a tool.
+
 ## Free and full access
 
 Twelve of the 36 tools are free to everyone. The rest, marked 🔒 below, are the full toolbox, shared by invitation while
@@ -100,7 +104,7 @@ npm install
 npm run dev               # the site at http://localhost:1420
 npm test                  # unit tests
 npm run lint              # looks for mistakes in the code
-npm run test:e2e          # browser tests (first time: npx playwright install chromium)
+npm run test:e2e          # browser tests (first time: npx playwright install chromium webkit)
 npm run docs:screenshots  # retake the tools guide's pictures
 npm run build             # the site, into dist/
 ```

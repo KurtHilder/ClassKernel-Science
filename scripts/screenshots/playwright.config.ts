@@ -1,6 +1,6 @@
 import { defineConfig } from "@playwright/test";
 import { fileURLToPath } from "node:url";
-import { unlockedState } from "../../playwright.config";
+import { PREVIEW, unlockedState } from "../../playwright.config";
 
 // Screenshots for the tools guide (docs/tools-guide.md), taken from the built
 // site, like the browser tests. Run with `npm run docs:screenshots`; the
@@ -14,7 +14,7 @@ export default defineConfig({
   reporter: [["list"]],
   use: {
     browserName: "chromium",
-    baseURL: "http://localhost:4173",
+    baseURL: PREVIEW,
     // A laptop-sized window.
     viewport: { width: 1280, height: 800 },
     deviceScaleFactor: 1,
@@ -34,9 +34,9 @@ export default defineConfig({
     },
   },
   webServer: {
-    command: "npm run build && npx vite preview --port 4173 --strictPort",
+    command: "npm run build && npm run preview -- --port 4173 --strictPort",
     cwd: fileURLToPath(new URL("../..", import.meta.url)),
-    url: "http://localhost:4173",
+    url: PREVIEW,
     reuseExistingServer: true,
     timeout: 180_000,
   },

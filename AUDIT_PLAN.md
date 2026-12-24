@@ -1322,7 +1322,7 @@ These need no work. They're listed so that nobody has to check them again.
   - **Check it:** `npm run lint` takes about 5 seconds and gives 10 warnings and no errors today.
   - **Done:** the 30-second limit first, the linter later. It allows today's 12 warnings and no more.
 
-- [ ] **POL-26: The browser tests don't run where the site lives** (Small for the path, Medium for Safari; the path
+- [x] **POL-26: The browser tests don't run where the site lives** (Small for the path, Medium for Safari; the path
   tried)
   - **Where:** `playwright.config.ts:15` and `:28-33`; `e2e/tools-site.e2e.ts:7`, `e2e/fixtures.ts:14`,
     `e2e/analytics.e2e.ts:54`, `:142` and `:152`, `e2e/access.e2e.ts:120`, `e2e/phone.e2e.ts:45` and `:62`,
@@ -1337,6 +1337,8 @@ These need no work. They're listed so that nobody has to check them again.
   - **Watch out for:** The simulated microphone works only in Chromium, so leave the sound tools out of that project.
   - **Check it:** Break one file path on purpose, for example `/icons/prism.svg` in `src/tools/ToolsApp.tsx:162`. The
     tests now fail, as they should.
+  - **Done:** all the browser tests run under `/ClassKernel-Science/`, and four key ones in WebKit too. The oldest Safari
+    is 16.4, not 16.2: Electrolytic Cells uses a pattern that Safari 16.2 can't read (`electrolytic-cell/drawing.ts:1060`).
 
 - [x] **POL-27: The same small parts are written several times** (Large, not tried, shared code)
   - **Where:** the number box, 8 times (`src/plugins/shared/SimControls.tsx:19`,

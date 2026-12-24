@@ -458,7 +458,7 @@ test("the Tilt Meter's trials can be cleared for the next group", async ({ page 
 
 // Without the check for errors in the console: this one is meant to be there.
 base("work that a tool can't show again is let go, so that a reload does start the tool afresh", async ({ page }) => {
-  await page.goto("/#/question-variants");
+  await page.goto("./#/question-variants");
   await page.getByLabel("Title").fill("Question 7");
   // As if another version of the site had kept a way of rounding that this one doesn't know.
   await page.evaluate(() => {
