@@ -13,6 +13,7 @@ import {
   Transition,
   band,
   colourName,
+  currentEquals,
   electronsPerSecond,
   emission,
   levelEnergy,
@@ -130,9 +131,9 @@ export function photoMemo(s: LightSetting): MemoStep[] {
       `At ${formatNumber(s.intensity, 0)} % intensity: ${sci(n)} electrons a second leave the metal.`,
       s.battery < 0
         ? reach > 0
-          ? `With the battery at ${formatFixed(s.battery, 2).replace(/^-/, "−")} V, some are turned back: I = ${formatFixed(photocurrent(s.intensity, e, s.battery) * 1e6, 1)} µA.`
+          ? `With the battery at ${formatFixed(s.battery, 2).replace(/^-/, "−")} V, some are turned back: I ${currentEquals(photocurrent(s.intensity, e, s.battery))} µA.`
           : `With the battery at ${formatFixed(s.battery, 2).replace(/^-/, "−")} V (beyond −V_s), every electron is turned back: I = 0.`
-        : `All reach the collector, so I = (${sci(n)})(1,6 × 10⁻¹⁹) = ${formatFixed(photocurrent(s.intensity, e) * 1e6, 1)} µA.`,
+        : `All reach the collector, so I = (${sci(n)})(1,6 × 10⁻¹⁹) ${currentEquals(photocurrent(s.intensity, e))} µA.`,
       "More intense light means more photons a second, so more electrons a second — but each still has the same E_{K(max)}, so the same V_s.",
     ],
   });

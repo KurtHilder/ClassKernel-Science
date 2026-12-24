@@ -8,7 +8,7 @@ import { formatTick, niceScale, tickValues } from "../scale";
 import { formatFixed, formatNumber } from "../numbers";
 import { FONT, INK, arrow, arrowHead, line, richText, text } from "../shared/canvas";
 import { Frame, drawAxes, frame, plot } from "../shared/graph";
-import { DROP_COIL, DropRun, MAGNET_LENGTH, PUSH_COIL, SHOWN_EMF, Trial, chargeCount, gradientThroughOrigin, releaseZ, trialTable } from "./induction";
+import { DROP_COIL, DropRun, MAGNET_LENGTH, PUSH_COIL, SHOWN_EMF, Trial, chargeCount, fairTest, gradientThroughOrigin, releaseZ, trialTable } from "./induction";
 
 export interface Look {
   screen: boolean;
@@ -733,7 +733,8 @@ export function drawResults(ctx: CanvasRenderingContext2D, trials: Trial[], look
     } else text(ctx, "Record the first peaks: each coil's average is plotted here.", (f.left + f.right) / 2, f.top + 30, "center", 15, grey);
     return;
   }
-  const m = gradientThroughOrigin(pts);
+  // After an unfair test the points say nothing about N alone: no line, and no gradient.
+  const m = fairTest(trials) ? gradientThroughOrigin(pts) : null;
   if (m !== null && pts.length >= 2) {
     // In the small graph the line stops at the frame, under the axis's name.
     const end = small ? Math.min(xs.max, ys.max / m) : xs.max;

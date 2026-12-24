@@ -273,7 +273,8 @@ export function fibreMemo(entry: number, core: number, cladding: number): MemoSt
   ];
 }
 
-export function prismMemo(i: number, spread: number): MemoStep[] {
+/** `reflected`: how many of white light's colours are totally internally reflected at the second face. */
+export function prismMemo(i: number, spread: number, reflected: "none" | "some" | "all" = "none"): MemoStep[] {
   const lines = [COLOURS[0], COLOURS[6]].map((c) => {
     const n = prismIndex(c.nm, spread);
     const r1 = snell(1, n, i)!;
@@ -281,6 +282,15 @@ export function prismMemo(i: number, spread: number): MemoStep[] {
   });
   return [
     { head: "Dispersion", lines: ["The refractive index of glass is a little larger for shorter wavelengths, so violet light slows down more and bends more than red.", ...lines] },
-    { head: "The spectrum", lines: ["Each colour bends by a different amount at both faces, so white light spreads into a spectrum: red is deviated least, violet most."] },
+    {
+      head: "The spectrum",
+      lines: [
+        reflected === "all"
+          ? "At this angle every colour is totally internally reflected at the second face: the light leaves through the bottom without a spectrum."
+          : reflected === "some"
+            ? "At this angle some colours are totally internally reflected at the second face and leave through the bottom; only the others go on to form a spectrum."
+            : "Each colour bends by a different amount at both faces, so white light spreads into a spectrum: red is deviated least, violet most.",
+      ],
+    },
   ];
 }

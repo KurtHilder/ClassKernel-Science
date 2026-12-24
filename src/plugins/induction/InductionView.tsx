@@ -556,7 +556,10 @@ export default function InductionView() {
     if (ringEpisode.current) {
       useInduction.getState().logRing({ action: ringEpisode.current.action, peak: ringEpisode.current.peak });
     }
-    ringEpisode.current = { action: R.closed ? "Switch closed" : "Switch opened", left: 0.8, peak: 0 };
+    // The emf is greatest just as the switch moves, before the next picture: taken here, the peak doesn't depend on the computer's speed.
+    R.emf = secondaryEmf(dcCurrentRate(R.closed, 0, R.from));
+    ringTrace.current.push([R.clock, R.current, R.emf]);
+    ringEpisode.current = { action: R.closed ? "Switch closed" : "Switch opened", left: 0.8, peak: R.emf };
   };
   const holdClosed = () => {
     if (!ring.current.closed || ringEpisode.current) return;

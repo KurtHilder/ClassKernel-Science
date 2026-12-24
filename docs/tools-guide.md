@@ -223,7 +223,7 @@ Type or paste a table of readings and get the plotted graph, a least-squares lin
 | --- | --- |
 | **Readings** | Type x and y values, or paste two columns straight from a spreadsheet. Decimal commas (`0,02`) and spaces between the thousands (`1 200`) are fine. A reading that isn't a number is outlined in red and isn't plotted; after a paste, the top panel says how many lines were read and how many were left out. A spare empty row is always kept at the bottom; **✕** removes a reading. With no readings yet, **Try an example** fills in an Ohm's law practical to see what it does. |
 | **The line** | **Draw the line of best fit**, **Force it through the origin**, and **Print the gradient under the graph**. The **gradient**, **y-intercept** and **R²** show here as you type. |
-| **Labels** | The title, each axis's name and its unit (e.g. *Extension*, `m`). The gradient's unit is built from them (`N/m`). |
+| **Labels** | The title, each axis's name and its unit (e.g. *Extension*, `m`). The gradient's unit is built from them (`N·m⁻¹`). |
 | **The sheet** | Start both axes at zero, gridlines, the printed width and height in mm, and the colours of the points and the line. |
 
 A long title or axis name goes on to a second line, and on a small sheet the lettering gets a little smaller to fit.
@@ -549,7 +549,7 @@ of real speed.
   same, so the cart rises back to the height it was let go from, and no higher: it can't get over a hill higher than
   that. A heavier cart has more of both energies but moves just the same.
 - **G12: with friction.** Set μ, and friction does negative work: each swing ends lower until friction holds the cart
-  still in a dip. The working applies **W_nc = ΔEₖ + ΔEₚ** from the release to now.
+  still where the slope is gentle enough. The working applies **W_nc = ΔEₖ + ΔEₚ** from the release to now.
 
 ![G12: friction's work, falling energies and the cart at rest](images/energy-track.png)
 
