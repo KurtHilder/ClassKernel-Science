@@ -13,7 +13,6 @@
 .cb-field-label { flex: 1; font-size: 13px; }
 .cb-number { display: flex; align-items: center; gap: 6px; }
 .cb-number input { width: 92px; text-align: right; font-variant-numeric: tabular-nums; }
-.cb-number input.cb-bad { border-color: var(--md-error); }
 .cb-label-input { width: 120px; }
 .cb-check { display: flex; align-items: center; gap: 9px; font-size: 13px; margin: 8px 0; cursor: pointer; }
 .cb-indent { margin-left: 26px; }

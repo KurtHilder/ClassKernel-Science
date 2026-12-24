@@ -3,6 +3,7 @@ import { useAppPick } from "../../store/appStore";
 import { savePluginFile } from "../host";
 import { canvasToPng, mm } from "../png";
 import { formatFixed, formatNumber, formatSigFigs } from "../numbers";
+import DecimalInput from "../shared/DecimalInput";
 import { prefersReducedMotion } from "../../lib/motion";
 import { enterFullscreen, restoreWindow } from "../../lib/teachingWindow";
 import Icon from "../../components/Icon";
@@ -110,14 +111,6 @@ function partName(c: Circuit, p: Part): ReactNode {
   return same.length > 1 ? `${kind} ${same.indexOf(p) + 1}` : kind;
 }
 
-/** A number typed the South African way (2,5) or the other (2.5), with spaces between thousands; null if it isn't one. */
-function parseInput(text: string): number | null {
-  const cleaned = text.replace(/[\s ]/g, "").replace(",", ".");
-  if (!cleaned || !/^-?\d*\.?\d+$|^-?\d+\.?$/.test(cleaned)) return null;
-  const n = Number(cleaned);
-  return Number.isFinite(n) ? n : null;
-}
-
 function NumberField({
   label,
   unit,
@@ -133,30 +126,11 @@ function NumberField({
   max: number;
   onChange: (v: number) => void;
 }) {
-  const [draft, setDraft] = useState<string | null>(null);
-  const n = draft === null ? null : parseInput(draft);
-  const bad = draft !== null && (n === null || n < min || n > max);
   return (
     <label className="cb-field">
       <span className="cb-field-label">{label}</span>
       <span className="cb-number">
-        <input
-          type="text"
-          inputMode="decimal"
-          aria-label={`${label} in ${unit}`}
-          aria-invalid={bad}
-          className={bad ? "cb-bad" : ""}
-          value={draft ?? formatNumber(value, 4)}
-          onChange={(e) => {
-            setDraft(e.target.value);
-            const v = parseInput(e.target.value);
-            if (v !== null && v >= min && v <= max) onChange(v);
-          }}
-          onBlur={() => {
-            if (n !== null && (n < min || n > max)) onChange(Math.min(max, Math.max(min, n)));
-            setDraft(null);
-          }}
-        />
+        <DecimalInput label={`${label} in ${unit}`} value={value} min={min} max={max} decimals={4} allowNegative onChange={onChange} />
         <span className="muted">{unit}</span>
       </span>
     </label>
