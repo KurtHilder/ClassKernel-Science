@@ -182,11 +182,11 @@ describe("on a phone", () => {
         }
   });
 
-  const EACH = METAL_LIST.flatMap((m) => [true, false].map((extend) => [`${m.name} ${m.workFunction}${extend ? ", carried back to W₀" : ""}`, m, extend] as const));
+  // One test for each unit: all of them together come close to GitHub's 5 s a test.
+  const EACH = METAL_LIST.flatMap((m) => [true, false].flatMap((extend) => (["J", "eV"] as const).map((unit) => [`${m.name} ${m.workFunction}${extend ? ", carried back to W₀" : ""}, in ${unit}`, m, extend, unit] as const)));
 
-  it.each(EACH)("the frequency graph keeps its labels apart and off its lines, with every other metal: %s", (_, m, extend) => {
+  it.each(EACH)("the frequency graph keeps its labels apart and off its lines, with every other metal: %s", (_, m, extend, unit) => {
     for (const other of [null, ...METALS.filter((o) => o.name !== m.name)])
-      for (const unit of ["J", "eV"] as const)
         for (const wavelength of [100, 250, wavelengthOf(thresholdFrequency(m.workFunction)), 450, 1000]) {
             const s = { frequency: frequencyOf(wavelength), workFunction: m.workFunction, intensity: 60, battery: 0, metalName: m.name, compare: other };
             const look = { screen: true, values: true, extend, gradient: true, question: false, small: true };
@@ -361,17 +361,15 @@ describe("Question mode on the graphs", () => {
 });
 
 describe("the frequency graph on a laptop", () => {
-  // The axes' own numbers stand on the axes, where a line has to cross them.
-  const number = (l: Label) => /^−?\d+(,\d+)?$/.test(l.words);
-  it.each(METAL_LIST.map((m) => [`${m.name} ${m.workFunction}`, m] as const))("keeps its labels whole, apart and off its lines, with every other metal: %s", (_, m) => {
+  // One test for each unit, in and out of Question mode: all of them together take up to GitHub's 5 s a test.
+  const EACH = METAL_LIST.flatMap((m) => (["J", "eV"] as const).flatMap((unit) => [false, true].map((question) => [`${m.name} ${m.workFunction}, in ${unit}${question ? ", Question mode" : ""}`, m, unit, question] as const)));
+  it.each(EACH)("keeps its labels whole, apart and off its lines, with every other metal: %s", (_, m, unit, question) => {
     for (const other of [null, ...METALS.filter((o) => o.name !== m.name)])
-      for (const unit of ["J", "eV"] as const)
-        for (const question of [false, true])
           for (const wavelength of [250, 450, 1000]) {
             const s = { frequency: frequencyOf(wavelength), workFunction: m.workFunction, intensity: 60, battery: 0, metalName: m.name, compare: other };
             const picture = drawn((ctx) => drawGraph(ctx, "ek-f", s, unit, { screen: true, values: true, extend: true, gradient: true, question }));
             const at = `${other?.name} ${unit} ${question} ${wavelength}`;
-            expect({ at, ...clean(picture.labels, GRAPH_W, GRAPH_H), marked: marked(picture, 0, number) }).toEqual({ at, ...CLEAN, marked: [] });
+            expect({ at, ...clean(picture.labels, GRAPH_W, GRAPH_H), marked: marked(picture, 0) }).toEqual({ at, ...CLEAN, marked: [] });
             expect(said(picture.labels)).toContain(question ? "gradient = ?" : "gradient = h");
           }
   });

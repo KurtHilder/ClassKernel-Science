@@ -9,6 +9,9 @@ type Table = "potentials" | "constants" | "formulae";
  * The data sheet's tables, searchable, with the reduction potentials
  * clickable: pick two half-reactions and the cell they make is worked out.
  */
+/** "c_b" with its b written as a subscript. */
+const withSubscripts = (formula: string) => formula.split(/_(\w)/).map((part, i) => (i % 2 ? <sub key={i}>{part}</sub> : part));
+
 export default function DataSheetView({ classView }: { classView: boolean }) {
   const [table, setTable] = useState<Table>("potentials");
   const [order, setOrder] = useState<"4a" | "4b">("4a");
@@ -151,7 +154,7 @@ export default function DataSheetView({ classView }: { classView: boolean }) {
             {FORMULAE.filter((f) => !needle || `${f.topic} ${f.formula} ${f.meaning}`.toLowerCase().includes(needle)).map((f) => (
               <tr key={f.formula}>
                 <td className="muted">{f.topic}</td>
-                <td className="ds-formula">{f.formula}</td>
+                <td className="ds-formula">{withSubscripts(f.formula)}</td>
                 <td>
                   {f.meaning}
                   {f.offSheet && <span className="muted"> (not on the IEB data sheet)</span>}
@@ -161,7 +164,7 @@ export default function DataSheetView({ classView }: { classView: boolean }) {
           </tbody>
         </table>
       )}
-      {table !== "potentials" && <p className="muted ds-small">{table === "constants" ? "Values" : "Formulae"} as on the IEB data sheet, but for the marked rows; a wrong one is a one-line fix in src/plugins/chemistry/datasheet.ts.</p>}
+      {table !== "potentials" && <p className="muted ds-small">{table === "constants" ? "Values" : "Formulae"} as on the IEB data sheet, but for the marked rows.</p>}
     </div>
   );
 }

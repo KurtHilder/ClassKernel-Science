@@ -466,7 +466,7 @@ export function drawGraph(
   const ys = niceScale(yBottom, yTop, true, 7);
   const f = frame(110, GRAPH_W - 60, 50, GRAPH_H - 56, xs, ys);
   const names = { xLabel: "f (×10¹⁴ Hz)", yLabel: `E_{K(max)} (${eUnit})` };
-  drawAxes(ctx, f, { ...names, values, screen: look.screen });
+  drawAxes(ctx, f, { ...names, values, screen: look.screen, xTick: () => "" });
   // Every line and point first, so that the labels can be put clear of all of them.
   const { lines, boxes } = axesInTheWay(ctx, f, names.xLabel, names.yLabel, values);
   const marks: Box[] = [];
@@ -513,6 +513,7 @@ export function drawGraph(
   dot(ctx, now.x, now.y, 7, blue, !emitted);
   taken(now.x, now.y, 8);
 
+  if (values) frequencyNumbers(ctx, f);
   // Each label at its usual place, or where that is taken at the nearest one that is free.
   const write = labeller(ctx, JSON.stringify([s, unit, look]), lines, boxes, marks, GRAPH_W, GRAPH_H);
   metals.forEach((m, i) => {

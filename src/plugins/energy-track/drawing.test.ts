@@ -215,11 +215,10 @@ describe("on a laptop", () => {
           const run = { ...startRun(p, track), x, dir, E: mass * G * top, t: 1, stopped: false };
           const arrow: Point[] = [];
           const labels = written((ctx) => drawScene(watched(ctx, [], arrow), p, track, run, { ...look, small: false }));
-          // The friction's name keeps its old corner, which a cart 6 m up at the right-hand end does reach.
-          for (const w of [...cutOff(labels, APP_W, APP_H), ...onEachOther(labels).filter((pair) => !pair.startsWith("friction"))]) faults.add(`x=${x}: ${w}`);
+          for (const w of [...cutOff(labels, APP_W, APP_H), ...onEachOther(labels)]) faults.add(`x=${x}: ${w}`);
           for (const l of labels.filter((l) => /^h = /.test(l.words))) places.add(Math.round(l.corners[0][0] * 100 + l.corners[0][1]));
           if (arrow.some(([ax, ay]) => ax < 0 || ax > APP_W || ay < 0 || ay > APP_H)) faults.add(`x=${x}: the arrow is cut off`);
-          for (const l of labels.filter((l) => !l.words.startsWith("friction"))) if (arrow.length && touches(arrow, l)) faults.add(`x=${x}: the arrow through ${l.words}`);
+          for (const l of labels) if (arrow.length && touches(arrow, l)) faults.add(`x=${x}: the arrow through ${l.words}`);
         }
       }
     }
