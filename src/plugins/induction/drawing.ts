@@ -54,8 +54,8 @@ export function galvanometer(ctx: CanvasRenderingContext2D, x: number, y: number
     const inner = k === 0 ? reach - 14 : reach - 8;
     line(ctx, pivot.x + Math.cos(a) * inner, pivot.y + Math.sin(a) * inner, pivot.x + Math.cos(a) * reach, pivot.y + Math.sin(a) * reach);
   }
-  // On a phone under the needle's pivot, where the needle never crosses it.
-  text(ctx, "G", x, y + r * (look.small ? 0.74 : 0.2), "center", Math.round(r * 0.36), INK, "700");
+  // Under the needle's pivot, where the needle never crosses it.
+  text(ctx, "G", x, y + r * 0.74, "center", Math.round(r * 0.36), INK, "700");
   const f = Math.max(-1.08, Math.min(1.08, fraction));
   const a = -Math.PI / 2 + f * (Math.PI / 3);
   ctx.strokeStyle = look.screen ? "#c62828" : INK;

@@ -445,3 +445,38 @@ describe("on a phone", () => {
     expect(count).toBeGreaterThan(5000);
   });
 });
+
+describe("on a laptop", () => {
+  it("keeps the ray box and every label whole, and none on another, at every angle", () => {
+    for (const [top, bottom] of [["air", "glass"], ["diamond", "air"], ["glass", "air"], ["perspex", "water"]] as const)
+      for (let angle = 0; angle <= 88; angle += 0.5) {
+        const p: RefractionParams = { ...DEFAULT_PARAMS, setup: "flat", top, bottom, angle };
+        const box: number[][] = [];
+        let at = { x: 0, y: 0, turn: 0 };
+        const labels = written((ctx) =>
+          drawScene(
+            new Proxy(ctx, {
+              get: (c, key) => {
+                const real = Reflect.get(c, key) as unknown;
+                if (key === "translate") return (x: number, y: number) => ((at = { ...at, x, y }), (real as (x: number, y: number) => void)(x, y));
+                if (key === "rotate") return (turn: number) => ((at = { ...at, turn }), (real as (t: number) => void)(turn));
+                if (key === "restore") return () => ((at = { x: 0, y: 0, turn: 0 }), (real as () => void)());
+                if (key === "roundRect") return (x: number, y: number, w: number, h: number) => box.push(...[[x, y], [x + w, y], [x + w, y + h], [x, y + h]].map(([a, b]) => [at.x + a * Math.cos(at.turn) - b * Math.sin(at.turn), at.y + a * Math.sin(at.turn) + b * Math.cos(at.turn)]));
+                return real;
+              },
+            }),
+            p,
+            look,
+          ),
+        );
+        const name = `${top} to ${bottom}, ${angle}°`;
+        expect(box.length).toBeGreaterThan(3);
+        expect({ name, whole: box.every(([x, y]) => x >= 0 && y >= 0 && x <= 1000 && y <= 600) }).toEqual({ name, whole: true });
+        // No label under the ray box either.
+        const [xs, ys] = [box.map((c) => c[0]), box.map((c) => c[1])];
+        const centre = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
+        const under = labels.filter(({ corners: [[a, b], , [c, d]] }) => Math.hypot(centre[0] - Math.min(c, Math.max(a, centre[0])), centre[1] - Math.min(d, Math.max(b, centre[1]))) < 13).map((l) => l.words);
+        expect({ name, faults: [...cutOff(labels, 1000, 600), ...onEachOther(labels), ...under] }).toEqual({ name, faults: [] });
+      }
+  });
+});

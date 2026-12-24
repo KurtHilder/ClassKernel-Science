@@ -162,6 +162,8 @@ export function drawScene(ctx: CanvasRenderingContext2D, p: RefractionParams, lo
 
 // ---------- a boundary ----------
 
+/** How far the critical angle's value keeps from the end of its ray where the ray box is there. */
+const CLEAR = 26;
 export const FLAT_O: Pt = [500, 300];
 export const SMALL_FLAT_O: Pt = [225, 300];
 
@@ -185,20 +187,29 @@ function drawFlat(ctx: CanvasRenderingContext2D, p: RefractionParams, look: Look
   else names.forEach((s, k) => richText(ctx, s, 24, k ? APP_H - 30 : 34, "left", 18, INK, "700"));
 
   dashed(ctx, [O[0], small ? 76 : 50], [O[0], small ? O[1] + 185 : APP_H - 50], look);
-  text(ctx, "normal", O[0] + 8, small ? 84 : 60, "left", 14, scr ? C.dim : INK);
+  // Beside the ray box where that stands on the normal.
+  text(ctx, "normal", O[0] + (!small && p.angle < 6 ? 22 : 8), small ? 84 : 60, "left", 14, scr ? C.dim : INK);
 
   const t1 = p.angle;
   const t2 = snell(m1.n, m2.n, t1);
   const c = criticalAngle(m1.n, m2.n);
   const L = small ? 150 : 270;
-  const S: Pt = [O[0] - L * Math.sin(rad(t1)), O[1] - L * Math.cos(rad(t1))];
+  // On a laptop the ray box comes nearer as it is turned upright, so that all of it stays in the picture.
+  const box = small ? L : Math.min(L, (O[1] - 6 - 14 * Math.sin(rad(t1))) / Math.max(0.01, Math.cos(rad(t1))) - 58);
+  const S: Pt = [O[0] - box * Math.sin(rad(t1)), O[1] - box * Math.cos(rad(t1))];
   // The critical angle's ray, faint, so the class sees how close it is.
   if (c !== null && !q) {
     // On a phone it runs on past the ray box, to its name.
     const out = small ? L + 42 : L;
     dashed(ctx, [O[0] - out * Math.sin(rad(c)), O[1] - out * Math.cos(rad(c))], O, look, C.tir);
     if (small) richText(ctx, "θ_c", O[0] - (out + 18) * Math.sin(rad(c)), O[1] - (out + 18) * Math.cos(rad(c)), "center", 16, C.tir, "700");
-    else richText(ctx, `θ_c = ${a1(c)}`, O[0] - (L + 14) * Math.sin(rad(c)), O[1] - (L + 14) * Math.cos(rad(c)), "right", 15, scr ? C.tir : INK, "700");
+    else {
+      // At the end of its ray; where the ray box would hide it, further round, on the side the box isn't.
+      const [x, y] = [O[0] - (L + 14) * Math.sin(rad(c)), O[1] - (L + 14) * Math.cos(rad(c))];
+      const hidden = Math.abs(t1 - c) < 24;
+      const past = hidden && t1 >= c;
+      richText(ctx, `θ_c = ${a1(c)}`, x + (past ? 1 : -1) * (hidden ? CLEAR : 0), y, past ? "left" : "right", 15, scr ? C.tir : INK, "700");
+    }
   }
   rayBox(ctx, S, Math.atan2(O[1] - S[1], O[0] - S[0]), look);
   ray(ctx, S, O, look);
@@ -765,7 +776,7 @@ export function drawGraph(ctx: CanvasRenderingContext2D, d: GraphData, look: Loo
     ctx.arc(f.X(c.nm), f.Y(ns[k]), prismColours(p).includes(c) ? 8 : 5, 0, Math.PI * 2);
     ctx.fill();
   });
-  if (p.spread && !small) text(ctx, "drawn with the spread 4 times bigger", right, bottom + 44, "right", 13, scr ? C.dim : INK);
+  if (p.spread && !small) text(ctx, "drawn with the spread 4 times bigger", left, bottom + 44, "left", 13, scr ? C.dim : INK);
 }
 
 /** The angle of incidence for a pointer at scene (x, y) in the top half, about the point o. */

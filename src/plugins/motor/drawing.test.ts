@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Label, cutOff, onEachOther, written } from "../shared/writing.fixture";
+import { Label, cutOff, drawn as drawnFlat, onEachOther, struck, written } from "../shared/writing.fixture";
 import { Look, SMALL_APP_W, drawMotor, smallHeight } from "./drawing";
 import { formatNumber } from "../numbers";
 import { DEFAULT_PARAMS, MotorParams, current, sideCurrent } from "./motor";
@@ -281,5 +281,27 @@ describe("on a phone", () => {
       expect(off(left, brushes.slice(0, 4)), `left brush at ${turned}°`).toBeLessThan(2);
       expect(off(right, brushes.slice(4)), `right brush at ${turned}°`).toBeLessThan(2);
     }
+  });
+});
+
+describe("on a laptop", () => {
+  const laptop: Look = { ...LOOK, small: false, hand: true };
+  const settings = [false, true].flatMap((swapped) => [false, true].map((reversed): MotorParams => ({ ...DEFAULT_PARAMS, swapped, reversed })));
+
+  it("the poles' letters are on no line and under no other label, at any angle", () => {
+    for (const p of settings)
+      for (let turned = 0; turned < 360; turned += 3) {
+        const { labels, lines } = drawnFlat((ctx) => drawMotor(ctx, p, (turned * Math.PI) / 180, 0, true, laptop));
+        const poles = labels.filter((l) => l.size === 30);
+        expect(poles).toHaveLength(2);
+        const at = `${p.swapped} ${p.reversed} ${turned}°`;
+        expect({ at, over: onEachOther(labels).filter((pair) => /^[NS] ×|× [NS]$/.test(pair)), struck: struck([poles[1]], lines, 0) }).toEqual({ at, over: [], struck: [] });
+      }
+  });
+
+  it("says why there is no force: no battery, no field or an open switch", () => {
+    const says = (p: MotorParams, on = true) => written((ctx) => drawMotor(ctx, p, 1, 0, on, laptop)).map((l) => l.words).join(" ");
+    expect(says({ ...DEFAULT_PARAMS, voltage: 0 })).toContain("The battery gives 0 V: no current, no force.");
+    expect(says(DEFAULT_PARAMS, false)).toContain("Switch on: no current, no force.");
   });
 });
