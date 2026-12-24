@@ -1,0 +1,28 @@
+# Once a month, GitHub suggests newer versions as pull requests: the small npm updates together, each main version on
+# its own, and the actions that the workflows use.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      small:
+        update-types: [minor, patch]
+        exclude-patterns: ["@playwright/test"] # its version decides which browser the tests use
+    ignore: # until ClassKernel moves to React 19 too
+      - dependency-name: react
+        update-types: ["version-update:semver-major"]
+      - dependency-name: react-dom
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@types/react"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@types/react-dom"
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
