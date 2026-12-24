@@ -117,7 +117,7 @@ test("where the browser can't check a password (not on https), the dialog says s
 
 test("a link to a locked tool shows the front page asking for the password, not the tool", async ({ page }) => {
   // Its address from before the tools were renamed: forwarded, and still locked.
-  await page.goto("/#/circuit-builder");
+  await page.goto("./#/circuit-builder");
   await expect(dialog(page)).toContainText("Circuits is part of the full toolbox.");
   await expect(title(page)).toHaveText("ClassKernel");
   await expect(page.locator(".plugin-body")).toHaveCount(0);

@@ -50,7 +50,7 @@ function phone(name: string) {
 
 async function open(page: Page, id: string) {
   const [tool, tab] = id.split(":");
-  await page.goto(`/#/${tool}`);
+  await page.goto(`./#/${tool}`);
   await expect(page.locator(".plugin-loading")).toHaveCount(0);
   if (tab) await page.getByRole("button", { name: tab, exact: true }).click();
   await expect(page.locator(".plugin-body :is(canvas, svg)").first()).toBeVisible();

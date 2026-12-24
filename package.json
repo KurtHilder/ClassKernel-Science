@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "vite --mode tools",
     "build": "tsc && vite build --mode tools",
-    "preview": "vite preview",
+    "preview": "vite preview --base /ClassKernel-Science/",
     "lint": "eslint . --max-warnings 12",
     "test": "vitest run",
     "test:e2e": "playwright test",

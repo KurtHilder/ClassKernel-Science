@@ -75,7 +75,7 @@ test("a browser that can't draw rounded corners: it draws them all the same, and
   expect(ink).toEqual({ edges: [true, true, true, true, true], corners: [false, false, false, false] });
   // A simulation that stops half-way through its picture reports an error, which fails the test (fixtures.ts).
   for (const id of ALL_TOOLS) {
-    await page.goto(`/#/${id}`);
+    await page.goto(`./#/${id}`);
     await expect(page.locator(".plugin-loading")).toHaveCount(0);
     await expect(page.locator(".plugin-body > *").first()).toBeVisible();
     await page.evaluate(() => new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn))));

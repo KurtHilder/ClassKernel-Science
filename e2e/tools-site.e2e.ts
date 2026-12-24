@@ -4,7 +4,7 @@ import { ALL_TOOLS } from "./fixtures";
 // The site: the tools grouped on the front page, each at an address of its
 // own, in navy and gold.
 
-const SITE = "/";
+const SITE = "./";
 const WEB_TOOLS = ALL_TOOLS;
 
 /** Fails a test if anything reaches the browser console as an error. */

@@ -67,7 +67,7 @@ test("test timer: a phase ends on time however late the page looks, and a reload
   // It ends while the page is away: no late chime, and "Time's up" is there until it is closed.
   await page.goto("about:blank");
   await page.clock.fastForward("25:00");
-  await page.goto("/");
+  await page.goto("./");
   await expect(popUp).toContainText("Time's up");
   expect(await beeps()).toBe(0);
   await popUp.getByRole("button", { name: "Close" }).click();
@@ -76,7 +76,7 @@ test("test timer: a phase ends on time however late the page looks, and a reload
   await expect(popUp).toHaveCount(0);
 
   // Stopped, it is gone after a reload too.
-  await page.goto("/#/test-timer");
+  await page.goto("./#/test-timer");
   await page.locator("main button", { hasText: "Stop" }).click();
   await page.reload();
   await expect(page.getByLabel("Writing time (min)")).toBeVisible();

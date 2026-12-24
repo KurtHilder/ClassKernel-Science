@@ -51,7 +51,7 @@ test.describe("visit counts", () => {
     });
 
     // Here, on the computer running the tests: nothing.
-    await page.goto("/");
+    await page.goto("./");
     await expect(page.locator(".site-tool").first()).toBeVisible();
     await expect(page.locator("script[data-cf-beacon], script[data-goatcounter]")).toHaveCount(0);
 
@@ -139,7 +139,7 @@ test.describe("interest in the full toolbox", () => {
 
   test("nothing is counted anywhere else", async ({ page }) => {
     await page.route("https://gc.zgo.at/**", (route: Route) => route.fulfill({ contentType: "text/javascript", body: GOATCOUNTER_STAND_IN }));
-    await page.goto("/");
+    await page.goto("./");
     await page.locator(".site-tool.is-locked", { hasText: "Circuits" }).click();
     await page.getByRole("button", { name: "Request access" }).click();
     await expect(page.getByRole("dialog", { name: "Request full access" })).toBeVisible();
@@ -154,7 +154,7 @@ test("the page refuses a script, and a request, for an address it doesn't name",
     reached.push(route.request().url());
     return route.fulfill({ contentType: "text/javascript", headers: { "access-control-allow-origin": "*" }, body: "" });
   });
-  await page.goto("/");
+  await page.goto("./");
   await expect(page.locator(".site-tool").first()).toBeVisible();
   await page.evaluate(async () => {
     const rules: string[] = ((window as unknown as { refused: string[] }).refused = []);
@@ -172,7 +172,7 @@ test("the page refuses a script, and a request, for an address it doesn't name",
 });
 
 test("the front page says visits are counted, and links to GitHub to report a problem or suggest an idea", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("./");
   const foot = page.locator(".site-foot");
   await expect(foot).toContainText("counted anonymously, without cookies");
   const link = foot.getByRole("link", { name: "Report a problem or suggest an idea (on GitHub)" });

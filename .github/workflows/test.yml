@@ -27,11 +27,11 @@ jobs:
       - run: npm test
       - run: npm run build
 
-  # Every tool opened and used in Chromium, and the front page, search and addresses.
+  # Every tool opened and used in Chromium, and the front page, search and addresses; a few key tests in Safari's engine.
   browser-tests:
     name: Browser tests
     # Not ubuntu-latest: the Playwright this repo pins (package.json) installs
-    # its browser only on the Ubuntu releases it knows, and 24.04 is the newest
+    # its browsers only on the Ubuntu releases it knows, and 24.04 is the newest
     # of those. Move this on when Playwright is next upgraded.
     runs-on: ubuntu-24.04
     steps:
@@ -41,7 +41,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium webkit
       - run: npm run test:e2e
       - name: Keep what a failed test saw
         if: failure()

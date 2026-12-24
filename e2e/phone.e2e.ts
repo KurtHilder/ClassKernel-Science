@@ -117,7 +117,7 @@ test.describe("on the narrowest phone (320 pixels)", () => {
 
   test("every tool, and every tab of the chemistry reference, fits the screen", async ({ page }) => {
     for (const id of ALL_TOOLS) {
-      await page.goto(`/#/${id}`);
+      await page.goto(`./#/${id}`);
       await expect(page.locator(".plugin-loading")).toHaveCount(0);
       await expect(page.locator(".plugin-body > *").first()).toBeVisible();
       const tabs = id === "periodic-table" ? CHEMISTRY_TABS : [null];
@@ -134,7 +134,7 @@ test.describe("the header on the narrowest phone (320 pixels)", () => {
   test.use(phone("iPhone SE"));
 
   test("its two lines fit, on the front page and in the tool with the longest name", async ({ page }) => {
-    for (const address of ["/", "/#/photoelectric-effect"]) {
+    for (const address of ["./", "./#/photoelectric-effect"]) {
       await page.goto(address);
       for (const line of [page.locator(".site-overline"), page.locator(".top-bar-title")]) {
         const box = (await line.boundingBox())!;

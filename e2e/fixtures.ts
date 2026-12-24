@@ -11,7 +11,7 @@ export const test = base.extend({
     page.on("console", (m) => {
       if (m.type() === "error") errors.push(m.text());
     });
-    await page.goto("/");
+    await page.goto("./");
     await expect(page.locator(".site-tool").first()).toBeVisible();
     await use(page);
     expect(errors, "errors in the browser console").toEqual([]);
