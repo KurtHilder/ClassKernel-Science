@@ -10,6 +10,10 @@ describe("the offline cache", () => {
     expect(files).toEqual(["assets/b.js", "icons/icon-192.png", "index.html"]);
   });
 
+  it("takes each font once: the .woff2, not the older .woff", () => {
+    expect(precacheList([file("assets/roboto.woff"), file("assets/roboto.woff2")]).files).toEqual(["assets/roboto.woff2"]);
+  });
+
   it("gets a new version when any file changes, and keeps it when nothing does", () => {
     const one = precacheList([file("index.html", "a"), file("assets/x.js", "1")]).version;
     expect(precacheList([file("assets/x.js", "1"), file("index.html", "a")]).version).toBe(one);

@@ -928,7 +928,7 @@ These need no work. They're listed so that nobody has to check them again.
     Add `tabIndex={0}` to the scrolling boxes when you next change those tools.
   - **Check it:** axe reports no skipped headings, and the pages look the same.
 
-- [ ] **POL-11: Most of the main stylesheet is never used, and fonts are saved twice** (Small, tried)
+- [x] **POL-11: Most of the main stylesheet is never used, and fonts are saved twice** (Small, tried)
   - **Where:** `src/styles.css` (all of it), `vite.config.ts:48`, `src/tools/precache.ts:15`
   - **Problem:** `src/styles.css` still holds the styles of ClassKernel's desktop screens. `docs/development.md:48`
     says they were left because they're slow to check by eye. Only 28 % of the main stylesheet is used on the front
