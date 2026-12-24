@@ -15,7 +15,7 @@ the light colours. Also at the bottom: **Report a problem or suggest an idea**, 
 GitHub account is needed to post), and a note that visits, and which tools are opened, are counted anonymously, without
 cookies.
 
-**Free and full access.** Most tools are free to everyone. The rest (marked 🔒 in the table below) are the full
+**Free and full access.** Twelve of the 36 tools are free to everyone. The rest (marked 🔒 in the table below) are the full
 toolbox: they are shown on the front page greyed out, with a lock, after each group's free tools, and a tap asks for the
 access password. **Log in** beside the search does the same. Once the password is in, every tool opens on that browser
 until **Log out**, in the usual order; a link straight to a locked tool asks for the password first, then opens the tool. No password? **Request access** in the same
