@@ -158,7 +158,8 @@ addresses, so it works under any name. If the repository is renamed, update the 
 Once a month Dependabot (`.github/dependabot.yml`) opens pull requests with newer versions: the small updates together,
 each main version on its own, and the actions of the workflows, which are pinned to a commit with the version beside it.
 The tests run on them as on any other. Playwright comes on its own, because its version decides which browser the tests
-use. React's main versions are left out until ClassKernel moves too.
+use. React's main versions are left out until ClassKernel moves too, TypeScript 7 until the linter can read it (see which
+versions `typescript-eslint` takes), and Node's types until `.nvmrc` moves on.
 
 ## Bringing in updates from ClassKernel
 

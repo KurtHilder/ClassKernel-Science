@@ -8,7 +8,7 @@ export interface GeneratedFile {
   extension: string;
   /** Human name for the file type, e.g. "PNG image". */
   label: string;
-  bytes: Uint8Array;
+  bytes: Uint8Array<ArrayBuffer>;
 }
 
 export interface SaveOutcome {
@@ -18,7 +18,7 @@ export interface SaveOutcome {
 }
 
 /** Hand the file to the browser as a download. */
-function downloadInBrowser(name: string, bytes: Uint8Array): void {
+function downloadInBrowser(name: string, bytes: Uint8Array<ArrayBuffer>): void {
   const url = URL.createObjectURL(new Blob([bytes]));
   const link = document.createElement("a");
   link.href = url;
