@@ -1000,6 +1000,11 @@ from that moment. A new frequency, speed, amplitude or harmonic starts the run k
 moment. The **Time** reading is the time since Back to the start. A red particle, which you can move along the rope, shows that the
 rope only moves up and down (or back and forth) while the wave travels on.
 
+Behind the rope lies a **grid**, to scale: a line every 0,5 m along the rope and every 0,1 m up and down, with the
+displacement numbered every 0,5 m at the left. A metre up is drawn longer than a metre along, so read each way off its
+own scale. A longitudinal wave has only the lines along the spring. Untick **A grid behind the wave** under Show for a
+plain picture, here and in the saved PNG.
+
 - **Waves.** A continuous wave sent from the left end: **transverse**, with its crests and troughs, or
   **longitudinal**, along a spring, with its compressions (C) and rarefactions (R). Change the frequency, the wave
   speed and the amplitude, and λ = v/f and the amplitude are marked on the rope. The rope carries on past the right

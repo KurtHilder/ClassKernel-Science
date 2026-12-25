@@ -1,11 +1,11 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { Label, cutOff, onEachOther, written } from "../shared/writing.fixture";
-import { APP_H, APP_W, GRAPH_H, GRAPH_W, SMALL_APP_H, SMALL_APP_W, SMALL_H, SMALL_W, drawGraph, drawScene } from "./drawing";
+import { APP_H, APP_W, GRAPH_H, GRID, GRAPH_W, SMALL_APP_H, SMALL_APP_W, SMALL_H, SMALL_W, drawGraph, drawScene } from "./drawing";
 import { LENGTH, WaveMode, WaveParams, WaveState, antinodes, displacementAt, features, nodes, sendPulse, startState, step, wavelength } from "./waveModel";
 import { DEFAULT_PARAMS, WaveGraph } from "./waveStore";
 
-const look = { screen: true, question: false, labels: false, parts: false, values: true };
+const look = { screen: true, question: false, labels: false, parts: false, grid: false, values: true };
 const p = DEFAULT_PARAMS;
 
 /** The graph against time at moment t: the marks along the time axis, and the curve's points. */
@@ -60,12 +60,13 @@ describe("the graph against time after 10 s", () => {
 
 // ---------- on a phone ----------
 
-const PHONE = { screen: true, question: false, labels: true, parts: true, small: true, values: true };
+const PHONE = { screen: true, question: false, labels: true, parts: true, grid: true, small: true, values: true };
 const TABS = Object.keys(SMALL_APP_H) as WaveMode[];
 
-/** What a picture writes; every straight piece (a box is four) and circle it draws, in scene units; and its longest line. */
+/** What a picture writes; every straight piece (a box is four) and circle it draws, in scene units; its longest line; and, apart, the pale grid that the rest lies on. */
 function drawn(draw: (ctx: CanvasRenderingContext2D) => void) {
   const lines: number[][] = [];
+  const squares: number[][] = [];
   const circles: number[][] = [];
   let path: number[][] = [];
   let curve: number[][] = [];
@@ -84,8 +85,15 @@ function drawn(draw: (ctx: CanvasRenderingContext2D) => void) {
     arc: (...circle: number[]) => circles.push(circle.slice(0, 3)),
     ellipse: (x: number, y: number, a: number, b: number) => box(x - a, y - b, 2 * a, 2 * b),
   };
-  const labels = written((ctx) => draw(new Proxy(ctx, { get: (c, key) => seen[key] ?? Reflect.get(c, key) })));
-  return { labels, lines, circles, curve };
+  const labels = written((ctx) => {
+    const lineTo = seen.lineTo as (x: number, y: number) => void;
+    seen.lineTo = (x: number, y: number) => {
+      if (GRID.screen.includes(String(ctx.strokeStyle))) squares.push([...path[path.length - 1], x, y]);
+      else lineTo(x, y);
+    };
+    draw(new Proxy(ctx, { get: (c, key) => seen[key] ?? Reflect.get(c, key) }));
+  });
+  return { labels, lines, squares, circles, curve };
 }
 type Drawn = Pick<ReturnType<typeof drawn>, "labels" | "lines" | "circles">;
 
@@ -169,7 +177,7 @@ function expected(p: WaveParams): string[] {
 
 /** Metres along the rope, or the spring, to where they are in the small scene. */
 const along = (p: WaveParams) => {
-  const [from, to] = p.mode === "standing" ? [22, 428] : p.kind === "longitudinal" ? [64, 412] : [44, 406];
+  const [from, to] = p.mode === "standing" ? [49, 428] : p.kind === "longitudinal" ? [64, 412] : [71, 406];
   return { X: (x: number) => from + (x * (to - from)) / LENGTH, perMetre: (to - from) / LENGTH };
 };
 /** The two ends of the λ mark on the rope: strokes 12 units high, as the ruler's longest ones under them are. */
@@ -435,8 +443,70 @@ describe("on a phone", () => {
 
 // ---------- on a laptop ----------
 
+describe("the grid behind the wave", () => {
+  const SCREEN = { ...PHONE, labels: false, parts: false };
+  /** The grid's upright and level lines, where they are, in order and once each. */
+  const gridOf = ({ squares }: { squares: number[][] }) => {
+    const once = (all: number[]) => [...new Set(places(all))].sort((a, b) => a - b);
+    return { upright: once(squares.filter(([x1, , x2]) => x1 === x2).map(([x]) => x)), level: once(squares.filter(([, y1, , y2]) => y1 === y2).map(([, y]) => y)) };
+  };
+
+  it.each([true, false])("is to scale, with its numbers at their lines, and the red particle on it where the model has it (phone: %s)", (small) => {
+    for (const mode of TABS)
+      for (const mark of [0, 2.5, 7, 10]) {
+        const p: WaveParams = { ...DEFAULT_PARAMS, mode, mark, left: 0.8, amp: 0.8 };
+        const s = after(p, 4.3, ["left", "right"].slice(0, mode === "pulses" ? 2 : 1) as Array<"left" | "right">);
+        const picture = drawn((ctx) => drawScene(ctx, p, s, { ...SCREEN, small }));
+        const { upright, level } = gridOf(picture);
+        const far = mode === "waves" ? 10 : 16;
+        // Every 0,5 m along and every 0,1 m up and down, evenly.
+        expect(upright.length).toBe(21);
+        expect(level.length).toBe(2 * far + 1);
+        const [across, up] = [upright[1] - upright[0], level[1] - level[0]];
+        upright.forEach((x, k) => expect(x).toBeCloseTo(upright[0] + k * across, 5));
+        level.forEach((y, k) => expect(y).toBeCloseTo(level[0] + k * up, 5));
+        // The ruler's metres and the scale's half metres stand at their lines.
+        const middle = (l: Label) => [(l.corners[0][0] + l.corners[1][0]) / 2, (l.corners[0][1] + l.corners[2][1]) / 2];
+        const numbers = picture.labels.filter((l) => /^−?\d+(,5)?$/.test(l.words)).map((l) => ({ is: Number(l.words.replace("−", "-").replace(",", ".")), at: middle(l) }));
+        const [scale, ruler] = [numbers.filter((n) => n.at[0] < upright[0] - 1), numbers.filter((n) => n.at[0] >= upright[0] - 1)];
+        expect(ruler.length).toBe(11);
+        for (const n of ruler) expect(n.at[0]).toBeCloseTo(upright[2 * n.is], 5);
+        expect(scale.length).toBe(mode === "waves" ? 5 : 7);
+        for (const n of scale) expect(n.at[1]).toBeCloseTo(level[far - 10 * n.is], 5);
+        // The red particle, read off the grid.
+        const [x, y] = picture.circles.find(([, , r]) => r === 8)!;
+        expect((x - upright[0]) / (2 * across)).toBeCloseTo(mark, 5);
+        expect((level[far] - y) / (10 * up)).toBeCloseTo(displacementAt(s, p, mark), 5);
+      }
+  });
+
+  it("reaches as far as the rope ever goes", () => {
+    for (const small of [true, false])
+      for (const mode of TABS)
+        for (const [p, s] of moments(mode)) {
+          if (p.mode === "waves" && p.kind === "longitudinal") continue;
+          const picture = drawn((ctx) => drawScene(ctx, p, s, { ...SCREEN, small }));
+          const { level } = gridOf(picture);
+          const ys = picture.curve.map(([, y]) => y);
+          expect(Math.min(...ys)).toBeGreaterThanOrEqual(level[0] - 1e-6);
+          expect(Math.max(...ys)).toBeLessThanOrEqual(level[level.length - 1] + 1e-6);
+        }
+  });
+
+  it("has only the lines along a spring, and goes away with its switch", () => {
+    for (const small of [true, false]) {
+      const spring = { ...DEFAULT_PARAMS, kind: "longitudinal" as const };
+      const lines = gridOf(drawn((ctx) => drawScene(ctx, spring, after(spring, 6), { ...SCREEN, small })));
+      expect([lines.upright.length, lines.level.length]).toEqual([21, 0]);
+      const off = drawn((ctx) => drawScene(ctx, DEFAULT_PARAMS, after(DEFAULT_PARAMS, 6), { ...SCREEN, small, grid: false }));
+      expect(off.squares).toEqual([]);
+      expect(off.labels.map((l) => l.words)).not.toContain("displacement (m)");
+    }
+  });
+});
+
 describe("on a laptop", () => {
-  const LAPTOP = { screen: true, question: false, labels: true, parts: true, values: true };
+  const LAPTOP = { screen: true, question: false, labels: true, parts: true, grid: true, values: true };
 
   it.each(["waves", "pulses", "reflection", "standing"] as const)("writes every label whole and none on another: %s", (mode) => {
     const faults = new Set<string>();

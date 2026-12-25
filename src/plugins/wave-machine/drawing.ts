@@ -24,31 +24,40 @@ export interface Look {
   question: boolean;
   labels: boolean;
   parts: boolean;
+  /** Squares behind the rope, with a scale for its displacement. */
+  grid: boolean;
   /** On a phone: drawn in the small scene, and the graph's λ and T named there instead of numbered. */
   small?: boolean;
 }
 
-/** Where the rope is in a picture: its ends, its rest position, and the pixels per metre along it, and up and down. */
+/** Where the rope is in a picture: its ends, its rest position, the pixels per metre along it, and up and down, and where the displacement scale's numbers end. */
 interface Place {
   X0: number;
   X1: number;
   AXIS: number;
   HS: number;
   VS: number;
+  SCALE: number;
   X: (x: number) => number;
   Y: (y: number) => number;
 }
-const place = (X0: number, X1: number, AXIS: number, VS: number): Place => {
+const place = (X0: number, X1: number, AXIS: number, VS: number, SCALE = 0): Place => {
   const HS = (X1 - X0) / LENGTH;
-  return { X0, X1, AXIS, HS, VS, X: (x) => X0 + x * HS, Y: (y) => AXIS - y * VS };
+  return { X0, X1, AXIS, HS, VS, SCALE, X: (x) => X0 + x * HS, Y: (y) => AXIS - y * VS };
 };
-const WIDE = place(90, 910, 270, 120);
-/** On a phone, with room at the ends for what is there: the hand, the wall, or the amplitude's mark. */
-const SMALL: Record<WaveMode, Place> = { waves: place(44, 406, 226, 90), pulses: place(44, 406, 208, 90), reflection: place(44, 428, 196, 90), standing: place(22, 428, 206, 90) };
+/** Left of the hand (or the wall) there is room for the displacement scale. */
+const WIDE = place(110, 910, 270, 120, 50);
+const WIDE_STANDING = place(110, 910, 270, 120, 84);
+/** The spring has no displacement scale: its coils move along it. */
+const WIDE_SPRING = place(90, 910, 270, 120);
+/** On a phone, with room at the ends for what is there: the scale, the hand, the wall, or the amplitude's mark. */
+const SMALL: Record<WaveMode, Place> = { waves: place(71, 406, 226, 90, 32), pulses: place(71, 406, 208, 90, 32), reflection: place(71, 428, 196, 90, 32), standing: place(49, 428, 206, 90, 32) };
 /** The spring on a phone, with room for its piston, and for its last coil, to swing out 0,8 m. */
 const SMALL_SPRING = place(64, 412, 226, 90);
 
 const C = { rope: "#455a64", bead: "#78909c", mark: "#e53935", label: "#323276", lambda: "#8a6d1f", a: "#2e7d32", b: "#ef6c00", dim: "#5f6b76" };
+/** The grid's lines, on the screen and in a saved picture: every one, and the darker ones at 1 m along and 0,5 m up. */
+export const GRID = { screen: ["#e9edf0", "#c9d2d8"], print: ["#e4e4e4", "#c4c4c4"] };
 const n2 = (x: number) => formatNumber(x, 2);
 
 /** An arrow from (x1, y1) to (x2, y2) in a colour. */
@@ -95,8 +104,42 @@ function dimension(ctx: CanvasRenderingContext2D, x1: number, x2: number, y: num
   text(ctx, name, inside ? mid : right ? x2 + gap : x1 - gap, y, inside ? "center" : right ? "left" : "right", 16, colour, "700");
 }
 
+/**
+ * The grid behind the rope, to scale: a line every 0,5 m along it (where its beads are), down to the ruler, and every
+ * 0,1 m up and down, numbered every 0,5 m. A metre up is drawn longer than a metre along, so each way has its own scale.
+ * Behind a spring only the lines along it.
+ */
+function grid(ctx: CanvasRenderingContext2D, look: Look, { X0, X1, AXIS, SCALE, X, Y }: Place, mode: WaveMode, spring: boolean, toRuler: number, H: number) {
+  const [fine, bold] = look.screen ? GRID.screen : GRID.print;
+  // As far as the rope can go, in tenths of a metre: two pulses on each other, or a standing wave, reach 1,6 m.
+  const far = mode === "waves" ? 10 : 16;
+  const top = spring ? AXIS - (look.small ? 70 : 80) : Y(far / 10);
+  ctx.lineWidth = 1;
+  // The darker lines last, so that no fine one crosses them.
+  for (const dark of [false, true]) {
+    ctx.strokeStyle = dark ? bold : fine;
+    for (let k = 0; k <= 2 * LENGTH; k++) if ((k % 2 === 0) === dark) line(ctx, X(k / 2), top, X(k / 2), toRuler);
+    if (!spring) for (let k = -far; k <= far; k++) if ((k % 5 === 0) === dark) line(ctx, X0, Y(k / 10), X1, Y(k / 10));
+  }
+  if (spring) return;
+  const colour = look.screen ? C.dim : INK;
+  for (let k = -Math.floor(far / 5); k <= far / 5; k++) text(ctx, n2(k / 2).replace("-", "−"), SCALE, Y(k / 2), "right", look.small ? 14 : 12, colour);
+  if (look.small) {
+    // No room beside the numbers: under them, level with the ruler's name.
+    for (const y of [H - 22, H - 6]) arr(ctx, 10, H - 14, 10, y, colour, 1.4, 6);
+    text(ctx, "displacement (m)", 18, H - 14, "left", 14, colour);
+    return;
+  }
+  ctx.save();
+  ctx.translate(SCALE - 36, AXIS);
+  ctx.rotate(-Math.PI / 2);
+  text(ctx, "displacement (m)", 0, 0, "center", 12, colour);
+  ctx.restore();
+}
+
 function equilibrium(ctx: CanvasRenderingContext2D, look: Look, { X0, X1, AXIS }: Place) {
-  ctx.strokeStyle = look.screen ? "#b0bec5" : "#999";
+  // Darker on the grid, to stand out from its lines.
+  ctx.strokeStyle = look.screen ? (look.grid ? "#607d8b" : "#b0bec5") : look.grid ? "#555" : "#999";
   ctx.lineWidth = 1;
   ctx.setLineDash([6, 6]);
   line(ctx, X0, AXIS, X1, AXIS);
@@ -117,7 +160,7 @@ function ruler(ctx: CanvasRenderingContext2D, look: Look, { X0, X1, X }: Place, 
 
 /** The hand or vibrator at an end: a box on a rod, at displacement y. */
 function driver(ctx: CanvasRenderingContext2D, side: "left" | "right", dy: number, look: Look, { X0, X1, AXIS, HS, VS }: Place, horizontal = false) {
-  const [rod, w, h] = look.small ? [8, 28, 24] : [22, 40, 32];
+  const [rod, w, h] = look.small ? [8, 28, 24] : [14, 40, 32];
   const x = side === "left" ? X0 : X1;
   const dir = side === "left" ? -1 : 1;
   ctx.fillStyle = look.screen ? "#cfd8dc" : "#fff";
@@ -179,11 +222,12 @@ export function drawScene(ctx: CanvasRenderingContext2D, p: WaveParams, s: WaveS
   const q = look.question;
   const small = look.small;
   const longitudinal = p.mode === "waves" && p.kind === "longitudinal";
-  const at = !small ? WIDE : longitudinal ? SMALL_SPRING : SMALL[p.mode];
+  const at = !small ? (longitudinal ? WIDE_SPRING : p.mode === "standing" ? WIDE_STANDING : WIDE) : longitudinal ? SMALL_SPRING : SMALL[p.mode];
   const { X1, AXIS } = at;
   const [W, H] = small ? [SMALL_APP_W, SMALL_APP_H[p.mode]] : [APP_W, APP_H];
   ctx.fillStyle = "#fff";
   ctx.fillRect(0, 0, W, H);
+  if (look.grid) grid(ctx, look, at, p.mode, longitudinal, small ? H - 58 : 500, H);
   if (!longitudinal) equilibrium(ctx, look, at);
   const along = longitudinal ? "spring" : "rope";
   if (small) ruler(ctx, look, at, along, H - 58, 14);
@@ -203,7 +247,7 @@ export function drawScene(ctx: CanvasRenderingContext2D, p: WaveParams, s: WaveS
     driver(ctx, "left", yAt(0), look, at);
     if (p.end === "fixed") wall(ctx, "right", look, at);
     else pole(ctx, yAt(LENGTH), look, at);
-    atEnd(p.end === "fixed" ? "A fixed end: tied to the wall" : "A free end: a ring that slides on a pole", X1 - 10, AXIS + 196, 14, "700");
+    atEnd(p.end === "fixed" ? "A fixed end: tied to the wall" : "A free end: a ring that slides on a pole", X1 - 10, AXIS + 206, 14, "700");
   } else {
     wall(ctx, "left", look, at);
     wall(ctx, "right", look, at);
@@ -264,7 +308,7 @@ function drawRope(ctx: CanvasRenderingContext2D, p: WaveParams, s: WaveState, lo
   }
   // The standing wave's envelope.
   if (p.mode === "standing" && look.labels) {
-    ctx.strokeStyle = scr ? "#cfd8dc" : "#bbb";
+    ctx.strokeStyle = scr ? (look.grid ? "#90a4ae" : "#cfd8dc") : look.grid ? "#888" : "#bbb";
     ctx.lineWidth = 1;
     for (const sign of [1, -1]) {
       ctx.beginPath();

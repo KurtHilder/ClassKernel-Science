@@ -18,6 +18,8 @@ export interface WaveOptions {
   labels: boolean;
   /** The parts that add up, drawn dashed: each pulse, or a standing wave's two travelling waves. */
   parts: boolean;
+  /** The grid behind the rope, with its displacement scale. */
+  grid: boolean;
   question: boolean;
   values: boolean;
 }
@@ -31,7 +33,7 @@ export const WAVE_STEPS = [0.001, 0.01, 0.1, 0.5] as const;
 /** The time scales offered: real time, or 2, 4 or 10 times slower. */
 export const SLOWS = [1, 2, 4, 10] as const;
 
-export const DEFAULT_OPTIONS: WaveOptions = { graph: "position", slow: 1, step: 0.5, labels: true, parts: true, question: false, values: true };
+export const DEFAULT_OPTIONS: WaveOptions = { graph: "position", slow: 1, step: 0.5, labels: true, parts: true, grid: true, question: false, values: true };
 
 const PARAMS_KEY = "classkernel.wave-machine.params";
 const OPTIONS_KEY = "classkernel.wave-machine.options";
@@ -66,6 +68,7 @@ export function validOptions(v: unknown): WaveOptions {
     step: knownStep(o.step, WAVE_STEPS, DEFAULT_OPTIONS.step),
     labels: o.labels !== false,
     parts: o.parts !== false,
+    grid: o.grid !== false,
     question: o.question === true,
     values: o.values !== false,
   };
