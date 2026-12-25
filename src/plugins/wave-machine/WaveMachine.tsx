@@ -118,7 +118,7 @@ export default function WaveMachine() {
 
   const lookOf = (screen: boolean): Look => {
     const op = useWaves.getState().options;
-    return { screen, question: op.question, labels: op.labels, parts: op.parts };
+    return { screen, question: op.question, labels: op.labels, parts: op.parts, grid: op.grid };
   };
 
   const draw = useCallback(() => {
@@ -516,6 +516,7 @@ export default function WaveMachine() {
     <>
       {check(p.mode === "standing" ? "Nodes, antinodes and λ" : p.mode === "waves" ? (p.kind === "transverse" ? "Crests, troughs, λ and A" : "Compressions, rarefactions and λ") : "Which way the pulses go", o.labels, (v) => st.setOptions({ labels: v }))}
       {p.mode !== "waves" && check(p.mode === "standing" ? "The two travelling waves, dashed" : "Each pulse, dashed", o.parts, (v) => st.setOptions({ parts: v }))}
+      {check("A grid behind the wave", o.grid, (v) => st.setOptions({ grid: v }))}
     </>
   );
 

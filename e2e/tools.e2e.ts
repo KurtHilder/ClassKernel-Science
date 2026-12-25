@@ -2852,6 +2852,12 @@ test.describe("wave machine", () => {
     await page.getByRole("group", { name: "The kind of wave" }).getByRole("button", { name: "Longitudinal" }).click();
     await expect(notes(page)).toContainText("parallel to the direction the wave travels");
     await expect(page.getByRole("checkbox", { name: "Compressions, rarefactions and λ" })).toBeChecked();
+    // The grid is there at first, and stays away once switched off.
+    const grid = page.getByRole("checkbox", { name: "A grid behind the wave" });
+    await expect(grid).toBeChecked();
+    await grid.uncheck();
+    await page.reload();
+    await expect(grid).not.toBeChecked();
   });
 
   test("pulses: superposition where they overlap; Pause and the graph against time", async ({ page }) => {
