@@ -17,7 +17,7 @@
   },
   "dependencies": {
     "@fontsource/roboto": "^5.3.1",
-    "@fontsource/roboto-mono": "^5.3.1",
+    "@fontsource/roboto-mono": "^6.0.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "uqr": "^0.1.3",
